@@ -26,6 +26,21 @@ Which list an item sits in is an estimate.
 Ahead of everything else: every 2D element is replaced by 3D and then removed. What is still
 2D is listed under "Still borrowed from the 2D game" and "Only the 2D game has" below.
 
+## Second: multiplayer
+
+High priority, right after the move to 3D. Today two people on the same network can walk, open
+doors and ride together, and the host drives and treats (`npm run coop-server`). What it takes,
+in this order:
+
+- A relay online, so two people can play from the hosted site with a room code (likely in your Cloudflare Worker).
+- The partner can treat the patient, with one patient shared by both.
+- The bags, monitor, cot, patient position and traffic match on both screens.
+- Talking to each other: voices fade with distance and walls, like proximity chat in Lethal Company.
+- A dispatcher and a field crew as two players in co-op.
+- A player dispatcher who assigns real players, tracks them, takes their reports, calls mutual aid, names hospitals and sends alerts; several dispatchers and a supervisor.
+- Several players per crew and several crews, fire, police and rescue seats, supervisors, commanders and field training officers, shared patient, gear, vehicles, traffic, incident, dispatch and radio.
+- Instructor, student and observer roles, group exercises, recording and grading, private and public servers, persistent worlds.
+
 ## Already lined up
 
 - **Important:** things in the game should have real and realistic dimensions.
@@ -35,6 +50,12 @@ Ahead of everything else: every 2D element is replaced by 3D and then removed. W
 
 - A "copy bug report" button in the pause menu: the last error (`src/crashReporting.js` keeps it), the call, the device and recent actions, so a friend can paste it to you.
 - Hide the whole screen overlay with one key, for clean screenshots and clips.
+- CPR readout on the monitor once the pads are on, as on a real defibrillator: depth and rate, an optional metronome, and the time your hands were off the chest in the call review.
+- Rough driving with a patient aboard: a warning growl in the cab, like real ambulance driver monitors, your partner speaks up, the monitor trace shakes and a blood pressure reading can fail. The review counts the hard moments.
+- Key times in the call review (first breath, naloxone, first shock, 12-lead, scene time), each beside a target from the Northwood protocol file.
+- Keying the radio takes a free hand.
+- A jot pad during a call: note times and vitals yourself, then use it for the report.
+- Optional extras on a call that the review notices, like soft objectives in Ready or Not: bringing the medicine bottles, locking up, finding someone to look after a child or a pet.
 
 ## 2. Looks
 
@@ -54,7 +75,9 @@ Ahead of everything else: every 2D element is replaced by 3D and then removed. W
 - After one call is perfect, vary it: who is in the apartment and what they know.
 - Save a 3D call in progress and resume it after a reload (dispatch shifts already do).
 - A skills room: practice one hands-on procedure outside a call.
-- A daily call that is the same for everyone, with a score to compare.
+- A daily call that is the same for everyone, with a score to compare. Send a friend your grade and key times.
+- Call notes on the cab computer that fill in as the caller says more while you drive, like the tablet briefing in Ready or Not.
+- Prop or wedge doors so the cot gets through.
 
 ### Phone and iPad
 - Lighter models and faster loading.
@@ -89,6 +112,7 @@ Ahead of everything else: every 2D element is replaced by 3D and then removed. W
 
 - Realism left on people: no children or elderly bodies.
 - Callers who describe only what they could see, with different skill and panic levels.
+- How you say it counts: shouting or staying calm on the microphone changes how the patient and family respond.
 - Better local AI dialogue. Never let it invent history or findings.
 - Cloud AI: after the next deploy, press Test and read the Worker logs to see which real providers answer and how fast. Thinking is switched off for Z.ai and NVIDIA from their docs; neither has been checked live from here.
 - A large library of prerecorded voice lines. Check the voices by ear.
@@ -105,7 +129,6 @@ Ahead of everything else: every 2D element is replaced by 3D and then removed. W
 - Many emergency vehicles working background calls, freeway interchanges.
 - Calls that follow population, time of day and place: built in the dispatch center; calls on a 3D shift are still picked at random.
 - A desktop download with higher detail (Mac and Windows).
-- Co-op in 3D, what is left: the partner treating the patient; the bags, monitor, cot and patient position moving on both screens; the same traffic for both; a relay online so the hosted site can use it.
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
@@ -169,6 +192,8 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Ideas only: Resgrid (Apache 2.0) for unit, roster and mutual aid records. CrowdCAD (AGPL 3.0) and TicketsCAD (GPL 2.0): never copy their code.
 
 ### Physiology (all engine work)
+
+Open to work on, later: after the move to 3D, multiplayer and the items in lists 1 to 3.
 
 Detail and sources: `docs/physiology-expansion-plan.md`.
 
@@ -288,13 +313,13 @@ Your dispatch roadmap, in your priority order. Only what is not built is listed;
 1. Core: merge and reopen incidents, spot duplicates, track which dispatcher holds one; automatic aid from neighbors, mutual aid that can be refused; move-ups and standby posts to keep coverage; jurisdictions and cross-boundary dispatch. Also pre-alerts, staging areas and incident sectors, and a backup dispatch center to move to.
 2. Crews: ask to confirm an address, report hazards and extra patients, ask for ALS intercepts, special equipment, another transport unit or a new destination, miss or misunderstand a transmission; experienced, green, busy and difficult crews (differences in talk and workflow, not in medical skill). Units that never acknowledge or drop out mid-response.
 2. Radio: several channels and switching, agency and mutual aid channels, unit-to-unit traffic, congestion, doubled and cut-off transmissions, dead zones, emergency traffic and Mayday, large-incident channel assignment. Also hospital and air medical channels, patches between agencies, emergency button, required acknowledgments, wrong unit numbers, interference, portable batteries, repeaters and outages, phonetic alphabet, recording and playback.
-2. Callers: call priority on the lines, a callback queue, third-party and conflicting callers, language barriers, silent calls, wrong patient counts, business names, questions by incident type, scene safety instructions, patients getting worse mid-call during a shift. Also callers who move, cannot speak or refuse to answer, false alarms, cancellations and calls that turn out to be something else, caller records and repeat callers, how much to believe a caller.
+2. Callers: call priority on the lines, a callback queue, third-party and conflicting callers, language barriers, silent calls, wrong patient counts, business names, questions by incident type, scene safety instructions, patients getting worse mid-call during a shift (vomiting or a slipping tourniquet that you talk the caller through). Text-to-911 callers who can only type. Also callers who move, cannot speak or refuse to answer, false alarms, cancellations and calls that turn out to be something else, caller records and repeat callers, how much to believe a caller.
 2. Units: crew make-up and equipment that limit what a unit can do, fatigue and meal breaks, breakdowns, fuel and maintenance with out-of-service reasons, status that disagrees with the board.
 2. Hospitals: status board and diversion.
 2. Map: coverage heatmaps for ambulance, engine and ALS, more map layers, accidents, construction and floods closing roads, school, stadium and event traffic, hotspots by neighborhood, hard-to-reach areas.
 3. Workstation: resizable panels and layouts, incoming call queue order, incident and unit history and search, hospital and agency panels, drag and drop, make an incident from the map, keyboard shortcuts you can change, radio and alert sounds, notification priorities, dispatcher notes outside an incident, supervisor dashboard, workload meter. Reports: response times, calls by district and hour, unit use, missed and abandoned calls, shortages. Overlays for weather, hazards, closures, traffic and incident density.
 3. Sound: voiced callers, fuller radio audio.
-4. Play: shift length and start time, quiet and busy shifts, random major incidents and mass casualty, special events, multi-agency incident command, shift handover, performance grading, post-shift report and audit log, training mode, randomized staffing and fleets, supervisor over several dispatchers, scenario editor, multiplayer dispatch and field, AI crews that treat. Dispatcher fatigue and mistakes.
+4. Play: shift length and start time, quiet and busy shifts, random major incidents and mass casualty, special events, multi-agency incident command, shift handover, performance grading (each call on its record, units and speed, and judgment), post-shift report and audit log, training mode, randomized staffing and fleets, supervisor over several dispatchers, scenario editor, multiplayer dispatch and field, AI crews that treat. Dispatcher fatigue and mistakes.
 
 Stations (checked Dec 29):
 - No station needs vehicles added for coverage: from a sample of homes, the nearest ambulance is at most about 4 minutes' drive in clear afternoon traffic, the nearest engine about 5. The fire training academy has none, and Fire Stations 51 and 60 have no engine.
@@ -303,7 +328,6 @@ Stations (checked Dec 29):
 - With every unit shown, labels overlap on the zoomed-out map.
 
 - Play a desk call in 3D: the dispatcher's crews are all AI, and a 3D call makes its own incident (paged and worked over the radio there). `crews.claim` is the hook; nothing connects the desk to the 3D scene yet.
-- A dispatcher and a field crew as two players in co-op.
 - Hear it: voiced callers and radio, and talking to the caller instead of typing.
 - AI crews assess and transport but do not treat.
 - The workstation on a phone or iPad, and a pass on a real graphics card and speakers.
@@ -332,10 +356,11 @@ Stations (checked Dec 29):
 - A persistent world where incidents, relationships, injuries and community events can have consequences across multiple shifts. Closed roads and damage that stay until repaired, injuries and fatigue that carry over, staff leaving or transferring, changing hospital load and call volume, neighborhoods recovering, news coverage, investigations, commendations and discipline, a kept response history.
 - Player reputation should vary between patients, coworkers, supervisors, hospitals and the community.
 - Players should be able to observe and learn from other professions before choosing a career path.
+- Case challenges: a short curated set of cases on one complaint, such as chest pain.
 - A scenario editor that lets players create incidents using locations, patients, injuries, personnel, equipment and environmental conditions. Covers building a custom call. Also bystanders, witnesses, vehicles, responders, weather, time, traffic, closures, fire, caller lines, escalation, objectives, hospitals and endings, with sharing, import and export, ratings, difficulty and random variations.
 - Training scenarios should support instructor observation, playback, performance review and customized evaluation criteria. Also instructor voice and live control of patients, incidents and resources, skill, crew, dispatch, command, radio and paperwork assessments, grading criteria, history, repeats, comparisons and certificates.
 - An observer mode allowing someone to watch an entire response without controlling a character.
-- A spectator or instructor camera with free movement, replay controls and the ability to inspect events from different perspectives. Replay covers first and third person and the desk, unit movement, radio, patient state, equipment use, marked decisions, mistakes and delays, comments, export and sharing.
+- A spectator or instructor camera with free movement, replay controls and the ability to inspect events from different perspectives. Start with watching your own call back as body camera footage beside the review timeline, jumping to a moment and saving a clip. Later, see through each responder's body camera. Replay covers first and third person and the desk, unit movement, radio, patient state, equipment use, marked decisions, mistakes and delays, comments, export and sharing.
 
 ### My highest-priority additions
 If I were choosing only five to add right now:
@@ -371,7 +396,7 @@ From your longer list. Only what is not built and not already on a line above (a
 15. Replay and instructor tools.
 
 ### EMS field work
-- Scene: size-up, safe working areas, several crews with patients assigned between them, treatment areas, triage, tags and reassessment in 3D, transfer of care, leaving against advice, patient walking off, witness interviews, photos, belongings, exposure reporting, scene decontamination and gear left behind.
+- Scene: size-up (listen at the door and look through a window before going in), safe working areas, several crews with patients assigned between them, treatment areas, triage, tags and reassessment in 3D, transfer of care, leaving against advice, patient walking off, witness interviews, photos, belongings, exposure reporting, scene decontamination and gear left behind.
 - Paperwork: medication, procedure and vital sign records in one chart, corrections, supervisor audits and quality review, matching the hospital chart, penalties for gaps, billing.
 - End-of-life decisions: DNR and POLST forms and advance directives found on scene, obvious signs of death, stopping a resuscitation with medical control, telling the family.
 - Consent: minors, guardians, power of attorney, implied consent, protective holds, a patient who cannot decide.
@@ -379,8 +404,8 @@ From your longer list. Only what is not built and not already on a line above (a
 - Infection control: fever and cough flagged at dispatch, N95 and gown, disinfecting the rig and stretcher afterwards.
 - Mandated reports: suspected neglect or violence, who must be told and what goes in the chart.
 - Everyday low-acuity work: lift assists, nobody found, frequent callers, community paramedic home visits.
-- After a call: hospital follow-up on what the patient turned out to have, a crew debrief and peer support after hard ones.
-- Protocol and drug cards you can open during a call, only when you choose to.
+- After a call: hospital follow-up on what the patient turned out to have, a crew debrief and peer support after hard ones. Crew stress carries between shifts and eases with time off or support, as in Ready or Not; a partner who gets too worn down leaves.
+- Protocol and drug cards you can open during a call or at the dispatch desk, only when you choose to.
 
 ### Fire suppression and apparatus
 - Hoses you lay and couple: length, friction loss, pressure, hydrants, tender shuttles, pump panel and gauges, several lines, advancing up stairs and round things, kinks and damage, nozzles and flow.
@@ -418,11 +443,6 @@ From your longer list. Only what is not built and not already on a line above (a
 - Community: CPR and first aid courses, public AEDs (map and upkeep), fire safety and school visits, smoke alarms, drills, health campaigns, complaints and feedback, recognition, news, social media and rumors, trust, public meetings, open houses.
 - Other agencies: search and rescue, volunteer fire, private and hospital ambulance services, emergency management, public works, utilities, towing, roadside help, animal control, park rangers, lifeguards, marine rescue, airport, rail and transit, environmental and public health teams, shelters, coroner and mortuary.
 
-### Multiplayer
-- Several players per crew and several crews, fire, police and rescue seats, supervisors, commanders and field training officers, shared patient, gear, vehicles, traffic, incident, dispatch and radio.
-- A player dispatcher who assigns real players, tracks them, takes their reports, calls mutual aid, names hospitals and sends alerts; several dispatchers and a supervisor.
-- Instructor, student and observer roles, group exercises, recording and grading, private and public servers, persistent worlds.
-
 ### Modes, settings and mods
 - Modes: career, free play, firefighter, police, rescue, incident commander, hospital receiving, emergency management, challenge, major incident, volunteer, department management, sandbox, real-time and fast shifts.
 - Settings: key and controller rebinding, wheel and pedals, several monitors and ultrawide, sliders for crowds, traffic, call rate, difficulty, realism, shortages and AI independence, radio and control options, custom HUD and desk, interiors, uniforms and gear layouts, colorblind modes, audio description, cloud saves and backups, exportable histories, offline play, department protocols and agency setups.
@@ -430,4 +450,4 @@ From your longer list. Only what is not built and not already on a line above (a
 - Photo mode (free camera, no overlay) and the game's own text in other languages.
 
 ### Games to study
-- Flashing Lights (multi-agency co-op), 911 Operator and 112 Operator (calls, workload, resources), Rescue HQ (stations and budgets), Ambulance Life (patients, driving, career), Emergency Call 112 and Firefighting Simulator: The Squad (fireground), EMERGENCY 5 (incident command), Police Simulator (patrol), Contraband Police (inspections, evidence).
+- Flashing Lights (multi-agency co-op), 911 Operator and 112 Operator (calls, workload, resources), Rescue HQ (stations and budgets), Ambulance Life (patients, driving, career), Emergency Call 112 and Firefighting Simulator: The Squad (fireground), EMERGENCY 5 (incident command), Police Simulator (patrol), Contraband Police (inspections, evidence), Ready or Not (briefings, optional objectives, helmet cameras, door wedges), Lethal Company (proximity voice), REALITi and SimX (monitors, debrief, instructor control), Full Code (cases and debrief), Dispatch Simulator (desk grading).
