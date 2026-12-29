@@ -89,8 +89,9 @@ import { reactTo } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
 import { createFireView } from "../world/fire.js";
 import { createPoliceResponse } from "../call/police.js";
-import { officerRoutes } from "../people/policeRoute.js";
-import { createPoliceView } from "../people/policeView.js";
+import { officerRoutes, hallRoutes } from "../people/policeRoute.js";
+import { createPoliceView, RESPONDERS } from "../people/policeView.js";
+import { createBackup } from "../call/backup.js";
 import { closedEdges } from "../../incident/domains/roads.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
 import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
@@ -995,10 +996,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const police = call ? createPoliceResponse({ key: SCEN_KEY, S: sc.S, rng: mulberry32(SEED + 202), note: say,
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
   let policeView = null, policeViewAsked = false;
+  // Where each arrival stops: in line behind where the ambulance parks, in the order they come,
+  // so a later one never has to drive through an earlier one.
+  let curbTail = 6.45; // [G] m behind the ambulance's middle, clear of its rear doors and the cot
+  function curbSpot(len) {
+    const park = parkedPose(MAP, MAP.callAddress), back = curbTail + len / 2;
+    curbTail = back + len / 2 + 1.5;
+    return { x: park.position.x - Math.sin(park.yaw) * back, z: park.position.z - Math.cos(park.yaw) * back, yaw: park.yaw };
+  }
   function loadPoliceView() {
     policeViewAsked = true;
-    const park = parkedPose(MAP, MAP.callAddress), BACK_M = 9;
-    const spot = { x: park.position.x - Math.sin(park.yaw) * BACK_M, z: park.position.z - Math.cos(park.yaw) * BACK_M, yaw: park.yaw };
+    const spot = curbSpot(RESPONDERS.police.size.len);
     const routes = officerRoutes(walkUp.plan).map((path, i) => [
       { x: spot.x + i * 0.5, y: 0, z: spot.z },
       ...path.map((q) => { const w = walkUp.worldAt(q.x, q.z, 0); return { x: w.x, y: q.y, z: w.z }; }),
@@ -1025,6 +1033,34 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const phase = police.state.phase;
     if (phase !== "none" && call.state.phase !== "available") incident.post("unit.status", { id: "pd1", agency: "police", at: MAP.callAddress,
       status: phase === "enroute" ? "enroute" : "onscene" }, clock.simTime);
+  }
+  // A second ambulance or an engine (call/backup.js), asked for on the radio. They pull up the same
+  // way; in the walk-up their crews come in and stand by in the entry hall.
+  const backup = call ? Object.fromEntries(["ambulance", "engine"].map((kind, i) => [kind, createBackup(kind, {
+    rng: mulberry32(SEED + 204 + i), note: say,
+    record: (k, extra) => callEvents.push({ t: clock.simTime, kind: k, ...extra }),
+  })])) : {};
+  const backupViews = {};
+  function loadBackupView(kind, i) {
+    backupViews[kind] = null;
+    const routes = walkUp ? hallRoutes(walkUp.plan, i ? -1 : 1).map((path) =>
+      path.map((q) => { const w = walkUp.worldAt(q.x, q.z, 0); return { x: w.x, y: q.y, z: w.z }; })) : [];
+    const spot = curbSpot(RESPONDERS[kind].size.len);
+    createPoliceView(scene, { kind, spot, routes, rng: mulberry32(SEED + 206 + i),
+      enter: () => world.doors.openBuilding(MAP.callAddress),
+      blocked: (x, z) => foot.active && Math.hypot(foot.position.x - x, foot.position.z - z) < RESPONDERS[kind].size.len / 2 + 0.5,
+    }).then((v) => { if (!ac.signal.aborted) backupViews[kind] = v; }, (e) => console.warn(`${kind} view`, e));
+  }
+  function stepBackup(dt) {
+    Object.values(backup).forEach((b, i) => {
+      b.update(clock.simTime);
+      const { phase } = b.state;
+      if (phase === "none") return;
+      if (phase === "here" && world && !(b.kind in backupViews)) loadBackupView(b.kind, i);
+      backupViews[b.kind]?.update(dt);
+      if (call.state.phase !== "available") incident.post("unit.status", { id: b.spec.unit, agency: b.spec.agency, at: MAP.callAddress,
+        status: phase === "enroute" ? "enroute" : "onscene" }, clock.simTime);
+    });
   }
   menu.addProvider((ctx) => {
     if (!police || !ctx.self || call.state.phase === "available" || police.state.phase !== "none") return [];
@@ -2011,7 +2047,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The dispatch radio (../../dispatch/radio/): the page, the crew's own transmissions and what
   // dispatch says back, all filed with the call's incident. X, or "Radio dispatch" on your own ring.
   const fieldRadio = call && transport && !PATROL ? createCallRadio({
-    map: MAP, incident, scen: SCEN_KEY, scenario: sc.S, address: MAP.callAddress, police, startHour: CALL_HOUR,
+    map: MAP, incident, scen: SCEN_KEY, scenario: sc.S, address: MAP.callAddress, police, backup, startHour: CALL_HOUR,
     state: () => ({ call: call.state.phase, transport: transport.state.phase }),
     onLine: (line) => {
       say(`Dispatch: "${line.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);
@@ -2407,6 +2443,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       fieldPanel?.update();
       syncIncident?.(clock.simTime);
       stepPolice(n / 60);
+      stepBackup(n / 60);
       // The receiving bay: the hospital's stretcher beside where our cot comes off, and whoever is standing there.
       if (transport?.bay && !bayBusy && !callOver) {
         bayBusy = true;
@@ -2587,7 +2624,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { fieldRadio, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
 

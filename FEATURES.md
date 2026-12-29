@@ -25,6 +25,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The light switches on the walk-up's stairs and landings work the light for that floor.
 - Patient lying or sitting where the call says, in the recovery position when rolled, with gloves, dark rooms and a loose needle that can stick you.
 - Police: sent with calls where somebody may hurt the crew, or asked for on the radio; a patrol car pulls up and two officers walk up to the flat. Going in ahead of them on an unsafe scene can interrupt your work.
+- On the radio you can also ask for another ambulance or an engine. It drives in and pulls up behind you; at the walk-up its crew of two comes in and stands by in the entry hall.
 - Loose needles, lancets and broken glass where the case supports them; eye protection stops vomit reaching your eyes; wash at a tap and report by radio or in the handoff, and the debrief and score show what was done.
 - Skin color, cyanosis and capillary refill can be judged only when enough light reaches the patient where they lie; breathing, sounds and touch still come through in the dark.
 - Sitting a patient forward sits them up on screen, and you can lay them back down.

@@ -32,3 +32,17 @@ export function officerRoutes(plan) {
     [...up, { x: landing, y: top, z: door.at }, { x: door.fixed + 0.3, y: top, z: door.at }, { x: inside.x, y: top, z: inside.z }],
   ];
 }
+
+/**
+ * A second ambulance's or an engine's crew: in at the street door to stand by along one side of
+ * the entry hall (side +1 or -1), clear of the police upstairs and of the way through.
+ */
+export function hallRoutes(plan, side) {
+  const hall = plan.rects.hall;
+  const z0 = side > 0 ? 0.3 : hall.z0, z1 = side > 0 ? hall.z1 : -0.3;
+  const mid = (hall.x0 + hall.x1) / 2;
+  return [[hall.x0, mid], [mid, hall.x1]].map(([x0, x1]) => {
+    const spot = freeSpotIn(plan, 0, { x0, x1, z0, z1 }) ?? { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
+    return [{ x: plan.X + 0.6, y: 0, z: 0 }, { x: plan.X - 0.6, y: 0, z: 0 }, { x: spot.x, y: 0, z: spot.z }];
+  });
+}

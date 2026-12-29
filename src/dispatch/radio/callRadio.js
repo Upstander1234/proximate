@@ -3,11 +3,12 @@
 // here is the game. It knows what the scenario's dispatch lines said and what comes over the air,
 // nothing else. No Babylon and no DOM; ./radioPanel.js draws it.
 //
-// createCallRadio({ map, incident, scen, scenario, address, state, startHour, police, onLine }) ->
+// createCallRadio({ map, incident, scen, scenario, address, state, startHour, police, backup, onLine }) ->
 // null when the map has no such unit, else
 // { options(), send(id), say(text), step(t), log(), incidentId, dispose() }
 //   state()   -> { call: "available"|"enroute"|"onScene", transport: the transport's phase }
 //   police    the call's police response (../../sim3d/call/police.js), or null
+//   backup    { ambulance, engine } from ../../sim3d/call/backup.js, or none
 //   onLine    hears every line dispatch puts on the air, to speak and show it
 import { createDispatch, CORE_STATIONS } from "../core/index.js";
 import { attachCrews } from "./index.js";
@@ -29,7 +30,7 @@ export function reportedIn(text) {
   return info;
 }
 
-export function createCallRadio({ map, incident, scen, scenario, address, state, startHour = 14, police = null, unit = "medic1", rng = Math.random, onLine = () => {} }) {
+export function createCallRadio({ map, incident, scen, scenario, address, state, startHour = 14, police = null, backup = {}, unit = "medic1", rng = Math.random, onLine = () => {} }) {
   // The dev maps have their own stations, not the city's.
   const stations = map.buildings.some((b) => b.vehicles && CORE_STATIONS.includes(b.id)) ? CORE_STATIONS : "all";
   const dispatch = createDispatch({ map, incident, stations });
@@ -79,6 +80,9 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     if (p.transport === "atHospital" || p.transport === "handoff") add("atHospital", "At hospital");
     if (p.transport === "cleared") add("clear", "Clear and returning");
     if (police && police.state.phase === "none" && p.call !== "available" && p.transport !== "cleared") out.push({ id: "police", label: "Request police" });
+    if (p.call !== "available" && p.transport !== "cleared") {
+      for (const b of Object.values(backup)) if (b.state.phase === "none") out.push({ id: b.kind, label: b.spec.label });
+    }
     return out;
   }
 
@@ -102,6 +106,9 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     } else if (oid === "police") {
       me.request("police");
       police.request(now); // says dispatch's answer itself
+    } else if (backup[oid]) {
+      me.request(backup[oid].spec.need);
+      backup[oid].request(now);
     }
     return true;
   }
@@ -112,7 +119,14 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     if (!id || !words) return false;
     const has = (oid) => options().some((o) => o.id === oid);
     const q = words.toLowerCase();
-    if (/\b(police|pd|law enforcement)\b/.test(q) && /\b(request|need|send|get)\b/.test(q) && has("police")) return send("police");
+    // Police, another ambulance, an engine: any of them asked for in the same breath.
+    const asks = /\b(request(ing)?|need|send|get)\b/.test(q);
+    const wanted = asks ? [
+      /\b(police|pd|law enforcement)\b/.test(q) && "police",
+      /\b(another|second|additional|one more|backup) (ambulance|medic|unit|bus|rig)\b|\b(request(ing)?|send)\b[^.]*\bambulance\b/.test(q) && "ambulance",
+      /\b(request(ing)?|need|send|get)\b[^.]*\b(engine|fire truck|fire department)\b/.test(q) && "engine",
+    ].filter((k) => k && has(k)) : [];
+    if (wanted.length) return wanted.map(send).every(Boolean);
     if (/\bpatient contact\b/.test(q) && has("contact")) return send("contact");
     if (/\bon.?scene\b/.test(q) && q.length < 40 && has("onscene")) return send("onscene");
     if (/^(copy|responding|en ?route|show us)\b/.test(q) && q.length < 40) return has("copy") ? send("copy") : (me.copy(words), true);

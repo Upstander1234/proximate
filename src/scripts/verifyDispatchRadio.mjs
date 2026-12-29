@@ -4,6 +4,7 @@ import { gameMap } from "../sim3d/world/maps/gameMap.js";
 import { createDispatch } from "../dispatch/core/index.js";
 import { createIncident } from "../incident/incident.js";
 import { createCallRadio } from "../dispatch/radio/callRadio.js";
+import { createBackup } from "../sim3d/call/backup.js";
 import { linkCall } from "../sim3d/call/incidentLink.js";
 import { attachCrews } from "../dispatch/radio/index.js";
 import { readTransmission } from "../dispatch/radio/replies.js";
@@ -174,6 +175,30 @@ const od = { at: map.callAddress, type: "overdose", scen: "od", patients: 1, haz
   check("the history holds both sides", radio.log().some((l) => l.who === "Dispatch") && radio.log().some((l) => l.who === "Medic 1") && /copy, clear/.test(radio.log().at(-1).text));
   check("the dev map works too", !!createCallRadio({ map: gameMap("slice"), incident: createIncident(), scen: "od", scenario: {}, address: "slice-house1", state: () => state }));
   radio.dispose();
+}
+
+// Another ambulance and an engine, by button and in the crew's own words.
+{
+  const incident = createIncident(), state = { call: "onScene", transport: "scene" }, lines = [];
+  const make = () => Object.fromEntries(["ambulance", "engine"].map((k) => [k, createBackup(k, { rng: () => 0.5, note: (x) => lines.push(x) })]));
+  const open = (backup) => { const r = createCallRadio({ map, incident: createIncident(), scen: "od", scenario: {}, address: map.callAddress, state: () => state, backup, rng: mulberry32(3) }); r.step(1); return r; };
+  let backup = make(), radio = open(backup);
+  const ids = () => radio.options().map((o) => o.id);
+  check("the radio offers another ambulance and an engine", ids().includes("ambulance") && ids().includes("engine"));
+  radio.send("ambulance"); radio.send("engine");
+  check("asking sends both, once", backup.ambulance.state.phase === "enroute" && backup.engine.state.phase === "enroute" && !ids().includes("engine") && !radio.send("engine"));
+  check("the request goes out on the air", radio.log().filter((l) => /Requesting/.test(l.text)).length === 2);
+  backup.ambulance.update(backup.ambulance.state.dueAt - 1);
+  check("not there early", backup.ambulance.state.phase === "enroute");
+  backup.ambulance.update(backup.ambulance.state.dueAt);
+  check("then it pulls up", backup.ambulance.state.phase === "here" && lines.at(-1) === "A second ambulance pulls up.");
+  radio.dispose();
+  for (const [words, want] of [["send me another ambulance", "ambulance"], ["requesting an engine", "engine"], ["we need another medic unit and an engine", "ambulance,engine"], ["male found in the engine bay, breathing", ""], ["loading him into the ambulance", ""]]) {
+    backup = make(); radio = open(backup); radio.say(words);
+    const got = Object.values(backup).filter((b) => b.state.phase === "enroute").map((b) => b.kind).join();
+    check(`"${words}" sends ${want || "nobody"}`, got === want, got);
+    radio.dispose();
+  }
 }
 
 // What a dispatcher might say.
