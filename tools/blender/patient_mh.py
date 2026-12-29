@@ -471,6 +471,9 @@ for ob in [o for o in scene.collection.objects if o.name.startswith("H_")]:
 out = os.path.join(ROOT, "public", "models", f"{NAME}_{SEX}.glb")
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, export_image_format="AUTO",
                           export_animations=False, export_morph_normal=False)
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+import lashes
+lashes.patch(out)
 print("wrote", out, os.path.getsize(out))
 
 if PREVIEW:

@@ -24,7 +24,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "public", "models", f"player_{SEX}.glb"))
 scene = bpy.context.scene
 for o in list(bpy.data.objects):
-    if o.type == "MESH" and (o.name.startswith(("G_", "base_", "shoes")) or o.name in ("lids", "pupils", "brows")
+    if o.type == "MESH" and (o.name.startswith(("G_", "base_", "shoes")) or o.name in ("lids", "pupils", "brows", "lashes")
                              or (not o.data.materials and o.parent is None)):
         bpy.data.objects.remove(o)
 body = bpy.data.objects["body"]

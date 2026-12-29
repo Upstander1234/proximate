@@ -74,7 +74,7 @@ export function createAccessorySlot(scene, body, prefix = "") {
     const eyes = skinned.find((m) => /(?:^|_)eyes$/.test(m.name));
     if (!eyes) return now;
     // What is worn over the skin: the outfit's garments (not the face's parts, the shoes or the hair).
-    const garments = skinned.filter((m) => m !== body && !/(?:^|_)(eyes|brows|lids|pupils|shoes\d*)(?:_primitive\d+)?$/.test(m.name)
+    const garments = skinned.filter((m) => m !== body && !/(?:^|_)(eyes|brows|lashes|lids|pupils|shoes\d*)(?:_primitive\d+)?$/.test(m.name)
       && !/(?:^|_)H_|^hair_/.test(m.name) && !/MH_(Hair|skin)/.test(m.material?.name ?? ""));
     const under = garments.filter((m) => /(?:^|_)base_\d(?:_primitive\d+)?$/.test(m.name));
     const measured = measureBody({ body: shaped(body), bones, eyes: eyes.getVerticesData(VertexBuffer.PositionKind), garments: garments.map(shaped), under: under.map(shaped) });

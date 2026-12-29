@@ -17,6 +17,9 @@ import bmesh
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lashes
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MODELS = os.path.join(ROOT, "public", "models")
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -347,6 +350,7 @@ def person(name):
             for nd in [n for n in m.node_tree.nodes if n.type == "NORMAL_MAP"]:
                 m.node_tree.nodes.remove(nd)
     export(os.path.join(OUT, f"npc_{name}.glb"), [rig] + keep, jpeg=True)
+    lashes.patch(os.path.join(OUT, f"npc_{name}.glb"))
 
 
 def strand_texture(seed=3, size=512):
