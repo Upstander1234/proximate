@@ -1,5 +1,7 @@
 // verifyPartnerTalk.mjs: orders, questions, suggestions both ways and a shared plan.
 import { createPartnerTalk } from "../sim3d/call/partnerTalk.js";
+import { jobLevel } from "../sim3d/call/partnerProtocol.js";
+import scope from "../scopes/northwood.js";
 let pass = 0, fail = 0;
 const ok = (n, c, x = "") => { if (c) pass++; else { fail++; console.log(`FAIL ${n} ${x}`); } };
 const state = { t: 0, onSceneAt: 0 }, seen = {}, given = [];
@@ -28,7 +30,7 @@ ok("asked history ticks itself off", /Nothing left/.test(await said("what's the 
 ok("saying no drops an idea", /\?/.test(await said("Any ideas?")) && /holding off/.test(await said("not yet")));
 talk = make(); state.sampleAsked = 0; delete seen.bp; given.length = 0; state.t = 0;
 talk.tick(); state.t = 100;
-ok("speaks up after a while with nothing measured", talk.tick().some((l) => /vitals/.test(l.say)) && !given.length);
+ok("speaks up after a while with nothing measured", talk.tick().some((l) => /pulse ox/.test(l.say)) && !given.length);
 ok("but not again at once", !talk.tick().length);
 ok("without a model, unplaced talk is asked again", /Say again/.test(await said("nice house")));
 talk = make({ config: { get: () => ({ provider: "server" }) }, ask: async () => '{"reply":"Sat is 71, give narcan.","facts":[]}' });
@@ -51,14 +53,17 @@ v = seeing({ awake: true, breathing: "normal", rate: "normal", cyanosis: "none",
 ok("a gurgling airway comes before the breathing", /suction/i.test(v), v);
 
 v = seeing({ awake: false, breathing: "normal", rate: "normal", cyanosis: "none", noise: null });
-ok("nobody can wake: a sugar is offered", /sugar/i.test(v), v);
+// The protocol's own order: the monitoring and a set of vitals come before the sugar.
+const ladder = async () => { const out = [v]; for (let i = 0; i < 3; i++) { await said("no"); state.t += 400; out.push(talk.tick().map((l) => l.say).join(" ")); } return out.join(" | "); };
+const asleep = await ladder();
+ok("nobody can wake: the protocol's order, then a sugar", /pulse ox.*cuff.*vitals.*sugar/i.test(asleep), asleep);
 
 v = seeing({ awake: true, breathing: "normal", rate: "normal", cyanosis: "mild", noise: null });
 ok("blue lips get the pulse ox", /pulse ox/i.test(v), v);
 
 v = seeing({ awake: true, breathing: "normal", rate: "normal", cyanosis: "none", noise: null });
-ok("a patient who looks well gets the old ladder", /vitals/i.test(v), v);
-ok("and a scene with no signs at all still works", /vitals/i.test(seeing(null)));
+ok("a patient who looks well gets the protocol's first step", /pulse ox/i.test(v), v);
+ok("and a scene with no signs at all still works", /pulse ox/i.test(seeing(null)));
 
 // The offer has to be a job, not just a sentence.
 talk = make({ signs: () => ({ awake: false, breathing: "none", rate: "none", cyanosis: "severe", noise: null }) });
@@ -83,6 +88,8 @@ const plan = await said("I'll suction him, then you get a set of vitals");
 ok("suction goes on the plan as the player's own job", /You've got suctioning the airway/.test(plan) && /I've got a set of vitals/.test(plan), plan);
 
 // The patient is described in the words the scenario uses for them, never guessed.
+// With the monitoring done and a pulse counted, the sugar is the next step.
+seen.spo2 = { value: 97, at: 390 }; seen.bp = { value: { sys: 120, dia: 80 }, at: 390 }; seen.pr = { value: 80, at: 390 };
 v = seeing({ awake: false, breathing: "normal", rate: "normal", cyanosis: "none", noise: null });
 ok("the default words are the same as the family's", /out of him/.test(v), v);
 talk = make({ signs: () => ({ awake: false, breathing: "normal", rate: "normal", cyanosis: "none", noise: null }), pr: { subj: "she", obj: "her", poss: "her" } });
@@ -126,6 +133,31 @@ ok("the pulse ox order is read back", real.order("attachPulseOx").say === 'SAM: 
   await t.hear("let's get him on the cot then go");
   ok("talking about getting the patient onto it is still the plan, not the cot's end", asked.length === before);
 }
+
+// The Northwood protocol and scope files.
+for (const k of Object.keys(seen)) delete seen[k];
+state.sampleAsked = state.opqrstAsked = 0;
+const asleepBreathing = { awake: false, breathing: "none", rate: "none", cyanosis: "none", noise: null };
+const offerAfter = (extra) => { talk = make(extra); partner.job = null; given.length = 0; state.t = 0; talk.tick(); state.t = 400; return talk.tick().map((l) => l.say).join(" "); };
+v = offerAfter({ signs: () => asleepBreathing, pulse: () => ({ present: false, t: 390 }) });
+ok("no pulse felt: compressions are offered", /compressions/.test(v) && !given.length, v);
+await said("yes");
+ok("and a yes starts them", given.join() === "cpr", given.join());
+v = offerAfter({ signs: () => asleepBreathing });
+ok("an unfelt pulse is not guessed at", /bag/.test(v), v);
+state.doses = [{ id: "bvm" }];
+v = offerAfter({ signs: () => asleepBreathing });
+ok("nobody is offered a job already being done", !/bag/i.test(v), v);
+state.doses = [];
+seen.spo2 = { value: 97, at: 0 }; seen.bp = { value: { sys: 120, dia: 80 }, at: 0 }; seen.pr = { value: 80, at: 0 };
+state.vitals = { HR: { value: "80", at: 0 } };
+v = offerAfter({ signs: () => null });
+ok("a stable patient's vitals are not repeated early", !/another set/.test(v), v);
+state.t = 1000; await said("no"); state.t = 1400;
+v = talk.tick().map((l) => l.say).join(" ");
+ok("but are offered again when the protocol says", /another set/.test(v), v);
+delete state.vitals;
+ok("the scope file sets the level for a job", jobLevel("attachPulseOx", 9) === scope.levels.pulseox && jobLevel("assessPupils", 0) === 0);
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
