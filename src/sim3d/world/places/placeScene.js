@@ -9,6 +9,7 @@ import { toonMaterial } from "../../render/toon.js";
 import { worldUVs } from "../../render/surfaces.js";
 import { YARD_PROPS } from "./yardProps.js";
 import { OUTDOOR_PROPS, foilBlanket } from "./outdoorProps.js";
+import { DINING_PROPS } from "./diningProps.js";
 import { publicUrl } from "../../../publicUrl.js";
 import { finishModel } from "../../render/finishes.js";
 import { spawnPerson, randomLook } from "../../people/person.js";
@@ -67,7 +68,7 @@ function wheelchair(scene, mat, parent) {
   }
   return root;
 }
-const PROPS = { wheelchair, ...COURT_PROPS, ...YARD_PROPS, ...OUTDOOR_PROPS, ...ROAD_PROPS };
+const PROPS = { wheelchair, ...COURT_PROPS, ...YARD_PROPS, ...OUTDOOR_PROPS, ...ROAD_PROPS, ...DINING_PROPS };
 
 /**
  * spawnPlaceScene(scene, place, frame, sc, { rng, inside, floorAt })

@@ -11,7 +11,7 @@ import { Mesh, MeshBuilder, TransformNode } from "@babylonjs/core";
 const WOOD = "#B08D5E", STEEL = "#8C4B36", DARK = "#1F2226", METAL = "#9AA0A6";
 
 /** Collects shapes by color, then merges each color into one mesh under a node. */
-function kit(scene, mat, parent, name) {
+export function kit(scene, mat, parent, name) {
   const root = new TransformNode(name, scene), by = new Map();
   root.parent = parent;
   const put = (m, hex, x, y, z) => { m.position.set(x, y, z); (by.get(hex) ?? by.set(hex, []).get(hex)).push(m); return m; };
