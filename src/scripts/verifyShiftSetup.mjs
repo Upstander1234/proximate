@@ -1,7 +1,8 @@
 // verifyShiftSetup.mjs: the 3D shift sign-on rules (src/sim3d/shift/shiftSetup.js).
 //   node src/scripts/verifyShiftSetup.mjs
 import { normalizeSetup, readSetup, writeSetup, scopeBlock, gateByScope, SHIFT_LEVELS,
-  loadoutFor, stockFor, packItem, spendItem, topUp, itemUsed, gateByStock } from "../sim3d/shift/shiftSetup.js";
+  loadoutFor, stockFor, packItem, spendItem, topUp, itemUsed, gateByStock,
+  DEPARTMENTS, departmentOf, departmentRig } from "../sim3d/shift/shiftSetup.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -17,6 +18,10 @@ writeSetup({ level: "aemt" }, storage);
 check("what is written is read back", is(readSetup(storage), { level: "aemt", rig: "ambBLS" }));
 box.set("proximate.shiftSetup", "{not json");
 check("a broken store reads as the default", readSetup(storage).level === "paramedic");
+
+check("the departments with a unit in the bay", is(DEPARTMENTS, ["County EMS", "Private EMS"]));
+check("each runs its own unit", departmentOf("ambALS") === "County EMS" && departmentRig("Private EMS", "paramedic") === "ambBLS");
+check("an EMT cannot join the ALS department", departmentRig("County EMS", "emt") === null);
 
 check("naloxone up the nose is open to everyone", scopeBlock("narcan", "emr") === null);
 check("an EMR may not put in a nasal airway", !!scopeBlock("npa_28", "emr") && scopeBlock("npa_28", "emt") === null);

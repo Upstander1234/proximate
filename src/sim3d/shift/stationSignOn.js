@@ -1,5 +1,5 @@
 // stationSignOn.js: the shift setup done with your hands in EMS Station 1. Look at your lockers to
-// choose the certification you work under today, at the ambulance in the bay to sign on to a unit,
+// choose the certification and department you work under today, at the ambulance in the bay to sign on to a unit,
 // and at the supply shelves to stock your bags. The choices and their rules are ./shiftSetup.js; this only says what is being looked at and
 // what the ring offers there.
 //
@@ -7,7 +7,7 @@
 // found by casting the eye's ray against the same pieces the floor plan lays out, as plain numbers.
 import { LEVELS } from "../../scope.js";
 import { quartersFixtures } from "../world/furniture.js";
-import { SHIFT_LEVELS, RIGS, rigName, rigAllowed } from "./shiftSetup.js";
+import { SHIFT_LEVELS, RIGS, rigName, rigAllowed, DEPARTMENTS, departmentOf, departmentRig } from "./shiftSetup.js";
 
 const REACH_M = 2.5;  // arm's length plus a step, as far as the ring's other furniture
 const BAY_DEPTH_M = 8; // quarters take the last 8 m of the plan (world/interiors.js `quarters`)
@@ -53,11 +53,18 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
   const sign = (patch) => {
     const was = setup.get(), now = setup.set(patch);
     if (now.level !== was.level) say(`You sign on as ${LEVELS[now.level].name}.`);
-    if (now.rig !== was.rig) say(`Your unit today is the ${rigName(now.rig)}.`);
+    if (now.rig !== was.rig) say(`Your unit today is the ${rigName(now.rig)}, with ${departmentOf(now.rig)}.`);
   };
   const levelNode = () => ({ id: "signon_level", label: `Certification: ${LEVELS[setup.get().level].name}`,
     children: () => SHIFT_LEVELS.map((k) => ({ id: `signon_level_${k}`,
       label: k === setup.get().level ? `${LEVELS[k].name} (signed on)` : LEVELS[k].name, run: () => sign({ level: k }) })) });
+  const deptNode = () => ({ id: "signon_dept", label: `Department: ${departmentOf(setup.get().rig)}`,
+    children: () => DEPARTMENTS.map((d) => {
+      const { level, rig: now } = setup.get(), rig = departmentRig(d, level);
+      return { id: `signon_dept_${d}`, label: d === departmentOf(now) ? `${d} (signed on)` : d,
+        ...(rig ? {} : { disabled: true, reason: "Your certification cannot lead that crew." }),
+        run: () => sign({ rig }) };
+    }) });
   const rigNode = () => ({ id: "signon_rig", label: `Unit: ${rigName(setup.get().rig)}`,
     children: () => RIGS.map((k) => ({ id: `signon_${k}`,
       label: k === setup.get().rig ? `${rigName(k)} (signed on)` : rigName(k),
@@ -68,7 +75,7 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
     /** A ring provider (ui/interact.js). */
     actions(ctx) {
       if (ctx.self || !ctx.onFoot || !open()) return [];
-      if (lookingAt(lockers)) return [levelNode()];
+      if (lookingAt(lockers)) return [levelNode(), deptNode()];
       if (openShelves && lookingAt(shelves)) return [{ id: "signon_shelves", label: "Stock your bags", run: openShelves }];
       return ctx.distance <= REACH_M && isTruck(ctx.mesh) ? [rigNode()] : [];
     },

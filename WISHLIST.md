@@ -116,7 +116,6 @@ Which list an item sits in is an estimate.
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### Only the 2D game has (open it with `?2d` on the web address)
-- Choosing your department for a shift.
 - Saves for 2D shifts.
 
 ### 2D game and classic story mode (being replaced by 3D)

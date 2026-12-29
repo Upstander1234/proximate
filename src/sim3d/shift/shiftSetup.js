@@ -5,7 +5,7 @@
 //
 // No Babylon and no DOM here, so node can check it (src/scripts/verifyShiftSetup.mjs).
 import { LEVELS } from "../../scope.js";
-import { KINDS, KIND_MIN_LEVEL_N } from "../../fleet.js";
+import { KINDS, KIND_MIN_LEVEL_N, DEPARTMENT_ORDER, DEPARTMENT_KINDS } from "../../fleet.js";
 // Not ../../scopes/index.js, which only Vite can load; 3D has the city's one scope.
 import northwood from "../../scopes/northwood.js";
 import { effectiveLvl } from "../../scopes/engine.js";
@@ -20,6 +20,13 @@ export const SHIFT_LEVELS = Object.keys(LEVELS).filter((k) => k !== "layperson")
 // The units in the 3D station's bay: both carry patients, which the 3D call needs.
 export const RIGS = ["ambBLS", "ambALS"];
 export const rigName = (rig) => KINDS[rig].label;
+// The 2D department picker, less the departments with no unit in this bay. The department is not
+// stored: it is whoever runs the unit you are signed on to.
+export const DEPARTMENTS = DEPARTMENT_ORDER.filter((d) => DEPARTMENT_KINDS[d].some((k) => RIGS.includes(k)));
+export const departmentOf = (rig) => KINDS[rig].agency;
+/** The unit `department` would put `level` on, or null when they could not lead its crew. */
+export const departmentRig = (department, level) =>
+  DEPARTMENT_KINDS[department].find((k) => RIGS.includes(k) && rigAllowed(k, level)) ?? null;
 
 /** The 2D vehicle picker's own rule: nobody rides a unit whose crew could outrank them. */
 export const rigAllowed = (rig, level) => LEVELS[level].n >= KIND_MIN_LEVEL_N[rig];
