@@ -50,7 +50,8 @@ for (const [type, width] of [["local", 11], ["arterial", 22]]) {
   ok("station vehicles skip a side with no room", spots.every((s) => s.side !== "mz"));
   ok("station vehicles stand off the wall and clear of the door", spots.every((s) => s.x > 20 && Math.abs(s.z) - VEHICLE_SIZE[s.kind].len / 2 >= 0.5));
   ok("a fire station parks its rescue truck, under either name", ["rescue", "heavyRescue"].every((k) => stationKinds("fireStation", { engine: 1, [k]: 1 }).join() === "engine,rescue"));
-  ok("a fire station parks its water tender", stationKinds("fireStation", { brush: 2, waterTender: 1 }).join() === "tender");
+  ok("a fire station parks its water tender and two brush trucks", stationKinds("fireStation", { brush: 2, waterTender: 1 }).join() === "tender,brush,brush");
+  ok("a fire station parks its hazmat unit beside the engine", stationKinds("fireStation", { engine: 1, hazmat: 1 }).join() === "engine,hazmat");
   ok("a police station parks two cars at most", stationKinds("policeStation", { patrol: 4 }).length === 2);
 }
 ok("a space is long enough for the longest car", Object.values(CAR_SIZE).every((s) => s.len < PARK_SPACE - 0.4));
