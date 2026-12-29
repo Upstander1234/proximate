@@ -148,6 +148,7 @@ import { basePose, reach, LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { createBayMove } from "../call/bayMove.js";
 import { crewAtBed } from "../call/edBay.js";
+import { createBystander } from "../call/bystander.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, createStuckWatch, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { atPatrolSite } from "../call/patrolSites.js";
 import { curbEdge, pathToCurb, edPlace, edDoorway, workDoors } from "../call/erArrival.js";
@@ -219,7 +220,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const CALL_HOUR = Number.isFinite(hourAsked) ? ((hourAsked % 24) + 24) % 24 : 10.5;
   // ?unit=patrol: a PATROL volunteer on foot, and this ambulance is the county unit that takes
   // over (call/patrolCall.js). Otherwise the player is this ambulance's crew.
-  const PATROL = qs.get("unit") === "patrol";
+  // ?unit=bystander: the story's first collapse. The player is a passer-by already beside them, with
+  // empty hands and a phone; PATROL takes over a minute after 911 (call/bystander.js).
+  const BYSTANDER = qs.get("unit") === "bystander";
+  const PATROL = qs.get("unit") === "patrol" || BYSTANDER;
   // ?onscene: a test shortcut that starts the call already on scene (call/onScene.js).
   const ON_SCENE = qs.has("onscene") && !PATROL;
   // Dev only: ?timescale=N runs the whole sim N times faster (for automated checks).
@@ -1009,7 +1013,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const out = [{ id: "watch", label: "Check your watch", run: () => say(`Your watch reads ${clockHM(CALL_HOUR, clock.simTime)}.`) }];
     if (ctx.onFoot) {
       const d = doorPoint(), p = foot.position;
-      out.push({ id: "getin", label: `Get in the ${MY_DOOR}'s seat`,
+      if (!BYSTANDER) out.push({ id: "getin", label: `Get in the ${MY_DOOR}'s seat`,
         disabled: Math.hypot(p.x - d.x, p.z - d.z) > 2.0, reason: `You are not at the ${MY_DOOR}'s door.`,
         run: () => toggleFoot() });
     } else {
@@ -1097,7 +1101,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     });
   }
   menu.addProvider((ctx) => {
-    if (!police || !ctx.self || call.state.phase === "available" || police.state.phase !== "none") return [];
+    if (BYSTANDER || !police || !ctx.self || call.state.phase === "available" || police.state.phase !== "none") return [];
     return [{ id: "police_ask", label: "Ask dispatch for police", run: () => { if (!fieldRadio?.send("police")) police.request(clock.simTime); } }];
   });
 
@@ -1654,6 +1658,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Dots on the body first; talk, the paperwork and your partner go in the row under them.
     return [...medical.group(own, areaOnScreen), ...talk, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
   });
+  const bystanding = BYSTANDER && sceneUi && scenePeople.patient ? createBystander({
+    patient: scenePeople.patient, shade: scenePeople.shade, you: () => foot.position, pronouns: pr, note: (text) => sceneUi.note(text), moved: () => patientRt.moveToShade(),
+  }) : null;
+  if (bystanding) menu.addProvider((ctx) => bystanding.entries(ctx.self, !!ctx.mesh && isUnder(ctx.mesh, scenePeople.patient.root) && ctx.distance <= sceneUi.reach));
   // Talking: a typed line to the patient or to whoever is with them, from across the room at most.
   const HEARING_M = 4; // [G] an ordinary indoor conversation
   const talk = sceneUi ? createTalkBox({ canvas, onSay: (text, to) => (to.id === "partner" ? tellPartner(text) : sceneUi.ask(text, { toBystander: to.id === "bystander" })) }) : null;
@@ -2187,7 +2195,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
 
   // A PATROL call: the volunteer starts on foot a short walk out with the backpack on, and
   // the county unit leaves quarters so it pulls up the drawn time after they reach the patient.
-  const patrol = PATROL && call ? createPatrolResponse({ log: call.log }) : null;
+  const patrol = PATROL && !BYSTANDER && call ? createPatrolResponse({ log: call.log }) : null;
   if (patrol) {
     const start = patrolStart(MAP, MAP.callAddress);
     foot.enter({ x: start.x, z: start.z }, start.yaw);
@@ -2221,9 +2229,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   };
 
   // ?onscene: dispatched and arrived, the crew in the flat with their bags, the truck at the curb.
-  if (ON_SCENE && call) {
+  // A bystander starts the same way, with no dispatch in the log and no kit set down.
+  if ((ON_SCENE || BYSTANDER) && call) {
     call.dispatchNow(0);
     call.arriveNow(0);
+    if (BYSTANDER) call.log.splice(0, call.log.length, { t: 0, text: sc.S.bystanders });
     const q = apartment?.patient;
     const spots = q ? onSceneSpots(walkUp.plan, q.floor, q.local, sc.staging.room) : null;
     if (spots) {
@@ -2252,10 +2262,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       foot.enter({ x: me.x, y: me.y, z: me.z }, Math.atan2(pt.x - me.x, pt.z - me.z));
       foot.pitch = -Math.atan2(me.y + foot.eyeM - lookY, Math.hypot(pt.x - me.x, pt.z - me.z));
       foot.aim();
-      monitor?.setDown(mine.x, mine.z, mine.y, pt);
-      let i = 0;
-      for (const bag of kits.values()) { const b = bags[i++]; bag.setDown(b.x, b.z, b.y); }
-      mover?.join(mate, pt);
+      if (!BYSTANDER) {
+        monitor?.setDown(mine.x, mine.z, mine.y, pt);
+        let i = 0;
+        for (const bag of kits.values()) { const b = bags[i++]; bag.setDown(b.x, b.z, b.y); }
+        mover?.join(mate, pt);
+      }
     }
   }
 
@@ -2558,6 +2570,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const amb = { x: chassis.position.x, y: chassis.position.z, vx: lv.x, vy: lv.z };
       // A volunteer's response is their own walk: the call tracks the player, not the truck.
       call.update(n / 60, clock.simTime, patrol ? { x: foot.position.x, y: foot.position.z, vx: 0, vy: 0 } : amb);
+      if (bystanding) {
+        bystanding.update(clock.simTime);
+        if (bystanding.over && !callOver && onLeave && !devBridge) { callOver = true; onLeave({ ...callResult(), bystander: bystanding.outcome }); }
+      }
       if (patrol) {
         patrol.update(clock.simTime, patrolHooks);
         if (patrol.state.phase === "over" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }

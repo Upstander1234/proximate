@@ -69,7 +69,10 @@ export default function StoryMode3d({ saveId = null, path = "university", diffic
     let disposed = false, call = null;
     // Chapter 1's shifts are PATROL's, on campus.
     const patrol = chapter.learningMode === "zth" && !chapter.ch1Done;
-    const params = { scen: chapter.scen, level: chapter.level, ...(patrol ? { unit: "patrol", site: (chapter.career?.idx ?? 0) * 397 } : {}) };
+    // The first collapse, before any certification: the player passing by (call/bystander.js).
+    const collapse = chapter.phase === "campaignHeatStrokeSim";
+    const params = collapse ? { scen: chapter.scen, level: "layperson", unit: "bystander" }
+      : { scen: chapter.scen, level: chapter.level, ...(patrol ? { unit: "patrol", site: (chapter.career?.idx ?? 0) * 397 } : {}) };
     const look = lifeLook(chapter, savedLook() ?? DEFAULT_LOOK);
     // No result means the player left from the pause menu: the call was not finished, so the
     // shift does not move on and the station offers it again.
@@ -78,8 +81,9 @@ export default function StoryMode3d({ saveId = null, path = "university", diffic
       setTimeout(() => c?.dispose(), 0);
       setInCall(false);
       setReady(false);
-      if (result) showAchievements(recordCall(result));
-      const state = result ? { ...save.current, ...creditCall(save.current, result) } : { ...save.current, phase: "station" };
+      if (result && !collapse) showAchievements(recordCall(result));
+      const state = result && !collapse ? { ...save.current, ...creditCall(save.current, result) }
+        : !result && save.current.phase === "kit" ? { ...save.current, phase: "station" } : save.current;
       keep(state);
       setChapter(null);
       screenUp.current = { panel: null, state, callResult: result };

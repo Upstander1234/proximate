@@ -204,6 +204,9 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     return gone.length;
   }
 
+  /** Dragged out of the sun: the engine stops the solar heat gain (the Move to shade procedure). */
+  function moveToShade() { giveDose(s, { id: "moveToShade", at: s.t }); s.done.moveToShade = 1; }
+
   // ---- airway adjuncts, suction and oxygen (A5) ---------------------------
   // All three hand the engine the PHYSICAL RESULT of what the player did and nothing else. The
   // rules that work that result out are in sim3d/interact/{adjuncts,suction,oxygen}.js; what the
@@ -334,7 +337,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     pres, update, setSpeed, rouse, pupils, bvm, stopBvm,
     /** Take a running procedure off the patient again (the pacer switched off). */
     dropProc: (id) => dropDose((d) => d.id === id),
-    adjunctIn, adjunctOut, suctionPass, suctionStimulus, jolted, oxygenOn, oxygenOff,
+    moveToShade, adjunctIn, adjunctOut, suctionPass, suctionStimulus, jolted, oxygenOn, oxygenOff,
     /** Whether this patient tolerates the adjunct that just went in. The engine's call. */
     adjunctAttempt: (kind, detail) => applyAdjunctAttempt(activePatient(s), kind, detail),
     give: (id, amount) => { const d = giveDose(s, { id, at: s.t, ...(amount != null ? { amount } : {}) }); s.given[id] = (s.given[id] ?? 0) + 1; return d; },

@@ -262,6 +262,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The garage is a 3D room at your apartment: your own car and bike stand in it, and a board on the wall shows the license, passes, parking tickets and car loan.
 - PATROL calls happen at student houses by University Hill, a different one from page to page, and the county crew takes over even when a tree or parked car holds their truck short.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
+- The heat stroke collapse on the quad is a 3D scene: you are a passer-by with a phone, who can call 911 and drag him under the team canopy until PATROL takes over.
 - Every story call is played in 3D, chapter shifts included, at the certification the story has earned. Leaving one from the pause menu in a chapter shift does not count it.
 - One save for the whole story, and a written review after a shift.
 - The phone is a 3D handset held in your hand over the city, with the same apps and save as before. P opens it; P or Esc puts it away.

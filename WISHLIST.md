@@ -136,6 +136,7 @@ in this order:
 - Chapter 1's calls in 3D have none of the old coaching cards or the more senior crew's scripted takeover line.
 - The player walks from place to place instead of being teleported.
 - Next in opening order: the diner collapse, the flyer and the first aid course as fully staged scenes.
+- The heat stroke collapse: PATROL is only announced in text, nobody walks up; the drag moves the body without animating your hands or the patient.
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
 - Room realism, still to do: dress `campus_quad`, `hospital_bay`, `volunteer_rescue`, `station_dusk`, `patrol_station`, `crosswind`, `community_college`, `bikeshop` and `dispatch` with CC0 Poly Haven props (`polyhaven()` in `tools/blender/story_common.py`); model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
