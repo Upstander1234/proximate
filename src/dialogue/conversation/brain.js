@@ -61,7 +61,8 @@ export function buildPartnerPrompt({ partner, readings, plan, seated, jobs, text
 }
 
 export function parseReply(raw) {
-  const text = String(raw || "").replace(/<think>[\s\S]*?<\/think>/g, "");
+  // Drop reasoning a model wrote out, also when only its closing or only its opening tag came.
+  const text = String(raw || "").replace(/^[\s\S]*<\/think>/, "").replace(/<think>[\s\S]*$/, "");
   const from = text.indexOf("{"), to = text.lastIndexOf("}");
   if (from < 0 || to <= from) return null;
   try {

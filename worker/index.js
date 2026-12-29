@@ -5,12 +5,10 @@
 // fields (never a prompt), sizes are limited, the answer is one short reply, only pages from this
 // site are served, and each visitor is rate limited. There is no spending cap.
 import { buildPrompt, buildPartnerPrompt, parseReply } from "../src/dialogue/conversation/brain.js";
-import { configured, askProvider } from "./providers.js";
+import { configured, askProvider, timing } from "./providers.js";
 
 const MAX_BODY = 24000;
 const MAX_REPLY = 320;
-const TRY_MS = 5000;           // one provider gets this long
-const TOTAL_MS = 10000;        // and all of them together this long
 const COOL_MS = 30000;         // a provider that failed is skipped this long
 const COOL_SETUP_MS = 300000;  // longer for a bad key, model name or empty account
 
@@ -45,25 +43,65 @@ export function promptFor(b) {
   return null;
 }
 
-/** Takes turns between the providers that are not cooling off, moving on when one fails. */
-async function answer(providers, prompt) {
-  const at = turn++ % providers.length;
-  const started = Date.now();
-  for (const p of [...providers.slice(at), ...providers.slice(0, at)]) {
-    if ((coolUntil.get(p.id) ?? 0) > Date.now()) continue;
-    const left = Math.min(TRY_MS, TOTAL_MS - (Date.now() - started));
-    if (left < 1000) break;
-    try {
-      const out = parseReply(await askProvider(p, prompt, AbortSignal.timeout(left)));
-      if (out && out.reply.trim() && out.reply.length <= MAX_REPLY) return { reply: out.reply, facts: out.facts.slice(0, 20), via: p.id };
-      console.warn(`talk: ${p.id} gave no usable reply`);
-    } catch (e) {
-      const status = e?.status;
-      coolUntil.set(p.id, Date.now() + ([400, 401, 402, 403, 404].includes(status) ? COOL_SETUP_MS : COOL_MS));
-      console.warn(`talk: ${p.id} failed (${status ?? e?.name ?? "error"})`); // never the key or what was said
+/** One provider's line, or null. A provider that errors or times out is left alone for a while. */
+async function attempt(p, prompt, stop) {
+  const started = performance.now();
+  const took = () => Math.round(performance.now() - started);
+  const cool = (ms) => coolUntil.set(p.id, Date.now() + ms);
+  const limit = AbortSignal.timeout(timing.tryMs);
+  try {
+    const out = parseReply(await askProvider(p, prompt, AbortSignal.any([limit, stop])));
+    if (out && out.reply.trim() && out.reply.length <= MAX_REPLY) {
+      console.log(`talk: ${p.id} answered in ${took()} ms`);
+      return { reply: out.reply, facts: out.facts.slice(0, 20), via: p.id };
     }
+    console.warn(`talk: ${p.id} gave no usable reply after ${took()} ms`);
+  } catch (e) {
+    // Never the key or what was said, in any of these logs.
+    if (stop.aborted) {
+      // Another answered first, or time ran out. Skip this one for a while only if it was slow.
+      if (took() >= timing.hedgeMs) { cool(COOL_MS); console.warn(`talk: ${p.id} too slow, dropped after ${took()} ms`); }
+      return null;
+    }
+    const status = e?.status;
+    cool([400, 401, 402, 403, 404].includes(status) ? COOL_SETUP_MS : COOL_MS);
+    console.warn(`talk: ${p.id} failed (${status ?? (limit.aborted ? "TimeoutError" : e?.name ?? "error")}) after ${took()} ms`);
   }
   return null;
+}
+
+/**
+ * Takes turns between the providers that are not cooling off. One that fails is replaced at once; one
+ * that is slow gets company, and the first usable reply wins.
+ */
+function answer(providers, prompt) {
+  const at = turn++ % providers.length;
+  const order = [...providers.slice(at), ...providers.slice(0, at)];
+  const ready = order.filter((p) => (coolUntil.get(p.id) ?? 0) <= Date.now());
+  const queue = ready.length ? ready : order; // all cooling off: better to try than to refuse
+  return new Promise((resolve) => {
+    const stop = new AbortController();
+    let running = 0, done = false, hedge;
+    const finish = (out) => {
+      if (done) return;
+      done = true;
+      clearTimeout(hedge);
+      clearTimeout(deadline);
+      stop.abort();
+      resolve(out);
+    };
+    const next = () => {
+      clearTimeout(hedge);
+      if (done) return;
+      const p = queue.shift();
+      if (!p) { if (!running) finish(null); return; }
+      running++;
+      attempt(p, prompt, stop.signal).then((out) => { running--; if (out) finish(out); else next(); });
+      if (queue.length) hedge = setTimeout(next, timing.hedgeMs);
+    };
+    const deadline = setTimeout(() => finish(null), timing.totalMs);
+    next();
+  });
 }
 
 async function talk(request, env) {
