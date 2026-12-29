@@ -372,6 +372,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // A place with an inside uses the built rooms' frame; one outside, the one facing its street.
     const frame = place.layout && house ? { X: house.local.X, Z: house.local.Z, rotY: house.rotY, toW: house.toW }
       : streetFrame(MAP, MAP.buildings.find((b) => b.id === MAP.callAddress));
+    const door = frame.toW(0, 0);
+    world?.chunks.settle(door.x, door.y); // the sidewalk is only known once its chunk is built
     Object.assign(scenePeople, await spawnPlaceScene(scene, place, frame, sc, { rng, floorAt: (x, z) => world?.pavementAt(x, z) ?? 0 }));
     if (scenePeople.raisedAt) world?.addGround(scenePeople.raisedAt);
   } else if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));

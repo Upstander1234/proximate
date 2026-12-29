@@ -1701,6 +1701,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     chunks: {
       get live() { return live.size; }, get total() { return chunks.size; }, size: CHUNK,
       load: (x, z, dist = viewDist) => streamGeometry(x, z, dist, true),
+      // Build the chunks round a spot without moving the view, so pavementAt answers there before
+      // anyone is stood on it. A road piece is filed under its middle, up to 60 m away.
+      settle: (x, z, reach = 100) => { for (const c of chunks.values()) if (!c.tiles && edgeDist(c, x, z) < reach) buildChunk(c); },
       isLoaded: (x, z) => !!chunks.get(`${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`)?.tiles,
     },
     // Facade detail near the player. load(x, z, dist) builds every cell in reach at once (checks, pictures).
