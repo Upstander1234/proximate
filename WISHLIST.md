@@ -90,6 +90,7 @@ in this order:
 - The pileup's back-seat passenger and second driver can be spoken to and looked over, but not treated or moved, and no second ambulance is drawn taking them.
 - A real beach call: no road reaches Northwood Beach, so the jellyfish sting happens on a sand lot near the coast.
 - The case builder still does not offer `neonatalSepsis`, which needs a newborn (the builder's youngest age is 1).
+- Choking cannot be cleared in 3D (no back blows, thrusts or Magill forceps), so shifts do not draw the two choking calls at Larkspur Grill; Medical Education Mode runs them.
 
 ## 4. Everything else
 

@@ -70,7 +70,8 @@ export const STAGING = {
   covidPneumonia: { room: "living", posture: "chairSit", complaint: "low oxygen reading at home", bystander: { label: "son", room: "living" } },
 };
 
-export const PLAYABLE = Object.keys(STAGING);
+/** A row with `shift: false` is staged where it happens but not drawn by shifts. */
+export const PLAYABLE = Object.keys(STAGING).filter((k) => STAGING[k].shift !== false);
 /** Every written case. Medical Education Mode runs any of them; one with no STAGING row is staged
  *  from its own `impression` text (generalStaging). PLAYABLE stays the hand-staged set that shifts,
  *  story pages and the checks draw from. */
