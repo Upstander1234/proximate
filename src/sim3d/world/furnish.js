@@ -8,6 +8,7 @@ import "@babylonjs/loaders/glTF";
 import { FLOOR_TOP } from "./interiors.js";
 import { publicUrl } from "../../publicUrl.js";
 import { finishModel } from "../render/finishes.js";
+import { blocksWalker } from "./blocksWalker.js";
 
 // [file, local x, local z, yaw (rad, in the house frame), size [width, height, depth] in meters
 // before the turn, lift (m above the floor)]. Sizes are [A] ordinary US fixtures and furniture.
@@ -34,9 +35,6 @@ export function layout(L) {
     ["trashcan", bx - 0.3, bz + 0.3, 0, [0.3, 0.4, 0.3]],
   ];
 }
-
-/** Whether a piece stops the walker: it stands on the floor and is more than a mat or a bin. */
-export const blocksWalker = ([file, , , , [, h], lift = 0]) => lift === 0 && h >= 0.2 && file !== "trashcan";
 
 /** An unseen box the size of a piece, for the on-foot camera's collider; it goes when root does. */
 export function blockWalker(scene, root, file, [w, h, d], at, yaw) {

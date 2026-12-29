@@ -41,6 +41,7 @@ export const HOMES = {
 // Each spec: size of the unit (du deep, v from v0 to v1), partitions, floor finishes,
 // room anchors, furniture and the three things the player can use.
 //   wall: { u, v: [a, b], doors: [v...] } runs across; { v, u: [a, b], doors: [u...] } runs in.
+//   model.solids: [name, x0, x1, y0, y1, height], see homeLayout().
 //   furniture: [model, u, v, facing, [width, height, depth], lift]; facing is "in", "out", "right"
 //   or "left", and the size is meters before the turn (../world/furnish.js).
 //   station: [u, v, reach, [u0, u1, v0, v1]] the rectangle it can be used from.
@@ -93,7 +94,18 @@ const SPECS = {
     perimeter: false,
     floors: [[0, 2.6, 2.8, 4.9, "tile"]],
     rooms: { living: [2.8, 0], kitchen: [4.3, 1.3], bedroom: [4.8, -0.2], bathroom: [1.2, 3.8] },
-    model: { file: "apartment", u: 1.6, v: 0 },
+    model: { file: "apartment", u: 1.6, v: 0, solids: [
+      ["bed", -2.6, -0.55, 2.98, 4.54, 0.62],
+      ["nightstand", -2.58, -2.07, 4.57, 5.07, 0.62],
+      ["desk", -2.6, -1.9, 0.4, 2.0, 0.74],
+      ["officeChair", -1.9, -1.23, 1.0, 1.42, 0.95],
+      ["counter", 1.98, 2.6, 1.8, 5.6, 0.92],
+      ["diningTable", 1.0, 1.8, 1.2, 2.0, 0.75],
+      ["diningChair", 1.17, 1.63, 1.96, 2.44, 0.9],
+      ["diningChair", 1.17, 1.63, 0.76, 1.24, 0.9],
+      ["shelves", 2.15, 2.55, 0.83, 1.37, 1.2],
+      ["plant", -0.88, -0.12, 4.85, 5.55, 0.9],
+    ] },
     furniture: [
       ["rugDoormat", 0.45, 0, "in", [0.9, 0.012, 0.6]],
       ["bookcaseClosedDoors", 0.9, -2.4, "right", [0.9, 1.9, 0.55]],
@@ -153,7 +165,13 @@ const SPECS = {
     perimeter: false,
     floors: [[0, 1.5, -3.2, 3.6, "vinyl"], [1.5, 4, 0.8, 3.6, "tile"]],
     rooms: { hall: [0.8, 0], bedroom: [3, -1], bathroom: [2.6, 2.2] },
-    model: { file: "dorm_room", u: 1.5, v: -1.2 },
+    model: { file: "dorm_room", u: 1.5, v: -1.2, solids: [
+      ["bed", -1.8, -0.43, 1.9, 3.8, 0.85],
+      ["desk", -0.17, 1.77, 3.24, 4.13, 0.76],
+      ["stool", 0.65, 0.95, 2.94, 3.26, 0.46],
+      ["boxStack", -1.67, -0.61, 0.17, 0.83, 0.8],
+      ["box", 0.99, 1.61, 0.84, 1.56, 0.4],
+    ] },
     furniture: [
       ["bookcaseClosedDoors", 0.75, -2.8, "right", [0.9, 1.9, 0.55]],
       ["kitchenFridgeSmall", 0.55, 3.1, "left", [0.55, 0.85, 0.55]],
@@ -259,7 +277,15 @@ export function homeLayout(name, X, Z, door = null) {
   const furniture = s.furniture.map(([file, u, v, facing, size, lift]) => { const p = P(u, v); return [file, p.x, p.z, yaw(facing), size, lift]; });
   const stations = Object.fromEntries(Object.entries(s.stations).map(([k, [u, v, reach, r]]) => [k, { ...P(u, v), reach, room: rect(...r) }]));
   // A story room's door side is its +z once loaded, so facing "out" turns that side to the street door.
-  const model = s.model ? { file: s.model.file, ...P(s.model.u, s.model.v), yaw: yaw("out") } : null;
+  // Its furniture is one mesh with the walls, so what stops the walker is listed as boxes in the
+  // room script's own meters (tools/blender/story_*.py: x across, y in from the door side).
+  const model = s.model ? {
+    file: s.model.file, ...P(s.model.u, s.model.v), yaw: yaw("out"),
+    solids: s.model.solids.map(([name, x0, x1, y0, y1, h]) => {
+      const p = P(s.model.u + (y0 + y1) / 2, s.model.v + (x0 + x1) / 2);
+      return [name, p.x, p.z, [x1 - x0, h, y1 - y0]];
+    }),
+  } : null;
   const spawn = { ...P(1.1, 0), yaw: yaw("in") };
   return { walls, floors, rooms, noStair: true, local: { stations, furniture, model, spawn } };
 }

@@ -8,6 +8,7 @@ import { walkWorld, planDoor } from "../sim3d/world/doors.js";
 import { assignPlaces, placeMap, moveHome, labelHomes } from "../sim3d/life/places3d.js";
 import { homeKind, HOMES, HOME_PLANS, HOME_SPECS, homeLayout } from "../sim3d/life/homePlans.js";
 import { stationsInReach } from "../sim3d/life/apartmentPlan.js";
+import { blocksWalker } from "../sim3d/world/blocksWalker.js";
 import { LOCATIONS } from "../campaign/life.js";
 import { newLifeGame } from "../sim3d/life/lifeWorld.js";
 
@@ -21,12 +22,28 @@ check("moving changes the home", ["dorm", "studio", "rentedRoom", "parents", "co
 check("a campus move counts, the default campus dorm does not", living({}, { housing: "greekRow" }) === "greekRow" && living({}, { housing: "dormNorth" }) === "oneBedroom");
 
 const CELL = 0.1;
-function reach(L) {
+const BODY_R = 0.25; // the on-foot collider (../sim3d/player/onFoot.js)
+// What the walker cannot walk through in a home: its own furniture and the story room's, as rectangles.
+function blocks(L) {
+  const box = (x, z, w, d, yaw) => {
+    const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
+    const hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2;
+    return { x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz };
+  };
+  return [
+    ...(L.local.furniture ?? []).filter(blocksWalker).map(([, x, z, yaw, [w, , d]]) => box(x, z, w, d, yaw)),
+    ...(L.local.model?.solids ?? []).map(([, x, z, [w, , d]]) => box(x, z, w, d, L.local.model.yaw)),
+  ];
+}
+// radius 0 asks only about the walls; a radius also keeps that far off the furniture.
+function reach(L, radius = 0) {
+  const things = radius ? blocks(L) : [];
   const { X, Z } = L, PAD = 1.5;
   const walls = [["z", X, -Z, Z, L.shellDoors.px], ["z", -X, -Z, Z, L.shellDoors.mx], ["x", Z, -X, X, L.shellDoors.pz], ["x", -Z, -X, X, L.shellDoors.mz]]
     .map(([axis, fixed, a, b, gaps]) => ({ axis, fixed, a, b, gaps })).concat(L.walls);
   const nx = Math.ceil((2 * X + 2 * PAD) / CELL), nz = Math.ceil((2 * Z + 2 * PAD) / CELL);
-  const solid = (x, z) => walls.some((w) => {
+  const inThing = (x, z) => things.some((t) => x > t.x0 - radius && x < t.x1 + radius && z > t.z0 - radius && z < t.z1 + radius);
+  const solid = (x, z) => inThing(x, z) || walls.some((w) => {
     const along = w.axis === "x" ? x : z, across = w.axis === "x" ? z : x;
     return Math.abs(across - w.fixed) <= WALL_T / 2 && along >= w.a && along <= w.b && !(w.gaps ?? []).some(([p, q]) => along > p && along < q);
   });
@@ -62,6 +79,20 @@ function walkable(tag, L) {
     return true;
   }).map(([k]) => k);
   check(`${tag}: bed, stove and wardrobe can be used`, !missing.length, missing.join(", "));
+  // The same again with the furniture in the way, for the homes built around a story room.
+  if (L.local.model) {
+    const round = reach(L, BODY_R);
+    const trapped = Object.entries(L.rooms).filter(([, p]) => !round(p)).map(([k]) => k);
+    check(`${tag}: every room is reachable around the furniture`, !trapped.length, trapped.join(", "));
+    const blocked = Object.entries(L.local.stations).filter(([name, s]) => {
+      for (let dx = -s.reach; dx <= s.reach; dx += 0.2) for (let dz = -s.reach; dz <= s.reach; dz += 0.2) {
+        const x = s.x + dx, z = s.z + dz;
+        if (within(L, x, z) && round({ x, z }) && stationsInReach(room, x, z).includes(name)) return false;
+      }
+      return true;
+    }).map(([k]) => k);
+    check(`${tag}: bed, stove and wardrobe can be used around the furniture`, !blocked.length, blocked.join(", "));
+  }
   check(`${tag}: the player starts inside, on open floor`, within(L, L.local.spawn.x, L.local.spawn.z) && can(L.local.spawn));
 }
 
@@ -87,6 +118,12 @@ for (const [kind, { plan }] of Object.entries(HOMES)) {
 // The same plans with the street door on each wall.
 for (const plan of HOME_PLANS) for (const side of ["px", "mx", "pz", "mz"]) {
   walkable(`${plan} door on ${side}`, interiorLayout(plan, { w: 14, d: 16 }, 3, { side, at: 0 }));
+}
+// Two-sided: the story rooms' furniture does stop the walker.
+for (const plan of ["home_studio", "home_dorm"]) {
+  const L = interiorLayout(plan, { w: 14, d: 16 }, 3);
+  const [, x, z] = L.local.model.solids.find(([n]) => n === "bed");
+  check(`${plan}: the bed cannot be walked through`, !reach(L, BODY_R)({ x, z }));
 }
 // Two-sided: the same fill must fail once the bedroom doorway is bricked up.
 {
