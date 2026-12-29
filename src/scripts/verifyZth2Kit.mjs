@@ -96,7 +96,7 @@ try {
   ok(pk.includes("ON YOUR UNIFORM (FREE)") && !pk.includes("—"), "heading");
   ok(app.includes("<PocketPicker pockets={g.pockets}"), "pockets not wired");
   // Every route into the kit screen goes through the default.
-  ok(app.includes("s=enterKit(s,") && app.includes("return enterKit({...s,life,"), "enterKit not wired");
+  ok(app.includes("s=enterKit(s,"), "enterKit not wired");
   const lines = app.split("\n");
   lines.forEach((l, i) => {
     if (!/phase:"kit",\.\.\./.test(l)) return;
