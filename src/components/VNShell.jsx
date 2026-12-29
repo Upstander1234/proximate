@@ -20,11 +20,12 @@ import { onImgError, posePath, realArt } from "../assets.js";
 // content (VNBox below) still renders in normal flow on top of it, so it
 // gets Shell's usual margins without needing its own layout system.
 export function VNBackdrop({ bg, dim = 0.32 }) {
+  // In 3D no painting is shown, not even while the room loads.
   const vn = useContext(VnViewContext);
   const painting = <img src={bg} onError={onImgError} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />;
   return (
     <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}>
-      {vn ? <vn.View bg={bg} fallback={painting} /> : painting}
+      {vn ? <><style>{"[data-vn-painting] { display: none }"}</style><vn.View bg={bg} fallback={<div style={{ width: "100%", height: "100%", background: "#0E100E" }} />} /></> : painting}
       <div style={{ position: "absolute", inset: 0,
         background: `linear-gradient(180deg, rgba(6,8,10,${dim}) 0%, rgba(6,8,10,${dim * 0.6}) 35%, rgba(6,8,10,0.88) 78%, rgba(4,5,6,0.96) 100%)` }} />
     </div>
@@ -77,8 +78,8 @@ export function VNBox({ label, children, wide, style }) {
 // exactly as before.
 export function VNSprite({ src, layers, side = "center", faded, pose = null }) {
   const layerSrcs = Array.isArray(layers) ? layers.filter(Boolean) : [];
-  // In 3D the player is the camera (their sprite passes `layers`) and a character portrait becomes a
-  // person in the room. Other pictures, such as a video still, are drawn as usual.
+  // In 3D no flat picture is drawn: the player is the camera (their sprite passes `layers`) and a
+  // character portrait becomes a person in the room.
   const vn = useContext(VnViewContext), id = useId();
   const inRoom = !!vn && (layers !== undefined || !!src?.includes("/portraits/"));
   useEffect(() => {
@@ -87,7 +88,7 @@ export function VNSprite({ src, layers, side = "center", faded, pose = null }) {
     vn.store.report(id, { sprite: src });
     return () => vn.store.remove(id);
   }, [vn, inRoom, layers, faded, src, id]);
-  if (inRoom || (!src && !layerSrcs.length)) return null;
+  if (vn || (!src && !layerSrcs.length)) return null;
   const justify = side === "left" ? "flex-start" : side === "right" ? "flex-end" : "center";
   const filterStyle = { filter: faded ? "brightness(0.55) saturate(0.65)" : "drop-shadow(0 14px 30px rgba(0,0,0,0.55))",
     opacity: faded ? 0.7 : 1, transition: "filter .25s, opacity .25s" };

@@ -158,7 +158,7 @@ export function createClothesStage(canvas, { place = "home", room = "home", onPi
     if (!eye) return false;
     eye.computeWorldMatrix(true);
     const from = eye.getAbsolutePosition().clone();
-    // Blender's "forward" for an empty (its -Z) is the node's -Y once exported to glTF (roomPicture.js).
+    // Blender's "forward" for an empty (its -Z) is the node's -Y once exported to glTF (vn/vnStage.js).
     const dir = Vector3.TransformNormal(new Vector3(0, -1, 0), eye.getWorldMatrix()).normalize();
     const holder = new TransformNode("storyRoom", scene);
     root.parent = holder;

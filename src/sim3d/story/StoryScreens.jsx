@@ -9,7 +9,6 @@ import { startShift3d } from "../life/lifeWorld.js";
 import { PLAYABLE } from "../call/scenario3d.js";
 import { EXIT_PHASES, isOpenWeek, handsOnDue, screenKey } from "./keys.js";
 import { sceneFor } from "./scenes/index.js";
-import { roomPicture } from "./roomPicture.js";
 import CprChest3d, { CprCourse3d } from "./cpr/CprChest3d.jsx";
 import { CprViewContext } from "./cpr/view.js";
 import { VnViewContext } from "../../components/vnView.js";
@@ -33,7 +32,6 @@ export default function StoryScreens({ state, panel = null, onState, onClose, on
     panel, onExit,
     onState: (next) => { if (!EXIT_PHASES.has(next.phase)) setG(next); },   // a menu screen is never where the story is
     startShift: startShift3d,
-    roomPicture,
     // A call the 3D game can play goes back to the city; any other is run on the 2D screens.
     runIn3d: (s) => {
       if (!PLAYABLE.includes(s.life?.pendingCall?.scen)) return false;
@@ -43,7 +41,8 @@ export default function StoryScreens({ state, panel = null, onState, onClose, on
     close: () => onClose(),
   }));
 
-  // The visual-novel screens (chapters, story scenes) stand in the place's 3D room with its people.
+  // The visual-novel screens (chapters, story scenes) and the week screen stand in the place's 3D room
+  // with its people, and draw no flat art of places or characters.
   const [vn] = useState(() => ({ View: VnRoom, store: createVnStore() }));
   useEffect(() => { vn.store.setSave(g); }, [vn, g]);
 

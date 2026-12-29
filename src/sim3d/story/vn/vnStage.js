@@ -70,7 +70,7 @@ async function dressPerson(scene, member, name) {
 export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } = {}) {
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: !!navigator.webdriver }, true);
   let room = null, meshes = null, view = null, place = null, turn = 0;
-  let cast = [], staging = null, stale = false, gone = false;
+  let cast = [], staging = null, stale = false, gone = false, headAt = HEAD_AT;
   const people = new Map();   // key -> { person, spot, member }
 
   const hit = (from, dir, length) => {
@@ -121,8 +121,8 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
     let dir = view.ahead;
     if (spots.length) {
       const depth = spots.reduce((sum, s) => sum + Vector3.Dot(s.subtract(view.eye), view.flat), 0) / spots.length;
-      // Tilt so that the tops of their heads sit HEAD_AT down the screen.
-      const down = Math.atan((1 - 2 * HEAD_AT) * view.halfHeight) - Math.atan((HEAD_TOP - view.eye.y) / Math.max(1, depth));
+      // Tilt so that the tops of their heads sit headAt down the screen.
+      const down = Math.atan((1 - 2 * headAt) * view.halfHeight) - Math.atan((HEAD_TOP - view.eye.y) / Math.max(1, depth));
       dir = view.flat.scale(Math.cos(down)).add(UP.scale(-Math.sin(down)));
     }
     camera.setTarget(view.eye.add(dir));
@@ -220,7 +220,7 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
       meshes = new Set(room.meshes.filter((m) => m.getTotalVertices() > 0));
       for (const m of meshes) { m.computeWorldMatrix(true); m.isPickable = true; }   // for the rays that find floor
       const eye = mark.getAbsolutePosition().clone();
-      // Blender's "forward" for an empty (its -Z) is the node's -Y once exported to glTF (roomPicture.js).
+      // Blender's "forward" for an empty (its -Z) is the node's -Y once exported to glTF.
       const ahead = Vector3.TransformNormal(new Vector3(0, -1, 0), mark.getWorldMatrix()).normalize();
       const flat = new Vector3(ahead.x, 0, ahead.z).normalize();
       view = { eye, ahead, flat, right: Vector3.Cross(UP, flat).normalize(), halfWidth: Math.tan(FOV / 2), halfHeight: Math.tan(FOV / 2) };
@@ -244,6 +244,7 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
   return {
     setRoom,
     setCast(next) { cast = next; restage(); },
+    setHeadAt(next = HEAD_AT) { headAt = next; frame(); },
     dispose() { gone = true; resize.disconnect(); engine.stopRenderLoop(); scene.dispose(); engine.dispose(); },
   };
 }

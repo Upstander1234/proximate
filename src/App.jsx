@@ -5882,7 +5882,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     }
     if(downtimeEvent) return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:560,margin:"0 auto",paddingTop:60}}>
       <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.violet,marginBottom:10}}>AT THE STATION: BETWEEN CALLS</div>
-      {realArt(EVENT_ART[downtimeEvent.art])&&<img src={EVENT_ART[downtimeEvent.art]} onError={onImgError} alt=""
+      {!embed&&realArt(EVENT_ART[downtimeEvent.art])&&<img src={EVENT_ART[downtimeEvent.art]} onError={onImgError} alt=""
         style={{width:"100%",maxHeight:180,objectFit:"cover",borderRadius:8,border:`1px solid ${C.line}`,marginBottom:16}}/>}
       <div style={{fontSize:19,fontWeight:600}}>{eventTitle}</div>
       <div style={{fontSize:13.5,color:C.dim,marginTop:10,lineHeight:1.7}}>{eventText}</div>
@@ -7212,7 +7212,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const startShift=embed&&g.ch1Done?(jobId)=>setG(s=>embed.startShift(s,jobId)):startCallShift;
     const runCall=()=>{if(!embed?.runIn3d(g)) runLifeCall();};
     return (<Shell g={g} setG={setG} css={css}><LifeHub g={g} setG={setG} onStartCallShift={startShift} onRunCall={runCall}
-      initialPanel={embed?.panel??null} onPanelsClosed={embed?.close} roomPicture={embed?.roomPicture} onPanel={embed?.onPanel}/></Shell>);
+      initialPanel={embed?.panel??null} onPanelsClosed={embed?.close} onPanel={embed?.onPanel}/></Shell>);
   }
   if(g.phase==="campaignArrivalPrompt"){
     const isDebut=!g.arrivalPromptSeen;
@@ -10064,7 +10064,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                   className="flex justify-between items-baseline mb-2 w-full text-left"
                   style={{background:"transparent",border:"none",padding:0,color:"inherit",cursor:"pointer"}}>
                   <span style={{display:"flex",alignItems:"center",gap:8}}>
-                    {portraitFor(c)&&<img src={portraitFor(c)} onError={onImgError} alt="" width={28} height={28}
+                    {!embed&&!call3d&&portraitFor(c)&&<img src={portraitFor(c)} onError={onImgError} alt="" width={28} height={28}
                       style={{borderRadius:6,objectFit:"cover",border:`1px solid ${C.line}`}}/>}
                     <span style={{fontSize:14,fontWeight:600}}>{c.name}</span></span>
                   <span style={{fontFamily:MONO,fontSize:10,color:c.student?C.amber:C.faint}}>{open?"▾ ":"▸ "}{LEVELS[c.level].name.toUpperCase()}{c.student?" · STUDENT":""}</span></button>

@@ -20,7 +20,9 @@ import {
 } from "./life.js";
 import { VEHICLES, buyBlock, buyCampusPermit, buyBusPass, buyVehicle, licenseValid, payTickets, sellVehicle } from "./transport.js";
 import { bac, crashing, hungover, unpaidFines } from "./conduct.js";
-import { dueInterrupt, waitingHere, resolveEvent, choiceBlock, eventById, speaker, portraitOf, choiceOutcome, cprGrade, BEA_BP } from "./storyEvents.js";
+import { dueInterrupt, waitingHere, resolveEvent, choiceBlock, eventById, speaker, portraitOf, choiceOutcome, cprGrade, BEA_BP, CAST } from "./storyEvents.js";
+import { VnViewContext } from "../components/vnView.js";
+import { homeKind } from "../sim3d/life/homePlans.js";
 import { hubChromeVisible } from "./hubLayout.js";
 import LecturePlayer from "../education/LecturePlayer.jsx";
 import CprMinigame from "../components/CprMinigame.jsx";
@@ -93,10 +95,24 @@ const MG_BTN = { background: "rgba(11,15,18,0.9)", color: "#fff", border: "1px s
 function StoryScene({ g, scene, setScene, set, bar }) {
   const ev = eventById(scene.id);
   const cprViews = useContext(CprViewContext);
+  // The lines now on screen: the bridge to a minigame, the event's own lines, or the reply to a choice.
+  const mgChoice = scene.mg != null ? ev?.choices?.[scene.mg] : null;
+  const playing = (mgChoice ? (mgChoice.bridge || mgChoice.reply)
+    : scene.choice == null ? ev?.lines : (scene.reply || ev?.choices?.[scene.choice]?.reply)) || [];
+  // In 3D whoever speaks stands in the room (sim3d/story/vn) instead of as a flat picture.
+  const vn = useContext(VnViewContext);
+  const firstName = (id) => (CAST[id]?.name.startsWith("Dr.") ? CAST[id].name : CAST[id]?.name.split(" ")[0]);
+  const speakers = [...new Set([...(ev?.lines ?? []), ...playing].map((l) => l.who).filter((w) => CAST[w]))];
+  const speakerKey = speakers.join(" "), current = firstName(playing[Math.min(scene.step, playing.length - 1)]?.who) ?? null;
+  useEffect(() => {
+    if (!vn) return undefined;
+    const ids = speakerKey ? speakerKey.split(" ") : [];
+    vn.store.report("week-event", { speakers: ids.map(firstName), current,
+      known: Object.fromEntries(ids.map((id) => [firstName(id), { gender: CAST[id].gender, role: CAST[id].role }])) });
+    return () => vn.store.remove("week-event");
+  }, [vn, speakerKey, current]); // firstName only reads CAST
   if (!ev) return null;
-  const mgChoice = scene.mg != null ? ev.choices?.[scene.mg] : null;
-  const lines = mgChoice ? (mgChoice.bridge || mgChoice.reply || [])
-    : scene.choice == null ? ev.lines : (scene.reply || ev.choices?.[scene.choice]?.reply || []);
+  const lines = playing;
   const atEnd = scene.step >= lines.length - 1;
   const line = lines[Math.min(scene.step, lines.length - 1)];
   const next = () => setScene({ ...scene, step: scene.step + 1 });
@@ -121,10 +137,11 @@ function StoryScene({ g, scene, setScene, set, bar }) {
   const btn = { ...glass, color: "#fff", padding: "10px 16px", cursor: "pointer", textAlign: "left", fontSize: 14 };
   // whoever speaks in this scene stands on the right while it plays
   const cast = [...ev.lines, ...(ev.choices || []).flatMap((c) => c.reply || [])].map((l) => l.who).find((w) => portraitOf(w));
-  const face = cast && portraitOf(cast);
+  const face = !vn && cast && portraitOf(cast);
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 40, display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 24, overflowY: "auto",
-      background: ev.bg ? `linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.45)), url(${publicUrl(`/assets/backgrounds/events/${ev.bg}.jpg`)}) center/cover` : "rgba(0,0,0,0.35)" }}>
+      // In 3D the room behind stays in sight: no painted event backdrop, and only a light dim over the people.
+      background: vn ? "rgba(0,0,0,0.12)" : ev.bg ? `linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.45)), url(${publicUrl(`/assets/backgrounds/events/${ev.bg}.jpg`)}) center/cover` : "rgba(0,0,0,0.35)" }}>
       {face && <img src={face} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }}
         style={{ position: "absolute", right: "6%", bottom: 0, height: `min(88%, calc(100% - ${bar + 8}px))`, pointerEvents: "none", filter: `drop-shadow(0 10px 24px rgba(0,0,0,0.5))${line?.who === cast ? "" : " brightness(0.6)"}` }} />}
       <div style={{ ...glass, background: "rgba(11,15,18,0.9)", width: "min(900px, 100%)", padding: "18px 22px" }}>
@@ -409,7 +426,8 @@ function JobBoard({ g, set, onClose }) {
   );
 }
 
-export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialPanel = null, onPanelsClosed = null, roomPicture = null, onPanel = null }) {
+export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialPanel = null, onPanelsClosed = null, onPanel = null }) {
+  const vn = useContext(VnViewContext);   // set by the 3D story only
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
   const [cat, setCat] = useState("daily");
   const [panel, setPanel] = useState(initialPanel);
@@ -483,7 +501,8 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
     ...(hungover(g) ? [{ label: "Hungover", tone: "warn" }] : []),
     ...packStatus(g),
   ];
-  const portrait = avatarSrc(g.avatar, { uniform: atWork ? JOBS[atWork].uniform : null, expression: life.mood < 30 ? "tired" : life.mood > 70 ? "happy" : "neutral",
+  // In 3D you see through your own eyes: no picture of yourself.
+  const portrait = vn ? null : avatarSrc(g.avatar, { uniform: atWork ? JOBS[atWork].uniform : null, expression: life.mood < 30 ? "tired" : life.mood > 70 ? "happy" : "neutral",
     painted: sceneLight(life.location, life.hour),
     name: g.playerLast || g.playerFirst, rank: ({ layperson: "EMS", emr: "EMR", emt: "EMT", aemt: "AEMT", paramedic: "PARAMEDIC" })[g.level] ?? "EMS" });
 
@@ -508,14 +527,12 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
   const shown = scene || (due ? { id: due.id, step: 0, choice: null } : null);
   // a scene set somewhere else (the diner collapse) shows that place while it plays
   const sceneLoc = (shown && eventById(shown.id)?.after?.goto) || life.location;
-  // The 3D story's picture of the place's modeled room, over the painting once it is ready (null without one).
-  const [room, setRoom] = useState(null);
-  useEffect(() => {
-    let live = true;
-    roomPicture?.(sceneLoc).then((url) => { if (live && url) setRoom({ id: sceneLoc, url }); });
-    return () => { live = false; };
-  }, [roomPicture, sceneLoc]);
-  const backdrop = room?.id === sceneLoc ? { backgroundImage: `url(${room.url})`, backgroundSize: "cover", backgroundPosition: "center" } : sceneStyle(sceneLoc);
+  // The 3D story stands the player in the place's modeled room, with whoever is speaking, instead of the painting.
+  // Home follows the story's housing; a place with no room (the courthouse) is left plain.
+  const roomArt = sceneLoc === "home" && homeKind(g).startsWith("dorm") ? "dorm_room.jpg" : LIFE_SCENES[sceneLoc];
+  const backdrop = vn ? { background: "#0E100E" } : sceneStyle(sceneLoc);
+  // Heads go below the top bar.
+  const headAt = Math.max(0.14, Math.min(0.5, (fit.bar + 36) / (fit.height || 800)));
   const waiting = waitingHere(g);
   const inCourseNow = courseSessionNow(life);
   const course = life.course && COURSES[life.course.id];
@@ -542,6 +559,8 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
 
   return (
     <div ref={rootRef} style={{ position: "relative", height: fit.height ?? "calc(100vh - 68px)", minHeight: 520, overflow: "hidden", color: C.text, ...backdrop }}>
+      {/* The room is let go while a hands-on minigame has its own 3D view up, so a phone holds one scene. */}
+      {vn && roomArt && !faCheck && !scene?.playing ? <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}><vn.View bg={IMG + roomArt} headAt={headAt} /></div> : null}
       {/* corrections to the paintings (scenePatches.js) are baked into the files by tools/avatar/bakePatches.mjs */}
       <div style={{ position: "absolute", inset: 0, background: `rgba(5,10,30,${shade(life.hour)})`, transition: "background .6s" }} />
 
