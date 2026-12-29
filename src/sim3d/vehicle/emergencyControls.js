@@ -27,7 +27,7 @@ export function controlNameOf(mesh) {
  * name). Returns { state, press(name), release(name), update(dt), audioStart() }.
  */
 export function createEmergencyControls(materials) {
-  const state = { lights: false, siren: "OFF", rumbler: false, horn: false, t: 0, blastLeft: 0, inCab: true };
+  const state = { lights: false, siren: "OFF", rumbler: false, horn: false, t: 0, blastLeft: 0, offLeft: 0, inCab: true };
   const lamp = { red: materials.get("Lamp_Red"), white: materials.get("Lamp_White"), amber: materials.get("Lamp_Amber") };
   const lampBase = Object.fromEntries(Object.entries(lamp).filter(([, m]) => m).map(([k, m]) => [k, m.metadata?.base?.clone?.() ?? new Color3(1, 1, 1)]));
   const btn = new Map();
@@ -77,6 +77,7 @@ export function createEmergencyControls(materials) {
       state.horn = true;
     } else if (name === "OFF") {
       state.siren = "OFF"; state.rumbler = false; state.lights = false;
+      state.offLeft = 0.25; // a momentary button: down for a moment
     }
     siren?.setMode(state.siren);
     siren?.setRumbler(state.rumbler);
@@ -94,6 +95,11 @@ export function createEmergencyControls(materials) {
     if (name === "AIRHORN") { state.horn = false; siren?.setHorn(false); }
   }
 
+  /** Whether a console switch is engaged (lit). */
+  const isOn = (k) => (k === "LIGHTS" && state.lights) || k === state.siren || (k === "RUMBLER" && state.rumbler) || (k === "AIRHORN" && state.horn);
+  /** Whether a console button sits pressed in: engaged, or the momentary Off just pushed. */
+  const isDown = (k) => (k === "OFF" ? state.offLeft > 0 : isOn(k));
+
   function setLamp(key, on) {
     const m = lamp[key];
     if (!m) return;
@@ -103,6 +109,7 @@ export function createEmergencyControls(materials) {
 
   function update(dt) {
     state.t += dt;
+    if (state.offLeft > 0) state.offLeft -= dt;
     if (state.blastLeft > 0) {
       state.blastLeft -= dt;
       if (state.blastLeft <= 0) { state.blastLeft = 0; state.horn = false; siren?.setHorn(false); }
@@ -120,12 +127,12 @@ export function createEmergencyControls(materials) {
       setLamp("red", false); setLamp("white", false); setLamp("amber", false);
     }
     for (const [k, b] of btn) {
-      const on = (k === "LIGHTS" && state.lights) || k === state.siren || (k === "RUMBLER" && state.rumbler) || (k === "AIRHORN" && state.horn);
+      const on = isOn(k);
       b.m.setColor3("base", on ? new Color3(0.2, 0.85, 0.35) : b.base);
       b.m.setFloat("emissive", on ? 1 : 0);
     }
     siren?.update(dt, 1);
   }
 
-  return { state, press, release, blast, setListener, setVolume, update, audioStart, get audioCtx() { return ctx; } };
+  return { state, isDown, press, release, blast, setListener, setVolume, update, audioStart, get audioCtx() { return ctx; } };
 }
