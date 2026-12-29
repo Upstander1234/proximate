@@ -54,6 +54,7 @@ const post = (body = partner.cloud, headers = {}, e = env()) => worker.fetch(new
 }), e);
 
 ok("no keys, no providers", configured({}).length === 0 && (await post(partner.cloud, {}, { ASSETS: env().ASSETS })).status === 503);
+ok("all four custom slots are read", configured(Object.fromEntries([1, 2, 3, 4].flatMap((n) => [[`CUSTOM${n}_URL`, "https://x.test/v1"], [`CUSTOM${n}_API_KEY`, "k"], [`CUSTOM${n}_MODEL`, "m"]]))).length === 4);
 ok("a key without its model is not used", configured({ OPENAI_API_KEY: "k" }).length === 0);
 ok("the rest of the site is the static build", await (await worker.fetch(new Request(`${SITE}/`), env())).text() === "the game");
 ok("another site is refused", (await post(partner.cloud, { origin: "https://elsewhere.test" })).status === 403);

@@ -39,7 +39,7 @@ export function promptFor(b) {
   }
   if (b?.kind === "partner") {
     if (!str(b.partner, 60) || !str(b.readings, 800) || !str(b.plan, 800) || !str(b.text, 400) || !b.text.trim()) return null;
-    if (!list(b.jobs, 40, (j) => str(j, 30) && /^[A-Za-z]+$/.test(j))) return null;
+    if (!list(b.jobs, 40, (j) => str(j, 30) && /^[A-Za-z][A-Za-z0-9]*$/.test(j))) return null;
     return buildPartnerPrompt(b);
   }
   return null;
