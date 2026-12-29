@@ -1,8 +1,9 @@
 # Street vehicles (3D)
 
-Seven original low-poly models built by `tools/blender/street_vehicles.py` (needs pip `bpy`) into
+Nine original low-poly models built by `tools/blender/street_vehicles.py` (needs pip `bpy`) into
 `public/models/vehicles/nw_<name>.glb`: `sedan`, `suv`, `suv2` (a minivan), `truck` (a pickup),
-`police` (patrol sedan), `engine` (pumper) and `ladder` (rear-mount aerial).
+`police` (patrol sedan), `engine` (pumper), `ladder` (rear-mount aerial), `rescue` (walk-around heavy
+rescue) and `tender` (water tender, about 3,000 gallons).
 
 - Real size, matching `VEHICLE_SIZE` in `src/sim3d/world/streetRules.js`. The game does not rescale them.
   Mirrors stick out past the width there, as on a real car.

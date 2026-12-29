@@ -33,10 +33,12 @@ export const CAR_SIZE = {
 
 /** Every parked or driving model's size, m: the civilian cars, the patrol car and the fire
  * apparatus (tools/blender/street_vehicles.py builds them to these). [A: typical US police
- * sedan, pumper and rear-mount aerial] */
+ * sedan, pumper, rear-mount aerial, walk-around heavy rescue and tandem-axle water tender] */
 export const VEHICLE_SIZE = {
   ...CAR_SIZE,
   police: { len: 5.1, w: 1.9, h: 1.5 },
   engine: { len: 9.8, w: 2.5, h: 3.0 },
   ladder: { len: 11.8, w: 2.5, h: 3.5 },
+  rescue: { len: 10.4, w: 2.5, h: 3.2 },
+  tender: { len: 9.6, w: 2.5, h: 3.0 },
 };

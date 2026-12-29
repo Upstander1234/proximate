@@ -8,7 +8,8 @@ const OVERHANG = 1.0;   // [G] m a vehicle may stick out past the end of the wal
 
 /** The kinds a station parks outside, from the map's vehicle counts. */
 export function stationKinds(type, vehicles = {}) {
-  if (type === "fireStation") return [...(vehicles.engine ? ["engine"] : []), ...(vehicles.truck ? ["ladder"] : [])];
+  if (type === "fireStation") return [...(vehicles.engine ? ["engine"] : []), ...(vehicles.truck ? ["ladder"] : []),
+    ...(vehicles.rescue || vehicles.heavyRescue ? ["rescue"] : []), ...(vehicles.waterTender ? ["tender"] : [])];
   if (type === "policeStation") return Array(Math.min(2, vehicles.patrol ?? 0)).fill("police");
   return [];
 }

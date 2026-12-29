@@ -1,4 +1,5 @@
-# Street vehicles at real size: four civilian cars, the patrol car, the pumper and the aerial.
+# Street vehicles at real size: four civilian cars, the patrol car, the pumper, the aerial,
+# the heavy rescue and the water tender.
 # Spec: src/assets/vehicles/street_vehicles.md
 #   python3 tools/blender/street_vehicles.py [name ...] [--preview DIR]     (pip bpy)
 #   blender -b -P tools/blender/street_vehicles.py -- [name ...] [--preview DIR]
@@ -552,6 +553,105 @@ def ladder_parts():
     return parts
 
 
+def rescue_parts():
+    """A walk-around heavy rescue: cab, then a tall body that is all compartments, on tandem
+    rear axles, with coffin lids and a stowed light tower on the roof. 10.2 m, 2.5 m wide."""
+    W, front, rear = 1.25, -4.65, 4.78
+    parts = fire_cab(front, W)
+    by0, axles, top = front + 3.22, (1.95, 3.35), 2.90
+    a, b = axles[0] - 0.75, axles[1] + 0.75
+    parts += rig_body("Box", by0, rear, W, top, axles,
+                      [(by0 + 0.05, by0 + 1.33, 0.70, 2.80), (by0 + 1.40, a, 0.70, 2.80),
+                       (a + 0.09, (a + b) / 2 - 0.04, 1.33, 2.80), ((a + b) / 2 + 0.04, b - 0.09, 1.33, 2.80),
+                       (b, rear - 0.05, 0.70, 2.80)])
+    parts.append(box("RoofPlate", -W + 0.02, W - 0.02, by0, rear, top, top + 0.04, M["diamond"], 0.008))
+    mid = (by0 + rear) / 2
+    for sx in (-1, 1):
+        face = ("+x", W) if sx > 0 else ("-x", -W)
+        for k, (y0, y1) in enumerate(((by0 + 0.08, mid - 0.04), (mid + 0.04, rear - 0.10))):
+            parts.append(box(f"Coffin_{sx}_{k}", sx * (W - 0.55), sx * (W - 0.04), y0, y1, top + 0.04, top + 0.28, M["alum"], 0.03))
+        parts.append(lettering("RESCUE", face, sx * (a + b) / 2, 2.14, 0.26, M["gold"], out=0.030))
+        # Scene lights high on the body.
+        for y in (by0 + 0.68, rear - 0.36):
+            parts.append(box(f"Scene_{sx}_{y}", sx * (W - 0.02), sx * (W + 0.04), y - 0.16, y + 0.16, 2.82, 2.89, M["clear"], 0))
+    # The light tower, folded flat down the middle of the roof.
+    parts.append(box("TowerBase", -0.18, 0.18, by0 + 0.15, by0 + 0.55, top + 0.04, top + 0.20, M["frame"], 0.01))
+    parts.append(cylinder("Tower", (0, by0 + 0.35, top + 0.17), (0, by0 + 2.60, top + 0.17), 0.06, M["alum"], 8))
+    for i in range(4):
+        x = -0.36 + i * 0.24
+        parts.append(box(f"TowerLamp_{i}", x - 0.10, x + 0.10, by0 + 2.60, by0 + 2.78, top + 0.08, top + 0.26, M["frame"], 0.02))
+        parts.append(box(f"TowerLens_{i}", x - 0.08, x + 0.08, by0 + 2.78, by0 + 2.80, top + 0.10, top + 0.24, M["clear"], 0))
+    # Front bumper winch and its hook.
+    parts.append(box("Winch", -0.30, 0.30, front - 0.54, front - 0.42, 0.66, 0.86, M["frame"], 0.02))
+    parts.append(cylinder("WinchDrum", (-0.22, front - 0.55, 0.76), (0.22, front - 0.55, 0.76), 0.06, M["chrome"], 10))
+    parts += rear_end(rear, W, top)
+    parts += ladder_run("RoofLadder", W - 0.45, 0.36, rear + 0.14, 0.70, rear + 0.06, top + 0.30)
+    parts += lamp_bar("RearBar", rear - 0.22, top + 0.04, 0.55)
+    parts += fire_wheels(W, front + 1.42, axles)
+    return parts
+
+
+def oval_tank(name, y0, y1, rx, rz, cz, mat, sides=24):
+    """An elliptical tank lying along y, with flat heads."""
+    ring = [(rx * math.cos(2 * math.pi * i / sides), cz + rz * math.sin(2 * math.pi * i / sides)) for i in range(sides)]
+    verts = [(x, y, z) for y in (y0, y1) for x, z in ring]
+    faces = [(i, (i + 1) % sides, sides + (i + 1) % sides, sides + i) for i in range(sides)]
+    faces += [tuple(reversed(range(sides))), tuple(range(sides, 2 * sides))]
+    return mesh_from(name, verts, faces, mat)
+
+
+def tender_parts():
+    """A water tender: cab, a short pump panel, an elliptical tank of about 3,000 gallons on
+    tandem axles, a folded drop tank racked on one side, hard suction hose on the other and a
+    dump chute at the back. 9.6 m over its bumpers, 2.5 m wide."""
+    W, front, rear = 1.25, -4.35, 4.48
+    parts = fire_cab(front, W)
+    y = front + 3.2
+    parts.append(box("PumpHouse", -W, W, y, y + 0.80, 0.72, 2.10, M["alum"], 0.03))
+    parts.append(box("PumpFrame", -W - 0.01, W + 0.01, y + 0.04, y + 0.76, 2.10, 2.18, M["fire"], 0.01))
+    for sx in (-1, 1):
+        x = sx * W
+        for i, (dy, z, r) in enumerate(((0.24, 1.75, 0.11), (0.56, 1.75, 0.07), (0.26, 1.15, 0.13), (0.60, 1.15, 0.09))):
+            parts.append(cylinder(f"Gauge_{sx}_{i}", (x, y + dy, z), (x + sx * 0.05, y + dy, z), r, M["chrome"], 12))
+            parts.append(cylinder(f"Cap_{sx}_{i}", (x + sx * 0.05, y + dy, z), (x + sx * 0.06, y + dy, z), r * 0.65, M["gold" if r > 0.1 else "frame"], 8))
+        parts.append(box(f"PumpStep_{sx}", sx * (W - 0.05), sx * (W + 0.14), y + 0.05, y + 0.76, 0.60, 0.66, M["diamond"], 0.01))
+    t0, t1, axles = y + 0.90, rear - 0.14, (2.0, 3.4)
+    parts.append(box("Chassis", -0.55, 0.55, y + 0.78, rear, 0.62, 1.20, M["frame"], 0))
+    parts.append(oval_tank("Tank", t0, t1, 1.06, 0.82, 2.02, M["fire"]))
+    for k, yy in enumerate((t0 + 0.02, (t0 + t1) / 2, t1 - 0.10)):  # bands round the tank
+        parts.append(oval_tank(f"Band{k}", yy, yy + 0.08, 1.075, 0.835, 2.02, M["body"]))
+    parts.append(box("Catwalk", -0.30, 0.30, t0 + 0.2, t1 - 0.2, 2.80, 2.87, M["diamond"], 0.01))
+    parts.append(cylinder("FillTower", (0, t0 + 0.9, 2.80), (0, t0 + 0.9, 2.96), 0.24, M["alum"], 14))
+    a, b = axles[0] - 0.72, axles[1] + 0.72
+    for sx in (-1, 1):
+        parts.append(box(f"Deck_{sx}", sx * 0.55, sx * W, a, b, 1.27, 1.33, M["diamond"], 0.01))
+        for k, (y0, y1) in enumerate(((t0, a - 0.04), (b + 0.04, rear - 0.05))):
+            parts.append(box(f"Locker_{sx}_{k}", sx * 0.55, sx * W, y0, y1, 0.66, 1.30, M["fire"], 0.03))
+        face = ("+x", W) if sx > 0 else ("-x", -W)
+        parts.append(lettering("WATER TENDER", face, sx * (t0 + a - 0.04) / 2, 0.98, 0.12, M["gold"], out=0.010))
+    # The folding drop tank: its frame and tarp, on edge in a rack over the driver's side deck.
+    parts.append(box("DropTarp", 1.10, 1.20, t0 + 0.25, t1 - 0.45, 1.44, 2.34, M["hose"], 0.03))
+    for z in (1.42, 1.88, 2.34):
+        parts.append(cylinder(f"DropRail{z}", (1.22, t0 + 0.2, z), (1.22, t1 - 0.4, z), 0.03, M["alum"], 6))
+    for k in range(5):
+        yy = t0 + 0.2 + k * (t1 - t0 - 0.6) / 4
+        parts.append(cylinder(f"DropPost{k}", (1.22, yy, 1.33), (1.22, yy, 2.38), 0.028, M["alum"], 6))
+    # Hard suction hose in its troughs on the other side.
+    for z in (1.62, 1.90):
+        parts.append(cylinder(f"Suction{z}", (-1.14, t0 + 0.1, z), (-1.14, t1 - 0.1, z), 0.09, M["frame"], 8))
+        for yy in (t0 + 0.6, t1 - 0.7):
+            parts.append(box(f"Trough{z}_{yy}", -1.20, -0.80, yy, yy + 0.08, z - 0.13, z - 0.08, M["alum"], 0))
+    # Rear panel, then the square dump chute on its swivel.
+    parts.append(box("RearPanel", -W, W, rear - 0.12, rear, 0.70, 1.70, M["fire"], 0.02))
+    parts.append(cylinder("DumpSwivel", (0, rear - 0.02, 1.42), (0, rear + 0.08, 1.42), 0.20, M["chrome"], 14))
+    parts.append(box("DumpChute", -0.14, 0.14, rear + 0.06, rear + 0.30, 1.28, 1.56, M["alum"], 0.02))
+    parts += rear_end(rear, W, 1.70)
+    parts += ladder_run("RearLadder", -0.70, 0.36, rear + 0.14, 0.70, rear - 0.10, 2.90)
+    parts += lamp_bar("RearBar", t1 - 0.25, 2.80, 0.55)
+    parts += fire_wheels(W, front + 1.42, axles)
+    return parts
+
+
 # ---- palette and export ---------------------------------------------------
 
 
@@ -644,6 +744,8 @@ VEHICLES = {
     "police": police_parts,
     "engine": engine_parts,
     "ladder": ladder_parts,
+    "rescue": rescue_parts,
+    "tender": tender_parts,
 }
 
 if __name__ == "__main__":
@@ -656,7 +758,7 @@ if __name__ == "__main__":
         if name == "police":  # the only car modeled inside
             see_through(M["glass"], 0.3)
         body = join("Body", VEHICLES[name]())
-        big = name in ("engine", "ladder")
+        big = name in ("engine", "ladder", "rescue", "tender")
         if shots:
             preview(os.path.join(shots, f"{name}.png"), name, cam_loc=(9.5, -12.0, 4.5) if big else (5.2, -6.0, 2.4),
                     target=(0, 0, 1.5 if big else 0.8), lens=45)
