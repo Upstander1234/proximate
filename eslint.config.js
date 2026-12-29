@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   // public/spacedlab is a synced copy of another app (scripts/sync-spacedlab.mjs) with its own
   // vendored libraries; it is not this project's code.
-  globalIgnores(['dist', 'public/spacedlab']),
+  globalIgnores(['dist', 'public/spacedlab', '.wrangler']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

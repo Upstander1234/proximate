@@ -1,11 +1,12 @@
 // aiSettings.js: the pause menu's rows for how people in the call talk and listen.
 import { PROVIDERS, BROWSER_MODELS } from "../../dialogue/conversation/aiConfig.js";
-import { askModel, loadBrowserModel, onModelProgress } from "../../dialogue/conversation/providers.js";
+import { askModel, askCloud, loadBrowserModel, onModelProgress } from "../../dialogue/conversation/providers.js";
 import { REPLY_SCHEMA, parseReply } from "../../dialogue/conversation/brain.js";
 import { isTouchDevice } from "./touchControls.js";
 
 const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const FIELD = "width:230px";
+let stopBackupProgress = null; // one listener, however often the menu is redrawn
 
 export function aiRows(config, redraw) {
   const c = config.get();
@@ -43,6 +44,25 @@ export function aiRows(config, redraw) {
     row("Who answers", select("provider", PROVIDERS, true))];
   if (c.provider === "off") return rows;
   rows.push(row("Use the model for", select("scope", [["unmatched", "What the script cannot answer"], ["all", "Every answer, reworded"]])));
+  if (c.provider === "cloud") {
+    rows.push(note("What you say and the patient's history are sent to outside AI companies to write the reply. If none of them answers, you get the scripted answer."));
+    if (globalThis.navigator?.gpu) {
+      const state = note("");
+      const download = () => loadBrowserModel(config.get().browserModel).catch((e) => { state.textContent = `Backup model failed: ${e?.message || e}`; });
+      const box = el("input", { type: "checkbox", checked: c.backupModel });
+      box.dataset.ai = "backupModel";
+      box.onchange = () => { config.set("backupModel", box.checked); if (box.checked) download(); redraw(); };
+      rows.push(row("Download a backup model in the background", box));
+      stopBackupProgress?.();
+      stopBackupProgress = null;
+      if (c.backupModel) {
+        const model = select("browserModel", BROWSER_MODELS);
+        model.onchange = () => { config.set("browserModel", model.value); download(); };
+        rows.push(row("Backup model", model), note("A download of about 1 to 4.5 GB, kept by this browser. It answers on this computer when the cloud does not."), state);
+        stopBackupProgress = onModelProgress((p) => { if (p) state.textContent = p.progress >= 1 ? "Backup model ready." : `Backup model: ${Math.round(p.progress * 100)}%`; });
+      }
+    } else rows.push(note("This browser cannot run a backup model."));
+  }
   if (c.provider === "browser") rows.push(row("Model", select("browserModel", BROWSER_MODELS)), note("Runs on this computer's graphics card. Nothing you say is sent anywhere."));
   if (c.provider === "anthropic") rows.push(row("API key", input("claudeKey", "password")), row("Model", input("claudeModel")),
     note("The key stays in this browser and is sent only to Anthropic. What you ask and the scenario's history go with it, billed to your account."));
@@ -58,7 +78,9 @@ export function aiRows(config, redraw) {
     try {
       const now = config.get();
       if (now.provider === "browser") await loadBrowserModel(now.browserModel);
-      const reply = parseReply(await askModel({ system: `Reply with JSON only, matching ${JSON.stringify(REPLY_SCHEMA)}`, user: "Say hello in five words or fewer." }, now));
+      // The cloud test goes to the route itself, so a backup model cannot answer for it.
+      const reply = parseReply(now.provider === "cloud" ? await askCloud({ kind: "test" })
+        : await askModel({ system: `Reply with JSON only, matching ${JSON.stringify(REPLY_SCHEMA)}`, user: "Say hello in five words or fewer." }, now));
       status.textContent = reply ? `Working: "${reply.reply}"` : "Connected, but the reply was not readable. Try another model.";
     } catch (e) { status.textContent = `Failed: ${e?.message || e}`; } finally { off?.(); }
   };

@@ -54,7 +54,7 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
   /** Once the scene is standing: render the likely answers and wake the chosen model. */
   function prefetch() {
     const c = config.get();
-    if (c.provider === "browser" && modelChosen()) loadBrowserModel(c.browserModel).catch((e) => console.warn("model not loaded:", e.message));
+    if ((c.provider === "browser" && modelChosen()) || (c.provider === "cloud" && c.backupModel)) loadBrowserModel(c.browserModel).catch((e) => console.warn("model not loaded:", e.message));
     if (!c.voice || ready || !runtime.state.patientName) return;
     ready = true;
     for (const who of ["patient", "bystander"]) {
