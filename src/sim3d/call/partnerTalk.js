@@ -19,6 +19,9 @@ export const STEPS = [
   // Taken up from an offer only: the words that order it are voiceCommands.js's own.
   { id: "cpr", task: "cpr", label: "compressions", re: /(?!)/ },
   { id: "bvm", task: "bvm", label: "bagging", re: /\bbag (him|her|them|the patient)|\bbvm\b|start bagging|ventilat/i },
+  { id: "leads", task: "leads", label: "the monitor leads", re: /\b(leads|electrodes|ecg|ekg|(12|twelve)[- ]?lead)\b|\bon(to)? the monitor\b/i },
+  { id: "applyPads", task: "applyPads", label: "the pads", re: /\bpads\b/i },
+  { id: "attachThermo", task: "attachThermo", label: "a temperature", re: /\btemp(erature)?\b|thermometer/i },
   { id: "fetchMonitor", task: "fetchMonitor", label: "the monitor", re: /(get|grab|bring|fetch).*monitor/i },
   // No task: suction is the player's hands (interact/suction.js). The partner can see a mouth
   // full of fluid and say so, and it goes on the plan as the player's job, the way the history does.
@@ -27,13 +30,14 @@ export const STEPS = [
   { id: "load", label: "getting on the cot", re: /cot|stretcher|load/i },
   { id: "transport", label: "transport", re: /transport|hospital|\bgo\b|roll(ing)? out|drive/i },
 ];
-const READINGS = [["bp", /pressure|\bbp\b/i, "Pressure"], ["spo2", /\bsats?\b|spo2|saturation|oxygen level/i, "Sat"], ["pr", /pulse|heart rate|\bhr\b|\brate\b/i, "Pulse"], ["glu", /\bsugar\b|glucose|\bbgl\b|\bcbg\b/i, "Sugar"]];
+const READINGS = [["bp", /pressure|\bbp\b/i, "Pressure"], ["spo2", /\bsats?\b|spo2|saturation|oxygen level/i, "Sat"], ["pr", /pulse|heart rate|\bhr\b|\brate\b/i, "Pulse"], ["glu", /\bsugar\b|glucose|\bbgl\b|\bcbg\b/i, "Sugar"], ["temp", /\btemp(erature)?\b|thermometer/i, "Temp"]];
 /** What the partner offers when asked for a reading nobody has taken. Keyed by READINGS' own key. */
 const NO_READING = {
   bp: { id: "attachBpCuff", text: "Don't have one. Want me to put the cuff on?" },
   spo2: { id: "attachPulseOx", text: "Don't have one. Want me to put the pulse ox on?" },
   pr: { id: "attachPulseOx", text: "Don't have one. Want me to put the pulse ox on?" },
   glu: { id: "glucoseCheck", text: "Haven't got a sugar. Want me to check one?" },
+  temp: { id: "attachThermo", text: "Haven't taken one. Want me to get a temperature?" },
 };
 const YES = /^\s*(yes|yeah|yep|sure|ok(ay)?|do it|go ahead|please( do)?|sounds good|agreed|let'?s do (it|that)|copy)\b/i;
 const NO = /^\s*(no|nope|not yet|hold (on|off)|wait|negative|don'?t)\b/i;
@@ -46,10 +50,11 @@ const shown = (v) => (v && typeof v === "object" ? `${v.sys ?? v.sbp ?? "?"} ove
  * @param {function} p.order   gives a job the way the ring does; returns {say, kind}
  * @param {function} p.observed measured readings {vital: {value, at}}
  * @param {function} p.seated   true while the partner is in a cab seat: they offer nothing for the patient
+ * @param {function} p.can      false for a job the scene cannot do now, which is then not offered
  * @param {function} p.away     true while the partner cannot reach the patient: a planned job waits
  */
 export function createPartnerTalk({ partner, order, state, observed = () => ({}), now = () => state.t ?? 0,
-  signs = () => null, pulse = () => null, seated = () => false, away = () => false, cotEnd = () => null,
+  signs = () => null, pulse = () => null, seated = () => false, away = () => false, cotEnd = () => null, can = () => true,
   pr = { subj: "he", obj: "him", poss: "his" }, config, ask = askModel }) {
   let plan = [], offer = null, lastVolunteer = 0, start = null;
   const offered = new Set();
@@ -86,7 +91,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
    * diagnosis.
    */
   function suggestion() {
-    const o = observed(), has = (k) => o[k] != null;
+    const o = observed();
     const sat = o.spo2?.value, sys = o.bp?.value?.sys ?? o.bp?.value?.sbp;
     const sg = signs() ?? {};
     const level = LEVELS[partner.person?.level ?? "emt"].n;
@@ -100,12 +105,15 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
       // A repeat is offered again for each new set, so it is keyed by the set it follows.
       vitals: (rule) => (rule === "vitals" ? { text: "Want me to get a set of vitals?" }
         : { text: rule === "vitalsAfterDrug" ? "Want a fresh set of vitals after that?" : "It's been a while. Want another set of vitals?", key: `${rule}@${vitalsAt}` }),
+      leads: () => ({ text: "Want the monitor leads on?" }),
+      applyPads: (rule) => ({ text: rule === "arrestPads" ? "No pulse. Want the pads on?" : "Want me to put the pads on?" }),
+      attachThermo: () => ({ text: "Want me to take a temperature?" }),
       glucoseCheck: (rule) => ({ text: rule === "glucoseRecheck" ? "Want me to check that sugar again?"
         : sg.awake === false ? `Can't get a word out of ${pr.obj}. Want me to check a sugar?` : "Want me to check a sugar?" }),
     };
     const options = [
       ...protocolSteps({ state, observed: o, signs: signs(), pulse: pulse(), now: now() })
-        .filter((r) => jobLevel(r.task, TASKS.find((t) => t.id === r.task)?.lvl ?? 0) <= level)
+        .filter((r) => can(r.task) && jobLevel(r.task, TASKS.find((t) => t.id === r.task)?.lvl ?? 0) <= level)
         .map((r) => ({ id: r.task, ...offers[r.task](r.ruleId) })),
       sg.awake === false && { id: "assessPupils", text: "Want me to look at the pupils?" },
       !state.sampleAsked && { id: "history", text: "Have we asked about meds and allergies yet? You talk, I'll listen." },

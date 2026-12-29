@@ -7,7 +7,9 @@ const ok = (n, c, x = "") => { if (c) pass++; else { fail++; console.log(`FAIL $
 const state = { t: 0, onSceneAt: 0 }, seen = {}, given = [];
 const partner = { name: "Sam", job: null, cancel() { this.job = null; } };
 const order = (id) => { given.push(id); partner.job = { id }; return { say: `SAM: "Doing ${id}."` }; };
-const make = (extra = {}) => createPartnerTalk({ partner, order, state, observed: () => seen, ...extra });
+// As a call starts: no monitor beside the patient, so no leads or pads to offer.
+const noMonitor = (id) => id !== "leads" && id !== "applyPads";
+const make = (extra = {}) => createPartnerTalk({ partner, order, state, observed: () => seen, can: noMonitor, ...extra });
 let talk = make();
 const said = async (t) => (await talk.hear(t)).map((l) => l.say).join(" ");
 
@@ -54,7 +56,7 @@ ok("a gurgling airway comes before the breathing", /suction/i.test(v), v);
 
 v = seeing({ awake: false, breathing: "normal", rate: "normal", cyanosis: "none", noise: null });
 // The protocol's own order: the monitoring and a set of vitals come before the sugar.
-const ladder = async () => { const out = [v]; for (let i = 0; i < 3; i++) { await said("no"); state.t += 400; out.push(talk.tick().map((l) => l.say).join(" ")); } return out.join(" | "); };
+const ladder = async () => { const out = [v]; for (let i = 0; i < 4; i++) { await said("no"); state.t += 400; out.push(talk.tick().map((l) => l.say).join(" ")); } return out.join(" | "); };
 const asleep = await ladder();
 ok("nobody can wake: the protocol's order, then a sugar", /pulse ox.*cuff.*vitals.*sugar/i.test(asleep), asleep);
 
@@ -89,6 +91,7 @@ ok("suction goes on the plan as the player's own job", /You've got suctioning th
 
 // The patient is described in the words the scenario uses for them, never guessed.
 // With the monitoring done and a pulse counted, the sugar is the next step.
+state.devices = { thermometer: {} };
 seen.spo2 = { value: 97, at: 390 }; seen.bp = { value: { sys: 120, dia: 80 }, at: 390 }; seen.pr = { value: 80, at: 390 };
 v = seeing({ awake: false, breathing: "normal", rate: "normal", cyanosis: "none", noise: null });
 ok("the default words are the same as the family's", /out of him/.test(v), v);
@@ -121,6 +124,25 @@ ok("but don't forget is still an order", /Doing vitals/.test(await said("Don't f
 const { createPartner } = await import("../call/partner.js");
 const real = createPartner({ state: { doses: [] }, name: "Sam" });
 ok("the pulse ox order is read back", real.order("attachPulseOx").say === 'SAM: "Pulse ox, copy."');
+
+{ // the monitor, a temperature and pads are offered, and put on only on a yes
+  const { protocolSteps } = await import("../sim3d/call/partnerProtocol.js");
+  const tasks = (o) => protocolSteps({ state: { doses: [], vitals: {}, devices: {}, done: {}, ...o.state }, pulse: o.pulse }).map((r) => r.task);
+  ok("the protocol offers leads and a temperature", ["leads", "attachThermo"].every((t) => tasks({}).includes(t)));
+  ok("and not what is already on", !["leads", "attachThermo"].some((t) => tasks({ state: { devices: { leads: 1, thermometer: {} } } }).includes(t)));
+  ok("no pulse, pads", tasks({ pulse: { present: false, t: 1 } }).includes("applyPads"));
+  ok("a pulse, no pads", !tasks({ pulse: { present: true, t: 1 } }).includes("applyPads"));
+  ok("no pads offered twice", !tasks({ pulse: { present: false, t: 1 }, state: { done: { pads: 1 } } }).includes("applyPads"));
+  partner.job = null; given.length = 0;
+  const t = make({ pulse: () => ({ present: false, t: 1 }), can: (id) => id === "applyPads" || id === "leads" });
+  ok("asked what next, they offer pads and do nothing yet", /compressions|pads|leads/i.test((await t.hear("what next?"))[0].say) && !given.length);
+  for (const [words, id] of [["Put the pads on", "applyPads"], ["get him on the monitor", "leads"], ["take a temperature", "attachThermo"], ["get the monitor", "fetchMonitor"]]) {
+    partner.job = null; given.length = 0; await make().hear(words);
+    ok(`"${words}" orders ${id}`, given.join() === id, given.join());
+  }
+  const real2 = createPartner({ state: { doses: [], t: 0 }, name: "Sam", rng: () => 1 });
+  for (const id of ["leads", "applyPads"]) { real2.order(id); const r = real2.tick(60, true); ok(`${id} finishes for the scene to attach`, r?.taskId === id && !r.failed, JSON.stringify(r)); }
+}
 
 { // the other end of the cot is asked for by talking, not only off the menu
   const asked = [];

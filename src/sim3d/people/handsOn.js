@@ -58,6 +58,9 @@ export function taskHands(id, s, t, p, squeeze) {
     const eye = Math.sin(t * 2.2) > 0 ? s.eyeL : s.eyeR;
     return { at: s.eyeL, hands: [near(eye, 0, 0.11, 0), near(s.eyeR, 0, 0.045, -0.02)], key: "head", light: eye };
   }
+  // Electrodes and pads go on the chest; a temperature is taken at the head.
+  if (id === "leads" || id === "applyPads") return { at: s.chest, hands: [near(s.chest, 0.09, 0.02, 0.03), near(s.chest, -0.09, 0.02, -0.03)], key: "chest" };
+  if (id === "attachThermo") return { at: s.forehead, hands: [near(s.forehead, 0.05, 0.02, 0.02), near(s.forehead, -0.07, -0.02, 0)], key: "head" };
   // Holding the head in line: from the top end, a hand over each ear, well clear of the neck.
   if (id === "cspine") return { at: s.crown, hands: [s.earL, s.earR], key: "head" };
   // Bag and mask: one hand seals the mask, the other works the bag above it.

@@ -52,7 +52,7 @@ function sentence(e, pr) {
     case "attach":
       if (e.id === "bvm") return `You put the bag mask on ${poss} face.`;
       if (e.flowLpm != null) return `You put ${device} on ${obj} at ${e.flowLpm} liters a minute.`;
-      return `You put on ${device}.`;
+      return e.by === "partner" ? `Your partner put on ${device}.` : `You put on ${device}.`;
     case "detach":
       if (e.reason === "gagged") return `${subj} spat out ${device}.`;
       return e.id === "bvm" ? "You took the mask off." : `You took off ${device}.`;
@@ -187,7 +187,7 @@ export function timeSentences(times = {}) {
 
 const READINGS = {
   spo2: ["Oxygen saturation", "%"], pr: ["Pulse", ""], rr: ["Breathing rate", ""],
-  bp: ["Blood pressure", ""], glu: ["Blood sugar", " mg/dL"],
+  bp: ["Blood pressure", ""], glu: ["Blood sugar", " mg/dL"], temp: ["Temperature", ""],
 };
 
 /** A monitor or meter reading as words. */

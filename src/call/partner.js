@@ -28,6 +28,10 @@ export const PARTNER_TASKS = [
   { id: "glucoseCheck", label: "Check the blood sugar" },
   { id: "bvm", label: "Bag him" },
   { id: "cpr", label: "Start compressions" },
+  { id: "attachThermo", label: "Take a temperature" },
+  // `scene`: the scene does the work when the timer ends, the way the player's own action does it.
+  { id: "leads", label: "Put the monitor leads on" },
+  { id: "applyPads", label: "Put the pads on" },
   // Not a 2D crew task: the scene walks the partner to the ambulance and back, then calls fetched().
   { id: "fetchMonitor", label: "Bring the monitor in", fetch: true },
 ];
@@ -35,7 +39,11 @@ const FETCH = new Map([["fetchMonitor", { name: "Bringing the monitor", readback
 
 // Said back when the order is given, so the player hears what was understood. The 2D readbacks for
 // these two ("Cuff on.") sound like the job is already done.
-const READBACK = { attachPulseOx: '"Pulse ox, copy."', attachBpCuff: '"BP cuff, copy."' };
+const READBACK = { attachPulseOx: '"Pulse ox, copy."', attachBpCuff: '"BP cuff, copy."', leads: '"Leads, copy."', applyPads: '"Pads, copy."' };
+// Jobs on the monitor: its own sensors live in the scene (equipment/monitor.js), so no 2D record is
+// written here. The scene attaches them on the finished result.
+// `name` is what they are busy with: the crew task's own names a 12-lead, which the player acquires.
+const SCENE_JOBS = { leads: { name: "Putting the leads on", done: '"Leads are on."' }, applyPads: { name: "Putting the pads on", done: '"Pads are on."' } };
 
 /** `state` is the patient runtime's own call state, so crew work and player work land in one place. */
 export function createPartner({ state, name = "Sam", level = "emt", rng = Math.random,
@@ -121,8 +129,8 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
         state.cBusy = { partner: { name, task: task.name, taskId: id } };
         return say(task.readback);
       }
-      job = { task, left: secs };
-      state.cBusy = { partner: { name, task: task.name, taskId: id, dur: secs, left: secs } };
+      job = { task: { ...task, name: SCENE_JOBS[id]?.name ?? task.name }, left: secs };
+      state.cBusy = { partner: { name, task: job.task.name, taskId: id, dur: secs, left: secs } };
       return say(READBACK[id] ?? task.readback ?? '"Copy."');
     },
     /** Returns the finished task's result once, otherwise null. */
@@ -135,7 +143,10 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
       job = null;
       state.cBusy = {};
       if (rng() < failChance(effectiveCrewMorale(c, c.morale), task.lvl)) return { ...say('"That didn\'t go right."', "warn"), taskId: task.id, failed: true };
+      if (SCENE_JOBS[task.id]) return { ...say(SCENE_JOBS[task.id].done, "good"), taskId: task.id };
       const result = run(c, task)(state, physio(state));
+      // A temperature is said out loud, not left on a screen the 3D monitor does not have.
+      if (task.id === "attachThermo" && state.vitals.Temp?.at === state.t) return { ...say(`"Temp is ${state.vitals.Temp.value}."`, "good"), taskId: task.id };
       return result ? { ...result, taskId: task.id } : null;
     },
     cancel() { if (job?.task.id === "cpr") dropCpr(); job = null; state.cBusy = {}; },

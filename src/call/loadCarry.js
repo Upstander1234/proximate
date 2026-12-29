@@ -68,7 +68,7 @@ export const BAG_FOR_ACTION = Object.freeze({
   // monitor: "12-lead, cuff, SpO2, EtCO2, pads"
   ox: "monitor", pulseox: "monitor", cuff: "monitor", cuff_off: "monitor", bpcuff: "monitor",
   ecgAcquire: "monitor", pads: "monitor", defib: "monitor", etco2: "monitor",
-  attachPulseOx: "monitor", attachBpCuff: "monitor", vitals: "monitor",
+  attachPulseOx: "monitor", attachBpCuff: "monitor", vitals: "monitor", attachThermo: "monitor",
   // airway: "O2, BVM, OPA/NPA, SGA, suction"
   bvm: "airway", bvmHelper: "airway", mouthMask: "airway",
   adjunct: "airway", adjunct_out: "airway", opa: "airway", npa: "airway", sga: "airway",

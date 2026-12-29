@@ -63,13 +63,14 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
   }
 
   // ---- sensors ------------------------------------------------------------------------------
-  function padsOn(place) {
+  /** `by` is the partner when it is their hands: yours stay where they are, and they say so. */
+  function padsOn(place, by = null) {
     if (!L || !atPatient() || has("pads") || !PAD_PLACES[place]) return false;
-    reach();
+    if (!by) reach();
     L.attach("pads", t()); padPlace = place; syncDevices();
     runtime.state.done && (runtime.state.done.pads = 1);
-    say(`You peel the backing off and press the pads on, ${PAD_PLACES[place]}.`);
-    record("attach", { id: "monitor_pads", place });
+    if (!by) say(`You peel the backing off and press the pads on, ${PAD_PLACES[place]}.`);
+    record("attach", { id: "monitor_pads", place, ...(by && { by }) });
     return true;
   }
   function padsOff() {
