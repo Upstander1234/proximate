@@ -1,5 +1,5 @@
 # Street vehicles at real size: four civilian cars, the patrol car, the pumper, the aerial,
-# the heavy rescue and the water tender.
+# the heavy rescue, the water tender, the hazmat unit and the brush truck.
 # Spec: src/assets/vehicles/street_vehicles.md
 #   python3 tools/blender/street_vehicles.py [name ...] [--preview DIR]     (pip bpy)
 #   blender -b -P tools/blender/street_vehicles.py -- [name ...] [--preview DIR]
@@ -652,6 +652,162 @@ def tender_parts():
     return parts
 
 
+def hazmat_parts():
+    """A walk-in hazardous materials unit: cab, a tall box with compartments, a side entry door
+    with fold-down steps and a rolled awning on the curb side, roof air units and a weather mast.
+    10 m over its bumpers, 2.5 m wide."""
+    W, front, rear = 1.25, -4.55, 4.68
+    parts = fire_cab(front, W)
+    by0, axle, top = front + 3.22, 2.25, 3.05
+    mid = (by0 + 1.22, axle - 0.75)  # road side: a compartment; curb side: the entry door
+    parts += rig_body("Haz", by0, rear, W, top, (axle,),
+                      [(by0 + 0.05, by0 + 1.15, 0.70, 2.55), (axle - 0.66, axle + 0.66, 1.33, 2.55), (axle + 0.75, rear - 0.05, 0.70, 2.55)])
+    white, M["body"] = M["body"], M["fire"]
+    parts += compartment("Haz_Mid", 1, W, mid[0], mid[1], 0.70, 2.55)
+    M["body"] = white
+    d0, d1 = mid[0] + 0.30, mid[1] - 0.30
+    curb = ("-x", -W)
+    parts.append(strip("EntryFrame", curb, -d1 - 0.04, -d0 + 0.04, 0.82, 2.56, M["alum"], out=0.008))
+    parts.append(strip("EntryDoor", curb, -d1, -d0, 0.86, 2.52, M["fire"], out=0.014))
+    parts.append(strip("EntryWindow", curb, -d1 + 0.20, -d0 - 0.20, 1.90, 2.38, M["glass"], out=0.020))
+    parts.append(box("EntryHandle", -W - 0.05, -W, d1 - 0.20, d1 - 0.08, 1.55, 1.60, M["chrome"], 0))
+    for i, (out, z) in enumerate(((0.20, 0.66), (0.36, 0.40))):  # fold-down steps
+        parts.append(box(f"Step_{i}", -W - out, -W - out + 0.22, d0, d1, z, z + 0.05, M["diamond"], 0.008))
+    for y in (d0 - 0.05, d1 + 0.05):
+        parts.append(cylinder(f"EntryRail_{y}", (-W - 0.06, y, 1.00), (-W - 0.06, y, 2.20), 0.018, M["chrome"], 6))
+    for sx in (-1, 1):
+        face = ("+x", W) if sx > 0 else ("-x", -W)
+        u0, u1 = sorted((sx * (by0 + 0.05), sx * (rear - 0.05)))
+        parts.append(strip(f"HazBand_{sx}", face, u0, u1, 2.63, 2.97, M["lime"], out=0.008))
+        parts.append(lettering("HAZARDOUS MATERIALS", face, sx * (by0 + rear) / 2, 2.80, 0.22, M["frame"], out=0.014))
+        parts.append(lettering("HAZMAT", face, sx * axle, 2.00, 0.26, M["gold"], out=0.030))
+        for y in (by0 + 0.62, rear - 0.60):  # scene lights
+            parts.append(box(f"Scene_{sx}_{y}", sx * (W - 0.02), sx * (W + 0.04), y - 0.16, y + 0.16, 2.98, 3.05, M["clear"], 0))
+    parts.append(box("RoofPlate", -W + 0.02, W - 0.02, by0, rear, top, top + 0.04, M["diamond"], 0.008))
+    # The rolled awning over the entry door.
+    parts.append(cylinder("Awning", (-W - 0.09, by0 + 0.30, 3.04), (-W - 0.09, axle + 0.30, 3.04), 0.08, M["alum"], 10))
+    for i, y in enumerate((by0 + 0.95, axle + 0.55)):  # roof air units
+        parts.append(box(f"AirUnit_{i}", -0.50, 0.50, y, y + 0.95, top + 0.04, top + 0.34, M["body"], 0.06))
+        parts.append(box(f"AirVent_{i}", -0.36, 0.36, y + 0.15, y + 0.80, top + 0.34, top + 0.36, M["frame"], 0))
+    # The weather mast: wind cups and a vane, how a hazmat crew reads which way a plume goes.
+    my = by0 + 0.45
+    parts.append(cylinder("Mast", (0, my, top), (0, my, top + 0.62), 0.025, M["alum"], 8))
+    parts.append(cylinder("CupArmX", (-0.20, my, top + 0.62), (0.20, my, top + 0.62), 0.008, M["frame"], 4))
+    parts.append(cylinder("CupArmY", (0, my - 0.20, top + 0.62), (0, my + 0.20, top + 0.62), 0.008, M["frame"], 4))
+    for i, (x, y) in enumerate(((-0.20, 0), (0.20, 0), (0, -0.20), (0, 0.20))):
+        parts.append(box(f"Cup_{i}", x - 0.035, x + 0.035, my + y - 0.035, my + y + 0.035, top + 0.59, top + 0.65, M["frame"], 0.02))
+    parts.append(box("Vane", -0.006, 0.006, my + 0.02, my + 0.34, top + 0.46, top + 0.52, M["red"], 0))
+    parts += rear_end(rear, W, top)
+    parts += ladder_run("RoofLadder", W - 0.45, 0.36, rear + 0.14, 0.70, rear + 0.06, top + 0.30)
+    parts += lamp_bar("RearBar", rear - 0.22, top + 0.04, 0.55)
+    parts += fire_wheels(W, front + 1.42, (axle,))
+    return parts
+
+
+def brush_parts():
+    """A brush truck (type 6 wildland engine): a four-door heavy pickup cab, then a flatbed with
+    side lockers, a water tank of about 300 gallons, the pump and a hose reel, hand tools
+    strapped to the deck and a brush guard over the nose. 6.6 m over its bumpers, 2.4 m wide."""
+    W = 1.13
+    nose, screen, roof0, back = -3.05, -1.85, -1.45, 0.35
+    front_axle, rear_axle, R = -2.30, 1.80, 0.47
+    body = prism("Cab", [(nose, 0.66), (nose, 1.38), (nose + 0.14, 1.52), (screen, 1.60), (roof0, 2.24),
+                         (roof0 + 0.20, 2.32), (back, 2.32), (back, 0.66)], -W + 0.08, W - 0.08, M["fire"], 0.07)
+    for y in (front_axle,):  # the wheel well
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=R + 0.09, depth=2 * W + 0.4, location=(0, y, R),
+                                            rotation=(0, math.radians(90), 0))
+        cutter = bpy.context.active_object
+        cutter.data.materials.append(M["frame"])
+        mod = body.modifiers.new("Well", "BOOLEAN")
+        mod.operation, mod.object, mod.solver = "DIFFERENCE", cutter, "EXACT"
+        bpy.context.view_layer.objects.active = body
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        bpy.data.objects.remove(cutter, do_unlink=True)
+    parts = [body]
+    cw = W - 0.08
+    parts.append(prism("RoofWhite", [(roof0 + 0.20, 2.32), (roof0 + 0.30, 2.37), (back - 0.03, 2.37), (back - 0.01, 2.32)],
+                       -cw + 0.04, cw - 0.04, M["body"], 0.015))
+    rake = lambda z: screen + (z - 1.60) * (roof0 - screen) / 0.64 - 0.008
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * 0.03, sx * (cw - 0.09)))
+        verts = [(x, rake(z), z) for x, z in ((x0, 1.66), (x1, 1.66), (x1, 2.18), (x0, 2.18))]
+        parts.append(mesh_from(f"Windshield_{sx}", verts, [(0, 1, 2, 3)], M["glass"]))
+        face = ("+x", cw) if sx > 0 else ("-x", -cw)
+        for nm, y0, y1 in (("Front", -1.38, -0.62), ("Crew", -0.48, 0.24)):
+            u0, u1 = sorted((sx * y0, sx * y1))
+            parts.append(strip(f"Win_{nm}_{sx}", face, u0, u1, 1.66, 2.16, M["glass"], out=0.006))
+            for k, u in enumerate((u0 - 0.05, u1 + 0.035)):
+                parts.append(strip(f"DoorLine{k}_{nm}_{sx}", face, u, u + 0.015, 0.74, 2.22, M["seam"], out=0.004))
+            parts.append(box(f"Handle_{nm}_{sx}", sx * cw, sx * (cw + 0.03), y1 - 0.20, y1 - 0.06, 1.46, 1.51, M["chrome"], 0))
+        u0, u1 = sorted((sx * -1.62, sx * (back - 0.02)))
+        parts.append(strip(f"CabStripe_{sx}", face, u0, u1, 1.14, 1.26, M["body"], out=0.010))
+        parts.append(lettering("NORTHWOOD FIRE", face, sx * -0.55, 1.37, 0.085, M["gold"], out=0.010))
+        parts.append(box(f"RunningBoard_{sx}", sx * (cw - 0.06), sx * (cw + 0.12), -1.75, back, 0.56, 0.62, M["diamond"], 0.01))
+        parts.append(cylinder(f"MirrorArm_{sx}", (sx * cw, -1.66, 1.66), (sx * (W + 0.14), -1.78, 1.70), 0.018, M["frame"], 6))
+        parts.append(box(f"Mirror_{sx}", sx * (W + 0.08), sx * (W + 0.22), -1.83, -1.74, 1.52, 1.90, M["frame"], 0.02))
+        parts.append(box(f"Head_{sx}", sx * 0.62, sx * 0.94, nose - 0.02, nose + 0.02, 1.10, 1.28, M["clear"], 0))
+        parts.append(box(f"FrontWarn_{sx}", sx * 0.62, sx * 0.94, nose - 0.02, nose + 0.02, 1.30, 1.38, M["red"], 0))
+    parts.append(box("Grille", -0.52, 0.52, nose - 0.025, nose + 0.02, 0.92, 1.36, M["frame"], 0.01))
+    for i in range(4):
+        parts.append(strip(f"Slat{i}", ("-y", nose - 0.025), -0.48, 0.48, 0.97 + i * 0.10, 1.00 + i * 0.10, M["chrome"], out=0.004))
+    # Steel bumper, winch and the brush guard over the grille and lamps.
+    parts.append(box("Bumper", -W, W, nose - 0.25, nose + 0.04, 0.62, 0.90, M["frame"], 0.04))
+    parts.append(box("Winch", -0.24, 0.24, nose - 0.30, nose - 0.20, 0.68, 0.84, M["chrome"], 0.015))
+    for x in (-0.98, -0.55, 0.55, 0.98):
+        parts.append(cylinder(f"Guard_{x}", (x, nose - 0.16, 0.88), (x, nose - 0.12, 1.52), 0.028, M["frame"], 8))
+    for z in (1.20, 1.52):
+        parts.append(cylinder(f"GuardBar_{z}", (-0.98, nose - 0.13, z), (0.98, nose - 0.13, z), 0.026, M["frame"], 8))
+    parts += lamp_bar("CabBar", roof0 + 0.65, 2.37, 0.70)
+    # The flatbed: frame, deck and lockers, low ones ahead of and behind the rear wheels.
+    bed0, bed1 = back + 0.12, 3.02
+    parts.append(box("Chassis", -0.45, 0.45, front_axle, bed1, 0.48, 0.74, M["frame"], 0))
+    parts.append(box("Deck", -W, W, bed0, bed1, 1.04, 1.10, M["diamond"], 0.01))
+    a, b = rear_axle - R - 0.09, rear_axle + R + 0.09
+    for sx in (-1, 1):
+        for k, (y0, y1, z0) in enumerate(((bed0, a, 0.62), (a + 0.02, b - 0.02, 1.10), (b, bed1, 0.62))):
+            parts.append(box(f"Locker_{sx}_{k}", sx * 0.76, sx * W, y0, y1, z0, 1.56, M["fire"], 0.025))
+            face = ("+x", W) if sx > 0 else ("-x", -W)
+            u0, u1 = sorted((sx * (y0 + 0.05), sx * (y1 - 0.05)))
+            for j, z in enumerate((z0 + 0.05, 1.49)):
+                parts.append(strip(f"LockerSeam_{sx}_{k}_{j}", face, u0, u1, z, z + 0.012, M["seam"], out=0.004))
+            parts.append(box(f"Latch_{sx}_{k}", sx * W, sx * (W + 0.02), (y0 + y1) / 2 - 0.08, (y0 + y1) / 2 + 0.08, 1.38, 1.42, M["chrome"], 0))
+        face = ("+x", W) if sx > 0 else ("-x", -W)
+        parts.append(lettering("BRUSH", face, sx * rear_axle, 1.30, 0.15, M["gold"], out=0.010))
+        parts.append(arc_band(f"Fender_F_{sx}", *sorted((sx * (W - 0.10), sx * (W + 0.02))), front_axle, R, R + 0.05, R + 0.14, M["frame"], 0, 180, 12))
+        parts.append(arc_band(f"Fender_R_{sx}", *sorted((sx * (W - 0.04), sx * (W + 0.02))), rear_axle, R, R + 0.05, R + 0.14, M["frame"], 0, 180, 12))
+    # Water tank, its fill cap, the pump with its gauges and the booster reel.
+    parts.append(box("Tank", -0.70, 0.70, bed0 + 0.06, 2.20, 1.10, 1.84, M["body"], 0.09))
+    parts.append(cylinder("FillCap", (0, 0.95, 1.84), (0, 0.95, 1.94), 0.14, M["alum"], 12))
+    parts.append(box("Pump", -0.36, 0.36, 2.36, 2.90, 1.10, 1.50, M["frame"], 0.04))
+    parts.append(box("PumpEngine", -0.22, 0.22, 2.44, 2.80, 1.50, 1.70, M["red"], 0.05))
+    for x in (-0.20, 0.04, 0.24):
+        parts.append(cylinder(f"Gauge_{x}", (x, 2.90, 1.36), (x, 2.93, 1.36), 0.06, M["chrome"], 10))
+    for sx in (-1, 1):
+        parts.append(box(f"ReelSide_{sx}", sx * 0.40, sx * 0.46, 2.30, 2.86, 1.50, 2.12, M["alum"], 0.02))
+    parts.append(cylinder("ReelHose", (-0.38, 2.58, 2.02), (0.38, 2.58, 2.02), 0.23, M["hose"], 16))
+    parts.append(cylinder("ReelAxle", (-0.50, 2.58, 2.02), (0.50, 2.58, 2.02), 0.035, M["chrome"], 8))
+    parts.append(cylinder("Suction", (0.86, bed0 + 0.1, 1.64), (0.86, bed1 - 0.1, 1.64), 0.07, M["frame"], 8))
+    # Hand tools on the other side: a shovel and a fire rake.
+    for i, x in enumerate((-0.86, -1.00)):
+        parts.append(cylinder(f"Tool_{i}", (x, bed0 + 0.15, 1.60), (x, bed0 + 1.65, 1.60), 0.022, M["hose"], 6))
+    parts.append(box("ShovelBlade", -0.96, -0.76, bed0 + 1.65, bed0 + 1.95, 1.57, 1.62, M["frame"], 0.01))
+    parts.append(box("RakeHead", -1.12, -0.88, bed0 + 1.65, bed0 + 1.72, 1.57, 1.66, M["frame"], 0))
+    # A headache rack behind the cab.
+    for sx in (-1, 1):
+        parts.append(cylinder(f"RackPost_{sx}", (sx * 0.95, bed0 + 0.02, 1.10), (sx * 0.95, bed0 + 0.02, 2.30), 0.03, M["alum"], 8))
+    for z in (2.00, 2.30):
+        parts.append(cylinder(f"RackBar_{z}", (-0.95, bed0 + 0.02, z), (0.95, bed0 + 0.02, z), 0.025, M["alum"], 8))
+    # Tail: lamps, chevrons on the lockers and the step.
+    parts += chevrons("Chevron", ("+y", bed1), -W + 0.03, W - 0.03, 0.70, 1.04, 0.17, (M["fire"], M["lime"]), out=0.006)
+    for sx in (-1, 1):
+        parts.append(box(f"Tail_{sx}", sx * (W - 0.22), sx * (W - 0.06), bed1 - 0.02, bed1 + 0.03, 1.20, 1.40, M["red"], 0))
+    parts.append(box("RearStep", -W, W, bed1, bed1 + 0.28, 0.52, 0.62, M["diamond"], 0.01))
+    for sx in (-1, 1):
+        parts += wheel(f"F_{sx}", sx, W - 0.02, front_axle, R, 0.32, rim="chrome", spokes=8, seg=20)
+        parts += wheel(f"R_{sx}", sx, W - 0.02, rear_axle, R, 0.52, rim="chrome", spokes=8, seg=20)
+    return parts
+
+
 # ---- palette and export ---------------------------------------------------
 
 
@@ -746,6 +902,8 @@ VEHICLES = {
     "ladder": ladder_parts,
     "rescue": rescue_parts,
     "tender": tender_parts,
+    "hazmat": hazmat_parts,
+    "brush": brush_parts,
 }
 
 if __name__ == "__main__":
@@ -758,7 +916,7 @@ if __name__ == "__main__":
         if name == "police":  # the only car modeled inside
             see_through(M["glass"], 0.3)
         body = join("Body", VEHICLES[name]())
-        big = name in ("engine", "ladder", "rescue", "tender")
+        big = name in ("engine", "ladder", "rescue", "tender", "hazmat")
         if shots:
             preview(os.path.join(shots, f"{name}.png"), name, cam_loc=(9.5, -12.0, 4.5) if big else (5.2, -6.0, 2.4),
                     target=(0, 0, 1.5 if big else 0.8), lens=45)

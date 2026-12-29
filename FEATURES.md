@@ -192,7 +192,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
 - Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
-- Street vehicles modeled at real size: a sedan, SUV, minivan, pickup, Northwood patrol car, pumper and aerial ladder truck. A walk-around heavy rescue truck and a tandem-axle water tender are modeled too. Fire stations have their engine, ladder, rescue truck and water tender parked outside, police stations their patrol cars. The patrol car has an interior seen through its windows: dash, steering wheel, computer, front seats, prisoner partition and molded rear bench.
+- Street vehicles modeled at real size: a sedan, SUV, minivan, pickup, Northwood patrol car, pumper and aerial ladder truck. A walk-around heavy rescue truck, a tandem-axle water tender, a walk-in hazmat unit and brush trucks are modeled too. Fire stations have their engine, ladder, rescue truck, hazmat unit, water tender and brush trucks parked outside, police stations their patrol cars. The patrol car has an interior seen through its windows: dash, steering wheel, computer, front seats, prisoner partition and molded rear bench.
 - Trees with bark trunks, limbs and leafy crowns: several broadleaf shapes, pines in yards and parks, palms along some Los Angeles streets, and leafy shrubs.
 - Sidewalks are poured concrete squares with tooled joints.
 - Street lamps have tapered posts with curved arms, and utility poles are weathered wood with braced crossarms.
