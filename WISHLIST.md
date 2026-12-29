@@ -316,7 +316,7 @@ Your dispatch roadmap, in your priority order. Only what is not built is listed;
 2. Map: coverage heatmaps for ambulance, engine and ALS, more map layers, accidents, construction and floods closing roads, school, stadium and event traffic, hotspots by neighborhood, hard-to-reach areas.
 3. Workstation: resizable panels and layouts, incoming call queue order, incident and unit history and search, hospital and agency panels, drag and drop, make an incident from the map, keyboard shortcuts you can change, radio and alert sounds, notification priorities, dispatcher notes outside an incident, supervisor dashboard, workload meter. Reports: response times, calls by district and hour, unit use, missed and abandoned calls, shortages. Overlays for weather, hazards, closures, traffic and incident density.
 3. Sound: voiced callers, fuller radio audio.
-4. Play: shift length and start time, quiet and busy shifts, random major incidents and mass casualty, special events, multi-agency incident command, shift handover, performance grading (each call on its record, units and speed, and judgment), post-shift report and audit log, training mode, randomized staffing and fleets, supervisor over several dispatchers, scenario editor, multiplayer dispatch and field, AI crews that treat. Dispatcher fatigue and mistakes.
+4. Play: shift length and start time, quiet and busy shifts, random major incidents and mass casualty, special events, multi-agency incident command, shift handover, performance grading (each call on its record, units and speed, and judgment), post-shift report and audit log, randomized staffing and fleets, supervisor over several dispatchers, scenario editor, multiplayer dispatch and field, AI crews that treat. Dispatcher fatigue and mistakes.
 
 Stations (checked Dec 29):
 - No station needs vehicles added for coverage: from a sample of homes, the nearest ambulance is at most about 4 minutes' drive in clear afternoon traffic, the nearest engine about 5. The fire training academy has none, and Fire Stations 51 and 60 have no engine.
@@ -440,8 +440,8 @@ From your longer list. Only what is not built and not already on a line above (a
 - Community: CPR and first aid courses, public AEDs (map and upkeep), fire safety and school visits, smoke alarms, drills, health campaigns, complaints and feedback, recognition, news, social media and rumors, trust, public meetings, open houses.
 - Other agencies: search and rescue, volunteer fire, private and hospital ambulance services, emergency management, public works, utilities, towing, roadside help, animal control, park rangers, lifeguards, marine rescue, airport, rail and transit, environmental and public health teams, shelters, coroner and mortuary.
 
-### Modes, settings and mods
-- Modes: career, free play, firefighter, police, rescue, incident commander, hospital receiving, emergency management, challenge, major incident, volunteer, department management, sandbox, real-time and fast shifts.
+### Settings and mods
+- No new game modes: the current ones stay. Firefighting and police work are branches you take in Zero-To-Hero (see the two branch lists under Story).
 - Settings: key and controller rebinding, wheel and pedals, several monitors and ultrawide, sliders for crowds, traffic, call rate, difficulty, realism, shortages and AI independence, radio and control options, custom HUD and desk, interiors, uniforms and gear layouts, colorblind modes, audio description, cloud saves and backups, exportable histories, offline play, department protocols and agency setups.
 - Mods: vehicles and liveries, uniforms, gear, stations, buildings, maps, districts, hospitals, agencies, units, protocols, scenarios, caller lines, radio and sound packs, animations, people, careers and courses; a mod browser and manager with dependencies and compatibility, sharing and workshop, server mods, creator tools and docs.
 - Photo mode (free camera, no overlay) and the game's own text in other languages.
@@ -659,6 +659,36 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Practical exam stations with an examiner who says nothing and marks you.
 - A call to someone you know from class, work or your street.
 - Friends and family who text about your shift and notice when you are worn out.
+
+### Zero-To-Hero branch: firefighting
+
+The story already lists the fire career steps (EMT, physical test, academy, probation, Firefighter I)
+and a volunteer fire job. What would make the branch playable, using the fire lists above on calls:
+
+- The physical ability test played in your gear: stair climb, hose drag, ladder, dummy carry.
+- Academy days as scenes: classroom, drill yard, written quizzes and skill stations you must pass.
+- Put on turnout gear and breathing apparatus by hand against the clock, with a mask seal check.
+- Drills before real fires: throw a ladder, tie knots, stretch and reload hose, search a smoke filled training building.
+- A live burn with an instructor beside you.
+- Volunteer nights first: the pager goes off at home and you drive in to catch the engine.
+- Probation: station chores, being quizzed on where every tool sits on the engine, and an officer who signs off skills.
+- A riding seat on the engine or ladder with its own job on each call.
+- Cleaning gear and washing off soot after a fire, and what happens if you skip it.
+- Moving up: driver and pump operator, fire medic, then officer, each with its own test.
+
+### Zero-To-Hero branch: police
+
+Nothing of a police career is in the story yet.
+
+- Apply: written test, fitness test, background interview that looks at choices you made earlier in the story.
+- Academy days as scenes: law and report classes, driving course, radio codes, first aid, scenario practice.
+- Field training with a senior officer who grades each shift.
+- Patrol shifts that reuse the Northwood streets: welfare checks, noise complaints, traffic stops, crashes, lost children.
+- Calm talk comes first, and any use of force is reviewed afterward.
+- Reports written from what you actually saw, checked against your body camera.
+- Days in court where your report and camera footage are questioned.
+- First aid on scene before EMS arrives, then handing over to the crew you used to work on.
+- Moving up: traffic, K9, detective or tactical medic, each with its own requirements.
 
 ### Review and learning
 
