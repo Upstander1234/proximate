@@ -46,7 +46,7 @@ const RULES = {
  * sceneUi: the call's overlay, which owns the record and the wording.
  * onResult: ({ kind, size, result, reflex }) once the device is in or has been taken back out.
  */
-export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi, signal }) {
+export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi, signal, onSpent }) {
   const cam = new FreeCamera("adjunctHead", V(0, 1, 0), scene);
   cam.minZ = 0.02; cam.fov = 0.9;
   const built = new Map();   // "opa:4" -> the model, built once and reused
@@ -120,6 +120,7 @@ export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi,
     roll = kind === "opa" ? 180 : 0;   // an OPA comes out of the bag the way it goes in: inverted
     pitch = 0; rollAtPalate = null; stall = 0; lastDepth = 0; depressor = false; placed = null;
     lube = 0; coating = false;   // a fresh device and a fresh packet
+    onSpent?.("wrapper");
     live = true; keys.clear();
     node = model(kind, size);
     node.setEnabled(true);

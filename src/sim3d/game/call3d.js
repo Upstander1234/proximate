@@ -439,10 +439,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     glovesOff: () => spent.drop("gloves"),
   });
   // Gloves, cartons and sharps leave the hands for the floor or the sharps container, not into
-  // nothing (world/spentItems.js). On foot outside only: in the ambulance and on the hospital's bay
-  // there are bins, and no floor of its own for them to fall on.
-  const spent = createSpentItems({ scene, physics, where: () => (foot.active && !onBay
-    ? { eye: foot.position, eyeM: foot.eyeM, forward: foot.camera.getDirection(Vector3.Forward()) } : null) });
+  // nothing (world/spentItems.js). On foot that is the ground beside the player, the hospital's bay
+  // included. In the ambulance it is the floor of the box, in the aisle beside the cot, or of the
+  // cab, about 1.15 m under the driver's eye.
+  const spent = createSpentItems({ scene, physics, where: () => {
+    if (foot.active) return { eye: foot.position, eyeM: foot.eyeM, forward: foot.camera.getDirection(Vector3.Forward()) };
+    if (!model) return null;
+    return { host: model.host, spot: view === "back" ? [0.2, FLOOR_H, -0.05] : [EYE[0] * SIDE * 0.6, EYE[1] - 1.15, EYE[2] + 0.2] };
+  } });
   const onSpent = (kind) => spent.drop(kind);
   let eventsSeen = 0;
   /** Gloves peeled off from the ring: they are let go once the hands have them off (people/handsOn.js). */
@@ -1291,7 +1295,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     label: () => (monitor.logic.isAttached(id) ? SENSOR[id].off : SENSOR[id].on),
     disabled: () => !monitorAtPatient(), reason: "The monitor is not beside the patient.", run: () => sensorToggle(id) })),
     ...(cardiac?.sensorEntries() ?? []), ...(ecg12?.patientEntries() ?? [])];
-  if (monitor && patientRt) ecg12 = createTwelveLead({ scene, canvas, monitor, patientRt, patient: () => scenePeople.patient, scenario: sc,
+  if (monitor && patientRt) ecg12 = createTwelveLead({ scene, canvas, monitor, patientRt, patient: () => scenePeople.patient, scenario: sc, onSpent,
     events: callEvents, say, now: () => clock.simTime, atPatient: monitorAtPatient, signal: ac.signal,
     hospital: () => transport?.hospital?.name ?? null,
     // The physician at base, over the same radio as the receiving nurse.
@@ -1975,17 +1979,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // frame whether or not the player is looking at it, because a cylinder keeps emptying and a
     // mask stays on a face after they walk away from it.
     if (!adjunct && scenePeople.handsOn && sceneUi) {
-      adjunct = createAdjunctSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, sceneUi, signal: ac.signal });
+      adjunct = createAdjunctSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, sceneUi, signal: ac.signal, onSpent });
       sceneUi.adjunct3d = adjunct;
     }
     adjunct?.update(dt);
     if (!suction && scenePeople.handsOn && sceneUi) {
-      suction = createSuctionSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal });
+      suction = createSuctionSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, onSpent });
       sceneUi.suction3d = suction;
     }
     suction?.update(dt);
     if (!oxygen && scenePeople.handsOn && sceneUi) {
-      oxygen = createOxygenSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal,
+      oxygen = createOxygenSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, onSpent,
         // The onboard cylinder is in the back of the ambulance, so it is only there to change to
         // once the patient is.
         aboard: () => !!transport?.state.patientAboard });
@@ -1999,7 +2003,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     stick?.update(dt);
     if (!trauma && scenePeople.handsOn && sceneUi) {
       trauma = createTrauma({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, crew: headHolder,
-        gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });
+        onSpent, gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });
     }
     trauma?.update(dt);
     ecg12?.update(dt);

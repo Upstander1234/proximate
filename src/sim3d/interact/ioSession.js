@@ -60,7 +60,7 @@ export function ioGeometry(patient, site) {
 
 export function createIoSession({ scene, canvas, patient, handsOn, runtime, signal, note, onPlaced, onFailed, onEnd, onSpent }) {
   let site = "tibiaR", geo = null, drive = null, held = "4", u = 0, v = 0, gripping = false;
-  let standing = false, flush = 0, swell = 0, done = false, since = 0, buzz = 0, pull = 0, wet = [], said = new Set();
+  let standing = false, flush = 0, swell = 0, done = false, since = 0, buzz = 0, pull = 0, wet = [], said = new Set(), unpacked = false;
   const kit = createCloseup({ scene, canvas, signal, name: "io", onDown: down, onUp: up, onKey: key, onMove: move, onEnd: finish });
   const { mat, part, box, cyl, ball, aim } = kit;
   const steel = mat("#B8C0C6", { glow: 0.15 }), hubMat = mat("#3A78C8"), body = mat("#2B3238"), trim = mat("#D8B03A"), pad = mat("#F4F6F2"),
@@ -119,6 +119,7 @@ export function createIoSession({ scene, canvas, patient, handsOn, runtime, sign
     gripping = true; pull = 0;
     if (held === "2" && !done) {
       if (!drive) drive = createDrive({ pat: runtime.patient, distance: distance() });
+      if (!unpacked) { unpacked = true; onSpent?.("wrapper"); } // the needle set out of its pack
       standing = false; // the driver is back on the needle
     }
   }
@@ -263,7 +264,7 @@ export function createIoSession({ scene, canvas, patient, handsOn, runtime, sign
     if (kit.live || !IO_SITES[at]) return;
     site = at; geo = ioGeometry(patient, site);
     drive = null; held = "4"; u = geo.land.u + 0.03; v = geo.land.v + 0.025; standing = false; flush = 0; swell = 0; done = false;
-    gripping = false; said = new Set(); for (const w of wet) w.mesh.dispose(); wet = [];
+    gripping = false; said = new Set(); for (const w of wet) w.mesh.dispose(); wet = []; unpacked = false;
     build();
     kit.cam.position = eyeFor(geo.skin(0, 0));
     kit.open();
@@ -271,6 +272,9 @@ export function createIoSession({ scene, canvas, patient, handsOn, runtime, sign
   function finish() {
     if (inSkin() && !done) { note("You pull the needle out and put everything down."); onFailed({ site, why: "left" }); }
     drive = null;
+    if (wet.length) onSpent?.("swab");
+    for (const w of wet) w.mesh.dispose();
+    wet = [];
     for (const m of groups()) m?.setEnabled(false);
     handsOn.hold(null);
     onEnd?.();

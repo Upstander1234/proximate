@@ -31,7 +31,8 @@ const DIAL_START = 120;
  * runtime: the call's patient runtime (patientRuntime.js) for the stimulation and the pass.
  * sceneUi: the overlay, which owns the record and the wording.
  */
-export function createSuctionSession({ scene, canvas, patient, handsOn, runtime, sceneUi, signal }) {
+export function createSuctionSession({ scene, canvas, patient, handsOn, runtime, sceneUi, signal, onSpent }) {
+  let unpacked = false;
   const cam = new FreeCamera("suctionHead", V(0, 1, 0), scene);
   cam.minZ = 0.02; cam.fov = 0.9;
 
@@ -98,6 +99,7 @@ export function createSuctionSession({ scene, canvas, patient, handsOn, runtime,
     if (live) return;
     live = true; since = 0; keys.clear();
     moves = createMoves(YANKAUER);
+    if (!unpacked) { unpacked = true; onSpent?.("wrapper"); } // one catheter to a patient
     depth = 0; maxDepth = 0; thumb = false; inS = 0; outS = 0; running = false; lastReport = null;
     node.setEnabled(true);
     startMotor();

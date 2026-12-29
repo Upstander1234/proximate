@@ -225,7 +225,6 @@ Rough names only; check the code before building, since some have shipped.
 ## World, fire, people and agencies
 
 ### World and physics
-- Gravity still to reach: in the ambulance and on the hospital's bay, finished gloves, cartons and sharps still just disappear, as do swabs, test strips and wrappers everywhere.
 - Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
 - Vehicle weight: the ambulance already sends signs, banners, bins, news boxes and carts flying by their weight. Parked cars and posts still stop it like walls, hitting something costs it no damage or handling, knocked things can be walked through, and there is a brief stutter as each one comes loose.
 - Structural damage: buildings, walls, floors, ceilings and roofs can crack, deform, collapse and create debris based on damage and load-bearing structure.

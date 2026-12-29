@@ -27,8 +27,9 @@ const INSP_FRACTION = 0.4;
 // Within this of the face the elastic goes behind the head and it is on. Feel setting.
 const ON_FACE_M = 0.03;
 
-export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, sceneUi, signal,
+export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, sceneUi, signal, onSpent,
   cylinderKind = "D", spareKinds = ["D"], onboardKind = "M", aboard = () => false } = {}) {
+  const unpacked = new Set();
   const cam = new FreeCamera("o2Head", V(0, 1, 0), scene);
   cam.minZ = 0.02; cam.fov = 0.95;
 
@@ -131,6 +132,7 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
       if (device) { props().setParent(null); props().setEnabled(false); }
       device = which;
       res = createReservoir(O2_DEVICES[device].reservoirL);
+      if (!unpacked.has(which)) { unpacked.add(which); onSpent?.("wrapper"); } // the mask or cannula out of its bag
       onFace = false;
       x = 0.06; y = -0.05;
     }

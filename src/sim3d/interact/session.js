@@ -133,6 +133,7 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     moves.tick(dt);
     for (const e of moves.take()) {
       if (e.type === "done" && e.step === "out") onSpent?.("carton"); // the card is out: the box is finished with
+      if (e.type === "done" && e.step === "lift") onSpent?.("wrapper"); // and the blister with the spray out of it
       if (e.type === "done") hiss(0.18, 0.25, e.step === "peel" ? 4200 : e.step === "open" ? 900 : 1500);
       if (e.type === "slip") hiss(0.08, 0.2, 3000);
     }

@@ -67,7 +67,7 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
   hand.setEnabled(false); meter.setEnabled(false); held.setEnabled(false); dropMesh.setEnabled(false);
 
   let moves = null, def = null, live = false, before = null, locked = false, lastT = 0;
-  let depthMm = DEPTH_ADULT_MM, cleaned = null, wetSince = -1, stuck = null;
+  let depthMm = DEPTH_ADULT_MM, cleaned = null, wetSince = -1, stuck = null, stripIn = false;
   let drop = 0, peakSqueeze = 0, firstDrop = true, reading = null, readAt = -1, since = 0;
   const keys = new Set();
 
@@ -98,7 +98,7 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
     live = true; since = 0; keys.clear();
     def = fingerstickDef();
     moves = createMoves(def);
-    cleaned = null; wetSince = -1; stuck = null; drop = 0; peakSqueeze = 0; firstDrop = true;
+    cleaned = null; wetSince = -1; stripIn = false; stuck = null; drop = 0; peakSqueeze = 0; firstDrop = true;
     reading = null; readAt = -1;
     hand.setEnabled(true); meter.setEnabled(true); held.setEnabled(true);
     before = scene.activeCamera;
@@ -119,6 +119,7 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     locked = false;
     handsOn.hold(null);
+    if (stripIn) onSpent?.("strip"); // out of the meter and thrown down
     sceneUi.fingerstickOff?.(reading);
   }
 
@@ -190,11 +191,11 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
     moves.tick(dt);
 
     // The strip is in once it is pushed home in the slot.
-    if (moves.step === "insert" && s.depth >= 0.8) { s.i++; s.depth = 0; playHand("click"); }
+    if (moves.step === "insert" && s.depth >= 0.8) { s.i++; s.depth = 0; stripIn = true; playHand("click"); }
     // The swab is across a tip once the pull is done. Which tip is wherever the hand was holding
     // it, so cleaning one finger and lancing another leaves the lanced one untouched.
     for (const e of moves.take()) {
-      if (e.type === "done" && e.step === "wipe") { cleaned = fingerAt(s.x); wetSince = since; playHand("wipe"); }
+      if (e.type === "done" && e.step === "wipe") { cleaned = fingerAt(s.x); wetSince = since; playHand("wipe"); onSpent?.("swab"); }
     }
 
     if (moves.step === "squeeze" && stuck?.broke) {

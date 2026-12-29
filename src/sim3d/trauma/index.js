@@ -18,7 +18,7 @@ import { bleedingWounds, packable, splintable, sealable, cuttable, collarIndicat
  * sceneUi: the feed, the call record, and whatever else has the player's hands.
  * crew: the partner who can hold the head, { name, holding(), busy(), hold(), release() }, or null.
  */
-export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, crew = null, signal }) {
+export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, crew = null, signal, onSpent }) {
   const wounds = bleedingWounds(runtime.patient?._conditions);
   const fractures = splintable(runtime.patient?._conditions, runtime.scenario?.S?.condition);
   const blood = createBlood({ scene, patient, wounds });
@@ -163,6 +163,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
         : kind === "splint" ? createSplintTool({ scene, patient, handsOn, wound, onHold: () => splinted(wound), say: sceneUi.note })
         : createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound) });
       tool.loc = wound.loc; tool.kind = kind;
+      if (kind === "seal" || kind === "pack") onSpent?.("pouch"); // torn open once per wound
       tools.set(key, tool);
     }
     freeHands();
