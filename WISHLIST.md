@@ -80,7 +80,7 @@ in this order:
 - Prop or wedge doors so the cot gets through.
 
 ### Phone and iPad
-- Lighter models and faster loading.
+- Lighter models and faster loading. Models are compressed at build time; storing geometry as integers would roughly halve them again (144 MB in a trial) but changes node transforms and vertex types that the outfit, burn, hair and shears code rely on. WebP textures download smaller but use the same graphics memory.
 - Measure frame rate on a real phone and iPad.
 - A graphic content option in settings, once the game shows enough blood or vomit for it to change anything.
 
@@ -185,7 +185,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 
 ### Open source and ready-made pieces (checked Dec 29, nothing added yet)
 
-- Model compression: `@gltf-transform` and `meshoptimizer` (both MIT). A trial on copies took all 466 files in `public/models` from 702 MB to 144 MB (WebP textures, meshopt geometry). Not viewed in the game. Needs: the meshopt decoder served from the game (about 30 KB), and a check of the code that reads or edits vertices (outfits, hair, burns, customizing), since compression changes how they are stored. WebP makes downloads smaller, not graphics memory. `player_m.glb` and `player_f.glb` are close to Cloudflare's 25 MiB per-file limit today.
 - Walking routes: `@babylonjs/addons` navigation (Apache 2.0) over `recast-navigation` (MIT, about 340 KB of WebAssembly). Would replace hand-written routes (`people/policeRoute.js`) as more call locations are built.
 - Not worth adding: Rapier (Havok is already in), SUMO (traffic already uses its own car-following model; SUMO is EPL 2.0 and runs outside the browser), Valhalla and OSRM (built for real map data, Northwood is fictional), MapLibre (same reason), FDS and CFAST (too heavy to run live; the fire model already uses published figures), Colyseus (look again when dispatcher and field multiplayer starts).
 - Ideas only: Resgrid (Apache 2.0) for unit, roster and mutual aid records. CrowdCAD (AGPL 3.0) and TicketsCAD (GPL 2.0): never copy their code.

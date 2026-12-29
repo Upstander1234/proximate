@@ -2,13 +2,14 @@ import process from "node:process"
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { compressModels } from './tools/compressModels.mjs'
 
 const coiHeaders = process.env.PROXIMATE_COI === "1"
   ? { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "credentialless" }
   : {}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), compressModels()],
   // itch.io serves an uploaded HTML5 build from a hashed CDN subpath (e.g.
   // https://html-classic.itch.zone/html/<id>/index.html), not from a domain
   // root — a root-relative asset URL like "/assets/index.js" resolves
