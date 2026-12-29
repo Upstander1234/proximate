@@ -13,7 +13,7 @@ export function attachPatientBody(person, { armRest = -0.12, limbs = true } = {}
   const meshes = person.root.getChildMeshes(false);
   const matName = (m) => m.material?.name ?? "";
   const torso = meshes.filter((m) => /P_Top/.test(matName(m)) && isUnder(m, person.joints.Spine));
-  const eyeParts = meshes.filter((m) => /EyeWhite|P_Iris|Iris|Pupil|EyeHi|MH_eyes/.test(matName(m)));
+  const eyeParts = meshes.filter((m) => /EyeWhite|P_Iris|Iris|Pupil|EyeHi|MH_eyes|MH_Lash/.test(matName(m)));
   const pupilMeshes = meshes.filter((m) => /Pupil/.test(matName(m)));
   // Each pupil mesh holds both pupils: remember vertices and each side's centroid.
   const pupilRest = pupilMeshes.map((m) => {
