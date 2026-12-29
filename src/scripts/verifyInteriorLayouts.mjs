@@ -94,6 +94,7 @@ const CASES = [
   ["quarters", { w: 24, d: 34 }],
   ["careHome", { w: 30.9, d: 14.5 }],
   ["restaurant", { w: 16, d: 13 }],
+  ["office", { w: 16, d: 13 }],
 ];
 
 for (const [type, fp] of CASES) {

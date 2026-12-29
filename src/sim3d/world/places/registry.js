@@ -31,12 +31,13 @@ import roadside from "./roadside.js";
 import pool from "./pool.js";
 import beach from "./beach.js";
 import restaurant from "./restaurant.js";
+import office from "./office.js";
 
 /** A place's finished floor. Clear of the ground and land cover under it, which show through a
  * floor only millimeters above them. */
 export const PLACE_FLOOR = 0.03;
 
-export const PLACES = Object.fromEntries([careHome, court, loadingDock, curbside, porch, roadside, pool, beach, restaurant].map((p) => [p.id, p]));
+export const PLACES = Object.fromEntries([careHome, court, loadingDock, curbside, porch, roadside, pool, beach, restaurant, office].map((p) => [p.id, p]));
 
 /**
  * The height of a place's own ground (its `walk` items) at a point in its frame, or null where it
