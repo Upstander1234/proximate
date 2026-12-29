@@ -1,6 +1,7 @@
 // carModels.js: the street vehicles (public/models/vehicles/nw_*.glb, built by
 // tools/blender/street_vehicles.py) as ONE mesh per kind for thin instancing. Built to real size
-// (../world/streetRules.js), one material each, so a kind costs one draw call. The moving cars
+// (../world/streetRules.js), one material each, so a kind costs one draw call (two with see-through
+// glass). The moving cars
 // (trafficView.js), the parked ones (../world/parkedCars.js) and the patrol car share it.
 import { LoadAssetContainerAsync, Mesh } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
@@ -20,7 +21,8 @@ export async function loadCarMesh(scene, kind, name, parent) {
     m.parent = null;
     m.position.setAll(0); m.rotationQuaternion = null; m.rotation.setAll(0); m.scaling.setAll(1);
   }
-  const merged = Mesh.MergeMeshes(meshes, true, true);
+  // A car modeled inside (the patrol car) brings its glass as a second material.
+  const merged = Mesh.MergeMeshes(meshes, true, true, undefined, false, meshes.length > 1);
   model.dispose();
   merged.name = name;
   merged.parent = parent;
