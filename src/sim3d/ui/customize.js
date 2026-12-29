@@ -16,14 +16,14 @@ const CHIP = `padding:6px 10px 5px;border-radius:3px;border:1px solid ${INK.rule
   + `font:600 16px/1 ${FONT.label}`;
 
 const KEY = "proximate.avatar3d";
-const BUILDS = [["f", "Body A"], ["m", "Body B"]];
-const HAIR = [["braid", "Side braid"], ["ponytail", "Ponytail"], ["highpony", "High ponytail"], ["longstraight", "Long"], ["longwavy", "Long wavy"],
+export const BUILDS = [["f", "Body A"], ["m", "Body B"]];
+export const HAIR = [["braid", "Side braid"], ["ponytail", "Ponytail"], ["highpony", "High ponytail"], ["longstraight", "Long"], ["longwavy", "Long wavy"],
   ["halfup", "Half up"], ["bob", "Bob"], ["shaggy", "Shaggy"], ["pixie", "Pixie"], ["messybun", "Messy bun"], ["spacebuns", "Space buns"],
   ["twintails", "Twin tails"], ["twinbraids", "Twin braids"]];
-const HAIR_COLORS = ["#141012", "#3A261E", "#6B4330", "#A9562F", "#C9A46A", "#E58AA6", "#9A9A9C", "#3D4E7A"];
+export const HAIR_COLORS = ["#141012", "#3A261E", "#6B4330", "#A9562F", "#C9A46A", "#E58AA6", "#9A9A9C", "#3D4E7A"];
 // The model's own iris is green; the others are the game's eye colors (people/person.js EYE_COLORS, brown first for contrast).
 export const EYES = ["#4C8A6A", "#3F6FA8", "#6A4A2E", "#3A2A20", "#8A7A50", "#5A6A7A"];
-const SKIN = ["#FFFFFF", "#F3DCCB", "#E2BB9E", "#C4946F", "#9C6B4A", "#6E4A33"]; // tints over the skin texture
+export const SKIN = ["#FFFFFF", "#F3DCCB", "#E2BB9E", "#C4946F", "#9C6B4A", "#6E4A33"]; // tints over the skin texture
 export const OUTFITS = [["tshirtjeans", "T-shirt and jeans"], ["breton", "Striped top and chinos"], ["hoodie", "Hoodie and cargo pants"],
   ["tankcargoq", "Tank and cargo pants"], ["sweater", "Sweater"], ["bizcasual", "Shirt and pencil skirt"], ["pinkdress", "Pink wrap dress"],
   ["polkadress", "Polka dot dress"], ["flannel", "Flannel and black jeans"], ["scrubsteal", "Teal scrubs"], ["emsuniform", "EMS uniform"],
@@ -46,11 +46,16 @@ function hideCovered(meshes, outfit, cover = null) {
     m.setIndices(keep);
   }
 }
-const SHAPES = [["build", "Build"], ["waist", "Waist"], ["hips", "Hips"], ["chest", "Chest"], ["shoulders", "Shoulders"]];
+export const SHAPES = [["build", "Build"], ["waist", "Waist"], ["hips", "Hips"], ["chest", "Chest"], ["shoulders", "Shoulders"]];
 export const DEFAULT_LOOK = { body: "f", hair: "braid", hairColor: "#141012", skin: "#FFFFFF", outfit: "tshirtjeans", eyes: EYES[0], height: 1, shapes: {} };
 
 export function savedLook() {
   try { const v = JSON.parse(localStorage.getItem(KEY)); return v ? { ...DEFAULT_LOOK, ...v } : null; } catch { return null; }
+}
+
+/** Keep a look in this browser as the default for the next new character. */
+export function saveLook(look) {
+  try { localStorage.setItem(KEY, JSON.stringify(look)); } catch { /* storage unavailable */ }
 }
 
 /** The skinned body mesh of a loaded player model (or of a person spawned from one). */
@@ -185,7 +190,7 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
     const done = el("button", "margin-top:22px;justify-content:center", "Start");
     done.className = "px-btn px-go";
     done.onclick = () => {
-      localStorage.setItem(KEY, JSON.stringify(look));
+      saveLook(look);
       removeEventListener("resize", resize); engine.dispose(); box.remove();
       resolve(look);
     };
