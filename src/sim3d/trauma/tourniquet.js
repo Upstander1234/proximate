@@ -5,6 +5,7 @@
 import { Vector3, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
 import { woundSite, faceAlong } from "./sites.js";
 import { createTourniquet } from "./rules.js";
+import { playHand } from "../audio/handSounds.js";
 
 // How near the rod a hand has to be to take hold of it, meters. [A]
 const ROD_REACH = 0.035;
@@ -69,6 +70,7 @@ export function createTourniquetTool({ scene, patient, handsOn, wound, onClip })
           const p = site.point(x, y);
           tq.wrap(Vector3.Dot(p.subtract(site.at), site.along), site.room);
           holding = "wrap";
+          playHand("strap");
           return;
         }
         const p = site.point(x, y), top = around(site, tq.at).top;
@@ -77,12 +79,22 @@ export function createTourniquetTool({ scene, patient, handsOn, wound, onClip })
         if (holding === "rod") tq.grab();
         return;
       }
-      if (holding === "rod") { tq.release(); if (tq.locked && tq.occluding) onClip?.(tq); }
+      if (holding === "rod") { tq.release(); if (tq.locked) playHand("clip"); if (tq.locked && tq.occluding) onClip?.(tq); }
       holding = null;
     },
     drag(dx, dy) {
-      if (holding === "rod") { tq.wind(dx, dy); return; }
-      if (holding === "strap") { tq.pull(dy); return; } // toward the player is down the screen
+      if (holding === "rod") {
+        const was = tq.angle;
+        tq.wind(dx, dy);
+        if (Math.floor(tq.angle / 0.35) !== Math.floor(was / 0.35)) playHand("ratchet");
+        return;
+      }
+      if (holding === "strap") { // toward the player is down the screen
+        const was = tq.tight;
+        tq.pull(dy);
+        if (tq.tight !== was) playHand("strap");
+        return;
+      }
       x = clamp(x + dx * PER_PIXEL, -0.25, 0.25);
       y = clamp(y - dy * PER_PIXEL, -0.1, 0.1);
     },

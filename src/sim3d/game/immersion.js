@@ -12,6 +12,7 @@
 // Nothing here touches the physiology or the call's rules.
 import { applyDaylight } from "../render/daylight.js";
 import { createMixer } from "../audio/mixer.js";
+import { setHandStage } from "../audio/handSounds.js";
 import { createAcoustics } from "../audio/acoustics.js";
 import { createMusic } from "../audio/music.js";
 import { createRadio } from "../audio/radio.js";
@@ -39,7 +40,7 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
   const offs = [];
   // The buses whose level nothing else sets from the master volume (the street, engine, siren and monitor do).
   const setVolumes = (v) => {
-    for (const bus of ["voice", "patient", "radio", "music", "worldMusic"]) mixer?.setLevel(bus, v.masterVolume ?? 1);
+    for (const bus of ["voice", "patient", "equipment", "radio", "music", "worldMusic"]) mixer?.setLevel(bus, v.masterVolume ?? 1);
   };
   if (settings) offs.push(settings.subscribe((v) => {
     setVolumes(v);
@@ -58,6 +59,7 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
     start(ctx) {
       if (mixer) return mixer;
       mixer = createMixer(ctx);
+      setHandStage(ctx, mixer.bus("equipment"));
       music = createMusic(ctx, mixer, { blocked: acoustics.lineBlocked });
       radio = createRadio(ctx, mixer.bus("radio"));
       const v = settings?.get();
@@ -93,6 +95,7 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
       for (const off of offs) { try { off(); } catch { /* gone */ } }
       try { weather?.dispose(); rain?.dispose(); } catch { /* gone */ }
       try { music?.dispose(); } catch { /* gone */ }
+      setHandStage();
       try { mixer?.dispose(); } catch { /* gone */ }
       captions.dispose();
     },

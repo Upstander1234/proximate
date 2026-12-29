@@ -10,6 +10,7 @@
 import { Vector3, MeshBuilder } from "@babylonjs/core";
 import { createCloseup, jointAt, limbFrame, surfaceAt, clamp, V } from "./closeup.js";
 import { createDrive, IO_SITES, OFFSET_M, SKIN_DEPTH } from "./io.js";
+import { playHand } from "../audio/handSounds.js";
 import { HAND_POSES } from "../people/handPoses.js";
 
 const MOUSE_M = 0.0003;       // metres of hand travel for a pixel of mouse [A]
@@ -163,6 +164,7 @@ export function createIoSession({ scene, canvas, patient, handsOn, runtime, sign
     aim(mesh, geo.skin(u, v, 0.001), geo.n);
     mesh.rotate(new Vector3(1, 0, 0), Math.PI / 2);
     wet.push({ mesh, u, v, at: since });
+    playHand("wipe");
   }
 
   function update(dt) {
@@ -193,6 +195,7 @@ export function createIoSession({ scene, canvas, patient, handsOn, runtime, sign
     done = true; gripping = false;
     if (result === "success") {
       note("The flush goes in against a firm push and the skin stays flat. You secure the needle.");
+      playHand("peel");
       onPlaced({ site });
     } else {
       note("You take the needle out and hold pressure.");

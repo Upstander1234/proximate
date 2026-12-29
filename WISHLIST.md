@@ -42,7 +42,7 @@ Which list an item sits in is an estimate.
 ## 3. Playable for a friend
 
 ### Feel of a call
-- Every procedure: your own hands, sounds, no prompts, mistakes matter.
+- Every procedure: your own hands, sounds, no prompts, mistakes matter. (The procedures already done by hand in 3D now have sounds; a new one brings its own.)
 - Stair chair: it is built but not in the call. Needs straps, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it. The real chair sits about 17 degrees from vertical on a 37 degree flight with its tracks at the lower rear; the model hangs them from the top of the back frame, so the model's tracks and `TRACK_RAKE_DEG` need to change together (docs/design/animation_reference/stair_carry.md). Both rescuers' bodies are done (carrier and foot end).
 - After one call is perfect, vary it: who is in the apartment and what they know.
 

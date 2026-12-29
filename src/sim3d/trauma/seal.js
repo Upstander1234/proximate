@@ -6,6 +6,7 @@ import { Mesh, MeshBuilder, VertexData, Vector3, StandardMaterial, Color3 } from
 import { createMoves } from "../interact/moves.js";
 import { woundSite, faceAlong, surfaceDepths } from "./sites.js";
 import { createSeal, SEAL_REACH_M, EXHALE_FROM } from "./rules.js";
+import { playHand } from "../audio/handSounds.js";
 
 // How far off the measured surface a laid seal sits, so that breathing does not bury it.
 const LIE_M = 0.008;
@@ -94,6 +95,8 @@ export function createSealTool({ scene, patient, handsOn, runtime, wound, onSeal
       const rr = runtime.pres.chest > 0;
       const got = seal.lay({ off: off(), exhaling: !rr || runtime.pres.breathPhase >= EXHALE_FROM });
       say?.(LAID[got]);
+      playHand("stick");
+      playHand(got === "sealed" ? "vent" : got === "off" ? "suck" : "peel");
       if (got === "sealed") onSeal?.();
     },
     drag(dx, dy, dt) {
@@ -102,7 +105,7 @@ export function createSealTool({ scene, patient, handsOn, runtime, wound, onSeal
       if (!grip || seal.done) return;
       const run = Math.hypot(moves.state.x - x, moves.state.y - y);
       travel += run;
-      if (off() <= SEAL_REACH_M * 2) seal.wipe(run);
+      if (off() <= SEAL_REACH_M * 2) { seal.wipe(run); if (run > 0.001) playHand("wipe"); }
     },
     update(dt, view) {
       moves.tick(dt);
