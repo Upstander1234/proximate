@@ -5,7 +5,7 @@ export const KEY_LIST = [
     ["W A S D", "Walk"],
     ["Shift", "Hurry"],
     ["Mouse", "Click the view, then move to look"],
-    ["Q", "Hold on what you look at, point at an entry, let go to use it"],
+    ["Q", "Hold on what you look at, point at an entry, let go to use it. On a patient, point at a dot on the body first"],
     ["Tab", "The same, for yourself and what you carry"],
     ["E", "Take hold of the cot, or let go"],
     ["F", "Open or close a door, or get in the driver's seat"],

@@ -101,6 +101,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Mouse turns you, Option or Alt looks around freely. Looking down or back shows your body, never your own head from inside.
 - In a hands-on close-up the mouse or finger works your hands and leaves your body still.
 - Keyboard presses stay inside the game (hold Q for the menu, full screen in the pause menu).
+- Holding Q on a patient puts a dot on each body part (head, mouth and airway, neck, chest, belly, arms, legs). Point at a dot for only what is done there; talking, gloves, moving them, the paperwork and your partner sit in a row underneath. A controller steps through the dots head to toe; touch gets the same parts as a list. Checked headless, not on a real screen.
 - Walking keys held while you get out of the cab keep you walking, the truck holds still while you get in or out, and a door is not shut on whoever is standing in it.
 - Keys no longer stick after a close-up, the report box or switching windows (walking, free look, cuff, bag, talk), H works only the cuff bulb while a cuff is on (the radio is then on your own menu), and holding C changes the driving view once.
 - Pause menu, settings, minimap, captions, start menu.

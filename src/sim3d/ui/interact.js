@@ -16,7 +16,11 @@
 // ring opens rather than when the provider was registered. Children nest as deep
 // as a provider needs: each open branch stacks its own children in a column one
 // step further out, so a size inside a group inside the ring is still one slide.
-// The patient's own actions come grouped, through ./medicalMenu.js.
+// The patient's own actions come sorted by body part, through ./medicalMenu.js.
+//
+// A node with an anchor() ({x, y} in window px) is drawn as a dot at that place instead of
+// a label on the ring, and then everything without one lines up in a row near the bottom.
+// Reaching a dot opens its column beside it.
 
 import { ensureLook, FONT, INK } from "./look.js";
 import { spreadBoxes } from "./ringSpread.js";
@@ -26,6 +30,10 @@ const RADIUS = 150;        // px from the crosshair to the root ring
 const CHILD_GAP = 30;      // px between stacked children
 const COL_GAP = 120;       // px from a branch to its children's column
 const EDGE = 90;           // px kept clear of the window edge, so a deep column stays readable
+const DOT = 26;            // px across a dot's target
+const DOT_EDGE = 28;       // px a dot is kept in from the window edge
+const ROW_AT = 0.76;       // how far down the window the row of other entries sits
+const DWELL_MS = 160;      // a mouse crossing another dot must rest on it to switch menus
 
 // The pills themselves are styled by look.js (.px-pill); these place the parts.
 const CSS = {
@@ -79,19 +87,39 @@ export function createInteraction({ host = document.body, signal, list = false }
     pills.length = 0;
   }
 
+  let dwell = null, follow = null;
+  const stopDwell = () => { if (dwell !== null) { clearTimeout(dwell); dwell = null; } };
+
   function pillFor(node, x, y) {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.interact = node.id;
-    b.textContent = val(node.label, state.ctx);
+    const isDot = !column && !!node._dot;
+    if (isDot) {
+      const name = document.createElement("span");
+      name.textContent = val(node.label, state.ctx);
+      b.append(name);
+      b.setAttribute?.("aria-label", val(node.label, state.ctx));
+    } else b.textContent = val(node.label, state.ctx);
     const disabled = !!val(node.disabled, state.ctx);
-    b.className = "px-pill";
+    b.className = isDot ? "px-dot" : "px-pill";
     b.style.left = `${x}px`; b.style.top = `${y}px`;
     if (disabled) b.dataset.off = "1";
-    if (state.highlight === node) b.dataset.on = "1";
-    if (node.children) b.dataset.branch = "1";
+    // An open dot stays lit while the mouse is down its own column.
+    if (state.highlight === node || (isDot && state.path[0]?.id === node.id)) b.dataset.on = "1";
+    if (node.children && !isDot) b.dataset.branch = "1";
     // A finger has no hover: entering on touch would redraw the menu before the tap lands.
-    b.addEventListener("pointerenter", (e) => { if (!column && e.pointerType !== "touch" && e.pointerType !== "pen") highlight(node); });
+    b.addEventListener("pointerenter", (e) => {
+      if (column || e.pointerType === "touch" || e.pointerType === "pen") return;
+      stopDwell();
+      const open = state.path[0];
+      if (!isDot || !open || open.id === node.id) { highlight(node); return; }
+      // On the way down a column the mouse may cross another dot. Until it rests there,
+      // letting go of the key must not take what it has just left.
+      state.highlight = null;
+      dwell = setTimeout(() => { dwell = null; if (state.open) highlight(node); }, DWELL_MS);
+    });
+    b.addEventListener("pointerleave", stopDwell);
     b.addEventListener("click", () => commit(node));
     wrap.append(b);
     pills.push(b);
@@ -144,9 +172,151 @@ export function createInteraction({ host = document.body, signal, list = false }
     });
   }
 
+  // ---- dots ----------------------------------------------------------------------------------
+  const widthOf = (el) => el.offsetWidth || 0;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
+  const anchorOf = (node) => node.anchor?.(state.ctx) ?? null;
+  const rowY = () => wrap.clientHeight * ROW_AT;
+
+  /** Where the dots go now: each on its part, held inside the window and clear of each other. */
+  function dotSpots(nodes) {
+    const boxes = nodes.map((node) => {
+      const at = anchorOf(node) ?? { x: wrap.clientWidth / 2, y: wrap.clientHeight / 2 };
+      return { x: clamp(at.x, DOT_EDGE, wrap.clientWidth - DOT_EDGE), y: clamp(at.y, DOT_EDGE, rowY() - 50), w: DOT, h: DOT };
+    });
+    return spreadBoxes(boxes, 4);
+  }
+
+  /** The other entries, side by side near the bottom, on more lines when one will not hold them. */
+  function drawRow(nodes) {
+    const els = nodes.map((node) => pillFor(node, 0, 0));
+    const max = wrap.clientWidth * 0.8, gap = 10;
+    const lines = [[]];
+    let width = 0;
+    els.forEach((el, i) => {
+      const w = widthOf(el) + 24;   // room for the branch arrow and the space between
+      if (width + w > max && lines.at(-1).length) { lines.push([]); width = 0; }
+      lines.at(-1).push(i); width += w + gap;
+    });
+    lines.forEach((line, n) => {
+      const total = line.reduce((sum, i) => sum + widthOf(els[i]), 0) + gap * (line.length - 1);
+      let x = wrap.clientWidth / 2 - total / 2;
+      const y = rowY() + (n - (lines.length - 1) / 2) * (CHILD_GAP + 6);
+      for (const i of line) {
+        const node = nodes[i], w = widthOf(els[i]);
+        node._at = { x: x + w / 2, y };
+        els[i].style.left = `${node._at.x}px`; els[i].style.top = `${y}px`;
+        x += w + gap;
+      }
+    });
+  }
+
+  /**
+   * One open branch's column, all one width. `from` is the dot or the row pill it hangs off
+   * for the first column, and the column before it (with its pill) for a deeper one.
+   */
+  function drawColumn(kids, from, dots) {
+    const els = kids.map((k) => pillFor(k, 0, 0));
+    const w = Math.max(0, ...els.map(widthOf)) + 16, h = kids.length * CHILD_GAP;
+    const W = wrap.clientWidth, H = wrap.clientHeight;
+    const fit = (x, y) => ({ x: clamp(x, 8, W - w - 8), y: clamp(y, 8, H - h - 8), w, h });
+    let box;
+    if (from.box) {
+      // A deeper column goes on the same way as the one before, or turns back at the edge.
+      const right = from.box.x + from.box.w + 6, left = from.box.x - 6 - w;
+      const goRight = from.dir > 0 ? right + w <= W - 8 || left < 8 : left < 8;
+      box = fit(goRight ? right : left, from.pill.y - h / 2);
+      box.dir = goRight ? 1 : -1;
+    } else if (from.dot) {
+      const p = from.dot, out = p.x >= from.middle ? 1 : -1, gap = DOT / 2 + 6;
+      const side = (d) => ({ ...fit(d > 0 ? p.x + gap : p.x - gap - w, p.y - h / 2), dir: d });
+      // Past the last dot on either side, for when every place next to this one hides some.
+      const past = (d) => ({ ...fit(d > 0 ? Math.max(...dots.map((q) => q.x)) + gap : Math.min(...dots.map((q) => q.x)) - gap - w, p.y - h / 2), dir: d });
+      const places = [side(out), side(-out), { ...fit(p.x - w / 2, p.y + gap), dir: out }, { ...fit(p.x - w / 2, p.y - gap - h), dir: out },
+        past(out), past(-out)];
+      // Cover as few dots as can be, and never the one it hangs from.
+      const covered = (b) => dots.reduce((n, d) => {
+        const under = d.x > b.x - DOT / 2 && d.x < b.x + b.w + DOT / 2 && d.y > b.y - DOT / 2 && d.y < b.y + b.h + DOT / 2;
+        return n + (under ? (d.x === p.x && d.y === p.y ? 100 : 1) : 0);
+      }, 0);
+      box = places.reduce((best, b) => (covered(b) < covered(best) ? b : best));
+    } else {
+      box = { ...fit(from.pill.x - w / 2, from.pill.y - CHILD_GAP - h), dir: 1 };
+    }
+    kids.forEach((k, i) => {
+      const y = box.y + (i + 0.5) * CHILD_GAP;
+      k._at = { x: box.x + w / 2, y };
+      els[i].style.width = `${w}px`;
+      els[i].style.zIndex = "3";   // over any dot it does have to hide
+      els[i].style.left = `${k._at.x}px`; els[i].style.top = `${y}px`;
+    });
+    return box;
+  }
+
+  function drawDots(dotNodes) {
+    for (const n of state.nodes) { n._depth = 0; n._dot = false; }
+    for (const n of dotNodes) n._dot = true;
+    const spots = dotSpots(dotNodes);
+    dotNodes.forEach((node, i) => {
+      node._at = { x: spots[i].x, y: spots[i].y };
+      node._anchored = anchorOf(node);
+      pillFor(node, spots[i].x, spots[i].y);
+    });
+    drawRow(state.nodes.filter((n) => !n._dot));
+    const middle = spots.reduce((sum, p) => sum + p.x, 0) / spots.length;
+    const shown = [];
+    let box = null;
+    for (let level = 0; level < state.path.length; level++) {
+      const ex = state.path[level];
+      if (!ex._at) break;
+      const kids = val(ex.children, state.ctx) ?? [];
+      adopt(kids, level, ex);
+      const from = box ? { box, dir: box.dir, pill: ex._at } : ex._dot ? { dot: ex._at, middle } : { pill: ex._at };
+      box = drawColumn(kids, from, spots);
+      shown.push(...kids);
+    }
+    state.kids = shown;
+  }
+
+  // children may be a function, so each draw hands back fresh objects: carry the open chain
+  // and the highlight over to them by id, or the pill the mouse is on loses its highlight and
+  // a deeper branch stops drawing.
+  function adopt(kids, level, parent) {
+    kids.forEach((k) => {
+      k._depth = (parent._depth ?? 0) + 1;
+      if (state.highlight?.id === k.id) state.highlight = k;
+      const at = state.path.findIndex((x) => x.id === k.id);
+      if (at > level) state.path[at] = k;
+    });
+  }
+
+  /** The body can move under an open menu (the player steps, the patient shifts): follow it. */
+  function track() {
+    follow = null;
+    if (!state.open || column) return;
+    const moved = state.nodes.some((n) => {
+      if (!n._dot || !n._anchored) return false;
+      const at = anchorOf(n);
+      return !!at && Math.hypot(at.x - n._anchored.x, at.y - n._anchored.y) > 10;
+    });
+    if (moved) draw();
+    follow = globalThis.requestAnimationFrame?.(track) ?? null;
+  }
+
+  function say(dotMode) {
+    const h = state.highlight;
+    const why = h && val(h.disabled, state.ctx) ? val(h.reason, state.ctx) : null;
+    caption.textContent = why ?? state.title;
+    // Over the dots the crosshair and its caption would sit on the body: both make way.
+    dot.style.display = dotMode ? "none" : "";
+    caption.style.top = dotMode ? `${rowY() - CHILD_GAP - 14}px` : "calc(50% + 24px)";
+  }
+
   function draw() {
     clear();
     if (column) { drawList(); return; }
+    const dotNodes = state.nodes.filter((n) => anchorOf(n));
+    if (dotNodes.length) { drawDots(dotNodes); say(true); return; }
     const cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
     const n = state.nodes.length;
     // The ring starts at the top and goes clockwise, so the first action is where
@@ -169,27 +339,20 @@ export function createInteraction({ host = document.body, signal, list = false }
       const kids = val(ex.children, state.ctx) ?? [];
       const dir = Math.sign(Math.cos(ex._at.a)) || 1;
       const x = Math.max(EDGE, Math.min(Math.max(EDGE, wrap.clientWidth - EDGE), ex._at.x + dir * COL_GAP));
+      adopt(kids, level, ex);
       kids.forEach((k, i) => {
         const y = ex._at.y + (i - (kids.length - 1) / 2) * CHILD_GAP;
-        k._depth = (ex._depth ?? 0) + 1;
         k._at = { x, y, a: ex._at.a };
-        // children may be a function, so each draw hands back fresh objects: carry
-        // the open chain and the highlight over to them by id, or the pill the mouse
-        // is on loses its highlight and a deeper branch stops drawing.
-        if (state.highlight?.id === k.id) state.highlight = k;
-        const at = state.path.findIndex((x2) => x2.id === k.id);
-        if (at > level) state.path[at] = k;
         pillFor(k, x, y);
       });
       shown.push(...kids);
     }
     state.kids = shown;
-    const h = state.highlight;
-    const why = h && val(h.disabled, state.ctx) ? val(h.reason, state.ctx) : null;
-    caption.textContent = why ?? state.title;
+    say(false);
   }
 
   function highlight(node) {
+    stopDwell();
     state.moved = true;
     // Reaching a branch opens it under whatever it hangs from; reaching a leaf
     // closes anything deeper than it but leaves its own siblings up.
@@ -250,6 +413,7 @@ export function createInteraction({ host = document.body, signal, list = false }
     wrap.style.display = "block";
     if (document.pointerLockElement) document.exitPointerLock();
     draw();
+    if (follow === null && nodes.some((n) => n._dot)) follow = globalThis.requestAnimationFrame?.(track) ?? null;
     return true;
   }
 
@@ -315,6 +479,8 @@ export function createInteraction({ host = document.body, signal, list = false }
   }
 
   function close() {
+    stopDwell();
+    if (follow !== null) { globalThis.cancelAnimationFrame?.(follow); follow = null; }
     state.open = false; state.held = false; state.path = []; state.kids = []; state.highlight = null;
     clear();
     wrap.style.display = "none";
@@ -329,7 +495,7 @@ export function createInteraction({ host = document.body, signal, list = false }
     open, grab, release, close, step, confirm, back,
     get isOpen() { return state.open; },
     get isHeld() { return state.held; },
-    /** Labels now on screen, in ring order then children: for checks and the HUD. */
+    /** Labels now on screen, root entries then children: for checks and the HUD. */
     labels: () => pills.map((p) => p.textContent.replace(/ {2}>$/, "")),
     /** Put the mouse on the entry whose label starts with `text` (checks only). */
     hover: (text) => {

@@ -65,6 +65,18 @@ const SHEET = `
 .px-pill[data-on="1"]{background:${INK.vis};border-color:${INK.vis};color:${INK.visInk}}
 .px-pill[data-off="1"]{opacity:.5;cursor:default}
 .px-pill[data-branch="1"]::after{content:"";display:inline-block;margin-left:8px;border:4px solid transparent;border-left:5px solid currentColor;border-right:0;vertical-align:1px}
+/* A body part on the patient (ui/interact.js): a dot, named while the mouse or the mark is on it. */
+.px-dot{position:absolute;width:26px;height:26px;margin:0;padding:0;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;
+  border:0;border-radius:50%;background:transparent;z-index:1}
+.px-dot::before{content:"";position:absolute;left:5px;top:5px;width:16px;height:16px;box-sizing:border-box;border-radius:50%;
+  background:#121512b0;border:2px solid ${INK.text};box-shadow:0 0 0 1px #000a}
+.px-dot span{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;padding:3px 8px 2px;border-radius:3px;
+  background:#121512ee;font:600 15px/1.1 ${FONT.label};color:${INK.text};visibility:hidden;pointer-events:none}
+.px-dot[data-on="1"]{z-index:2}
+.px-dot[data-on="1"]::before{background:${INK.vis};border-color:${INK.vis}}
+.px-dot[data-on="1"] span{visibility:visible}
+.px-contrast .px-dot::before{background:#000;border-color:#fff}
+.px-contrast .px-dot[data-on="1"]::before{background:${INK.vis}}
 /* High contrast (ui/settings.js): solid black, white text and edges, over the world and in the menus. */
 .px-contrast .px-panel,.px-contrast .px-glass,.px-contrast .px-field,.px-contrast .px-home-card,
 .px-contrast .px-btn:not(.px-go),.px-contrast .px-pill:not([data-on="1"]),

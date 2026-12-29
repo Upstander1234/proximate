@@ -6,7 +6,7 @@
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
 import { createExam, SWEEP, LUNG_FIELDS, regionActs, BACK_OUT_OF_REACH, LYING, SIT_FORWARD, ROLL_HANDS } from "../sim3d/call/exam.js";
 import { PLAYABLE } from "../sim3d/call/scenario3d.js";
-import { MEDICAL_MENU, groupOf } from "../sim3d/ui/medicalMenu.js";
+import { groupActions, groupOf } from "../sim3d/ui/medicalMenu.js";
 import { LIB } from "../actions.js";
 import { createExamTimer, secondsFor, STANDS_FOR, LUNG_FIELDS_IN_A_CHEST, UNPRICED_S } from "../sim3d/call/examTime.js";
 import { SCEN } from "../data/scenarios.js";
@@ -170,13 +170,12 @@ const loc = LIB.find((a) => a.id === "loc");
 
 // ---- the menu ----------------------------------------------------------------
 {
-  check("AVPU and skin sit with the rest of the exam", groupOf("avpu") === "med_exam" && groupOf("skin") === "med_exam");
-  check("breath sounds sit under breathing", groupOf("listen") === "med_breathing");
-  check("the survey sits on the ring, after the primary survey",
-    groupOf("sweep") === null && MEDICAL_MENU.some((m) => m.loose === "sweep"));
-  const order = MEDICAL_MENU.map((m) => m.id ?? `loose:${m.loose}`);
-  check("and after circulation, before the drugs",
-    order.indexOf("loose:sweep") > order.indexOf("med_circulation") && order.indexOf("loose:sweep") < order.indexOf("med_meds"), order.join(" "));
+  check("AVPU and skin are done at the head", groupOf("avpu") === "area_head" && groupOf("skin") === "area_head");
+  check("breath sounds are heard at the chest", groupOf("listen") === "area_chest");
+  const onBody = groupActions([{ id: "sweep", label: "Head-to-toe survey", children: () => at("od").exam.sweep() }]);
+  const neck = onBody.find((n) => n.id === "area_neck");
+  check("the survey is split onto the parts it looks at, with no whole-body entry left",
+    !!neck && neck.children().length > 0 && !onBody.some((n) => n.id === "sweep"), onBody.map((n) => n.id).join(" "));
 }
 
 // ---- Getting to the back of the chest ---------------------------------------
@@ -424,7 +423,7 @@ const loc = LIB.find((a) => a.id === "loc");
   check("the drooping corner does not lift", smile.L > 0.9 && smile.R < -0.9, JSON.stringify(smile));
   check("a face with no droop smiles evenly", mouthAt({ kind: "smile", t: 2 }, {}).L === mouthAt({ kind: "smile", t: 2 }, {}).R);
   check("pale lightens and flushed reddens the skin", skinTint({ pale: true })[0] > 1 && skinTint({ flushed: true })[1] < 1);
-  check("the check sits with the exam", groupOf("fast") === "med_exam" && STEPS.length === 3);
+  check("the check is done at the head", groupOf("fast") === "area_head" && STEPS.length === 3);
   check("and is not offered twice", !regionActs("head", 1).some((a) => a.id === "strokeScreen"));
 }
 

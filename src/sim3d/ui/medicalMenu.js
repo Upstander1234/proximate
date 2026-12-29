@@ -1,93 +1,145 @@
-// medicalMenu.js: the medical menu, the layer between the held interaction ring
-// (./interact.js) and the patient's own actions (../call/sceneUi.js).
+// medicalMenu.js: the layer between the held interaction ring (./interact.js) and the
+// patient's own actions (../call/sceneUi.js, the trauma and vascular kits, the monitor).
 //
-// The ring lists whatever a provider offers it, and for the patient that was
-// every action at once: fifteen pills around the crosshair, in whatever order the
-// scene UI happened to declare them, and a fresh hold of the key for each one. A
-// provider does not work a patient in that order. They look at how awake he is,
-// then the airway, then the breathing, then the circulation, and they reach for a
-// drug last, so that is how the patient's actions are grouped here, and after
-// each one the menu comes back where it was: a run of assessment, or a chain of
-// airway steps, is one hold and one slide per step rather than four hunts.
+// The patient is worked by where on the body the hands go: holding the key puts a dot on
+// each part (head, mouth, neck, chest, belly, arms, legs), and reaching a dot opens only
+// what is done there. What belongs to no body part (talking, gloves, moving them, the
+// paperwork) stays in the row the ring draws under the dots. After each action the menu
+// comes back where it was, so a run of steps is one hold and one slide per step.
 //
-// Nothing in here does a step. It reorders the nodes the scene UI handed over and
-// wraps each leaf's run so the menu reopens once the player's hands are free; the
-// run it calls is the scene UI's own, once, unchanged, and it is still the scene
-// UI that decides what a patient will take. A mask refused to somebody who is
-// breathing well enough to fight it is refused there, in the patient's own terms,
-// so grouping must not turn a refusal into a greyed-out pill or a hidden one.
+// Nothing in here does a step. It sorts the nodes the scene UI handed over and wraps each
+// leaf's run so the menu reopens once the player's hands are free; the run it calls is the
+// scene UI's own, once, unchanged, and it is still the scene UI that decides what a patient
+// will take. A mask refused to somebody who is breathing well enough to fight it is refused
+// there, in the patient's own terms, so sorting must not turn a refusal into a greyed-out
+// pill or a hidden one.
 //
-// The ring itself is untouched for everything that is not the patient: a door, the
-// kit, the cot, the console and the monitor all still hand it a flat list.
+// The ring itself is untouched for everything that is not the patient: a door, the kit,
+// the cot, the console and the monitor all still hand it a flat list.
 
-/**
- * The menu, in the order the work is done. A slot is either one action that sits
- * on the ring itself, or a group with the actions it holds, in their own order.
- * Keyed on the scene UI's action ids, so a group is data and not code.
- */
-export const MEDICAL_MENU = [
-  // Gloves go on before you touch anybody, and it is one press, so it stays on the
-  // ring itself rather than costing a slide into a group of one.
-  { loose: "gloves" },
-  // The blood sugar sits with the exam, not with circulation: the reason anyone reaches for the
-  // meter is the mental status in front of them, which is what the rest of this group is about.
-  // It is not where the blood came from (that would be the cuff-under-circulation reasoning this
-  // menu already rejects below).
-  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "avpu", "look", "pupils", "skin", "fast", "gluc"] },
-  // Open it, clear what is in it, then hold it open with a device.
-  // In the order you would do them: open it by hand, roll them so it stays open and drains by
-  // itself, suction what will not drain, then an adjunct to hold it without your hands.
-  { id: "med_airway", label: "Airway", ids: ["airway", "roll", "suction", "adjunct"] },
-  // Measure it, then treat it, escalating: the oximeter reads the oxygenation, the
-  // cylinder raises it, the bag breathes for somebody who is not breathing enough.
-  { id: "med_breathing", label: "Breathing", ids: ["ox", "listen", "oxygen", "bvm"] },
-  // The cuff goes round the arm, then the bell into the crook of the elbow. SpO2
-  // sits under breathing and the cuff under circulation because that is where each
-  // belongs in the survey, not because of what the device looks like.
-  { id: "med_circulation", label: "Circulation", ids: ["carotid", "cpr", "cuff", "steth", "iv", "io"] },
-  // The detailed exam comes after the primary survey, which is where it sits in
-  // the menu: once airway, breathing and circulation have each been looked at. It
-  // is loose rather than a group, because it already opens into its own regions
-  // and a group around one action costs a slide for nothing.
-  { loose: "sweep" },
-  { id: "med_meds", label: "Medications", ids: ["narcan"] },
+import { IO_SITES } from "../interact/io.js";
+
+/** The body parts, head to toe, which is also the order a controller steps through them. */
+export const BODY_AREAS = [
+  { id: "area_head", area: "head", label: "Head" },
+  { id: "area_airway", area: "airway", label: "Mouth and airway" },
+  { id: "area_neck", area: "neck", label: "Neck" },
+  { id: "area_chest", area: "torso", label: "Chest" },
+  { id: "area_abdo", area: "abdo", label: "Belly" },
+  { id: "area_armR", area: "armR", label: "Right arm" },
+  { id: "area_armL", area: "armL", label: "Left arm" },
+  { id: "area_legR", area: "legR", label: "Right leg" },
+  { id: "area_legL", area: "legL", label: "Left leg" },
 ];
 
-/** The group a given action id sits in, or null if it sits on the ring itself. */
-export function groupOf(id) {
-  for (const slot of MEDICAL_MENU) if (!slot.loose && slot.ids.includes(id)) return slot.id;
-  return null;
-}
+/** Where each single action is done, in the order it is listed there. Keyed on action ids. */
+export const AREA_ACTIONS = {
+  head: ["rouse", "avpu", "pupils", "skin", "fast"],
+  airway: ["airway", "suction", "adjunct", "oxygen", "bvm", "narcan", "mon_capno"],
+  neck: ["carotid"],
+  torso: ["look", "listen", "cpr", "mon_ecg", "mon_pads", "mon_clear_pt", "mon_12place"],
+  // The finger probe and the glucose meter go on the right hand; the cuff and the bell on the
+  // left arm (call/sceneUi.js says which side each one goes).
+  armR: ["ox", "gluc", "mon_spo2"],
+  armL: ["cuff", "steth", "mon_nibp"],
+};
+
+const LIMB_AREAS = ["armR", "armL", "legR", "legL"];
+const areaOfLoc = (loc) => (loc === "ankleR" ? "legR" : loc);
+// Whatever else the monitor brings (the 12-lead's own entries) is worked at the chest.
+const singleArea = (id) => Object.keys(AREA_ACTIONS).find((a) => AREA_ACTIONS[a].includes(id))
+  ?? (/^mon_/.test(id) ? "torso" : null);
 
 const val = (v, ctx) => (typeof v === "function" ? v(ctx) : v);
 
-/**
- * Sort the patient's actions into the menu. `decorate(node, groupId)` is handed
- * every leaf and branch so a caller can wrap what running it leads to; it must
- * return a node, and by default it returns the one it was given.
- *
- * A group is never itself disabled, however little of it can be done right now:
- * a reason belongs on the action it is about, where the player reads it, and a
- * disabled branch cannot be opened to read anything.
- */
-export function groupActions(actions, decorate = (node) => node) {
-  const byId = new Map(actions.map((a) => [a.id, a]));
-  const taken = new Set();
-  const out = [];
-  for (const slot of MEDICAL_MENU) {
-    if (slot.loose) {
-      const one = byId.get(slot.loose);
-      if (one) { taken.add(slot.loose); out.push(decorate(one, null)); }
+/** The body part a single action is done at, or null when it has none or is split across several. */
+export function groupOf(id) {
+  const area = singleArea(id);
+  return area ? BODY_AREAS.find((a) => a.area === area).id : null;
+}
+
+// The branches whose own children belong to different body parts. `areas` is every part the
+// branch can reach, for a branch that is greyed out whole (not in the bag, above the
+// certification) and so has no children to read.
+const SPLIT = {
+  // The head-to-toe survey: one region per part.
+  sweep: {
+    areas: [],
+    at: (kid) => kid.id.replace(/^sweep_/, "").replace(/^chest$/, "torso"),
+    make(kids) {
+      return kids.flatMap((region) => {
+        const acts = val(region.children) ?? [];
+        // A region with one act is that act, not a branch round it.
+        if (acts.length === 1) return acts;
+        return [{ ...region, label: () => (String(val(region.label)).endsWith("(done)") ? "Detailed exam (done)" : "Detailed exam") }];
+      });
+    },
+  },
+  iv: { areas: LIMB_AREAS, at: (kid) => kid.id.replace(/^iv_/, ""),
+    make: (kids) => kids.map((k) => ({ ...k, label: "IV line" })) },
+  io: { areas: [...LIMB_AREAS, "torso"], at: (kid) => IO_SITES[kid.id.replace(/^io_/, "")]?.region,
+    make: (kids) => kids.map((k) => ({ ...k, label: "IO needle" })) },
+  // Bleeding and trauma: each thing is done on the wound it names, straight on that part.
+  med_trauma: {
+    areas: [], first: true,
+    at: (kid) => (kid.id === "trauma_seal" ? "torso" : /^trauma_(collar|head_)/.test(kid.id) ? "neck"
+      : areaOfLoc(kid.id.split("_").at(-1))),
+    make: (kids) => kids,
+  },
+};
+
+/** The actions that are done at one body part, read live so a redraw sees what has changed. */
+function actionsAt(area, actions) {
+  const first = [], single = [], split = [];
+  for (const a of actions) {
+    const rule = SPLIT[a.id];
+    if (!rule) {
+      if (singleArea(a.id) === area) single.push(a);
       continue;
     }
-    const kids = slot.ids.map((id) => byId.get(id)).filter(Boolean);
-    for (const k of kids) taken.add(k.id);
-    if (!kids.length) continue;   // nothing in the kit for this group on this call
-    out.push({ id: slot.id, label: slot.label, children: () => kids.map((k) => decorate(k, slot.id)) });
+    if (!a.children) {
+      // Greyed out whole: it keeps its place, with its reason, on every part it reaches.
+      if (rule.areas.includes(area)) split.push({ ...a, id: `${a.id}_${area}` });
+      continue;
+    }
+    const mine = (val(a.children) ?? []).filter((k) => rule.at(k) === area);
+    (rule.first ? first : split).push(...rule.make(mine));
   }
-  // An action this table has never heard of is still the player's to take, so it
-  // goes on the ring itself rather than quietly disappearing.
-  for (const a of actions) if (!taken.has(a.id)) out.push(decorate(a, null));
+  const order = AREA_ACTIONS[area] ?? [];
+  const rank = (a) => (order.indexOf(a.id) + 1 || order.length + 1);
+  single.sort((x, y) => rank(x) - rank(y));
+  return [...first, ...single, ...split];
+}
+
+/** True when an action has a body part to go to; the rest stay in the ring's row. */
+function placed(a) {
+  const rule = SPLIT[a.id];
+  if (!rule) return singleArea(a.id) !== null;
+  return a.children ? true : rule.areas.length > 0;
+}
+
+/**
+ * Sort the patient's actions onto the body. `decorate(node, areaId)` is handed every leaf
+ * and branch so a caller can wrap what running it leads to; it must return a node, and by
+ * default it returns the one it was given. `anchor(area)` says where that part is on screen
+ * ({x, y}, or null); the ring draws a part with an anchor as a dot.
+ *
+ * A part is never itself disabled, however little of it can be done right now: a reason
+ * belongs on the action it is about, where the player reads it.
+ */
+export function groupActions(actions, decorate = (node) => node, anchor = null) {
+  const out = [];
+  for (const slot of BODY_AREAS) {
+    if (!actionsAt(slot.area, actions).length) continue;
+    out.push({
+      id: slot.id, label: slot.label,
+      ...(anchor ? { anchor: () => anchor(slot.area) } : {}),
+      children: () => actionsAt(slot.area, actions).map((k) => decorate(k, slot.id)),
+    });
+  }
+  // An action with no body part, or one this table has never heard of, is still the player's
+  // to take, so it goes in the row rather than quietly disappearing.
+  for (const a of actions) if (!placed(a)) out.push(decorate(a, null));
   return out;
 }
 
@@ -156,9 +208,9 @@ export function createMedicalMenu({ menu, busy = () => false, open, signal,
   signal?.addEventListener?.("abort", () => { pending = null; });
 
   return {
-    /** The patient's actions, grouped, for the ring's patient provider. */
-    group(actions) {
-      const nodes = groupActions(actions, decorate);
+    /** The patient's actions, sorted onto the body, for the ring's patient provider. */
+    group(actions, anchor = null) {
+      const nodes = groupActions(actions, decorate, anchor);
       if (nodes.length) built = true;
       return nodes;
     },
