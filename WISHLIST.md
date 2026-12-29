@@ -60,7 +60,7 @@ Which list an item sits in is an estimate.
 ## 4. Everything else
 
 ### Procedures not in 3D yet
-- Drugs by hand still to do (aspirin, nitroglycerin spray and intranasal naloxone are done): epinephrine, albuterol nebulizer, oral glucose, then draw up and give, and fluids.
+- Drugs by hand still to do (aspirin, nitroglycerin spray, the epinephrine auto-injector and intranasal naloxone are done): drawn-up epinephrine, albuterol nebulizer, oral glucose, then draw up and give, and fluids.
 - A pacer rate you can set (the engine only paces at 70).
 - 12-lead follow-ups: a chest for women and children.
 - Trauma: needle decompression.

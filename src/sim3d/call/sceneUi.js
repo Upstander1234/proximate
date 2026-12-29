@@ -15,6 +15,7 @@ import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
 import { engineDoses } from "../interact/aspirin.js";
 import { SPRAY_MG } from "../interact/nitro.js";
+import { DOSE_MG } from "../interact/epi.js";
 
 // Questions about the erectile dysfunction drugs that drop the pressure with a nitrate.
 const ED_DRUG = /viagra|sildenafil|cialis|tadalafil|levitra|vardenafil|avanafil|erectile|\bED (meds?|pills?|drugs?)\b/i;
@@ -235,6 +236,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       // until a primed spray lands in an open mouth.
       api.onPick?.("nitro");
       api.nitro3d?.start();
+    } },
+    { id: "epiAuto", label: "Epinephrine auto-injector", run: () => {
+      // The injector goes into the player's hands (../interact/epiSession.js).
+      api.onPick?.("epiAuto");
+      api.epi3d?.start();
     } },
     // Gloves start off: nothing puts them on but the player.
     { id: "gloves", label: () => (ppe.gloves ? "Take your gloves off" : "Put on gloves"), run: () => {
@@ -627,6 +633,16 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   let talk = null;
   let askedAllergies = false, askedEdDrugs = false;
   /** Nitroglycerin spray (../interact/nitroSession.js): asked to open up, then what each press did. */
+  /** The auto-injector (../interact/epiSession.js): fired, a dud, into the thumb, taken out. */
+  function epiFired() { note(runtime.vitals._cons === "awake" ? `It clicks against ${poss} thigh. ${Subj} flinch${pr.plural ? "" : "es"}.` : `It clicks against ${poss} thigh.`); }
+  function epiDud(what) { note(what === "spent" ? "It has already fired. Nothing happens." : "You push, and nothing happens."); }
+  function epiThumb() { note("It clicks, and the needle goes into your own thumb."); record("wasted", { id: "epiAuto", how: "thumb" }); }
+  function epiOut({ held, mg }) {
+    // What went in is what was held in, which the engine scales for itself.
+    runtime.give("epiAuto", mg);
+    note("You draw the injector out.");
+    record("dose", { id: "epiAuto", injector: true, held: Math.round(held * 10) / 10, early: mg < DOSE_MG });
+  }
   function toldToOpen(awake) {
     note(`YOU: "Open your mouth and lift your tongue for me."`);
     note(awake ? `${Subj} open${pr.plural ? "" : "s"} ${poss} mouth and lift${pr.plural ? "" : "s"} ${poss} tongue.` : `${Subj} do${pr.plural ? "" : "es"} not respond.`);
@@ -670,7 +686,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
 
   const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, onPick: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
-    adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null, nitro3d: null,
+    adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null, nitro3d: null, epi3d: null,
+    epiFired, epiDud, epiThumb, epiOut,
     toldToOpen, nitroSprayed,
     tabletsInMouth, tabletsRefused, toldToChew, tabletsTaken,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,

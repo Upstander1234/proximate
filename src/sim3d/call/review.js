@@ -29,7 +29,7 @@ const DEVICE_NAMES = {
   monitor_pads: "the defib pads", monitor_capno: "the capnography line",
 };
 const DRUG_NAMES = { naloxone_in: "naloxone", naloxoneIN: "naloxone",
-  otcAnalgesic: "over the counter pain reliever",
+  otcAnalgesic: "over the counter pain reliever", epiAuto: "epinephrine auto-injector",
   aedShock: "AED shock", defib: "defibrillation", cardiovert: "synchronized shock" };
 const ROOM_NAMES = { living: "living room" };
 
@@ -62,6 +62,11 @@ function sentence(e, pr) {
       if (e.id === "aedShock") return `You shocked ${obj} with the AED.`;
       if (e.id === "defib") return `You defibrillated ${obj}${at}.`;
       if (e.id === "cardiovert") return `You gave ${obj} a synchronized shock${at}.`;
+      if (e.injector) {
+        // The auto-injector by hand (interact/epiSession.js).
+        const early = e.early ? ` You pulled it out after ${e.held} seconds, so not all of it went in.` : "";
+        return `You gave the epinephrine auto-injector into ${poss} thigh.${early}`;
+      }
       if (e.sprayed) {
         // Nitroglycerin spray by hand (interact/nitroSession.js).
         const bp = e.sbp == null ? " You had no blood pressure reading." : ` The last systolic pressure you had was ${e.sbp}.`;
@@ -81,6 +86,7 @@ function sentence(e, pr) {
       return /naloxone_?in/i.test(e.id ?? "") ? `You gave ${amount}${name} up ${poss} nose.` : `You gave ${amount}${name}.`;
     }
     case "wasted":
+      if (e.id === "epiAuto") return "You fired the epinephrine auto-injector into your own thumb.";
       if (e.id === "nitro") return e.how === "self" ? "You sprayed nitroglycerin back at yourself." : e.how === "lips" ? `A spray of nitroglycerin wet ${poss} closed lips.` : "A spray of nitroglycerin missed the mouth.";
       return `The naloxone spray ran down ${poss} face and was wasted.`;
     case "finding": {

@@ -42,6 +42,7 @@ export const AREA_ACTIONS = {
   // left arm (call/sceneUi.js says which side each one goes).
   armR: ["ox", "gluc", "mon_spo2"],
   armL: ["cuff", "steth", "mon_nibp"],
+  legR: ["epiAuto"],
 };
 
 const LIMB_AREAS = ["armR", "armL", "legR", "legL"];
