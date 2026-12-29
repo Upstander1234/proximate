@@ -15,6 +15,7 @@ import { spawnPerson, randomLook } from "../../people/person.js";
 import { attachPatientBody } from "../../people/patientBody.js";
 import { createPeopleAnim } from "../../people/peopleAnim.js";
 import { createHandsOn } from "../../people/handsOn.js";
+import { spawnCasualties } from "../../people/casualties.js";
 import { savedLook, DEFAULT_LOOK } from "../../ui/customize.js";
 
 const BODY_HALF = 0.09;               // [A] as call/callStage.js
@@ -198,8 +199,11 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const anim = createPeopleAnim({ scene, patient: pt, posture: spot.pose ?? ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, holds: spot.holds ?? null,
     pace: spot.pace ? [at(spot), at(spot.pace)] : null });
   anim.hostRolls = true;   // the root is laid down here, so the roll goes on here (layDown)
+  // The other patients, where the call has more than one.
+  const casualties = stage.others ? await spawnCasualties(scene, stage.others, { at, yawTo, collider, rng }) : null;
   const body = { info: face.info, anim, update(pres, dt, ctx) {
     face.update(pres, dt); anim.update(pres, dt, ctx);
+    casualties?.update(dt, ctx?.rt?.state._roster);
     if (lying && !pt.root.parent) layDown(anim.rollAngle);   // once on the cot, the cot carries them
     if (raisedAt) { const q = by.root.position; q.y = standW(q.x, q.z); } // they step about, up and down with the floor
   } };
@@ -210,5 +214,5 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
 
   // lookY: the height the player's eyes start on, the chest of someone standing.
   const crew = { lookY: ptAt.y + (posture === "stand" ? 1.35 : 0.23), patient: ptAt, player: at(stage.player), partner: at(stage.partner), monitor: at(stage.monitor), bags: stage.bags.map((p) => at(p)) };
-  return { patient: pt, body, handsOn, bystander: by, facing, kneelOff: lying && !onFloor ? 0.8 : undefined, floorY: ptAt.y, groundAt, raisedAt, crew };
+  return { patient: pt, casualties, body, handsOn, bystander: by, facing, kneelOff: lying && !onFloor ? 0.8 : undefined, floorY: ptAt.y, groundAt, raisedAt, crew };
 }

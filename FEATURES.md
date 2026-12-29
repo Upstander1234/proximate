@@ -6,6 +6,7 @@ What has been built. Everything still to do is in [WISHLIST.md](WISHLIST.md).
 automated tests or still renders, not yet played in a browser or on a phone.
 
 ## 3D call
+- The three-vehicle pileup shows all three patients. The pinned driver is yours; the back-seat passenger lies on the sidewalk and the second driver stands by the cars. Both are solid and breathe, and can be spoken to, asked about allergies and medicines, and looked over. The second unit takes them.
 
 - A shift starts on foot in EMS Station 1, picked from the city map: day room, bunks, the ambulance in the bay, and 90 seconds to look round before the tones drop.
 - Type I and Type II ambulances rebuilt to real sizes with the Type III's level of detail: Type I a box module on a hooded pickup chassis with dual rear wheels, Type II a high-roof van with a curb-side slider.

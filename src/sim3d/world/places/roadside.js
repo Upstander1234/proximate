@@ -34,10 +34,19 @@ const SETUPS = {
   childbirth: (S) => onPavement(S, S - 0.85, 1, {}, [car(S, SPOT - 1.2)]),
   motorcycle: (S) => inLane(S, 1, [car(S, SPOT + 4.3, "sedan", 0.04), flat("downedMotorcycle", S, SPOT - 2.6, [0.6, 1])]),
   bikeVsCar: (S) => inLane(S, -1, [car(S, SPOT + 4.3, "suv"), flat("downedBicycle", S, SPOT - 2.5, [1, 0.5])]),
-  mciPileup: (S) => onCurb(S, {}, [
-    car(S, SPOT - 3.4, "sedan", 0.05), car(S, SPOT + 2.6, "suv", -0.05), car(S, SPOT - 8.6, "truck", -0.03),
-    cone(S, SPOT + 5.6), cone(S, SPOT - 12),
-  ]),
+  // Three patients. The pinned driver (red) is the crew's own, sat on the curb; the passenger lies on
+  // the sidewalk beside the sedan and the second driver stands further up (people/casualties.js).
+  // Ids are the scenario's roster; the passenger is "she" in its own words.
+  mciPileup: (S) => ({
+    ...onCurb(S, {}, [
+      car(S, SPOT - 3.4, "sedan", 0.05), car(S, SPOT + 2.6, "suv", -0.05), car(S, SPOT - 8.6, "truck", -0.03),
+      cone(S, SPOT + 5.6), cone(S, SPOT - 12),
+    ]),
+    others: [
+      { id: "yellow", name: "the back-seat passenger", gender: "female", posture: "supine", x: S - 0.9, z: SPOT - 3.6, face: [0, -1] },
+      { id: "green", name: "the second car's driver", gender: "male", posture: "stand", x: S - 0.6, z: SPOT + 4.2, face: [-0.4, -1] },
+    ],
+  }),
   unsafeSceneAssault: (S) => inLane(S, 1, [car(S, SPOT - 4.3), car(S, SPOT + 4.3, "suv")]),
   stabbingPair: (S) => onPavement(S, S - 0.85, -1),
   fall: (S) => onPavement(S, S - 0.8, 1),
