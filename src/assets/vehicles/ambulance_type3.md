@@ -16,7 +16,8 @@
 - **Frame:** meters, Blender Z up / -Y forward at export (glTF +Y up, +Z forward after the
   importer). Ground at z = 0 with the suspension at rest. Rear axle at y = +1.55 (Blender),
   front axle at y = -2.46: the same axle positions as `AMBULANCE_TYPE_III` in
-  `src/sim3d/vehicle/raycastVehicle.js` (front overhang 1.04 m, rear overhang 1.95 m).
+  `src/sim3d/vehicle/raycastVehicle.js`. The model runs from the front plate at y = -3.62 to the
+  dock bumpers at y = +3.81 (7.43 m), and the collision box there matches (`halfExtents.z`, `boxZ`).
 - **Named nodes:** `Body` (cab and module, one mesh, material slots), `Glass`, `Wheel_FL`,
   `Wheel_FR`, `Wheel_RL`, `Wheel_RR` (origin at the wheel center, so the game can spin and steer
   them), `LightBar`, `Lamp_*` (emergency lamps, emissive slots the game drives).

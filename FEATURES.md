@@ -11,6 +11,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - A shift starts on foot in EMS Station 1, picked from the city map: day room, bunks, the ambulance in the bay, and 90 seconds to look round before the tones drop.
 - Type I and Type II ambulances rebuilt to real sizes with the Type III's level of detail: Type I a box module on a hooded pickup chassis with dual rear wheels, Type II a high-roof van with a curb-side slider.
+- The Type III's collision box is as long as its model (7.43 m), so its front and rear bumpers no longer poke into walls, cars or people.
 - Sign on in the station before a call: your lockers set your certification (EMR to Unlimited) and your department (County EMS or Private EMS), and the ambulance sets your unit (BLS or ALS). Each department has one unit in this bay, so changing either changes both. Patient actions above your certification are greyed out. Medical Education Mode's screen sets the same certification, and both use Northwood EMS's one scope of practice.
 - First person looks like body camera footage: a chest-high wide lens, sway from walking, turning and kneeling, auto exposure, grain, compression and a date stamp. Settings turn it off or turn the shake down, and Reduced motion stills it.
 - First-person eye height follows your character: Body A's eyes are at 1.54 m and Body B's at 1.65 m, scaled by the height slider, and your body stands on the floor under them.

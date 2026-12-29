@@ -10,6 +10,7 @@ import { standIdle } from "./standIdle.js";
 import { applyToon } from "../render/toon.js";
 import { finishCarMaterial } from "../render/finishes.js";
 import { publicUrl } from "../../publicUrl.js";
+import { AMBULANCE_TYPE_III as III } from "../vehicle/raycastVehicle.js";
 
 // The Type III's own body, standing on its wheels. Cloned under its own node names, so nothing
 // that looks a part up by name finds this one instead of the player's.
@@ -24,7 +25,7 @@ const car = (kind, name) => async (scene, parent) => { (await loadCarMesh(scene,
 /** What can pull up. size: meters, as built. */
 export const RESPONDERS = {
   police: { size: VEHICLE_SIZE.police, load: car("police", "police_car"), uniform: { role: "police", shoes: "#0F0F12" } },
-  ambulance: { size: { len: 7.0, w: 2.4, h: 2.6 }, load: loadAmbulance, uniform: { role: "ems", shoes: "#16161A" } },
+  ambulance: { size: { len: 2 * III.halfExtents.z, w: 2.4, h: 2.6, z: III.boxZ }, load: loadAmbulance, uniform: { role: "ems", shoes: "#16161A" } },
   // Station wear, as the crews at the fire station have it (placePeople.js).
   engine: { size: VEHICLE_SIZE.engine, load: car("engine", "backup_engine"), uniform: { role: "ems", topTint: "#A8A8B0", shoes: "#16161A" } },
 };
@@ -54,7 +55,7 @@ export async function createPoliceView(scene, { kind = "police", spot, routes, r
   };
   const lamps = [lamp(-0.3, new Color3(1, 0.05, 0.05)), lamp(0.3, new Color3(0.1, 0.25, 1))];
   const wall = MeshBuilder.CreateBox("police_solid", { width: CAR.w, height: CAR.h, depth: CAR.len }, scene);
-  wall.parent = holder; wall.position.y = CAR.h / 2; wall.isVisible = false; wall.isPickable = false;
+  wall.parent = holder; wall.position.set(0, CAR.h / 2, CAR.z ?? 0); wall.isVisible = false; wall.isPickable = false;
   const officers = [];
   for (let i = 0; i < routes.length; i++) {
     const p = await spawnPerson(scene, { ...randomLook(rng), ...uniform }, { name: `${kind === "police" ? "officer" : kind}${i}` });

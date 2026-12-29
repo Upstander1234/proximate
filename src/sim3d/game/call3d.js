@@ -264,7 +264,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     world.interiors.streamTo(home.rig.x, home.rig.y);
     hangAwardsBoard(scene, home, { signal: ac.signal });
   }
-  const chassis = MeshBuilder.CreateBox("chassis", { width: 2.4, height: 2.6, depth: 7 }, scene);
+  const chassis = MeshBuilder.CreateBox("chassis", { width: 2.4, height: 2.6, depth: 7.4 }, scene);
   chassis.material = mat(0.92, 0.92, 0.9);
   const TYPE = AMBULANCE_TYPES[qs.get("type")] ? qs.get("type") : "III";
   // A copy, because the weather changes this truck's grip (settings below).
