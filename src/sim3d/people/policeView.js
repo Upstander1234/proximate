@@ -1,14 +1,33 @@
 // policeView.js: the patrol car that pulls up with its lights going and the two officers who walk
-// in. Presentation only: what the police mean for the call is call/police.js.
-import { MeshBuilder, StandardMaterial, Color3, TransformNode } from "@babylonjs/core";
+// in, and the same for a second ambulance or an engine asked for on the radio. Presentation only:
+// what they mean for the call is call/police.js and call/backup.js.
+import { MeshBuilder, StandardMaterial, Color3, TransformNode, Vector3, LoadAssetContainerAsync } from "@babylonjs/core";
 import { loadCarMesh } from "../traffic/carModels.js";
 import { VEHICLE_SIZE } from "../world/streetRules.js";
 import { spawnPerson, randomLook } from "./person.js";
 import { WALK_CYCLE_M } from "./clipPose.js";
 import { standIdle } from "./standIdle.js";
+import { applyToon } from "../render/toon.js";
+import { finishCarMaterial } from "../render/finishes.js";
+import { publicUrl } from "../../publicUrl.js";
 
-const CAR = VEHICLE_SIZE.police;
-const UNIFORM = { role: "police", shoes: "#0F0F12" };
+// The Type III's own body, standing on its wheels. Cloned under its own node names, so nothing
+// that looks a part up by name finds this one instead of the player's.
+async function loadAmbulance(scene, parent) {
+  const container = await LoadAssetContainerAsync(publicUrl("/models/ambulance_type3.glb"), scene);
+  const body = container.instantiateModelsToScene((n) => `${n}_backup`, false, { doNotInstantiate: true }).rootNodes[0];
+  applyToon(body, scene, { lightDir: new Vector3(-0.4, -1, 0.3) }).forEach(finishCarMaterial);
+  body.parent = parent;
+}
+const car = (kind, name) => async (scene, parent) => { (await loadCarMesh(scene, kind, name, parent)).parent = parent; };
+
+/** What can pull up. size: meters, as built. */
+export const RESPONDERS = {
+  police: { size: VEHICLE_SIZE.police, load: car("police", "police_car"), uniform: { role: "police", shoes: "#0F0F12" } },
+  ambulance: { size: { len: 7.0, w: 2.4, h: 2.6 }, load: loadAmbulance, uniform: { role: "ems", shoes: "#16161A" } },
+  // Station wear, as the crews at the fire station have it (placePeople.js).
+  engine: { size: VEHICLE_SIZE.engine, load: car("engine", "backup_engine"), uniform: { role: "ems", topTint: "#A8A8B0", shoes: "#16161A" } },
+};
 const DRIVE_FROM_M = 45, DRIVE_S = 6;        // [G] how far back the car is first seen
 const WALK = 1.4, CLIMB = 0.8;               // [G] m/s on the flat and on the stairs
 const BEHIND_M = 1.3;                        // [G] the second officer follows the first
@@ -20,12 +39,12 @@ const IDLE_APART_S = 5.3;                    // [G] s: how far apart two officer
  * o.arrived(): the first officer has reached their place. o.blocked(x, z): whether the player is
  * standing where the car's collider would go.
  */
-export async function createPoliceView(scene, { spot, routes, rng, enter = () => {}, arrived = () => {}, blocked = () => false }) {
+export async function createPoliceView(scene, { kind = "police", spot, routes, rng, enter = () => {}, arrived = () => {}, blocked = () => false }) {
+  const { size: CAR, load, uniform } = RESPONDERS[kind];
   const root = new TransformNode("police", scene);
-  const car = await loadCarMesh(scene, "police", "police_car", root);
   const holder = new TransformNode("police_body", scene);
   holder.parent = root;
-  car.parent = holder;
+  await load(scene, holder);
   const lamp = (x, rgb) => {
     const m = new StandardMaterial("police_lamp", scene);
     m.diffuseColor = Color3.Black(); m.emissiveColor = rgb.clone(); m.disableLighting = true;
@@ -38,7 +57,7 @@ export async function createPoliceView(scene, { spot, routes, rng, enter = () =>
   wall.parent = holder; wall.position.y = CAR.h / 2; wall.isVisible = false; wall.isPickable = false;
   const officers = [];
   for (let i = 0; i < routes.length; i++) {
-    const p = await spawnPerson(scene, { ...randomLook(rng), ...UNIFORM }, { name: `officer${i}` });
+    const p = await spawnPerson(scene, { ...randomLook(rng), ...uniform }, { name: `${kind === "police" ? "officer" : kind}${i}` });
     p.root.rotationQuaternion = null;
     p.root.setEnabled(false);
     // idle: seconds into the stand, started apart so two officers never breathe or shift their weight together.
