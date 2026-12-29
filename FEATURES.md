@@ -194,6 +194,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Curb details: speed limit, 2 hour parking and no parking signs, manhole covers, storm drain grates, equipment cabinets, bollards, and bike racks with bikes, at real sizes and placed by district.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
+- The Type III cab's controls move: the tachometer follows the engine, the gas, brake and parking pedals follow your driving, the column shifter and gear marker show P, R or D, and the siren and light buttons sit pressed in while on.
 - The Type III cab is a real cab: a dash with its dials, fleet radio and heater knobs, glove box, data terminal with keyboard, column shifter and pedals, bolstered seats with belts, door panels, overhead switches, and a pass-through with exam gloves and charged portables. The steering wheel and speedometer move as you drive.
 - Its patient box has a stocked cabinet run behind clear sliding doors, a three-place squad bench with belts, a wall of oxygen outlets and suction, grab rails, a sharps box, an extinguisher and a floor you can see.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.

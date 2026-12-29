@@ -1,8 +1,11 @@
 # The Type III's cab, seen from the driver's seat (ambulance_type3.py builds it into Body).
 # Blender frame as vehicle_common.py: meters, Z up, -Y forward, the driver at +X. Shape and
 # sizes follow a US cutaway van cab; nothing is copied from a maker. Uses only materials the
-# body already has, so the only new draw calls are the two parts the game turns, each its own
-# node: "SteeringWheel" (local Z is the column axis) and "SpeedoNeedle" (about the face normal).
+# body already has. Each part the game moves is its own node with its origin at the pivot:
+# "SteeringWheel" (local Z is the column axis), "SpeedoNeedle" and "TachNeedle" (about the face
+# normal), "GasPedal", "BrakePedal" and "ParkPedal" (hung from the arm's top), "Shifter" (the
+# column lever) and "GearMark" (the marker on the gear letters, modeled at P). The fuel and
+# temperature needles have no value behind them in the game, so they stay part of Body.
 #
 # The driving view is the limit: nothing here rises above the dash top (DASH_TOP) ahead of the
 # driver except the instrument hood, which stays below the windshield's lower edge.
@@ -86,6 +89,17 @@ def gauge(name, x, z, r, marks, numbers=(), title=None, live=False):
     return out
 
 
+def pivot_at(o, at):
+    """Move an object's origin to the point it turns about."""
+    bpy.context.scene.cursor.location = at
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    bpy.context.scene.cursor.location = (0, 0, 0)
+    return o
+
+
 def vent(name, x, z, w, h):
     y = DASH_FACE
     out = [box(f"{name}_Frame", x - w / 2, x + w / 2, y - 0.01, y + 0.012, z - h / 2, z + h / 2, M["frame"], 0.008)]
@@ -129,13 +143,13 @@ def dash():
         box("ClusterPanel", 0.26, 0.64, DASH_FACE - 0.005, DASH_FACE + 0.02, 1.20, 1.412, M["frame"], 0.012),
     ]
     out += gauge("Speedo", 0.54, 1.332, 0.062, 13, ("0", "20", "40", "60", "80", "100", "120"), "MPH", live=True)
-    out += gauge("Tach", 0.36, 1.332, 0.062, 11, ("0", "1", "2", "3", "4", "5"), "RPM")
+    out += gauge("Tach", 0.36, 1.332, 0.062, 11, ("0", "1", "2", "3", "4", "5"), "RPM", live=True)
     out += gauge("Fuel", 0.45, 1.362, 0.024, 5)
     out += gauge("Temp", 0.45, 1.305, 0.024, 5)
     y = DASH_FACE + 0.02
     out += [lettering("E    F", ("+y", y), -0.45, 1.348, 0.007, M["label"], out=0.012),
-            lettering("P R N D 2 1", ("+y", y), -0.45, 1.248, 0.011, M["label"], out=0.002),
-            box("GearMark", 0.446, 0.466, y, y + 0.003, 1.232, 1.236, M["stripe"], 0)]
+            lettering("P R N D 2 1", ("+y", y), -0.45, 1.248, 0.011, M["label"], out=0.002)]
+    pivot_at(box("GearMark", 0.4822, 0.4922, y, y + 0.003, 1.232, 1.236, M["stripe"], 0), (0.4872, y, 1.234))
     for i, mat in enumerate(("stripe", "gold", "lime")):
         out.append(disc(f"Telltale_{i}", 0.425 + i * 0.025, y + 0.002, 1.272, 0.006, 0.004, M[mat], 8))
 
@@ -195,7 +209,8 @@ def data_terminal():
 
 
 def column():
-    """What holds the wheel: the shrouded column, column shifter and turn signal stalk."""
+    """What holds the wheel: the shrouded column, column shifter and turn signal stalk. The
+    shifter is left as its own node."""
     wx, wy, wz = WHEEL_AT
     a = math.radians(-WHEEL_TILT)
     ay, az = math.sin(a), math.cos(a)                       # toward the driver along the column
@@ -203,10 +218,13 @@ def column():
     def on_axis(d):
         return (wx, wy + ay * d, wz + az * d)
 
+    root = (wx - 0.05, wy - 0.10, wz - 0.045)
+    lever = join("Shifter", [cylinder("ShiftRod", root, (0.28, -1.60, 1.352), 0.009, M["chrome"], 8),
+                             cylinder("ShiftKnob", (0.285, -1.603, 1.353), (0.245, -1.58, 1.35), 0.017, M["chrome"], 10)])
+    pivot_at(lever, root)
+
     return [cylinder("ColumnShaft", on_axis(-0.02), on_axis(-0.09), 0.028, M["trim"], 12),
             cylinder("ColumnShroud", on_axis(-0.07), on_axis(-0.19), 0.058, M["trim"], 14),
-            cylinder("Shifter", (wx - 0.05, wy - 0.10, wz - 0.045), (0.28, -1.60, 1.352), 0.009, M["chrome"], 8),
-            cylinder("ShiftKnob", (0.285, -1.603, 1.353), (0.245, -1.58, 1.35), 0.017, M["frame"], 10),
             cylinder("Stalk", (wx + 0.05, wy - 0.09, wz - 0.04), (0.64, -1.645, 1.375), 0.009, M["frame"], 8),
             cylinder("StalkTip", (0.625, -1.648, 1.373), (0.668, -1.637, 1.378), 0.015, M["trim"], 10)]
 
@@ -232,16 +250,16 @@ def steering_wheel():
 
 
 def pedals():
-    out = []
+    """The three pedals, each one node (one material, so one draw call) left out of Body."""
     for name, x, w, h, z in (("Gas", 0.33, 0.055, 0.15, 0.96), ("Brake", 0.50, 0.12, 0.085, 1.01),
                              ("Park", 0.78, 0.07, 0.06, 1.05)):
-        out += [cylinder(f"{name}_Arm", (x, -1.98, 1.14), (x, -1.86, z + 0.02), 0.012, M["frame"], 8),
-                box(f"{name}_Pad", x - w / 2, x + w / 2, -1.87, -1.845, z - h / 2, z + h / 2, M["rubber"], 0.008)]
+        out = [cylinder(f"{name}_Arm", (x, -1.98, 1.14), (x, -1.86, z + 0.02), 0.012, M["rubber"], 8),
+               box(f"{name}_Pad", x - w / 2, x + w / 2, -1.87, -1.845, z - h / 2, z + h / 2, M["rubber"], 0.008)]
         for k in range(3):
             zz = z - h / 2 + h * (k + 1) / 4
             out.append(box(f"{name}_Rib{k}", x - w / 2 + 0.008, x + w / 2 - 0.008, -1.845, -1.841,
-                           zz - 0.003, zz + 0.003, M["seam"], 0))
-    return out
+                           zz - 0.004, zz + 0.004, M["rubber"], 0))
+        pivot_at(join(f"{name}Pedal", out), (x, -1.98, 1.14))
 
 
 def console():
@@ -408,7 +426,8 @@ def floor_mat():
 def add_cab(parts):
     """Append the cab to Body's parts. Returns the control buttons (kept separate from Body)."""
     console_parts, controls = console()
-    parts += (floor_mat() + dash() + data_terminal() + column() + pedals() + console_parts + seats() + doors()
+    parts += (floor_mat() + dash() + data_terminal() + column() + console_parts + seats() + doors()
               + overhead() + bulkhead())
     steering_wheel()
+    pedals()
     return controls

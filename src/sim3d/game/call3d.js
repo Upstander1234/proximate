@@ -2324,7 +2324,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Walking off while the door swings leaves it open: nobody is pulled into the cab from there.
     if (throughDoor && doors.angle(MY_DOOR) > 55) { const step = throughDoor; throughDoor = null; if (step !== stepIn || atDriverDoor()) step(); }
     else if (throughDoor && !doors.isOpen(MY_DOOR)) throughDoor = null; // shut again before it swung clear
-    model?.sync(n / 60);
+    model?.sync(n / 60, { driven: !!partnerDriver || (!foot.active && view !== "back"), handbrake: keys.has("Space"), isDown: controls?.isDown });
     if (cot) {
       const wasGround = cot.state.site === "ground";
       cot.update(n / 60);

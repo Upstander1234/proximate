@@ -23,6 +23,8 @@
 - **Palette:** body white #F2F1EC, stripe red #C8312B, pinstripe #D9A521, chevron lime #D8E63A,
   lettering #14305C, trim #2B2F33, tires #1C1D1F, lamps red #E0362C / white #F5F2E6 / amber #F2A23A.
 - **Size now:** about 60k triangles, 2.6 MB. Not optimized yet (owner: optimize later).
-- **Cab:** `tools/blender/ambulance_type3_cab.py`, built into `Body`. Two extra nodes the game
-  turns (`src/sim3d/vehicle/vehicleModel.js`): `SteeringWheel` (column axis) and `SpeedoNeedle`.
+- **Cab:** `tools/blender/ambulance_type3_cab.py`, built into `Body`. Extra nodes the game
+  moves (`src/sim3d/vehicle/vehicleModel.js`), each with its origin at the pivot: `SteeringWheel`
+  (column axis), `SpeedoNeedle`, `TachNeedle`, `GasPedal`, `BrakePedal`, `ParkPedal`, `Shifter`
+  and `GearMark`.
   Nothing ahead of the driver rises into the windshield view. The `Ctl_*` buttons are picked by name.
