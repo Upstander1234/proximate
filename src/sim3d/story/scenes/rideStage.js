@@ -119,7 +119,7 @@ export function createStage(canvas, { background = "#aebfcd" } = {}) {
   const models = new Map();
   /**
    * A glTF model standing on the floor at `at`, sized to `size` = [width, height, length] in
-   * meters (a null keeps that axis in proportion to the height). Length runs along z.
+   * meters (a null keeps that axis in proportion to the height; no size keeps the file's own). Length runs along z.
    */
   async function model(url, at, size, { rotY = 0, turn = 0, parent = null, recolor = {} } = {}) {
     if (!models.has(url)) models.set(url, LoadAssetContainerAsync(publicUrl(url), scene).then((c) => finishModel(c, url)));
@@ -135,7 +135,7 @@ export function createStage(canvas, { background = "#aebfcd" } = {}) {
     inner.position.set(-mid.x, -bounds.min.y, -mid.z);
     const scaled = group("scaled");
     inner.parent = scaled; scaled.parent = holder;
-    const [w, h, len] = size, k = h / ext.y;
+    const [w, h, len] = size ?? [], k = h ? h / ext.y : 1; // no size: the file is built to real size
     scaled.scaling.set(w ? w / ext.x : k, k, len ? len / ext.z : k);
     for (const mesh of holder.getChildMeshes()) {
       if (!mesh.getTotalVertices()) continue;

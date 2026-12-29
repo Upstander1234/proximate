@@ -140,7 +140,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero rec_center story screen has a modeled 3D room (treadmills, power rack, track lane, glass CPR classroom with manikins).
 - The Zero-To-Hero arena story screen has a modeled 3D room (concourse with doors, stage opening, red-cross signs, cot, counter and supply bins).
 - The Zero-To-Hero mall story screen has a modeled 3D room (glass shopfronts with mannequins and clothes rails, skylights, bench, planters, entrance doors).
-- The Zero-To-Hero dealership story screen has a modeled 3D room (glass wall showroom with two pearl sedans, sales desk, counter and balloons).
+- The Zero-To-Hero dealership story screen has a modeled 3D room (glass wall showroom with a street sedan and crossover, sales desk, counter and balloons).
 - The Zero-To-Hero thrift story screen has a modeled 3D room (clothes rails, folded stacks, window, counter with register and a leaning mirror).
 - The Zero-To-Hero station_office story screen has a modeled 3D room (desk with monitors, file cabinets, whiteboard, window onto the ambulance bay, clock and corkboard).
 - The Zero-To-Hero station_breakroom story screen has a modeled 3D room (locker, sofa, round table with chairs, kitchen counter with microwave, TV, window and door).
@@ -193,7 +193,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
 - Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
-- Street vehicles modeled at real size: a sedan, SUV, minivan, pickup, Northwood patrol car, pumper and aerial ladder truck. A walk-around heavy rescue truck, a tandem-axle water tender, a walk-in hazmat unit and brush trucks are modeled too, as are the 6x6 airport crash tender and the beach lifeguard pickup. Fire stations have their engine, ladder, rescue truck, hazmat unit, water tender and brush trucks parked outside, the airfield station its two crash tenders and the lifeguard headquarters its two trucks, police stations their patrol cars. The patrol car has an interior seen through its windows: dash, steering wheel, computer, front seats, prisoner partition and molded rear bench.
+- Street vehicles modeled at real size: a sedan, SUV, minivan, pickup, small hatchback, compact crossover, Northwood patrol car, pumper and aerial ladder truck. A walk-around heavy rescue truck, a tandem-axle water tender, a walk-in hazmat unit and brush trucks are modeled too, as are the 6x6 airport crash tender and the beach lifeguard pickup. Fire stations have their engine, ladder, rescue truck, hazmat unit, water tender and brush trucks parked outside, the airfield station its two crash tenders and the lifeguard headquarters its two trucks, police stations their patrol cars. The patrol car has an interior seen through its windows: dash, steering wheel, computer, front seats, prisoner partition and molded rear bench.
 - Trees with bark trunks, limbs and leafy crowns: several broadleaf shapes, pines in yards and parks, palms along some Los Angeles streets, and leafy shrubs.
 - Sidewalks are poured concrete squares with tooled joints.
 - Street lamps have tapered posts with curved arms, and utility poles are weathered wood with braced crossarms.
@@ -242,6 +242,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Chapter scenes are in 3D: the dialogue plays in the place's modeled room (classroom, patrol station, station office, dorm, quad and the rest), with the people who speak standing in it, in uniform at work. Whoever is talking moves and the others turn toward them.
 - Every story location has a place in the city.
 - Northwood Motors and Riverside Cycles are 3D rooms: click a car or bike to look it over, then buy, finance or sell it there.
+- The showroom and garage show the hatchback, used sedan and new compact as the realistic street models at real size.
 - The garage is a 3D room at your apartment: your own car and bike stand in it, and a board on the wall shows the license, passes, parking tickets and car loan.
 - PATROL calls happen at student houses by University Hill, a different one from page to page, and the county crew takes over even when a tree or parked car holds their truck short.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
