@@ -15,6 +15,7 @@ import sys
 
 import bpy
 import bmesh  # noqa: E402  (pip bpy provides it, so bpy comes first)
+from mathutils import Matrix  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(__file__))
 from vehicle_common import M, box, export, init_materials, join, material, preview, prism, reset_scene, revolve  # noqa: E402
@@ -56,9 +57,12 @@ def loft(name, rings, pick):
     for i in range(len(full) - 1):
         for j in range(m):
             a, b = i * m + j, i * m + (j + 1) % m
-            faces.append((a, b, b + m, a + m))
             edge = j if j < n - 1 else m - 1 - j
-            mats.append(pick(i, edge))
+            mat = pick(i, edge)
+            if mat is None:  # left open
+                continue
+            faces.append((a, b, b + m, a + m))
+            mats.append(mat)
     faces.append(tuple(range(m)))
     mats.append(pick(0, -1))
     faces.append(tuple(reversed(range((len(full) - 1) * m, len(full) * m))))
@@ -103,7 +107,8 @@ def car_body(c):
     for ax in c["axles"]:
         ys |= {ax + arch * math.cos(math.radians(a)) for a in range(0, 181, 30)}
         ys |= {ax - arch - 0.001, ax + arch + 0.001}
-    bed = c.get("bed")
+    # A dip in the top: the pickup's bed, or the tub an open cabin sits in.
+    bed = c.get("tub") or c.get("bed")
     if bed:
         ys |= {bed[0] - 0.001, bed[0] + 0.001, bed[1] - 0.001, bed[1] + 0.001}
     ys = sorted(y for y in ys if -half <= y <= half)
@@ -119,7 +124,9 @@ def car_body(c):
         shoulder = max(low + 0.02, zt - 0.14)
         ring = [(0, y, zb), (hw * 0.93, y, zb), (hw * 0.99, y, low), (hw, y, shoulder), (hw * 0.93, y, zt)]
         if bed and bed[0] <= y <= bed[1]:
-            ring += [(hw * 0.84, y, zt), (hw * 0.84, y, zt - 0.52), (0, y, zt - 0.52)]
+            # A cabin floor stays flat, and humps over the rear wheels.
+            deep = max(c["tub_floor"], zb + 0.03) if "tub" in c else zt - 0.52
+            ring += [(hw * 0.84, y, zt), (hw * 0.84, y, deep), (0, y, deep)]
         else:
             ring += [(hw * 0.72, y, zt + 0.02), (hw * 0.40, y, zt + 0.035), (0, y, zt + 0.04)]
         rings.append(ring)
@@ -131,7 +138,7 @@ def car_body(c):
         if j == 1:
             return c.get("rocker", "paint")
         if j >= 5 and bed and bed[0] <= y <= bed[1]:
-            return "liner"
+            return "dash" if "tub" in c else "liner"
         return c["skin"](y, j) if "skin" in c else "paint"
 
     return loft("Body", rings, pick)
@@ -151,7 +158,7 @@ def greenhouse(c):
 
     def pick(i, j):
         if j == 0:
-            return "frame"
+            return None if "tub" in c else "frame"  # no lid over an interior
         if i == 0 or i == len(gh) - 2:  # windshield and rear window
             return "glass" if j in (1, 2, 3) else "frame"
         return "glass" if j == 1 else roof
@@ -274,6 +281,60 @@ def pickup_spec():
     }
 
 
+def police_interior(floor):
+    """Patrol cabin at real size, seen through the glass: dash, wheel, two front seats, the
+    computer on its console mount, the prisoner partition and the molded rear bench."""
+    parts = [
+        box("Dash", -0.78, 0.78, -1.02, -0.72, 0.72, 0.96, M["dash"], 0.04, 1),
+        box("DashPad", -0.78, 0.78, -1.02, -0.69, 0.96, 0.99, M["trim"], 0),
+        box("ClusterHood", 0.23, 0.53, -0.80, -0.68, 0.99, 1.05, M["trim"], 0),
+        box("Console", -0.13, 0.13, -0.72, 0.22, floor, 0.66, M["trim"], 0.02, 1),
+        # The computer: keyboard on its mount, screen turned to the driver.
+        box("MdtArm", -0.04, 0.0, -0.57, -0.53, 0.66, 0.90, M["frame"], 0),
+        box("MdtKeys", -0.17, 0.15, -0.60, -0.40, 0.90, 0.925, M["frame"], 0),
+    ]
+    screen = [box("MdtLid", -0.17, 0.15, -0.63, -0.605, 0.92, 1.14, M["frame"], 0),
+              box("MdtScreen", -0.155, 0.135, -0.606, -0.602, 0.935, 1.125, M["screen"], 0)]
+    for o in screen:
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+        o.data.transform(Matrix.Translation((-0.01, -0.615, 0)) @ Matrix.Rotation(math.radians(-18), 4, "Z")
+                         @ Matrix.Translation((0.01, 0.615, 0)))
+    parts += screen
+    # Steering wheel: 37 cm, leaning with the column.
+    wy, wz = -0.52, 0.89
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.175, minor_radius=0.017, location=(0.38, wy, wz),
+                                     rotation=(math.radians(-68), 0, 0), major_segments=16, minor_segments=4)
+    ring = bpy.context.active_object
+    ring.data.materials.append(M["frame"])
+    parts.append(ring)
+    parts.append(cylinder("Column", (0.38, -0.74, 0.80), (0.38, wy, wz), 0.028, M["trim"], 6))
+    for a in (0, 180, 270):
+        d = math.radians(a)
+        tip = (0.38 + 0.175 * math.cos(d), wy + 0.175 * math.sin(d) * math.cos(math.radians(68)),
+               wz - 0.175 * math.sin(d) * math.sin(math.radians(68)))
+        parts.append(cylinder(f"Spoke_{a}", (0.38, wy, wz), tip, 0.014, M["frame"], 4))
+    for sx in (-1, 1):
+        x = sx * 0.39
+        parts.append(box(f"SeatBase_{sx}", x - 0.20, x + 0.20, -0.20, 0.20, floor, 0.50, M["frame"], 0))
+        parts.append(box(f"Seat_{sx}", x - 0.25, x + 0.25, -0.28, 0.24, 0.50, 0.62, M["seat"], 0.04, 1))
+        parts.append(prism(f"Back_{sx}", [(0.15, 0.58), (0.29, 0.58), (0.43, 1.17), (0.32, 1.19)], x - 0.24, x + 0.24, M["seat"], 0))
+        parts.append(box(f"Headrest_{sx}", x - 0.12, x + 0.12, 0.33, 0.43, 1.21, 1.37, M["seat"], 0.03, 1))
+    # Partition: solid below the belt line, a barred window above.
+    py = 0.52
+    parts.append(box("Partition", -0.77, 0.77, py, py + 0.035, floor, 0.98, M["trim"], 0))
+    parts.append(cylinder("CageTop", (-0.60, py + 0.02, 1.36), (0.60, py + 0.02, 1.36), 0.022, M["frame"], 4))
+    for sx in (-1, 1):
+        parts.append(cylinder(f"CagePost_{sx}", (sx * 0.74, py + 0.02, 0.98), (sx * 0.60, py + 0.02, 1.36), 0.022, M["frame"], 4))
+    for i in range(-3, 4):
+        parts.append(cylinder(f"CageBar_{i}", (i * 0.16, py + 0.02, 0.98), (i * 0.16, py + 0.02, 1.36), 0.008, M["frame"], 4))
+    parts.append(box("Bench", -0.74, 0.74, 0.76, 1.18, floor, 0.76, M["liner"], 0.05, 1))
+    parts.append(prism("BenchBack", [(1.12, 0.70), (1.28, 0.70), (1.42, 1.12), (1.30, 1.14)], -0.72, 0.72, M["liner"], 0))
+    return parts
+
+
 def police_parts():
     c = sedan_spec()
     k = 5.1 / c["len"]
@@ -285,11 +346,12 @@ def police_parts():
     c["pillars"] = [0.21]
     c["doors"] = (-0.99, 0.17, 1.09)
     c["skin"] = lambda y, j: "paint" if -0.99 < y < 1.09 and j < 4 else "black"
+    c["tub"], c["tub_floor"] = (-1.02, 1.44), 0.36
     # The doors need stations at their edges, so the white starts and stops on a clean line.
     for y in (-0.99, 1.09):
         for off in (-0.001, 0.001):
             c["plan"] = sorted(c["plan"] + [(y + off, lerp_keys(c["plan"], y + off))])
-    parts = build_car(c)
+    parts = build_car(c) + police_interior(c["tub_floor"])
     half, W = c["len"] / 2, c["w"] / 2
     for sx in (-1, 1):
         face = ("+x", W + 0.004) if sx > 0 else ("-x", -(W + 0.004))
@@ -493,11 +555,23 @@ def ladder_parts():
 # ---- palette and export ---------------------------------------------------
 
 
+def see_through(mat, alpha):
+    mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = alpha
+    mat.diffuse_color = (*mat.diffuse_color[:3], alpha)
+    mat.surface_render_method = "BLENDED"
+    mat.use_backface_culling = True
+
+
 def palettize(obj, size=8, cell=8):
-    """Replace every material with one, reading color, roughness and metal from swatches."""
+    """Replace every material with one, reading color, roughness and metal from swatches.
+    A see-through material stays its own, as a second primitive."""
     mats = [m for m in obj.data.materials]
+    clear = [m for m in mats if m.diffuse_color[3] < 1]
     swatches, slot = [], []
     for m in mats:
+        if m in clear:
+            slot.append(None)
+            continue
         bsdf = m.node_tree.nodes["Principled BSDF"]
         col = tuple(m.diffuse_color[:3])
         key = (col, round(bsdf.inputs["Roughness"].default_value, 3), round(bsdf.inputs["Metallic"].default_value, 3))
@@ -547,14 +621,19 @@ def palettize(obj, size=8, cell=8):
     uv = bm.loops.layers.uv.new("UVMap")
     for f in bm.faces:
         i = slot[f.material_index]
+        glazed = i is None
+        i = i or 0
         at = ((i % size + 0.5) / size, (i // size + 0.5) / size)
         for loop in f.loops:
             loop[uv].uv = at
-        f.material_index = 0
+        f.material_index = 1 if glazed else 0
     bm.to_mesh(obj.data)
     bm.free()
+    index = [p.material_index for p in obj.data.polygons]  # clearing the slots zeroes these
     obj.data.materials.clear()
-    obj.data.materials.append(one)
+    for m in [one, *clear]:
+        obj.data.materials.append(m)
+    obj.data.polygons.foreach_set("material_index", index)
 
 
 VEHICLES = {
@@ -574,6 +653,8 @@ if __name__ == "__main__":
     for name in names:
         reset_scene()
         materials()
+        if name == "police":  # the only car modeled inside
+            see_through(M["glass"], 0.3)
         body = join("Body", VEHICLES[name]())
         big = name in ("engine", "ladder")
         if shots:
