@@ -115,7 +115,7 @@ export const stickChance = (lux) => STICK_DARK * clamp(1 - lux / SEE_IT_LUX, 0.0
  * `lux(room)` is how lit that room is, which the call reads off its own fixtures. `rng` so a check
  * can pin it. `record` and `note` are the call's own, the same two every other scene layer takes.
  */
-export function createScenePpe({ lux = () => 0, rng = Math.random, record = () => {}, note = () => {}, now = () => 0 } = {}) {
+export function createScenePpe({ lux = () => 0, rng = Math.random, record = () => {}, note = () => {}, now = () => 0, glovesOff = () => {} } = {}) {
   let gloved = false, eyes = false;
   // Everything that got through to the crew: { what, gloved, at, washedAt, reportedAt, ... }.
   const exposures = [];
@@ -178,6 +178,7 @@ export function createScenePpe({ lux = () => 0, rng = Math.random, record = () =
     job = { what, still, left: eye ? RINSE_S : WASH_S, done: () => {
       // Nobody washes through a glove. A fresh pair is back in the pouch.
       const off = gloved ? "The gloves are off. " : "";
+      if (gloved) glovesOff();
       gloved = false;
       for (const x of exposures) if ((x.what === "splash") === eye) x.washedAt ??= now();
       record("wash", { id: eye ? "eyes" : "hands" });

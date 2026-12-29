@@ -25,7 +25,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /** How much of a full drop a second a flinching hand costs: it smears and has to re-form. [A] */
 const FLINCH_LOSS = 0.8;
 
-export function createFingerstickSession({ scene, canvas, patient, handsOn, runtime, sceneUi, signal }) {
+export function createFingerstickSession({ scene, canvas, patient, handsOn, runtime, sceneUi, signal, onSpent }) {
   const cam = new FreeCamera("stickHand", V(0, 1, 0), scene);
   cam.minZ = 0.01; cam.fov = 0.8;
 
@@ -149,6 +149,7 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
       const fired = moves.trigger();
       if (!fired) return;
       playHand("lancet");
+      onSpent?.("sharp");
       const at = fired.inside ? fired.target : null;
       stuck = lance({ target: at, depthMm, wet: wet(at ? String(at).split("_")[0] : null),
         pat: runtime.patient ?? {}, consciousness: runtime.vitals?._cons });

@@ -118,6 +118,7 @@ import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot, BAG_LOOK } from "../equipment/kitBag.js";
 import { createKeepOut } from "../player/keepOut.js";
 import { createWorldPhysics } from "../world/physics.js";
+import { createSpentItems } from "../world/spentItems.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
 import { createMonitor } from "../equipment/monitor.js";
 import { createCardiac } from "../call/cardiac.js";
@@ -433,7 +434,23 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     lux: roomLux, rng, now: () => clock.simTime,
     note: (t) => { if (t) say(t); },
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
+    glovesOff: () => spent.drop("gloves"),
   });
+  // Gloves, cartons and sharps leave the hands for the floor or the sharps container, not into
+  // nothing (world/spentItems.js). On foot outside only: in the ambulance and on the hospital's bay
+  // there are bins, and no floor of its own for them to fall on.
+  const spent = createSpentItems({ scene, physics, where: () => (foot.active && !onBay
+    ? { eye: foot.position, eyeM: foot.eyeM, forward: foot.camera.getDirection(Vector3.Forward()) } : null) });
+  const onSpent = (kind) => spent.drop(kind);
+  let eventsSeen = 0;
+  /** Gloves peeled off from the ring: they are let go once the hands have them off (people/handsOn.js). */
+  function shedGloves(dt) {
+    for (; eventsSeen < callEvents.length; eventsSeen++) {
+      const e = callEvents[eventsSeen];
+      if (e.kind === "ppe" && e.id === "gloves" && e.on === false) spent.dropAfter("gloves", 2.5);
+    }
+    spent.update(dt);
+  }
   // From the player's eyes to the patient's mouth. A close-up has its own camera kneeling at the face;
   // holding the airway or squeezing the bag from the standing view is done from there too.
   const eyesToMouth = () => {
@@ -532,6 +549,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const movers = [truck];
     for (const car of traffic?.cars ?? []) movers.push({ x: car.x, y: 1, z: car.y, yaw: Math.atan2(car.hx, car.hy), vx: car.hx * car.v, vz: car.hy * car.v, halfLen: car.len / 2, halfWid: 0.95, mass: 1600 });
     physics.step(dt, { near: foot.active ? foot.position : chassis.position, movers });
+    shedGloves(dt);
   }
   // What passers-by make of the player (../people/reactions.js): the truck, and an emergency it is
   // standing at. A town that has been nearly run down keeps its distance.
@@ -1922,7 +1940,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (!nasal && scenePeople.handsOn && sceneUi) {
       nasal = createNaloxoneSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn,
-        signal: ac.signal, onFired: (f) => sceneUi.sprayed(f) });
+        signal: ac.signal, onFired: (f) => sceneUi.sprayed(f), onSpent });
       sceneUi.hands3d = nasal;
     }
     nasal?.update(dt);
@@ -1960,7 +1978,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     oxygen?.update(dt);
     if (!stick && scenePeople.handsOn && sceneUi) {
-      stick = createFingerstickSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal });
+      stick = createFingerstickSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, onSpent });
       sceneUi.fingerstick3d = stick;
     }
     stick?.update(dt);
@@ -1971,7 +1989,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     trauma?.update(dt);
     ecg12?.update(dt);
     if (!vascular && scenePeople.handsOn && sceneUi) {
-      vascular = createVascularKit({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal });
+      vascular = createVascularKit({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, onSpent });
       sceneUi.add(vascular.actions);
       sceneUi.vascular3d = vascular;
     }
@@ -2647,7 +2665,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { spent, fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
 

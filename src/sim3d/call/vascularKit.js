@@ -13,7 +13,7 @@ import { recordIvMark, IV_GAUGES } from "../../access.js";
 const LIMB_LABEL = { armR: "Right arm", armL: "Left arm", legR: "Right leg", legL: "Left leg" };
 const LIMB_WORDS = { armR: "right arm", armL: "left arm", legR: "right leg", legL: "left leg", torso: "breastbone" };
 
-export function createVascularKit({ scene, canvas, patient, handsOn, runtime, sceneUi, signal }) {
+export function createVascularKit({ scene, canvas, patient, handsOn, runtime, sceneUi, signal, onSpent }) {
   const lines = []; // { kind, limb or site, gauge, along, off, mesh }
   const has = (kind, region) => (runtime.state.accessTypes?.[region] ?? []).includes(kind);
 
@@ -44,7 +44,7 @@ export function createVascularKit({ scene, canvas, patient, handsOn, runtime, sc
     }
   }
 
-  const iv = createIvSession({ scene, canvas, patient, handsOn, runtime, signal, note: sceneUi.note,
+  const iv = createIvSession({ scene, canvas, patient, handsOn, runtime, signal, note: sceneUi.note, onSpent,
     onPlaced: ({ limb, gauge, along, off, cleaned }) => {
       placeLine(runtime.state, { kind: "iv", site: limb, gauge });
       sceneUi.record("procedure", { id: "iv", site: limb, gauge, cleaned });
@@ -54,7 +54,7 @@ export function createVascularKit({ scene, canvas, patient, handsOn, runtime, sc
       if (mark) recordIvMark(runtime.patient, mark.limb, mark.x);
       sceneUi.record("wasted", { id: "iv", site: limb, why });
     } });
-  const io = createIoSession({ scene, canvas, patient, handsOn, runtime, signal, note: sceneUi.note,
+  const io = createIoSession({ scene, canvas, patient, handsOn, runtime, signal, note: sceneUi.note, onSpent,
     onPlaced: ({ site }) => {
       const region = IO_SITES[site].region;
       placeLine(runtime.state, { kind: "io", site: region });

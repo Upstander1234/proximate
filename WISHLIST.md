@@ -227,7 +227,7 @@ Rough names only; check the code before building, since some have shipped.
 ## World, fire, people and agencies
 
 ### World and physics
-- Gravity still to reach: things finished with in the hands (gloves, sharps, drug cartons) vanish instead of dropping.
+- Gravity still to reach: in the ambulance and on the hospital's bay, finished gloves, cartons and sharps still just disappear, as do swabs, test strips and wrappers everywhere.
 - Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
 - Vehicle weight: the ambulance already sends signs, banners, bins, news boxes and carts flying by their weight. Parked cars and posts still stop it like walls, hitting something costs it no damage or handling, knocked things can be walked through, and there is a brief stutter as each one comes loose.
 - Sizes still off: the Type III ambulance model is 7.4 m long over a 7 m collision box, so its bumpers can poke into things, the diner story room's booth seats are about 0.6 m high (real is about 0.46), and vehicle models nothing loads yet are not to scale (the golf cart is 80 m long).
