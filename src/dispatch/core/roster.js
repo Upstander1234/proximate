@@ -1,11 +1,18 @@
-// roster.js: the units on the books, read off the vehicles each station on the map lists.
+// roster.js: the units on the books, read off the vehicles each station on the map lists. A
+// station the map gains, or a vehicle it gains, is on the books without a change here.
 // Crews come from the same generator the rest of the game uses (fleet.js).
 import { KINDS, MODES } from "../../fleet.js";
 import { UNIT_KINDS } from "./types.js";
 
-/** The stations round the old core: enough units to choose from, few enough to run short. */
+/** The stations round the old core. They are booked first, so their unit numbers never move: saved
+ * shifts and the 3D call's Medic 1 go by them. */
 export const CORE_STATIONS = ["ems-1", "ems-2", "ems-3", "fire-1", "fire-2", "fire-3", "police-hq", "police-east", "police-west"];
-const CREW_FROM = { ambALS: "ambALS", ambBLS: "ambBLS", engine: "engine", truck: "ladder", rescue: "rescue", patrol: "pd", supervisor: "supervisor" };
+// Helicopters, the rescue boat and campus carts are not here: units only drive the roads.
+const CREW_FROM = {
+  ambALS: "ambALS", ambBLS: "ambBLS", engine: "engine", truck: "ladder", rescue: "rescue", patrol: "pd", supervisor: "supervisor",
+  heavyRescue: "rescue", hazmat: "engine", swiftwater: "rescue", brush: "engine", waterTender: "engine", arff: "engine",
+  lifeguardTruck: "ambBLS", qrv: "campusEmr",
+};
 
 export function crewFor(kind) {
   return KINDS[CREW_FROM[kind]].crewFn(MODES.city).map((p) => ({ name: p.name, fullName: p.fullName, level: p.level }));
@@ -13,21 +20,29 @@ export function crewFor(kind) {
 
 export function unitRecord(kind, number, home) {
   const k = UNIT_KINDS[kind];
-  return { id: `${k.name.toLowerCase()}${number}`, callsign: `${k.name} ${number}`, agency: k.agency, kind, level: k.level, home, personnel: crewFor(kind), equipment: k.equipment };
+  return { id: `${k.name}${number}`.replaceAll(" ", "").toLowerCase(), callsign: `${k.name} ${number}`, agency: k.agency, kind, level: k.level, home, personnel: crewFor(kind), equipment: k.equipment };
 }
 
 /** stations: building ids, or "all". Medic 1 (the first ALS rig at EMS 1) is the player's in the field. */
-export function buildRoster(map, stations = CORE_STATIONS) {
-  const count = {};
+export function buildRoster(map, stations = "all") {
+  const order = stations === "all" ? CORE_STATIONS : stations;
+  const rank = (b) => (order.indexOf(b.id) + 1 || order.length + 1);
+  const count = {}, taken = new Set();
   const out = [];
   const list = map.buildings.filter((b) => b.vehicles && (stations === "all" || stations.includes(b.id)));
-  list.sort((a, b) => (stations === "all" ? 0 : stations.indexOf(a.id) - stations.indexOf(b.id)));
+  list.sort((a, b) => rank(a) - rank(b));
   for (const b of list) {
     for (const [kind, n] of Object.entries(b.vehicles)) {
       if (!UNIT_KINDS[kind]) continue;
       // Fire companies carry their station's number, as on the real street.
-      const own = b.type === "fireStation" ? Number(/(\d+)$/.exec(b.name)?.[1]) : null;
-      for (let i = 0; i < n; i++) out.push(unitRecord(kind, own || (count[kind] = (count[kind] ?? 0) + 1), b.id));
+      const own = b.type === "fireStation" ? Number(/Station (\d+)/.exec(b.name)?.[1]) : null;
+      for (let i = 0; i < n; i++) {
+        let number = own || (count[kind] = (count[kind] ?? 0) + 1);
+        // A second rig of a kind in one house: Brush 51, then Brush 51B.
+        if (taken.has(`${kind}${number}`)) number = `${number}B`;
+        taken.add(`${kind}${number}`);
+        out.push(unitRecord(kind, number, b.id));
+      }
     }
   }
   return out;

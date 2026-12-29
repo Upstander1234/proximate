@@ -1,6 +1,6 @@
 // geo.js: where things are on the game's own map, and how units get between them on its roads.
 // Map coordinates are meters. No Babylon.
-import { buildRoadGraph, route } from "../../sim3d/traffic/traffic.js";
+import { buildRoadGraph } from "../../sim3d/traffic/traffic.js";
 
 // [G] Lights and siren against the posted limit, over a whole trip.
 const CODE3 = 1.2;
@@ -17,6 +17,64 @@ export function createGeo(map, { closed = () => null, slow = () => 1 } = {}) {
     let best = null, bd = Infinity;
     for (const n of onRoad) { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd) { bd = d; best = n; } }
     return best;
+  }
+
+  // One search back from a destination times every unit at once and gives each its way there, so
+  // a full roster costs no more than one unit. The hour scales every road alike, so a tree holds
+  // until a road closes.
+  const into = new Map();
+  for (const list of graph.out.values()) for (const r of list) (into.get(r.b.id) ?? into.set(r.b.id, []).get(r.b.id)).push(r);
+  const trees = new Map(); // "node|closed edges" -> Map node id -> the road to take next
+
+  function treeTo(id, shut) {
+    const key = `${id}|${shut?.size ? [...shut].sort().join(",") : ""}`;
+    let next = trees.get(key);
+    if (next) return next;
+    next = new Map([[id, null]]);
+    const best = new Map([[id, 0]]), heap = [[0, id]]; // a binary heap of [seconds, node id]
+    const push = (item) => {
+      let i = heap.push(item) - 1;
+      for (let p = (i - 1) >> 1; i > 0 && heap[p][0] > item[0]; i = p, p = (i - 1) >> 1) heap[i] = heap[p];
+      heap[i] = item;
+    };
+    const pop = () => {
+      const top = heap[0], tail = heap.pop();
+      if (heap.length) {
+        let i = 0;
+        for (let c = 1; c < heap.length; c = 2 * i + 1) {
+          if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++;
+          if (heap[c][0] >= tail[0]) break;
+          heap[i] = heap[c]; i = c;
+        }
+        heap[i] = tail;
+      }
+      return top;
+    };
+    while (heap.length) {
+      const [d, u] = pop();
+      if (d > best.get(u)) continue;
+      for (const r of into.get(u) ?? []) {
+        if (shut?.has(r.e.id)) continue;
+        const nd = d + r.len / r.speed;
+        if (nd < (best.get(r.a.id) ?? Infinity)) { best.set(r.a.id, nd); next.set(r.a.id, r); push([nd, r.a.id]); }
+      }
+    }
+    if (trees.size >= 128) trees.delete(trees.keys().next().value);
+    trees.set(key, next);
+    return next;
+  }
+
+  /** The roads from node a to node b, or null when they are cut off. */
+  function roads(a, b) {
+    if (a === b) return [];
+    const next = treeTo(b, closed());
+    const path = [];
+    for (let n = a; n !== b; n = path.at(-1).b.id) {
+      const r = next.get(n);
+      if (!r) return null;
+      path.push(r);
+    }
+    return path;
   }
 
   /** A building as a place: { id, name, type, x, y, node, bay: {x, y} }. null if there is none. */
@@ -38,7 +96,7 @@ export function createGeo(map, { closed = () => null, slow = () => 1 } = {}) {
     const end = place ? (place.type === "hospital" ? place.bay : { x: place.x, y: place.y }) : to;
     if (!end) throw new Error(`no such place: ${to}`);
     const a = nearestNode(from), b = place ? nodes.get(place.node) : nearestNode(end);
-    const path = a.id === b.id ? [] : route(graph, a.id, b.id, closed());
+    const path = roads(a.id, b.id);
     if (!path) return null;
     const factor = (code3 ? CODE3 : 1) / slow(code3);
     const legs = [];

@@ -258,6 +258,28 @@ Rough names only; check the code before building, since some have shipped.
 - NPCs should be able to make mistakes, misunderstand instructions and communicate incomplete or inaccurate information.
 
 ### Dispatch center, still to do
+
+**Next dispatch step:** let the cloud AI or local model help with caller and crew dialogue at the desk, and let crews call for aid and send dispatch more information on their own as things change (today they speak from fixed lines and ask only for a paramedic unit, an engine or police).
+
+Your dispatch roadmap, in your priority order. Only what is not built is listed; the rest is under Dispatch in FEATURES.md. The aim: the dispatcher runs a whole emergency network, with several incidents, calls and radio traffic at once. Keep call-taking, incidents, resources, field operations and records as separate systems under the screen.
+
+1. Core: merge and reopen incidents, spot duplicates, track which dispatcher holds one; automatic aid from neighbors, mutual aid that can be refused; move-ups and standby posts to keep coverage; jurisdictions and cross-boundary dispatch.
+2. Crews: ask to confirm an address, report hazards and extra patients, ask for ALS intercepts, special equipment, another transport unit or a new destination, miss or misunderstand a transmission; experienced, green, busy and difficult crews (differences in talk and workflow, not in medical skill).
+2. Radio: several channels and switching, agency and mutual aid channels, unit-to-unit traffic, congestion, doubled and cut-off transmissions, dead zones, emergency traffic and Mayday, large-incident channel assignment.
+2. Callers: call priority on the lines, a callback queue, third-party and conflicting callers, language barriers, silent calls, wrong patient counts, business names, questions by incident type, scene safety instructions, patients getting worse mid-call during a shift.
+2. Units: crew make-up and equipment that limit what a unit can do, fatigue and meal breaks, breakdowns, fuel and maintenance with out-of-service reasons, status that disagrees with the board.
+2. Hospitals: status board and diversion.
+2. Map: coverage heatmaps for ambulance, engine and ALS, more map layers, accidents, construction and floods closing roads, school, stadium and event traffic, hotspots by neighborhood, hard-to-reach areas.
+3. Workstation: resizable panels and layouts, incoming call queue order, incident and unit history and search, hospital and agency panels, drag and drop, make an incident from the map, keyboard shortcuts you can change, radio and alert sounds, notification priorities, dispatcher notes outside an incident, supervisor dashboard, workload meter.
+3. Sound: voiced callers, fuller radio audio.
+4. Play: shift length and start time, quiet and busy shifts, random major incidents and mass casualty, special events, multi-agency incident command, shift handover, performance grading, post-shift report and audit log, training mode, randomized staffing and fleets, supervisor over several dispatchers, scenario editor, multiplayer dispatch and field, AI crews that treat.
+
+Stations (checked Dec 29):
+- No station needs vehicles added for coverage: from a sample of homes, the nearest ambulance is at most about 4 minutes' drive in clear afternoon traffic, the nearest engine about 5. The fire training academy has none, and Fire Stations 51 and 60 have no engine.
+- Not dispatchable yet: the air ambulance, the lifeguard rescue boat and the two campus carts (units only drive roads), so the air base and the college first aid post are not on the board.
+- Mutual aid units start at EMS Station 4, inside town; they should come from outside.
+- With every unit shown, labels overlap on the zoomed-out map.
+
 - Play a desk call in 3D: the dispatcher's crews are all AI, and a 3D call makes its own incident (paged and worked over the radio there). `crews.claim` is the hook; nothing connects the desk to the 3D scene yet.
 - A dispatcher and a field crew as two players in co-op.
 - Hear it: voiced callers and radio, and talking to the caller instead of typing.

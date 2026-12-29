@@ -18,7 +18,7 @@ import { createIncident } from "../../incident/incident.js";
 import { closedEdges } from "../../incident/domains/roads.js";
 import { RELEASED } from "../../incident/domains/dispatch.js";
 import { createGeo } from "./geo.js";
-import { buildRoster, unitRecord, CORE_STATIONS } from "./roster.js";
+import { buildRoster, unitRecord } from "./roster.js";
 import { recommend } from "./recommend.js";
 import { coverageCost } from "../generate/coverage.js";
 import { hospitalsFor } from "../generate/hospitals.js";
@@ -31,7 +31,7 @@ const copy = (x) => (x === undefined ? undefined : structuredClone(x));
 const FIELD_WORDS = { clue: "also said", sceneSafe: "scene safe", patientName: "patient", callerName: "caller", crossStreet: "cross street" };
 
 // saved: an earlier save() from the same map; the shift picks up where it was.
-export function createDispatch({ map, saved = null, incident = createIncident({ saved: saved?.incident }), stations = CORE_STATIONS, startHour = saved?.startHour ?? 14, weather = saved?.weather ?? "clear" } = {}) {
+export function createDispatch({ map, saved = null, incident = createIncident({ saved: saved?.incident }), stations = "all", startHour = saved?.startHour ?? 14, weather = saved?.weather ?? "clear" } = {}) {
   // The shift's clock and sky: what the traffic on the roads and the calls that come in go by.
   const hourAt = (t) => (startHour + t / 3600) % 24;
   const weatherNow = () => (typeof weather === "function" ? weather() : weather);
@@ -52,7 +52,8 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     post("unit", { unit }, t);
     if (!unitState(unit.id)) incident.post("unit.status", { id: unit.id, agency: unit.agency, status: "available", at: unit.home }, t);
   }
-  if (!Object.keys(data().roster).length) for (const u of buildRoster(map, stations)) register(u, 0);
+  // A new shift books every unit. One saved with fewer stations on the books gets the rest, parked.
+  for (const u of buildRoster(map, stations)) if (!data().roster[u.id]) register(u, saved?.now ?? 0);
   for (const u of Object.values(data().roster)) {
     const home = geo.placeOf(unitState(u.id)?.at ?? u.home) ?? geo.placeOf(u.home);
     if (home) positions.set(u.id, { x: home.x, y: home.y });

@@ -12,7 +12,7 @@
 //   medcon    medical control (../../sim3d/call/medicalControl.js), or null. While it is on the
 //             line, what is sent and said goes to the physician and not to dispatch.
 //   onLine    hears every line dispatch puts on the air, to speak and show it
-import { createDispatch, CORE_STATIONS } from "../core/index.js";
+import { createDispatch } from "../core/index.js";
 import { attachCrews } from "./index.js";
 import { parseRadioReport } from "../../sim3d/call/radioReport.js";
 import { clockHM } from "../../sim3d/call/callClock.js";
@@ -33,9 +33,7 @@ export function reportedIn(text) {
 }
 
 export function createCallRadio({ map, incident, scen, scenario, address, state, startHour = 14, police = null, backup = {}, medcon = null, unit = "medic1", rng = Math.random, onLine = () => {} }) {
-  // The dev maps have their own stations, not the city's.
-  const stations = map.buildings.some((b) => b.vehicles && CORE_STATIONS.includes(b.id)) ? CORE_STATIONS : "all";
-  const dispatch = createDispatch({ map, incident, stations });
+  const dispatch = createDispatch({ map, incident });
   if (!dispatch.unit(unit)) return null;
   // The other units are the desk's business; on a call only this crew is on the air.
   const crews = attachCrews(dispatch, { rng, patients: () => null });

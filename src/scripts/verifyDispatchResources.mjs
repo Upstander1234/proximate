@@ -47,7 +47,7 @@ const homes = [...new Set(medics.map((u) => d.placeOf(u.home).node))];
 const all = coverageCost(map, medics.map((u) => ({ id: u.id, node: node(u) })), { homes });
 check("one of two ambulances in a station costs the city nothing", medics.filter((u) => u.home === "ems-1").every((u) => all.get(u.id).costS < 1));
 const lone = coverageCost(map, medics.filter((u) => u.home !== "ems-1").map((u) => ({ id: u.id, node: node(u) })), { homes });
-check("the only ambulance on its side of town costs something", [...lone.values()].some((c) => c.costS > 20 && c.worst?.name), JSON.stringify([...lone.values()]));
+check("the only ambulance on its side of town costs something", [...lone.values()].some((c) => c.costS > 1 && c.worst?.addedS >= 120), JSON.stringify([...lone.values()].filter((c) => c.costS)));
 
 // Shortage, diversion, mutual aid.
 const e = createDispatch({ map });

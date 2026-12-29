@@ -15,6 +15,12 @@ export const elapsed = (s) => {
 
 const open = (i) => i.status !== "cleared" && i.status !== "closed";
 
+/** For the unit boards: with every station booked, the ones on a call or off the road go on top. */
+export const busyFirst = (units) => {
+  const rank = (u) => (u.incident ? 0 : u.status === "available" ? 2 : 1);
+  return [...units].sort((a, b) => rank(a) - rank(b));
+};
+
 /** One picture of the shift: plain arrays for the panels, the map and the wall. */
 export function viewOf(dispatch) {
   const t = dispatch.time;
