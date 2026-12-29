@@ -6,6 +6,7 @@
 import { Vector3, MeshBuilder, Mesh, StandardMaterial, Color3 } from "@babylonjs/core";
 import { faceAlong, surfaceDepth, kneelingSide } from "./sites.js";
 import { createCollar, COLLAR_HEIGHTS, COLLAR_SNUG_MAX } from "./rules.js";
+import { playHand } from "../audio/handSounds.js";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const STEPS = 48;
@@ -109,15 +110,24 @@ export function createCollarTool({ scene, patient, handsOn, need, onWrap, onHold
       if (!held) return;
       held = false;
       if (collar.wrapped) { settled(); return; }
-      if (moved < CLICK_PX) { collar.wrap(); onWrap?.(); }
+      if (moved < CLICK_PX) { collar.wrap(); playHand("knock"); onWrap?.(); }
     },
     drag(dx, dy) {
       if (!held) return;
-      if (collar.wrapped) { collar.pull(dy); return; } // toward the player is down the screen
+      if (collar.wrapped) { // toward the player is down the screen
+        const was = collar.snug;
+        collar.pull(dy);
+        if (collar.snug !== was) playHand("strap");
+        return;
+      }
       moved += Math.hypot(dx, dy);
       // Toward the head, as it lies on the screen. The mouse can move before the first frame has
       // said which way that is.
-      if (site?.right) collar.adjust(dx * Vector3.Dot(site.along, site.right) - dy * Vector3.Dot(site.along, site.away));
+      if (site?.right) {
+        const was = collar.size;
+        collar.adjust(dx * Vector3.Dot(site.along, site.right) - dy * Vector3.Dot(site.along, site.away));
+        if (collar.size !== was) playHand("ratchet");
+      }
     },
     update(dt, v) {
       site = { ...site, ...v };

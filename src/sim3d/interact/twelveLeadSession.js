@@ -13,6 +13,7 @@
 // never fights the room, the furniture or how the patient is lying.
 import { Vector3, FreeCamera, Mesh, MeshBuilder, VertexData, StandardMaterial, DynamicTexture, TransformNode, Color3, Quaternion, Matrix } from "@babylonjs/core";
 import { ELECTRODES, CHEST_ELECTRODES, STANDARD_LIMBS, missingLimbs, feelAt } from "../../twelveLeadElectrodes.js";
+import { playHand } from "../audio/handSounds.js";
 
 const LAYER = 0x20000000;               // a bit no other camera in the game draws
 const AT = new Vector3(0, -60, 0);      // where the drawn body is kept, out of the world's way
@@ -306,8 +307,8 @@ export function createTwelveLeadSession({ scene, canvas, patient = null, signal,
   function press(at) {
     if (!at) return;
     // A stuck one peels off into the fingers (whatever was held goes back to the strip).
-    if (at.id) { peel(at.id); held = at.id; paintTray(); }
-    else if (held && at.part !== "cloth") place(held, at);
+    if (at.id) { peel(at.id); held = at.id; paintTray(); playHand("peel", 0.6); }
+    else if (held && at.part !== "cloth" && place(held, at)) playHand("stick");
     show(at);
   }
   const drop = () => { held = null; paintTray(); show(hover); };

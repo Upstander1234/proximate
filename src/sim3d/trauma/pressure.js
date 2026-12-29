@@ -7,6 +7,7 @@ import { createMoves } from "../interact/moves.js";
 import { woundSite, faceAlong } from "./sites.js";
 import { createHold, createPacking, COVER_M, INTO_M } from "./rules.js";
 import { PROCS } from "../../data/procedures.js";
+import { playHand } from "../audio/handSounds.js";
 
 // Pixels, force and endurance are feel settings with no anchor. A hand that has pressed for a
 // minute and a half is giving about two thirds of what it started with.
@@ -38,7 +39,8 @@ export function createPressureTool({ scene, patient, handsOn, runtime, wound, pa
     },
     grip(down) {
       // A click with gauze in hand is one push of a fingertip.
-      if (down && packing && !packing.full && !moves.state.grip && packing.push(near())) poke = 0.25;
+      if (down && packing && !packing.full && !moves.state.grip && packing.push(near())) { poke = 0.25; playHand("squish"); }
+      else if (down && !moves.state.grip && near() <= COVER_M) playHand("press");
       moves.grip(down);
     },
     drag(dx, dy, dt) { moves.drag(dx, dy, dt); },

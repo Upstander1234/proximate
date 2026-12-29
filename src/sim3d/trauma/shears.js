@@ -6,6 +6,7 @@ import { Mesh, MeshBuilder, VertexData, VertexBuffer, Vector3, PBRMaterial, Colo
 import { skinTone } from "../interact/closeup.js";
 import { woundSite, surfaceHits, faceAlong, raise, raisedBy } from "./sites.js";
 import { createCut } from "./rules.js";
+import { playHand } from "../audio/handSounds.js";
 
 // The opening: its length and its widest half width, meters. [G]
 const TRUNK = { length: 0.18, half: 0.065 }, LIMB = { length: 0.2, half: 0.05 };
@@ -167,6 +168,7 @@ export function createShearsTool({ scene, patient, handsOn, wound, onCut }) {
     const gain = cut.push(s, off);
     if (!gain) return;
     snip += gain;
+    playHand("snip");
     if (cut.done) { held = false; raise(patient, wound, LIFT_M); onCut?.(); }
   }
 

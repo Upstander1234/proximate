@@ -8,6 +8,7 @@ import { physio } from "../../physiology.js";
 import { sideOf } from "../../call/position.js";
 import { compressionRate, depthFromHold } from "../../traumaRules.js";
 import { compressionScore, fatigueMult, staminaDrain, REGEN_PER_SEC } from "../../call/cprScore.js";
+import { playHand } from "../audio/handSounds.js";
 
 const REFRESH_S = 4;   // the dose is renewed this often while you keep pushing
 const REST_S = 1.5;    // no press for this long is rest
@@ -44,13 +45,14 @@ export function createCompressions({ runtime, now, record, note, fitness = 10 })
     if (!quiet) note("You take your hands off the chest.");
     return true;
   }
-  function down() { if (on && downAt == null) downAt = now(); }
+  function down() { if (on && downAt == null) { downAt = now(); playHand("thump"); } }
   function up() {
     if (downAt == null) return;
     const t = now(), holdMs = (t - downAt) * 1000;
     downAt = null;
     if (!on || holdMs < MIN_HOLD_MS) return;
     lastPress = t;
+    playHand("recoil");
     stamps.push(t * 1000);
     if (stamps.length > 10) stamps.shift();
     const fm = fatigueMult(stamina), depth = depthFromHold(holdMs, fm);

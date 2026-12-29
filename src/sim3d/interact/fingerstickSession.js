@@ -16,6 +16,7 @@ import {
   fingerAt, fingerstickDef, lance, technique,
 } from "./fingerstick.js";
 import { meterReading } from "../../call/glucometer.js";
+import { playHand } from "../audio/handSounds.js";
 import { HAND_POSES } from "../people/handPoses.js";
 import { mixPose } from "../people/handsOn.js";
 
@@ -128,6 +129,7 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
     reading.technique = t;
     reading.site = stuck ? { finger: stuck.finger, onSide: stuck.onSide, depthMm } : null;
     readAt = since;
+    playHand("beep");
   }
 
   // Key releases pass on: a key held or let go during the close-up must still come up for the feet, the
@@ -146,6 +148,7 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
     if (moves.step === "lance") {
       const fired = moves.trigger();
       if (!fired) return;
+      playHand("lancet");
       const at = fired.inside ? fired.target : null;
       stuck = lance({ target: at, depthMm, wet: wet(at ? String(at).split("_")[0] : null),
         pat: runtime.patient ?? {}, consciousness: runtime.vitals?._cons });
@@ -186,11 +189,11 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
     moves.tick(dt);
 
     // The strip is in once it is pushed home in the slot.
-    if (moves.step === "insert" && s.depth >= 0.8) { s.i++; s.depth = 0; }
+    if (moves.step === "insert" && s.depth >= 0.8) { s.i++; s.depth = 0; playHand("click"); }
     // The swab is across a tip once the pull is done. Which tip is wherever the hand was holding
     // it, so cleaning one finger and lancing another leaves the lanced one untouched.
     for (const e of moves.take()) {
-      if (e.type === "done" && e.step === "wipe") { cleaned = fingerAt(s.x); wetSince = since; }
+      if (e.type === "done" && e.step === "wipe") { cleaned = fingerAt(s.x); wetSince = since; playHand("wipe"); }
     }
 
     if (moves.step === "squeeze" && stuck?.broke) {

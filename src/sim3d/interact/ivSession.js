@@ -10,6 +10,7 @@
 import { Vector3, MeshBuilder } from "@babylonjs/core";
 import { createCloseup, jointAt, limbFrame, surfaceAt, clamp } from "./closeup.js";
 import { createStick, veinShows, subsitesFor, GAUGE_COLOR, VEIN_OFF, DEPTH_M, FLUSH_S } from "./iv.js";
+import { playHand } from "../audio/handSounds.js";
 import { ivSubsiteFor } from "../../access.js";
 import { HAND_POSES } from "../people/handPoses.js";
 
@@ -217,7 +218,7 @@ export function createIvSession({ scene, canvas, patient, handsOn, runtime, sign
           once("catch", "The catheter will not slide. It is catching in the tissue.");
         }
         if (stick.state.latched === "blown" && !blown) note("The vein tears as the catheter goes in, and a bruise spreads.");
-        if (stick.seated) note("The catheter slides off the needle up to its hub.");
+        if (stick.seated) { playHand("click", 0.5); note("The catheter slides off the needle up to its hub."); }
       }
       // Resting a needle that has not fed and is all the way back out ends this stick.
       if (stick.state.maxDepth > 0 && stick.state.depth <= 0) pulledOut();
@@ -238,6 +239,7 @@ export function createIvSession({ scene, canvas, patient, handsOn, runtime, sign
     done = true; gripping = false;
     if (result === "clean") {
       note("The flush goes in easily and the skin stays flat. You tape the line down.");
+      playHand("peel");
       onPlaced({ limb, gauge, x: stick.state.x, along: stick.state.x, off: stick.state.off, cleaned: !!stick.cleaned });
     } else {
       note("You take the catheter back out and hold pressure.");

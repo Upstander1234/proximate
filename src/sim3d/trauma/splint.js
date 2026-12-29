@@ -5,6 +5,7 @@
 import { Vector3, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
 import { woundSite, faceAlong, surfaceDepth } from "./sites.js";
 import { createSplint, splintLength, SNUG_MAX } from "./rules.js";
+import { playHand } from "../audio/handSounds.js";
 
 const PER_PIXEL = 0.0008, WIDTH = 0.1, THICK = 0.014;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -67,12 +68,15 @@ export function createSplintTool({ scene, patient, handsOn, wound, onHold, say }
       if (!down) { if (held) { held = null; settled(); } return; }
       if (!site) return;
       const p = site.point(x, y);
-      if (!splint.laid) { splint.lay(clamp(alongOf(p), -length / 2, length / 2)); return; }
+      if (!splint.laid) { splint.lay(clamp(alongOf(p), -length / 2, length / 2)); playHand("knock"); return; }
       held = splint.tie(alongOf(p));
+      if (held) playHand("strap");
     },
     drag(dx, dy) {
       if (held) {
+        const was = held.snug;
         splint.pull(held, dy); // toward the player is down the screen
+        if (held.snug !== was) playHand("strap");
         if (held.snug > SNUG_MAX && !warned) { warned = true; say?.("The skin below the tie turns pale and waxy."); }
         if (held.snug <= SNUG_MAX) warned = false;
         return;
