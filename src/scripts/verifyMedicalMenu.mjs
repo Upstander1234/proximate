@@ -11,7 +11,7 @@
 // non-patient providers live inside game/call3d.js, which cannot be imported outside a browser,
 // so they are exercised as the same node shapes call3d hands over, not as themselves; the real
 // rings are clicked through by tools/browser/verifyMonitor3d.mjs.
-import { MEDICAL_MENU, groupActions, groupOf, createMedicalMenu, REOPEN_MS } from "../sim3d/ui/medicalMenu.js";
+import { BODY_AREAS, AREA_ACTIONS, groupActions, groupOf, createMedicalMenu, REOPEN_MS } from "../sim3d/ui/medicalMenu.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -67,39 +67,35 @@ const actions = scene.actions();
 const ids = actions.map((a) => a.id);
 check("the scene UI's own actions are what is grouped", ids.length >= 12 && ids.includes("bvm") && ids.includes("narcan"), ids.join(","));
 
-// ---- the groups --------------------------------------------------------------
+// ---- the body parts ------------------------------------------------------------
 const grouped = groupActions(actions);
-const root = grouped.map((n) => (typeof n.label === "function" ? n.label({}) : n.label));
 const kidsOf = (id) => {
   const g = grouped.find((n) => n.id === id);
   return g && g.children ? g.children({}).map((k) => k.id) : null;
 };
+const AREA_IDS = new Set(BODY_AREAS.map((a) => a.id));
 check("the ring is shorter than the flat list it replaces", grouped.length < actions.length, `${grouped.length} against ${actions.length}`);
-for (const slot of MEDICAL_MENU) {
-  if (slot.loose) continue;
-  const inGroup = slot.ids.filter((x) => ids.includes(x));
-  check(`${slot.label} holds exactly its own actions, in order`,
-    JSON.stringify(kidsOf(slot.id)) === JSON.stringify(inGroup), (kidsOf(slot.id) ?? []).join(","));
+for (const slot of BODY_AREAS) {
+  const want = (AREA_ACTIONS[slot.area] ?? []).filter((x) => ids.includes(x));
+  if (!want.length) continue;
+  const got = (kidsOf(slot.id) ?? []).filter((x) => ids.includes(x));
+  check(`${slot.label} holds its own actions, in order`, JSON.stringify(got) === JSON.stringify(want), (kidsOf(slot.id) ?? []).join(","));
 }
-check("nothing is in two groups at once", (() => {
-  const seen = new Set();
-  for (const s of MEDICAL_MENU) for (const i of (s.ids ?? [s.loose])) { if (seen.has(i)) return false; seen.add(i); }
-  return true;
+check("nothing is on two body parts at once", (() => {
+  const all = Object.values(AREA_ACTIONS).flat();
+  return new Set(all).size === all.length;
 })());
-const GROUP_IDS = new Set(MEDICAL_MENU.filter((s2) => !s2.loose).map((s2) => s2.id));
-check("every action the scene UI offers is reachable, once", (() => {
-  const found = [];
-  // Only the groups are walked into: an action that brings its own children (a cuff
-  // size, head tilt or jaw thrust, an adjunct size) is itself what is reached.
-  const walk = (list) => { for (const n of list) { if (GROUP_IDS.has(n.id)) walk(n.children({})); else found.push(n.id); } };
-  walk(grouped);
-  return ids.every((i) => found.filter((f) => f === i).length === 1) && found.length === ids.length;
-})());
-check("gloves sit on the ring itself, not inside a group", grouped.some((n) => n.id === "gloves" && !n.children) && groupOf("gloves") === null);
-check("a group id cannot be mistaken for an action id, so a reopen finds it",
-  MEDICAL_MENU.every((s) => s.loose || !ids.includes(s.id)));
-check("every group label is plain and short, with no em dash",
-  MEDICAL_MENU.every((s) => s.loose || (s.label.length <= 26 && !/[\u2013\u2014]/.test(s.label) && /^[A-Z][a-z]/.test(s.label))));
+check("every action the scene UI offers is reachable", (() => {
+  const found = new Set();
+  for (const n of grouped) { if (AREA_IDS.has(n.id)) for (const k of n.children({})) found.add(k.id); else found.add(n.id); }
+  // The survey is split into its regions, each a sweep_ entry under its own part.
+  return ids.every((i) => i === "sweep" || found.has(i)) && [...found].some((i) => /^sweep_/.test(i));
+})(), ids.join(","));
+check("gloves and moving them sit in the row, not on a body part",
+  grouped.some((n) => n.id === "gloves" && !n.children) && grouped.some((n) => n.id === "roll") && groupOf("gloves") === null);
+check("a part's id cannot be mistaken for an action id, so a reopen finds it", BODY_AREAS.every((s) => !ids.includes(s.id)));
+check("every part's label is plain and short, with no em dash",
+  BODY_AREAS.every((s) => s.label.length <= 26 && !/[\u2013\u2014]/.test(s.label) && /^[A-Z][a-z]/.test(s.label)));
 check("no label anywhere in the menu carries an em dash", (() => {
   const bad = [];
   const walk = (list) => { for (const n of list) { const l = typeof n.label === "function" ? n.label({}) : n.label; if (/[\u2013\u2014]/.test(String(l))) bad.push(n.id); if (n.children) walk(n.children({})); } };
@@ -107,16 +103,34 @@ check("no label anywhere in the menu carries an em dash", (() => {
   return bad.length === 0;
 })());
 
-// The other side: a group with nothing in the kit is not offered at all, and an action
-// this table has never heard of is still on the ring rather than lost.
-const thin = groupActions(actions.filter((a) => a.id !== "narcan"));
-check("a group with nothing in it is not offered", !thin.some((n) => n.id === "med_meds") && grouped.some((n) => n.id === "med_meds"));
+// The kits' own branches are split onto the part each entry names.
+const kit = [
+  { id: "iv", label: "IV line", children: () => ["armR", "armL", "legR", "legL"].map((l) => ({ id: `iv_${l}`, label: l, children: () => [{ id: `iv_${l}_18`, label: "18 g", run() {} }] })) },
+  { id: "io", label: "IO needle", children: () => [{ id: "io_sternum", label: "Breastbone", run() {} }, { id: "io_tibiaL", label: "Left shin", run() {} }] },
+  { id: "med_trauma", label: "Bleeding and trauma", children: () => [{ id: "trauma_tq_legR", label: "Tourniquet", run() {} },
+    { id: "trauma_seal", label: "Chest seal", run() {} }, { id: "trauma_collar", label: "Collar", run() {} }, { id: "trauma_splint_ankleR", label: "Splint", run() {} }] },
+];
+const split = groupActions([...actions, ...kit]);
+const on = (id) => split.find((n) => n.id === id)?.children({}).map((k) => k.id) ?? [];
+check("each limb gets its own IV line", ["armR", "armL", "legR", "legL"].every((l) => on(`area_${l}`).includes(`iv_${l}`)) && !on("area_chest").some((i) => /^iv_/.test(i)));
+check("each IO site goes on its own part", on("area_chest").includes("io_sternum") && on("area_legL").includes("io_tibiaL") && !on("area_legR").includes("io_tibiaL"));
+check("trauma care is first on the part with the wound", on("area_legR")[0] === "trauma_tq_legR" && on("area_legR").includes("trauma_splint_ankleR")
+  && on("area_chest")[0] === "trauma_seal" && on("area_neck")[0] === "trauma_collar", `${on("area_legR")} | ${on("area_chest")} | ${on("area_neck")}`);
+check("and none of it is left in the row", !split.some((n) => ["iv", "io", "med_trauma"].includes(n.id)));
+const noBag = groupActions([{ id: "iv", label: "IV line", disabled: true, reason: "That is in the drug box." }]);
+check("a branch greyed out whole keeps its place and reason on each limb",
+  noBag.length === 4 && noBag.every((a) => a.children({})[0].disabled && a.children({})[0].reason === "That is in the drug box."));
+
+// The other side: a part with nothing on it gets no dot, and an action this table has never
+// heard of is still in the row rather than lost.
+const thin = groupActions(actions.filter((a) => !["cuff", "steth", "sweep"].includes(a.id)));
+check("a part with nothing done there is not offered", !thin.some((n) => n.id === "area_armL") && grouped.some((n) => n.id === "area_armL"));
 const extra = groupActions([...actions, { id: "tourniquet", label: "Put a tourniquet on the arm", run() {} }]);
 check("an action the table never heard of still reaches the ring",
   extra.some((n) => n.id === "tourniquet" && !n.children));
 
 // ---- gates stay in the patient's own terms ------------------------------------
-const bvmNode = kidsOf("med_breathing") && grouped.find((n) => n.id === "med_breathing").children({}).find((k) => k.id === "bvm");
+const bvmNode = kidsOf("area_airway") && grouped.find((n) => n.id === "area_airway").children({}).find((k) => k.id === "bvm");
 check("a mask this patient would fight is still offered, not withheld or greyed out",
   !!bvmNode && !bvmNode.disabled);
 const before = feed.length;
@@ -125,27 +139,27 @@ check("running it fails in the patient's own terms and puts nothing on him",
   feed.length === before + 1 && /pushes the mask away/.test(feed.at(-1).text) && scene.bagging === false, feed.at(-1).text);
 // A patient who is actually unresponsive takes it: the gate is the patient, not the menu.
 const deep = sceneUiFor({ _cons: "unconscious", cons: "unconscious", rr: 4, hr: 40, spo2: 70 });
-const deepBvm = groupActions(deep.ui.actions()).find((n) => n.id === "med_breathing").children({}).find((k) => k.id === "bvm");
+const deepBvm = groupActions(deep.ui.actions()).find((n) => n.id === "area_airway").children({}).find((k) => k.id === "bvm");
 deepBvm.run({});
 check("the same entry on an unresponsive patient goes ahead", deep.ui.bagging === true);
 // call3d greys an action out when the kit is not to hand; that has to survive grouping.
 const stowed = groupActions(actions.map((a) => (a.id === "rouse" ? a : { ...a, children: undefined, disabled: true, reason: "That is in the kit bag." })));
-const stowedKids = stowed.find((n) => n.id === "med_breathing").children({});
+const stowedKids = stowed.find((n) => n.id === "area_airway").children({});
 check("a reason put on an action by the ring's own provider survives grouping",
   stowedKids.every((k) => k.disabled === true && k.reason === "That is in the kit bag."));
-check("a group is never itself disabled, so its reasons can still be read",
-  stowed.filter((n) => n.children).every((n) => !n.disabled));
+check("a part is never itself disabled, so its reasons can still be read",
+  stowed.filter((n) => AREA_IDS.has(n.id)).every((n) => !n.disabled));
 
 // ---- the menu adds nothing to read but the labels ------------------------------
-check("a group carries nothing but an id, a label and its children",
-  grouped.filter((n) => n.children && GROUP_IDS.has(n.id)).every((n) => JSON.stringify(Object.keys(n).sort()) === '["children","id","label"]'));
+check("a part with no screen to be on carries nothing but an id, a label and its children",
+  grouped.filter((n) => n.children && AREA_IDS.has(n.id)).every((n) => JSON.stringify(Object.keys(n).sort()) === '["children","id","label"]'));
 check("no entry carries a target, a score, a hint or a tick", (() => {
   const bad = [];
   const walk = (list) => { for (const n of list) {
     for (const k of Object.keys(n)) if (/target|score|hint|tick|progress|correct|objective|goal/i.test(k)) bad.push(`${n.id}.${k}`);
     const l = String(typeof n.label === "function" ? n.label({}) : n.label);
     if (/[\u2713\u2714\u2717\u2718]|\bscore\b|\btarget\b|\bcorrect\b/i.test(l)) bad.push(n.id);
-    if (GROUP_IDS.has(n.id)) walk(n.children({}));
+    if (AREA_IDS.has(n.id)) walk(n.children({}));
   } };
   walk(grouped);
   return bad.length === 0;
@@ -153,8 +167,8 @@ check("no entry carries a target, a score, a hint or a tick", (() => {
 const plainKeys = (a) => JSON.stringify(Object.keys(a).sort());
 check("grouping an action changes no key of it but what running it leads to", (() => {
   const med2 = createMedicalMenu({ menu: null, open: () => false, raf: null });
-  return actions.every((a) => {
-    const g = med2.group([a]).find((n) => !GROUP_IDS.has(n.id)) ?? med2.group([a]).map((n) => n.children({})[0])[0];
+  return actions.filter((a) => a.id !== "sweep").every((a) => {
+    const g = med2.group([a]).find((n) => !AREA_IDS.has(n.id)) ?? med2.group([a]).map((n) => n.children({})[0])[0];
     return plainKeys(g) === plainKeys(a);
   });
 })());
@@ -189,30 +203,19 @@ ring.addProvider((ctx) => {
 function openPatient(opts) { return ring.open({ onFoot: true, distance: 1 }, "The patient", opts); }
 
 openPatient();
-// Built from MEDICAL_MENU in its own order, loose entries and groups alike: a
-// loose entry shows its action's own label and sits where the menu puts it, not
-// first. (This used to hardcode gloves as the one loose entry and put it ahead of
-// every group, which went stale the moment the head-to-toe survey became the
-// second loose entry and landed between circulation and the drugs.)
-const menuLabels = MEDICAL_MENU.map((slot) => {
-  if (slot.loose) {
-    const a = actions.find((x) => x.id === slot.loose);
-    return a ? (typeof a.label === "function" ? a.label({}) : a.label) : null;
-  }
-  return slot.ids.some((x) => ids.includes(x)) ? slot.label : null;
-}).filter(Boolean);
-check("the patient ring opens on the menu's own entries, in the menu's own order",
+const menuLabels = groupActions(actions).map((n) => (typeof n.label === "function" ? n.label({}) : n.label));
+check("the patient ring opens on the body parts and the row, in the menu's own order",
   ring.labels().join("|") === ["Talk to the patient", ...menuLabels, "Ask your partner"].join("|"),
   ring.labels().join(", "));
 check("a group opens as soon as the mouse reaches it, without a click",
-  ring.hover("Airway") && ring.labels().includes("Suction the airway"), ring.labels().join(", "));
+  ring.hover("Mouth and airway") && ring.labels().includes("Suction the airway"), ring.labels().join(", "));
 check("sizes inside a group inside the ring are still one slide away",
   ring.hover("Airway adjunct") && ring.labels().some((l) => /Oral airway, size/.test(l)), ring.labels().join(", "));
 check("sliding back up the chain closes what was deeper but leaves the group",
   ring.hover("Suction the airway") && !ring.labels().some((l) => /Oral airway/.test(l)) && ring.labels().includes("Airway adjunct"));
 // A group's children are a function, so every redraw hands back fresh nodes. The
 // pill the mouse is on, and the chain of open branches, have to survive that.
-ring.hover("Airway"); ring.hover("Airway adjunct"); ring.hover("Oral airway, size 4");
+ring.hover("Mouth and airway"); ring.hover("Airway adjunct"); ring.hover("Oral airway, size 4");
 check("the entry the mouse is on is drawn as the one it is on", litPill(globalThis.document.body) === "Oral airway, size 4", String(litPill(globalThis.document.body)));
 fire("resize");
 check("a redraw keeps the mouse on the pill it was on, on screen and not just in a variable",
@@ -223,15 +226,15 @@ ring.close();
 // An instantaneous action: the menu comes back, at once and in its own group.
 clock = 1000;
 openPatient();
-ring.hover("Responsiveness");      // the mouse reaches the group, which opens it
+ring.hover("Head");                // the mouse reaches the part, which opens it
 ring.hover("Penlight");            // then the action inside it
 ring.release();                      // the key came up over it: this is how an action is taken
 check("letting the key go over an action closes the ring and takes it", !ring.isOpen && feed.some((e) => /Equal and reactive/.test(e.text)));
-check("the menu is owed back, in the group the action was in", med.owed === "med_exam", String(med.owed));
+check("the menu is owed back, in the group the action was in", med.owed === "area_head", String(med.owed));
 check("it does not come back before the beat is up", med.tick(clock + REOPEN_MS - 1) === false && !ring.isOpen);
 check("it comes back at once after it", med.tick(clock + REOPEN_MS) === true && ring.isOpen);
 check("it comes back where it was, on the entry just taken",
-  lastOpts.at.join(">") === "med_exam>pupils" && ring.highlighted === "Penlight: pupils"
+  lastOpts.at.join(">") === "area_head>pupils" && ring.highlighted === "Penlight: pupils"
   && litPill(globalThis.document.body) === "Penlight: pupils", `${ring.highlighted} ${ring.labels().join(", ")}`);
 check("it comes back pinned, so the next key-up commits nothing",
   !ring.isHeld && ring.release() === false && ring.isOpen);
@@ -239,11 +242,11 @@ check("it comes back pinned, so the next key-up commits nothing",
 check("a tap of the key puts the reopened ring away without doing anything",
   ring.grab() && ring.isHeld && ring.release() === false && !ring.isOpen && med.owed === null);
 med.group(actions);
-openPatient({ held: false, at: ["med_exam", "pupils"] });
+openPatient({ held: false, at: ["area_head", "pupils"] });
 ring.grab(); ring.hover("Tap shoulders");
-check("holding the key and sliding onto an entry takes it", ring.release() === true && !ring.isOpen && med.owed === "med_exam");
+check("holding the key and sliding onto an entry takes it", ring.release() === true && !ring.isOpen && med.owed === "area_head");
 med.cancel();
-openPatient({ held: false, at: ["med_airway", "adjunct", "gone"] });
+openPatient({ held: false, at: ["area_airway", "adjunct", "gone"] });
 check("an entry that is no longer there leaves the mark on its branch",
   ring.highlighted === "Airway adjunct" && ring.labels().some((l) => /Oral airway, size/.test(l)), ring.labels().join(", "));
 ring.close(); med.cancel();
@@ -252,14 +255,14 @@ ring.close(); med.cancel();
 // the session lets go of the hands.
 clock = 2000;
 openPatient();
-ring.hover("Medications"); ring.hover("Naloxone");
+ring.hover("Mouth and airway"); ring.hover("Naloxone");
 ring.release();
 sessions.live = true;                // the naloxone device is in the player's hands now
-check("a session-handing action asks for the menu back too", med.owed === "med_meds");
+check("a session-handing action asks for the menu back too", med.owed === "area_airway");
 check("but it does not come back while the hands are busy",
   med.tick(clock + REOPEN_MS) === false && med.tick(clock + 60000) === false && !ring.isOpen);
 sessions.live = false;               // Escape, or the right button: the device goes down
-check("it comes back the moment the session ends", med.tick(clock + 60000) === true && ring.isOpen && lastOpts.at[0] === "med_meds");
+check("it comes back the moment the session ends", med.tick(clock + 60000) === true && ring.isOpen && lastOpts.at[0] === "area_airway");
 ring.close(); med.cancel();
 
 // The player's own hold wins over a pending reopen.
@@ -273,12 +276,49 @@ ring.close();
 
 // The crosshair moved off the patient while the hands were busy.
 clock = 4000;
-openPatient(); ring.hover("Responsiveness"); ring.hover("Tap shoulders"); ring.release();
+openPatient(); ring.hover("Head"); ring.hover("Tap shoulders"); ring.release();
 crosshairOnPatient = false;
 check("a ring that comes back on something else does not stay up",
   med.tick(clock + REOPEN_MS) === false && !ring.isOpen);
 crosshairOnPatient = true;
 med.cancel();
+
+// ---- dots ----------------------------------------------------------------------
+{
+  const host = globalThis.document.createElement("div");
+  const dots = createInteraction({ host });
+  const spots = { head: [300, 300], airway: [330, 310], torso: [520, 320], armL: [560, 420], armR: [560, 220] };
+  const anchored = createMedicalMenu({ menu: dots, open: () => false, raf: null });
+  let taken = 0;
+  dots.addProvider(() => [...anchored.group(actions, (area) => (spots[area] ? { x: spots[area][0], y: spots[area][1] } : null)),
+    { id: "talk_patient", label: "Talk to the patient", run: () => { taken++; } }]);
+  dots.open({}, "The patient");
+  const drawn = () => host.children.at(-1).children.filter((c) => c.dataset?.interact);
+  const dotsNow = () => drawn().filter((c) => c.className === "px-dot");
+  const at = (c) => [parseFloat(c.style.left), parseFloat(c.style.top)];
+  check("each body part with somewhere to be is a dot, and the rest are pills",
+    dotsNow().length >= 5 && drawn().some((c) => c.dataset.interact === "talk_patient" && c.className === "px-pill"),
+    drawn().map((c) => `${c.dataset.interact}:${c.className}`).join(" "));
+  const head = dotsNow().find((c) => c.dataset.interact === "area_head"), mouth = dotsNow().find((c) => c.dataset.interact === "area_airway");
+  check("a dot sits on its part", Math.abs(at(dotsNow().find((c) => c.dataset.interact === "area_chest"))[0] - 520) < 1);
+  check("two close parts are pushed clear of each other",
+    Math.abs(at(head)[0] - at(mouth)[0]) >= 29 || Math.abs(at(head)[1] - at(mouth)[1]) >= 29, `${at(head)} ${at(mouth)}`);
+  check("nothing is open until a dot is reached", !dots.labels().includes("Penlight: pupils"));
+  dots.hover("Head");
+  check("reaching a dot opens what is done there", dots.labels().includes("Penlight: pupils") && !dots.labels().includes("Suction the airway"), dots.labels().join(", "));
+  dots.hover("Chest");
+  check("reaching another swaps to that part", !dots.labels().includes("Penlight: pupils") && dots.labels().some((l) => /Listen to/.test(l)), dots.labels().join(", "));
+  dots.close();
+  // A controller steps head first.
+  dots.open({}, "The patient"); dots.step(1);
+  check("a controller starts at the head", dots.highlighted === "Head", String(dots.highlighted));
+  dots.confirm();
+  check("and goes into its actions", dots.highlighted === "Tap shoulders and shout", String(dots.highlighted));
+  dots.back();
+  check("and back out to the dot", dots.highlighted === "Head");
+  dots.dispose(); anchored.dispose();
+  check("nothing was run by looking", taken === 0);
+}
 
 // ---- a flat provider is untouched ---------------------------------------------
 // The shape call3d hands over for the console, a door, the kit and the cot: root leaves, one

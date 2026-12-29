@@ -1603,8 +1603,29 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // What is above the certification signed on with, or used up, stays on the ring, greyed out.
     return shift ? gateByStock(gateByScope(own, signedLevel()), shift.get()) : own;
   }
-  const monitorGroup = () => (monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor",
-    children: shift ? () => gateByScope(monitorEntries(), signedLevel()) : monitorEntries }] : []);
+  // The monitor's own sensors, once it is on the floor: each goes where it sticks on the body.
+  const monitorSensors = () => (!monitor || monitor.where !== "down" ? [] : shift ? gateByScope(monitorEntries(), signedLevel()) : monitorEntries());
+  const monitorGroup = () => (monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorSensors }] : []);
+  // Where each body part is on screen, for the dot the ring puts on it. A joint and a point in
+  // its own frame (x to the patient's left, z out of the front), meters. [A]
+  const AREA_POINTS = {
+    head: ["Head", [0, 0.15, 0.08]], airway: ["Head", [0, -0.03, 0.12]], neck: ["Neck", [0, 0.02, 0.07]],
+    torso: ["Spine", [0, 0.24, 0.12]], abdo: ["Spine", [0, 0.01, 0.12]],
+    armR: ["LowerArm_R"], armL: ["LowerArm_L"], legR: ["Shin_R"], legL: ["Shin_L"],
+  };
+  function areaOnScreen(area) {
+    const [joint, offset] = AREA_POINTS[area];
+    const node = scenePeople.patient?.joints[joint], eye = scene.activeCamera;
+    if (!node || !eye) return null;
+    node.computeWorldMatrix(true);
+    const at = offset ? Vector3.TransformCoordinates(new Vector3(...offset), node.getWorldMatrix()) : node.getAbsolutePosition();
+    const rect = canvas.getBoundingClientRect();
+    const seen = Vector3.TransformCoordinates(at, eye.getViewMatrix());
+    // Behind the player: far off the window on the side it is on, and the ring holds it at the edge.
+    if (seen.z <= 0.05) return { x: seen.x < 0 ? -1e5 : 1e5, y: seen.y < 0 ? 1e5 : -1e5 };
+    const on = Vector3.TransformCoordinates(seen, eye.getProjectionMatrix());
+    return { x: rect.left + ((on.x + 1) / 2) * rect.width, y: rect.top + ((1 - on.y) / 2) * rect.height };
+  }
   // The patient. The actions are the scene UI's own, so what the player did and
   // measured still goes on the one record the handoff and the debrief read.
   if (sceneUi) menu.addProvider((ctx) => {
@@ -1615,8 +1636,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const talk = talkEntries({ id: "patient", name: "the patient" }, ctx.distance);
     // The attendant leans over the cot, so the whole of them is in reach from that seat.
     if (ctx.distance > sceneUi.reach && !seated) return [{ id: "reach", label: `${Subj} ${be} out of reach`, disabled: true, reason: `Step up to ${pr.obj} first.` }, ...talk];
-    const own = patientOwn();
-    const mon = monitorGroup();
+    const own = [...patientOwn(), ...monitorSensors()];
     // The form is only there while they are actually refusing, and nobody has driven off.
     // The death record needs a pulse check that found none.
     const open = transportUi && !transportUi.disposition && (transport.state.phase === "scene" || transport.state.phase === "loading");
@@ -1624,7 +1644,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       ...(open && patientRt.refusal?.refusing ? [{ id: "refusalForm", label: "Refusal of care form", run: () => transportUi.openRefusal() }] : []),
       ...(open && deathIndicated(callEvents, patientRt.vitals._cons) ? [{ id: "deathForm", label: "Record the death", run: () => transportUi.openDeath() }] : []),
     ];
-    return [...talk, ...paper, ...medical.group(own), ...mon, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
+    // Dots on the body first; talk, the paperwork and your partner go in the row under them.
+    return [...medical.group(own, areaOnScreen), ...talk, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
   });
   // Talking: a typed line to the patient or to whoever is with them, from across the room at most.
   const HEARING_M = 4; // [G] an ordinary indoor conversation

@@ -20,7 +20,7 @@ ok(!deathIndicated([], "coma"), "not without a pulse check");
 ok(!deathIndicated([pulse(true)], "coma"), "not with a pulse");
 ok(!deathIndicated([pulse(false), pulse(true)], "coma"), "the newest check stands");
 ok(!deathIndicated([pulse(false)], "awake"), "never on somebody awake");
-ok(groupOf("carotid") === "med_circulation", "the pulse check sits under circulation");
+ok(groupOf("carotid") === "area_neck", "the pulse check is on the neck");
 
 const events = [pulse(false), { kind: "finding", what: "appearance" }, { kind: "finding", what: "pupils" }];
 const good = { time: "10:32", noPulse: true, noBreathing: true, pupilsFixed: true, crew: "R. Lee" };

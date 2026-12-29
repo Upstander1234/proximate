@@ -1,6 +1,6 @@
-// verifyMedicalMenu3d.mjs: the medical menu in a real browser (src/sim3d/ui/medicalMenu.js over
-// src/sim3d/ui/interact.js). The patient ring opens on the groups rather than on every action at
-// once, a group opens as the mouse reaches it, an instantaneous action brings the menu back with
+// verifyMedicalMenu3d.mjs: the body dots and medical menu in a real browser (src/sim3d/ui/medicalMenu.js over
+// src/sim3d/ui/interact.js). The patient ring opens on the body parts rather than on every action at
+// once, a part opens as the mouse reaches it, an instantaneous action brings the menu back with
 // that group still showing, and an action that puts a device in the player's hands keeps the menu
 // away until the session lets go.
 //
@@ -45,16 +45,16 @@ const onto = async (id) => {
 
 await hold();
 const ring = await M();
-check("the patient ring opens on the groups", ring.open && ["Responsiveness and exam", "Airway", "Breathing", "Circulation", "Medications"].every((g) => ring.labels.includes(g)), ring.labels.join(" | "));
+check("the patient ring opens on the body parts", ring.open && ["Head", "Mouth and airway", "Neck", "Chest"].every((g) => ring.labels.includes(g)), ring.labels.join(" | "));
 check("and not on every action at once", !ring.labels.includes("Penlight: pupils"), ring.labels.join(" | "));
-check("the airway group opens as the mouse reaches it", await onto("med_airway") && (await M()).labels.includes("Suction the airway"));
+check("the mouth dot opens as the mouse reaches it", await onto("area_airway") && (await M()).labels.includes("Suction the airway"));
 check("a size inside it is still one slide away", await onto("adjunct") && (await M()).labels.some((l) => /Oral airway, size/.test(l)));
 await pg.keyboard.press("Escape");
 await letGo();
 
 // An instantaneous action: the menu comes back with its own group showing.
 await hold();
-await onto("med_exam");
+await onto("area_head");
 await onto("pupils");
 await letGo();
 check("the action was taken", /pupil|reactive|Equal/i.test(await feed()), await feed());
@@ -66,7 +66,7 @@ await pg.keyboard.press("Escape");
 
 // An action that hands the player a device: the menu stays away until it goes down.
 await hold();
-await onto("med_meds");
+await onto("area_airway");
 await onto("narcan");
 await letGo();
 check("the naloxone device is in the player's hands", await pg.evaluate(() => window.__proximate3d.sceneUi.hands3d.active === true));
@@ -75,7 +75,7 @@ check("the menu stays away while the hands are busy", (await M()).open === false
 await pg.keyboard.press("Escape");                   // puts the device down
 await pg.waitForTimeout(500);
 const after = await M();
-check("and comes back when the session ends, in Medications", after.open === true && after.labels.includes("Naloxone 4 mg intranasal"), after.labels.join(" | "));
+check("and comes back when the session ends, at the mouth", after.open === true && after.labels.includes("Naloxone 4 mg intranasal"), after.labels.join(" | "));
 await pg.keyboard.press("Escape");
 
 check("no page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
