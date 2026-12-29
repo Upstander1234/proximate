@@ -229,7 +229,6 @@ Rough names only; check the code before building, since some have shipped.
 - Gravity still to reach: in the ambulance and on the hospital's bay, finished gloves, cartons and sharps still just disappear, as do swabs, test strips and wrappers everywhere.
 - Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
 - Vehicle weight: the ambulance already sends signs, banners, bins, news boxes and carts flying by their weight. Parked cars and posts still stop it like walls, hitting something costs it no damage or handling, knocked things can be walked through, and there is a brief stutter as each one comes loose.
-- Sizes still off: the diner story room's booth seats are about 0.6 m high (real is about 0.46).
 - Structural damage: buildings, walls, floors, ceilings and roofs can crack, deform, collapse and create debris based on damage and load-bearing structure.
 - Vehicles can collide with buildings, other vehicles, pedestrians and objects, with damage affecting vehicle handling and occupant injuries.
 - Doors, windows, gates, furniture and other objects should be physically interactable, movable and destructible where appropriate.

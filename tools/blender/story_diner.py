@@ -52,9 +52,9 @@ for i, (x, y) in enumerate(((1.9, 4.6), (2.7, 4.6), (3.5, 4.6), (4.2, 4.6))):
     parts += stool(i, x, y - 1.2 + 0.0)
 
 # long window-side table and booth bench against the left wall
-parts.append(box("WindowBench", -W / 2, -W / 2 + 0.7, 0.4, 5.6, 0.0, 0.45, m["redd"], 0.03))
-parts.append(box("WindowBenchSeat", -W / 2, -W / 2 + 0.7, 0.4, 5.6, 0.45, 0.6, m["red"], 0.05))
-parts.append(box("WindowBenchBack", -W / 2, -W / 2 + 0.22, 0.4, 5.6, 0.6, 1.25, m["red"], 0.05))
+parts.append(box("WindowBench", -W / 2, -W / 2 + 0.7, 0.4, 5.6, 0.0, 0.33, m["redd"], 0.03))
+parts.append(box("WindowBenchSeat", -W / 2, -W / 2 + 0.7, 0.4, 5.6, 0.33, 0.46, m["red"], 0.05))
+parts.append(box("WindowBenchBack", -W / 2, -W / 2 + 0.22, 0.4, 5.6, 0.46, 1.25, m["red"], 0.05))
 parts.append(box("LongTop", -W / 2 + 0.75, -W / 2 + 1.55, 0.6, 5.4, 0.76, 0.8, m["top"], 0.015))
 parts.append(box("LongPedestal", -W / 2 + 1.1, -W / 2 + 1.2, 3.0, 3.1, 0, 0.76, m["dark"], 0))
 parts.append(box("LongFoot", -W / 2 + 0.85, -W / 2 + 1.45, 2.8, 3.3, 0, 0.04, m["dark"], 0))
@@ -62,8 +62,8 @@ parts.append(box("LongFoot", -W / 2 + 0.85, -W / 2 + 1.45, 2.8, 3.3, 0, 0.04, m[
 # foreground booths: high red seat backs, white tables
 for i, (x, y) in enumerate(((-3.2, 0.2), (3.5, 0.5))):
     sgn = 1
-    parts.append(box(f"BoothSeat{i}", x - 0.9, x + 0.9, y, y + 0.6, 0.0, 0.5, m["redd"], 0.03))
-    parts.append(box(f"BoothCushion{i}", x - 0.9, x + 0.9, y, y + 0.6, 0.5, 0.62, m["red"], 0.05))
+    parts.append(box(f"BoothSeat{i}", x - 0.9, x + 0.9, y, y + 0.6, 0.0, 0.34, m["redd"], 0.03))
+    parts.append(box(f"BoothCushion{i}", x - 0.9, x + 0.9, y, y + 0.6, 0.34, 0.46, m["red"], 0.05))
     parts.append(box(f"BoothBack{i}", x - 0.9, x + 0.9, y - 0.2, y + 0.02, 0.0, 1.45, m["red"], 0.06))
     parts.append(box(f"BoothTable{i}", x - 0.9, x + 0.9, y + 0.8, y + 1.5, 0.76, 0.8, m["top"], 0.015))
     parts.append(box(f"BoothTableLeg{i}", x - 0.05, x + 0.05, y + 1.1, y + 1.2, 0, 0.76, m["dark"], 0))
