@@ -165,7 +165,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero volunteer_rescue story screen has a modeled 3D room (two-bay station and wing with glowing open bays, vans, flagpole, lamp post, trees).
 - The Zero-To-Hero station_dusk story screen has a modeled 3D room (three-bay flat-roofed station with a glowing open bay, parked ambulance, wet street, lamp post and trees).
 
-- The site opens straight into the 3D game, with the question bank and sign-in on its menu. The old 2D game is still at `?2d` on the web address for what 3D does not have yet.
+- The site opens straight into the 3D game, with the question bank and sign-in on its menu. The old 2D game and its menus are gone; `?2d` opens the same 3D menu.
 - The Zero-To-Hero arrived_street story screen has a modeled 3D room (two-story house with porch and gable roof, curb-side ambulance van, cot on the lawn, trees and fence).
 - The Zero-To-Hero response_windshield story screen has a modeled 3D room (ambulance cab (dash, wheel, pillars, headliner) looking down a 12 m avenue with traffic, lamps, trees and the lead ambulance).
 - The Zero-To-Hero campus_map story screen has a modeled 3D room (aerial campus diorama: two-story brick halls, quad lawn, student center, dorm, two parking lots with marked stalls and cars, cross street).
@@ -259,7 +259,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The garage is a 3D room at your apartment: your own car and bike stand in it, and a board on the wall shows the license, passes, parking tickets and car loan.
 - PATROL calls happen at student houses by University Hill, a different one from page to page, and the county crew takes over even when a tree or parked car holds their truck short.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
-- One save shared with the 2D game, and a written review after a shift.
+- One save for the whole story, and a written review after a shift.
 - The phone is a 3D handset held in your hand over the city, with the same apps and save as before. P opens it; P or Esc puts it away.
 - A screen with a 3D version (wardrobe, clothes shops, phone, bank, dealers, garage) shows in 3D when opened from inside "Week and town" too.
 - Job and course boards and most story minigames open over the 3D city on the same save (the 2D screens for now).
@@ -274,10 +274,10 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## 2D game
 
-- On a phone, the title, boot screen and question bank tabs fit the screen, each new screen opens at the top, and grey text is readable.
+- On a phone, the question bank tabs fit the screen, each new screen opens at the top, and grey text is readable.
 - Go on shift: medical simulation with 188 scenarios, scope of practice, protocols, crew orders, arriving units, hands-on procedure minigames, transport and debrief.
 - Northwood's own protocols and scope of practice, merged from the national guidelines and two county sets, one file each to edit (`src/protocols/northwood.js`, `src/scopes/northwood.js`). Players can still save custom scopes.
-- Custom scenario builder, co-op, monitor alarms, indication checks on procedures, a crash screen.
+- Custom scenario builder, monitor alarms, indication checks on procedures, a crash screen.
 - Story intro text and scene titles read over bright art. On a phone, story characters stay below the top bar, the town map stays visible with the place list under it, and campus map names do not collide.
 - The local AI download badge scrolls away with the top of the page instead of floating over it.
 - Story mode (Zero-To-Hero): an open week in Northwood with school paths, jobs, courses and certifications, rent and money, transport, a phone, a town map and 27 content packs (dating, family, health, business, travel and more).

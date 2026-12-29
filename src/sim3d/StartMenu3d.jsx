@@ -197,7 +197,7 @@ function StoryPick({ onBack, onPlay }) {
               <div key={s.id} className="px-home-card p-3 flex items-center justify-between gap-3">
                 <button className="text-left flex-1" onClick={() => onPlay({ saveId: s.id })}>
                   <div className="font-semibold text-[#E8E6DD]">{s.name}</div>
-                  <div className="text-[13px] text-[#9C9E93]">Day {s.day}{PATHS[s.path] ? `, ${PATHS[s.path].short}` : ""}{s.mode === "2d" ? ", last played in 2D" : ""}</div>
+                  <div className="text-[13px] text-[#9C9E93]">Day {s.day}{PATHS[s.path] ? `, ${PATHS[s.path].short}` : ""}</div>
                 </button>
                 {exportButton(s)}
                 <button className="px-home-link text-[15px]" onClick={() => {
@@ -255,12 +255,11 @@ function StoryPick({ onBack, onPlay }) {
 
 const Loading = () => <div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>;
 
-export default function StartMenu3d({ account = null, onStudy, startStory = null, startShift = false }) {
-  // startStory: a story the 2D game handed over ("Continue in 3D"), opened straight away.
+export default function StartMenu3d({ account = null, onStudy, startShift = false }) {
   // ?ecc on the web address goes straight to the dispatch center.
-  const first = () => (startStory ? "story" : startShift ? "shift" : new URLSearchParams(location.search).has("ecc") ? "dispatch" : "title");
+  const first = () => (startShift ? "shift" : new URLSearchParams(location.search).has("ecc") ? "dispatch" : "title");
   const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : first()));
-  const [story, setStory] = useState(startStory);
+  const [story, setStory] = useState(null);
   const title = () => setScreen("title");
   const [scen, setScen] = useState(null);   // the one case picked in Medical Education Mode
   // The certification is the one signed on with at the station's lockers (shift/shiftSetup.js).
