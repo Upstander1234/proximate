@@ -40,7 +40,7 @@ import { CLOTH_LOCK, REGION_LABEL, lockedRegions, initialExposure, initialShoes 
 import { LIB, PROC_ACTS, bpMinigameSite, bpAttemptsKey, bpMinigamePat, manualBpResult, debriefVitalRows, shownSandboxBands,
   OVERVIEW_LOG_KINDS, zthMishap } from "./actions.js";
 import { ankleFindingVisible, iceOffered } from "./campaign/ankle.js";
-import { zthStart, chooseLifePath } from "./campaign/zthStart.js";
+import { zthStart, chooseLifePath, beginReflection, answerReflection, beginOpenWeek } from "./campaign/zthStart.js";
 import { EXIT_PHASES } from "./sim3d/story/keys.js";
 import { MODES, genUnits, myVehicle, seatsFor, totalSeatsFor, topLevel, blsAmbulance, KINDS, VEHICLE_KIND_ORDER, DEFAULT_ALLOWED,
   DEPARTMENT_ORDER, DEPARTMENT_KINDS, DEFAULT_ALLOWED_DEPARTMENTS, effectiveAllowedKinds, toAllowedSet, KIND_LEVELS, KIND_MIN_LEVEL_N, bagsForVehicle,
@@ -62,8 +62,8 @@ import { isTaskBlocked, rollPartnerLimitation, LIMITATIONS } from "./limitations
 import { preArrivalTasks } from "./orderGates.js";
 import { DEFAULT_IV_GAUGE, validateTarget } from "./orderTargets.js";
 import { CONDITION_INFO, groundTruthConditions, matchesCondition } from "./medicle.js";
-import { shuffled, REFLECTION_PROMPTS, REFLECTION_PRIMARY_DELTA, REFLECTION_SECONDARY_DELTA, initializeCampaignNames,
-  campaignName, campaignGender, CAMPAIGN_NAME_SLOTS,
+import { shuffled, REFLECTION_PROMPTS,
+  campaignName, campaignGender,
   effectiveFitness, staminaFitness, fitnessCostMult, campaignFumbleChance, PHYSICAL_ACTION_IDS, FATIGUE_PER_PHYSICAL_ACTION,
   clampFatigue, campaignBagCap, betweenCallRecovery,
   endOfShiftFatigueGain, FATIGUE_WARN_THRESHOLD, FATIGUE_STUMBLE_THRESHOLD, FATIGUE_STUMBLE_CHANCE,
@@ -4325,8 +4325,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
      the natural point since it's the last stop before campaignReflection
      reads REFLECTION_PROMPTS[0]. ═══ */
   if(g.phase==="campaignWelcome"){
-    const proceed=()=>setG(s=>({...s,campaignNames:initializeCampaignNames(CAMPAIGN_NAME_SLOTS),
-      fitness:10,confidence:10,knowledge:10,ambition:10,reflectionStep:REFLECTION_PROMPTS[0].id,phase:"campaignReflection"}));
+    const proceed=()=>setG(s=>beginReflection(s));
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.dormRoom} dim={0.5}>
       <VNBox style={{textAlign:"center"}}>
         <div style={{fontSize:26,fontWeight:700,color:C.amber}}>Welcome to Northwood, {g.playerFirst}.</div>
@@ -4348,17 +4347,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   if(g.phase==="campaignReflection"){
     const idx=REFLECTION_PROMPTS.findIndex(p=>p.id===g.reflectionStep);
     const prompt=REFLECTION_PROMPTS[idx<0?0:idx];
-    const choose=(opt)=>setG(s=>{
-      const nextIdx=idx+1;
-      const stats={...s,
-        [opt.primary]:(s[opt.primary]??10)+REFLECTION_PRIMARY_DELTA,
-        [opt.secondary]:(s[opt.secondary]??10)+REFLECTION_SECONDARY_DELTA};
-      // §2.3's closing beat ("a small UI element briefly shows the new
-      // stats... fade to the apartment desk") is campaignStatsReveal, below
-      // — not campaignIntro directly.
-      if(nextIdx>=REFLECTION_PROMPTS.length) return {...stats,reflectionStep:null,phase:"campaignStatsReveal"};
-      return {...stats,reflectionStep:REFLECTION_PROMPTS[nextIdx].id};
-    });
+    const choose=(opt)=>setG(s=>answerReflection(s,opt));
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.apartmentStudio}>
       <VNBox wide label={`${idx+1} / ${REFLECTION_PROMPTS.length}: SELF-REFLECTION`}>
         {/* §2.3's opening beat, shown only ahead of the first prompt. Inside the box so it stays readable over the art. */}
@@ -4391,11 +4380,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         </div>
         <button onClick={()=>setG(s=>{
           // Every path starts the open week here; the opening story events take it from there.
-          if(s.lifePath){
-            const life=newLife(s.lifePath);
-            // Difficulty is chosen once, before the first day (setDifficulty locks it after).
-            return {...s,life,money:(s.money||0)+LIFE_PATHS[s.lifePath].startMoney,arrivalPromptSeen:true,ch1Done:1,phase:"lifeDifficulty"};
-          }
+          if(s.lifePath) return beginOpenWeek(s);
           return {...s,phase:"campaignLaptop"};})} className="px-7 py-3 rounded mt-7"
           style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:14}}>
           Continue</button>
