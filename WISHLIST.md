@@ -260,7 +260,6 @@ Rough names only; check the code before building, since some have shipped.
 ### Dispatch center, still to do
 - Play a desk call in 3D: the dispatcher's crews are all AI, and a 3D call makes its own incident (paged and worked over the radio there). `crews.claim` is the hook; nothing connects the desk to the 3D scene yet.
 - A dispatcher and a field crew as two players in co-op.
-- Save and resume a shift (the incident state restores from a snapshot, the screen never saves one).
 - Hear it: voiced callers and radio, and talking to the caller instead of typing.
 - AI crews assess and transport but do not treat.
 - The workstation on a phone or iPad, and a pass on a real graphics card and speakers.

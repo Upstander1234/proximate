@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./dispatch.css";
 import { createDispatchSession } from "../session.js";
+import { loadShift, keepShift, dropShift } from "../store.js";
 import { createSettings } from "../../sim3d/ui/settings.js";
 import MapPanel from "./MapPanel.jsx";
 import { prepareMap } from "./mapView.js";
@@ -12,6 +13,7 @@ import { createRinger } from "./ringer.js";
 import { CallQueue, CallTalk, IncidentList, IncidentRecord, UnitRoster, RadioPanel } from "./panels.jsx";
 
 const SPEEDS = [0, 1, 4];
+const KEEP_EVERY_MS = 5000; // how often a running shift is saved
 
 /** The building nearest a phone ping, as a suggestion the dispatcher still has to confirm. */
 function nearestAddress(dispatch, ali) {
@@ -28,6 +30,8 @@ function nearestAddress(dispatch, ali) {
 export default function DispatchCenter({ onExit }) {
   const canvas = useRef(null), room = useRef(null), painters = useRef(null), sim = useRef({ t: 0, last: 0, speed: 1, painted: 0 });
   const input = useRef(null), form = useRef(null), seatedRef = useRef(false), viewRef = useRef(null);
+  const [saved] = useState(loadShift);
+  const [choice, setChoice] = useState(saved ? null : "new"); // "new" | "resume" | null until picked
   const [shift, setShift] = useState(null);
   const [view, setView] = useState(null);
   const [seated, setSeated] = useState(false);
@@ -38,11 +42,30 @@ export default function DispatchCenter({ onExit }) {
   const [roomError, setRoomError] = useState("");
 
   // One shift for as long as the screen is up. Building the city takes a moment, so it waits a tick.
+  // It is saved as it goes, when the tab is closed and on the way out.
   useEffect(() => {
-    let session = null;
-    const id = setTimeout(() => { session = createDispatchSession(); setShift(session); }, 30);
-    return () => { clearTimeout(id); session?.dispose(); };
-  }, []);
+    if (!choice) return;
+    let session = null, every = null;
+    const keep = () => { if (session && !keepShift(session)) setNote("This browser could not save the shift."); };
+    const id = setTimeout(() => {
+      try {
+        session = createDispatchSession({ saved: choice === "resume" ? saved : null });
+        if (choice === "resume") {
+          // Paused, so nothing moves before the player is ready.
+          sim.current.t = session.dispatch.time; sim.current.speed = 0;
+          setSpeed(0); setNote("Shift resumed and paused.");
+        }
+      } catch (e) {
+        console.warn(`dispatch: could not resume: ${e.message}`);
+        dropShift(); setNote("The saved shift could not be opened, so this is a new one.");
+        session = createDispatchSession();
+      }
+      setShift(session);
+      every = setInterval(keep, KEEP_EVERY_MS);
+    }, 30);
+    addEventListener("pagehide", keep);
+    return () => { clearTimeout(id); clearInterval(every); removeEventListener("pagehide", keep); keep(); session?.dispose(); };
+  }, [choice, saved]);
 
   const read = (dispatch) => {
     const v = viewOf(dispatch);
@@ -180,7 +203,17 @@ export default function DispatchCenter({ onExit }) {
   return (
     <div className="dx-root">
       <canvas ref={canvas} className="dx-canvas" aria-label="Dispatch center, 3D view" />
-      {!view ? <div className="dx-hud"><div className="dx-plate">Opening the communications center...</div></div> : null}
+      {!choice ? (
+        <div className="dx-hud">
+          <div className="dx-plate dx-line">
+            <span>A shift is saved at <span className="dx-mono">{clockText(saved.core?.startHour ?? 14, saved.core?.now ?? 0)}</span>.</span>
+            <button type="button" className="dx-btn dx-go" onClick={() => setChoice("resume")}>Resume shift</button>
+            <button type="button" className="dx-btn" onClick={() => setChoice("new")}>New shift</button>
+            <button type="button" className="dx-btn" onClick={onExit}>Leave</button>
+          </div>
+        </div>
+      ) : null}
+      {choice && !view ? <div className="dx-hud"><div className="dx-plate">Opening the communications center...</div></div> : null}
       {view && !seated ? (
         <div className="dx-hud">
           {ringing.length ? <button type="button" className="dx-btn dx-go" onClick={() => answer(ringing[0].id)}>Line ringing, answer<kbd>F2</kbd></button> : null}

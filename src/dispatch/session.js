@@ -7,14 +7,19 @@ import { attachGenerator } from "./generate/index.js";
 import { attachCaller } from "./caller/index.js";
 import { attachCrews } from "./radio/index.js";
 
-export function createDispatchSession({ map = gameMap(), rng = Math.random, ...opts } = {}) {
-  const dispatch = createDispatch({ map, ...opts });
-  const generator = attachGenerator(dispatch, { rng });
-  const caller = attachCaller(dispatch, { rng });
-  const crews = attachCrews(dispatch, { rng });
+export const SHIFT_VERSION = 1;
+
+// saved: an earlier save() of a shift. Plain JSON, so it can go in browser storage or a file.
+export function createDispatchSession({ map = gameMap(), rng = Math.random, saved = null, ...opts } = {}) {
+  if (saved && saved.version !== SHIFT_VERSION) throw new Error("This saved shift is from another version.");
+  const dispatch = createDispatch({ map, saved: saved?.core, ...opts });
+  const generator = attachGenerator(dispatch, { rng, saved: saved?.generator });
+  const caller = attachCaller(dispatch, { rng, saved: saved?.caller });
+  const crews = attachCrews(dispatch, { rng, saved: saved?.crews });
   return {
     dispatch, generator, caller, crews,
     step(t) { dispatch.step(t); generator.step(t); caller.step(t); crews.step(t); },
+    save: () => ({ version: SHIFT_VERSION, core: dispatch.save(), generator: generator.save(), caller: caller.save(), crews: crews.save() }),
     dispose() { generator.dispose(); caller.dispose(); crews.dispose(); },
   };
 }
