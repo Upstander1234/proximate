@@ -8,8 +8,8 @@
 //
 // Nothing says which bottle, how many tablets, or to ask about allergies or to say chew. The labels
 // are on the bottles, the tablets are in the palm, and the patient does what they are told.
-import { DynamicTexture, MeshBuilder, Vector3 } from "@babylonjs/core";
-import { createCloseup, V, clamp } from "./closeup.js";
+import { MeshBuilder, Vector3 } from "@babylonjs/core";
+import { createCloseup, faceFrame, clamp } from "./closeup.js";
 import { BOTTLES, SWALLOW_S, createBottle, tally } from "./aspirin.js";
 import { playHand } from "../audio/handSounds.js";
 import { onKeysLost } from "../player/keyGuard.js";
@@ -38,30 +38,14 @@ export function createAspirinSession({ scene, canvas, patient, handsOn, runtime,
 
   // ---- the props ------------------------------------------------------------
   const white = hands.mat("#efeee9"), capWhite = hands.mat("#f7f7f4");
-  const textures = [];
-  function labelMat(def) {
-    const tex = new DynamicTexture(`label_${def.id}`, { width: 320, height: 384 }, scene, true);
-    const g = tex.getContext();
-    g.fillStyle = "#fbfaf5"; g.fillRect(0, 0, 320, 384);
-    g.fillStyle = def.band; g.fillRect(0, 0, 320, 70); g.fillRect(0, 354, 320, 30);
-    g.textAlign = "center"; g.textBaseline = "middle";
-    const line = (text, y, px, weight = "bold", color = "#15181a") => {
-      let size = px;
-      do { g.font = `${weight} ${size}px sans-serif`; size -= 2; } while (g.measureText(text).width > 300 && size > 10);
-      g.fillStyle = color; g.fillText(text, 160, y);
-    };
+  const labelMat = (def) => hands.print(320, 384, def.band, (line) => {
     line(def.title, 112, 52);
     line(def.strength, 170, 60);
     line(def.form, 226, 30);
     line(def.note, 266, 24, "normal");
     line(def.count, 300, 24, "normal");
     line(def.exp, 334, 22, "normal", "#3c4246");
-    tex.update();
-    textures.push(tex);
-    const m = hands.mat("#ffffff");
-    m.albedoTexture = tex; m.emissiveTexture = tex; m.emissiveColor.set(0.35, 0.35, 0.35);
-    return m;
-  }
+  });
   const props = BOTTLES.map((def) => {
     const root = hands.node();
     hands.cyl(HIGH_M, BODY_M, BODY_M, white, root, 0, 0, 0);
@@ -80,20 +64,11 @@ export function createAspirinSession({ scene, canvas, patient, handsOn, runtime,
   }
   show(false);
 
-  /** The face in world space: the mouth, and which way is up the face and out of it. */
-  function face() {
-    const head = patient.joints.Head; head.computeWorldMatrix(true);
-    const m = head.getWorldMatrix();
-    const [, ny, nz] = patient.face?.nose ?? [0, 0.034, 0.104];
-    const dir = (x, y, z) => Vector3.TransformNormal(V(x, y, z), m).normalize();
-    return { mouth: Vector3.TransformCoordinates(V(0, ny - 0.038, nz - 0.012), m), up: dir(0, 1, 0), out: dir(0, 0, 1) };
-  }
-
   function start() {
     if (!hands.open()) return;
     bottles = BOTTLES.map((b) => createBottle(b.id));
     held = null; grip = false; palm = []; lift = 0; falling = [];
-    const f = face(), cam = hands.cam;
+    const f = faceFrame(patient), cam = hands.cam;
     cam.position = f.mouth.add(f.out.scale(0.56)).add(f.up.scale(-0.2));
     cam.upVector = f.up;
     cam.setTarget(f.mouth.add(f.up.scale(-0.12)));
@@ -191,7 +166,7 @@ export function createAspirinSession({ scene, canvas, patient, handsOn, runtime,
     if (held != null) pour(bottles[held].tick(dt, grip));
     // The other hand, under the lip; carried up to the mouth once the bottle is down.
     const rest = inView(-0.005, -0.045, 0.38); // above the bottles' caps
-    const f = face();
+    const f = faceFrame(patient);
     const palmAt = Vector3.Lerp(rest, f.mouth.add(f.out.scale(0.03)).add(f.up.scale(-0.028)), lift);
     let handR = inView(0.16, -0.13, 0.42), neck = null;
     props.forEach((p, i) => {
@@ -248,6 +223,6 @@ export function createAspirinSession({ scene, canvas, patient, handsOn, runtime,
     get lift() { return lift; },
     get mouth() { return mouth ? [...mouth.ids] : null; },
     bottle(i) { return bottles?.[i] ?? null; },
-    dispose() { hands.dispose(); for (const t of textures) t.dispose(); },
+    dispose() { hands.dispose(); },
   };
 }

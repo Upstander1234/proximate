@@ -35,7 +35,7 @@ export const BODY_AREAS = [
 /** Where each single action is done, in the order it is listed there. Keyed on action ids. */
 export const AREA_ACTIONS = {
   head: ["rouse", "avpu", "pupils", "skin", "fast"],
-  airway: ["airway", "suction", "adjunct", "oxygen", "bvm", "narcan", "aspirin", "mon_capno"],
+  airway: ["airway", "suction", "adjunct", "oxygen", "bvm", "narcan", "aspirin", "nitro", "mon_capno"],
   neck: ["carotid"],
   torso: ["look", "listen", "cpr", "mon_ecg", "mon_pads", "mon_clear_pt", "mon_12place"],
   // The finger probe and the glucose meter go on the right hand; the cuff and the bell on the
