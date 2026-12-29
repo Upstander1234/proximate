@@ -193,6 +193,7 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
   // ---- screen ----
   const ctx2d = tex.getContext();
   const ecgBuf = new Float32Array(TRACE_W).fill(NaN), plBuf = new Float32Array(TRACE_W).fill(NaN);
+  let limbGains = null;
   const coBuf = new Float32Array(TRACE_W).fill(NaN), marks = new Uint8Array(TRACE_W);
   let sweep = 0, simT = 0, lastFrame = null;
   function draw(sc, extra) {
@@ -228,7 +229,8 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
     // ECG band.
     if (sc.ecg) {
       c.fillStyle = "#38E06A"; label(sc.ecg.lead, 6, 46);
-      trace(ecgBuf, 46, 78, "#38E06A", 44, 52);
+      // An upside down lead gets a higher baseline, so its complexes stay in the band.
+      trace(ecgBuf, 46, 78, "#38E06A", 44, sc.ecg.lead === "II" && limbGains?.qrs < 0 ? 30 : 52);
       label("HR", 400, 46);
       label(String(sc.ecg.live ? sc.ecg.hr ?? "---" : "---"), 396, 62, 48);
       c.fillStyle = "#FFFFFF";
@@ -277,11 +279,16 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
       const back = (cols - 1 - i) * (SWEEP_S / TRACE_W);
       const ph = wrap(st.beat - back * hr / 60), at = wrap(st.atrial - back * 80 / 60);
       let ecg = NaN;
+      // Wires on the wrong limbs change what lead II records; the pads are their own lead.
+      const gains = sc.ecg?.lead === "II" ? limbGains : null;
       if (sc.ecg?.live) {
-        ecg = ecgSample(v?.rhythm, { phase: ph, atrial: at, t: simT - back, hr, qrs: v?.qrsWidth ?? 0.08, noise: (Math.random() - 0.5) * 0.02 });
+        ecg = ecgSample(v?.rhythm, { phase: ph, atrial: at, t: simT - back, hr, qrs: v?.qrsWidth ?? 0.08, noise: (Math.random() - 0.5) * 0.02, gains });
         // The pacer's spikes, and a paced complex after each one that captures.
-        if (extra.paceMa > 0) ecg = pacedSample(ecg, { rate: PACE_RATE, captured: extra.captured,
-          pacePhase: extra.captured ? ph : wrap((simT - back) * PACE_RATE / 60) });
+        if (extra.paceMa > 0) {
+          ecg = pacedSample(ecg, { rate: PACE_RATE, captured: extra.captured,
+            pacePhase: extra.captured ? ph : wrap((simT - back) * PACE_RATE / 60) });
+          if (extra.captured && gains) ecg *= gains.qrs;
+        }
       } else if (sc.ecg) ecg = (Math.random() - 0.5) * 0.3; // electrodes settling: noise until it locks
       ecgBuf[x] = ecg;
       // A sync mark over each R wave the device has found.
@@ -315,6 +322,8 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
     /** Where a sensor's far end is: a function returning a world point, or null. */
     setTarget(id, fn) { targets[id] = fn; },
     setListener(fn) { listener = fn; },
+    /** What the limb wires' places do to lead II (twelveLeadElectrodes.js monitorGains), or null. */
+    setLimbGains(gains) { limbGains = gains; },
     showPads,
     /**
      * One frame: t is sim time. `v` is the engine's vitals (read only). `extra` is what the
