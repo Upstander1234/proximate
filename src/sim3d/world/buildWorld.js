@@ -8,6 +8,7 @@
 // The map must already be drawn and approved (owner directive): this module
 // only renders what the map says, it never invents roads.
 import { inDoorway } from "./doorway.js";
+import { leverHandles, glazedLeaf } from "./doorLeaves.js";
 import { furnitureFor } from "./furniture.js";
 import { WIN_W, SILL, HEAD, wallSpans, wallWindows, styleOf, roofPieces, facade, clipToNeighbors, SIDES, sideOf, OUT } from "./facades.js";
 import { makeBatch } from "./detailMesh.js";
@@ -20,7 +21,7 @@ import { dressFoliage } from "../render/foliage.js";
 import { treePieces } from "./trees.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { edPieces } from "./edRoom.js";
-import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
+import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface, STATION_H } from "./interiors.js";
 import { buildWalkUp } from "./walkUp.js";
 import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
 import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
@@ -637,9 +638,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // Window sizes and spacing: ./facades.js (the trim there has to match the openings cut here).
 
   /** An outside wall with its doorways and real window openings, each glazed. */
-  function windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open, floorH = FLOOR_H, bayDoorH }) {
+  function windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open, floorH = FLOOR_H, bayDoorH, slideDoorH }) {
     const thick = 0.2;
-    for (const [g0, g1] of gaps) wallSeg(ctx, axis, fixed, g0, g1, bayDoorH && g1 - g0 >= 3 ? bayDoorH : 2.1, top, key, color, thick); // 3 m up is a vehicle door
+    for (const [g0, g1] of gaps) wallSeg(ctx, axis, fixed, g0, g1, (g1 - g0 >= 2.9 && (bayDoorH || slideDoorH)) || 2.1, top, key, color, thick); // 2.9 m and up is a vehicle or ambulance door
     const wins = wallWindows(half, gaps, partitions, axis, fixed);
     for (const [a, b] of wallSpans(-half, half, gaps)) {
       let from = a;
@@ -1107,7 +1108,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const floors = Math.max(1, Math.round((h - 0.6) / floorH));
     const open = layout.stair || layout.walkUp ? floors : 1;
     for (const [axis, fixed, half, gaps] of [["z", X, Z, D.px], ["z", -X, Z, D.mx], ["x", Z, X, D.pz], ["x", -Z, X, D.mz]]) {
-      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH, bayDoorH: layout.bayDoorH });
+      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH, bayDoorH: layout.bayDoorH, slideDoorH: layout.slideDoorH });
     }
     // The roof, for a kit with a pitched one: part of the shell, so it is there at any distance.
     if (st.roof) colored.add(clipToNeighbors(roofPieces(st, X, Z, h), neighborsOf(rec)), pos, rotY);
@@ -1259,6 +1260,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // Street door leaves. They exist with the fit-out; which ones stand open is remembered.
   const streetDoors = new Map(), openDoors = new Set();
   const dropCollider = (c) => { if (c) { c.agg.dispose(); c.mesh.dispose(); } return null; };
+  /** Where a leaf stands for how far open it is (d.angle, 0 to 1): swung about its hinge, or slid aside. */
+  function place(d, rotY) {
+    d.pivot.rotation.y = rotY + d.swing * d.angle;
+    if (d.slide) { d.pivot.position.x = d.slide.from.x + d.slide.x * d.angle; d.pivot.position.z = d.slide.from.y + d.slide.y * d.angle; }
+  }
   function hangDoors(rec, node, toW) {
     const { X, Z, shellDoors } = rec.layout, list = [];
     for (const [side, gaps] of Object.entries(shellDoors)) for (const [n, [g0, g1]] of gaps.entries()) {
@@ -1269,17 +1275,32 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       for (const [leaf, at, dir] of double ? [[0, g0, 1], [1, g1, -1]] : [[0, g0, 1]]) {
         const hinge = toW(alongZ ? fixed : at, alongZ ? at : fixed), mid = toW(alongZ ? fixed : at + dir * w / 2, alongZ ? at + dir * w / 2 : fixed);
         const pivot = new TransformNode(`door_${rec.id}_${side}${n}_${leaf}`, scene);
-        pivot.parent = node; pivot.position.set(hinge.x, 0, hinge.y);
-        const m = MeshBuilder.CreateBox(`${pivot.name}_leaf`, { width: alongZ ? 0.06 : w - 0.02, height: 2.08, depth: alongZ ? w - 0.02 : 0.06 }, scene);
-        m.parent = pivot; m.position.set(alongZ ? 0 : dir * w / 2, 1.04, alongZ ? dir * w / 2 : 0);
-        // The ambulance entrance (./edRoom.js) has pale glazed leaves, not a wooden street door.
-        m.material = rec.layout.local?.ed && side === "mz" ? M("er_door", "#A9C2CF") : M("street_door", "#6E4B32"); m.metadata = { ...m.metadata, streetDoor: pivot.name };
+        pivot.parent = node;
+        // The ambulance entrance slides: two glazed leaves just inside the wall, parting to the sides.
+        const slides = !!rec.layout.slideDoorH && g1 - g0 >= 2.9, H = slides ? rec.layout.slideDoorH - 0.02 : 2.08;
+        let home = hinge, away = hinge;
+        if (slides) {
+          const inside = fixed + (side === "px" || side === "pz" ? -1 : 1) * 0.13, to = at - dir * (w - 0.05);
+          home = toW(alongZ ? inside : at, alongZ ? at : inside);
+          away = toW(alongZ ? inside : to, alongZ ? to : inside);
+        }
+        pivot.position.set(home.x, 0, home.y);
+        let m;
+        if (slides) m = glazedLeaf(scene, pivot.name, { pivot, alongZ, dir, w, height: H, frame: M("er_door", "#9BA3A8"), glass: M("pane", PALETTE.glass) });
+        else {
+          m = MeshBuilder.CreateBox(`${pivot.name}_leaf`, { width: alongZ ? 0.06 : w - 0.02, height: H, depth: alongZ ? w - 0.02 : 0.06 }, scene);
+          m.parent = pivot; m.position.set(alongZ ? 0 : dir * w / 2, H / 2, alongZ ? dir * w / 2 : 0);
+          m.material = M("street_door", "#6E4B32");
+          leverHandles(scene, pivot.name, { pivot, alongZ, dir, w, thick: 0.06, material: M("door_hardware", "#B8B5AC") });
+        }
+        m.metadata = { ...m.metadata, streetDoor: pivot.name };
         const open = openDoors.has(pivot.name);
         const box = { x: mid.x, y: 1.04, z: mid.y, w: alongZ ? 0.08 : w, d: alongZ ? w : 0.08, rotY: rec.rotY };
-        const d = { name: pivot.name, building: rec.id, pivot, x: mid.x, z: mid.y, swing: inward * dir * (Math.PI / 2), angle: open ? 1 : 0,
-          col: null, box, block: () => staticBox(`dcol_${pivot.name}`, box.x, box.y, box.z, box.w, 2.08, box.d, box.rotY) };
+        const d = { name: pivot.name, building: rec.id, pivot, x: mid.x, z: mid.y, swing: slides ? 0 : inward * dir * (Math.PI / 2),
+          slide: slides ? { from: home, x: away.x - home.x, y: away.y - home.y } : null, angle: open ? 1 : 0,
+          col: null, box, block: () => staticBox(`dcol_${pivot.name}`, box.x, box.y, box.z, box.w, H, box.d, box.rotY) };
         if (!open) d.col = d.block();
-        pivot.rotation.y = rec.rotY + d.swing * d.angle;
+        place(d, rec.rotY);
         list.push(d);
       }
     }
@@ -1311,7 +1332,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         const want = openDoors.has(d.name) ? 1 : 0;
         if (d.angle === want) continue;
         d.angle += Math.max(-dt * 2, Math.min(dt * 2, want - d.angle)); // half a second a swing
-        d.pivot.rotation.y = plans.get(d.building).rotY + d.swing * d.angle;
+        place(d, plans.get(d.building).rotY);
       }
     },
   };
@@ -1404,8 +1425,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const fp = bld.footprint ?? { w: def.w, d: def.d, rot: 0 };
     if (bld.type === "park") { later(pos.x, pos.y, () => buildPark(bld, pos, fp)); continue; }
     const floors = bld.floors ?? def.floors;
-    const h = floors * FLOOR_H + 0.6;
     const kind = bld.kind ?? bld.type;
+    const station = ["emsStation", "fireStation", "station", "quarters"].includes(bld.interior ?? kind);
+    const h = Math.max(floors * FLOOR_H + 0.6, station ? STATION_H : 0);
     const rec = { id: bld.id, type: bld.type, bld, pos, h, floors, sign: signText(bld), style: null, site: null };
     // Turn, footprint and plan come from where the street door can go (./doors.js), worked out
     // the first time anything asks: the walk round the neighbors is too slow to do for every

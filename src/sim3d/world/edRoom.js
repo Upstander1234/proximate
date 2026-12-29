@@ -9,6 +9,8 @@
 export const ED_DEPTH = 7;
 /** [A] Ambulance entrance doors, clear width. */
 export const ED_DOOR_W = 3.0;
+/** [A] and height: an 8 ft automatic sliding entrance, which clears a cot with an IV pole raised. */
+export const ED_DOOR_H = 2.4;
 /** [A] The doorway through to the rest of the department. */
 export const ED_INNER_DOOR_W = 1.8;
 const BAY_PITCH = 4.5;      // interiors.js hospital: the bays' spacing, so the room is two of them

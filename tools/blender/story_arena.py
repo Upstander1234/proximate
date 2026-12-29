@@ -24,9 +24,9 @@ parts.append(box("Wainscot", -W / 2, W / 2, D - 0.05, D, 0, 1.2, m["wood"], 0))
 for i in range(5):
     x0 = -6.5 + i * 2.6
     parts.append(box(f"Clerestory{i}", x0, x0 + 2.2, D - 0.04, D, 3.5, 4.5, m["win"], 0))
-parts.append(box("DoorFrame", -6.2, -2.8, D - 0.1, D, 0, 2.4, m["door"], 0))
-parts.append(box("DoorGlass", -6.0, -3.0, D - 0.05, D - 0.02, 0, 2.2, m["glass"], 0))
-parts.append(box("DoorLeaf", -4.55, -4.45, D - 0.1, D - 0.05, 0, 2.2, m["door"], 0))
+parts.append(box("DoorFrame", -5.52, -3.48, D - 0.1, D, 0, 2.4, m["door"], 0))
+parts.append(box("DoorGlass", -5.4, -3.6, D - 0.05, D - 0.02, 0, 2.2, m["glass"], 0))
+parts.append(box("DoorLeaf", -4.53, -4.47, D - 0.1, D - 0.05, 0, 2.2, m["door"], 0))
 parts.append(box("ExitSign", -4.8, -4.2, D - 0.08, D, 2.6, 2.85, m["exit"], 0.01))
 # stage opening, the stage 1.2 m up behind it with a curtain and spots
 parts.append(box("StageDeck", 2.0, 7.0, D - 3.0, D - 0.1, 0, 1.2, m["stage"], 0))

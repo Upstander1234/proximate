@@ -150,6 +150,8 @@ for (const [type, fp, floors] of [["hospital", { w: 70, d: 45 }, 4], ["hospital"
   ["house", { w: 12, d: 10 }, 2], ["house", { w: 9, d: 8 }, 2], ["business", { w: 22, d: 16 }, 2]]) {
   const L = interiorLayout(type, fp, floors), tag = `${type} ${fp.w}x${fp.d} x${floors}`;
   const st = L.stair;
+  // A station's apparatus bay is open to the roof under a full height door, so it has no upper floor.
+  if (type === "emsStation" || type === "fireStation") { check(`${tag}: the bay door clears an ambulance, and no floor cuts across it`, !st && L.bayDoorH > 3.5 && L.ceil >= L.bayDoorH); continue; }
   if (!st) { check(`${tag}: no stair only where no free wall run holds one`, type === "house" || 2 * L.Z < STAIR_RUN + 2.4, `d=${fp.d}`); continue; }
   check(`${tag}: the stair is inside the footprint`, st.x0 >= -L.X && st.x1 <= L.X && Math.min(st.zTop, st.zFoot) >= -L.Z && Math.max(st.zTop, st.zFoot) <= L.Z);
   const t = WALL_T / 2;

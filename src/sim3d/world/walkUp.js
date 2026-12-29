@@ -14,6 +14,7 @@
 // interiors.js already does it for the generic stair, because a stack of step colliders catches an
 // on-foot camera's ellipsoid on every nosing.
 import { inDoorway } from "./doorway.js";
+import { leverHandles } from "./doorLeaves.js";
 import { MeshBuilder, Mesh, TransformNode } from "@babylonjs/core";
 import {
   RISE, RUN, RISERS_PER_FLIGHT, FLOOR_TO_FLOOR, CEILING, SLAB_T, SOFFIT_T, FLIGHT_RUN,
@@ -220,6 +221,7 @@ export function buildWalkUp(ctx, plan) {
     m.isPickable = true;
     m.metadata = { ...m.metadata, door: d.id, locked: !!d.locked };
     keep.push(m);
+    keep.push(leverHandles(scene, `leaf_${d.id}`, { pivot, alongZ, dir: -d.hinge, w: d.w, thick: 0.05, material: material("door_hardware", "#B8B5AC") }));
     const mid = toW(alongZ ? d.fixed : d.at, alongZ ? d.at : d.fixed);
     const blockW = alongZ ? 0.08 : d.w, blockD = alongZ ? d.w : 0.08;
     const leaf = {

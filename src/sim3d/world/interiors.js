@@ -19,11 +19,13 @@ import { PLACE_LAYOUTS } from "./places/registry.js";
 import { homeLayout, HOME_PLANS } from "../life/homePlans.js";
 import { storeLayout } from "./storeLayout.js";
 import { crewRoomLayout } from "./crewRoom.js";
-import { edRoom, edBackWall, ED_DOOR_W } from "./edRoom.js";
+import { edRoom, edBackWall, ED_DOOR_W, ED_DOOR_H } from "./edRoom.js";
 
 export const CEILING_H = CEILING_HEIGHT_M;
 export const WALL_T = 0.15;     // [A] 2x4 stud wall with board both sides
 export const DOOR_W = 0.9;      // [A] standard interior door, 32 in clear
+export const BAY_DOOR_H = 4.1;  // [A] under the 4.3 m frame facades.js draws; a Type III is 2.9 m tall
+export const STATION_H = 5.1;   // [A] a station is never lower than this, so its bay door fits under the roof
 export const STREET_DOOR_W = 1.0;
 export const COUNTER_H = 1.05;  // [A] US service counter
 export const HALF_WALL_H = 1.0;
@@ -126,6 +128,7 @@ const LAYOUTS = {
       rooms,
       local: { ed },
       shellDoors: { mz: [ed ? gap(ed.doorX, ED_DOOR_W) : gap(-X + 8, 3.0)] },   // the ambulance entrance
+      slideDoorH: ED_DOOR_H,   // its glazed doors slide apart
     };
   },
   // Station: the apparatus bay takes most of the floor, with quarters (a day room
@@ -141,6 +144,9 @@ const LAYOUTS = {
       floors: [{ x0: -X, x1: X, z0: -Z, z1: Z, mat: "concrete" }, { x0: q, x1: X, z0: -Z, z1: Z, mat: "vinyl" }],
       rooms: { bay: { x: -X + 6, z: 0 }, dayRoom: { x: X - 4, z: Z / 2 }, bunks: { x: X - 4, z: -Z / 2 } },
       shellDoors: { mx: [gap(0, 4.2)] },        // [A] a drive-through bay door is about 4.2 m wide
+      ceil: 4.5,       // [A] an apparatus bay is about 4.5 m (15 ft) clear
+      bayDoorH: BAY_DOOR_H,
+      noStair: true,
     };
   },
   // The player's own station (./maps/gameMap.js). The apparatus bay is the -x side, open to the
@@ -161,7 +167,7 @@ const LAYOUTS = {
       shellDoors: { mx: [gap(0, 4.2)] },
       door: { side: "mx", at: 6 },  // the walk-in door, beside the bay door on the street front
       ceil: 4.5,       // [A] an apparatus bay is about 4.5 m (15 ft) clear
-      bayDoorH: 4.1,   // [A] under the 4.3 m frame facades.js draws; a Type III is 2.9 m tall
+      bayDoorH: BAY_DOOR_H,
       noStair: true,
     };
   },
@@ -339,7 +345,7 @@ export function interiorLayout(type, fp, floors = 1, door = null) {
   const OUT = 1.2, s = streetDoor.side, a = streetDoor.at;
   const frontDoor = s === "px" ? { x: X + OUT, z: a } : s === "mx" ? { x: -X - OUT, z: a } : s === "pz" ? { x: a, z: Z + OUT } : { x: a, z: -Z - OUT };
   return { plan: name, X, Z, walls: plan.walls, floors: plan.floors, rooms: plan.rooms,
-    local: plan.local ?? {}, shellDoors, streetDoor, frontDoor, stair, ceil: plan.ceil, bayDoorH: plan.bayDoorH, ownDoor: !!plan.door };
+    local: plan.local ?? {}, shellDoors, streetDoor, frontDoor, stair, ceil: plan.ceil, bayDoorH: plan.bayDoorH, slideDoorH: plan.slideDoorH, ownDoor: !!plan.door };
 }
 
 export const INTERIOR_PLANS = Object.keys(LAYOUTS);
