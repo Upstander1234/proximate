@@ -1,16 +1,15 @@
 // aspirin.js: the pain-reliever bottles in the drug box, as rules only (no rendering, no DOM), so a
 // plain Node check can drive them (src/scripts/verifyAspirin.mjs).
 //
-// What the player does, and what each part of it costs:
-//   the bottle    Four that look alike in a drug box. Only the label says which is which, and only
-//                 one is the chewable low dose aspirin an EMT reaches for.
-//   the cap       Twisted off. A closed bottle pours nothing.
-//   the pour      Tipped over the other hand a little past level, the tablets come out about one at
-//                 a time; tipped further they come faster, and jerked they come out in a rush.
-//   the patient   Has to be awake to take them. Told to chew, they chew; told nothing, they
-//                 swallow them whole.
-// The dose is the usual prehospital one, 162 to 324 mg of chewed, non-coated aspirin, given to an
-// adult with no aspirin allergy and no active gastrointestinal bleeding (National Model EMS Clinical
+// Nothing here has an order. A bottle can be picked up, opened, closed, tipped and set down at any
+// time, tablets go wherever the hand takes them, and each thing comes to what that state makes it:
+//   cap on           the bottle pours nothing.
+//   tipped           past level the tablets come out about one at a time; further, faster; jerked,
+//                    a rush of them. Over the palm they are caught, anywhere else they are spilled.
+//   the mouth        someone awake swallows what is in it, chewed if they were told to (before or
+//                    after). Someone not awake does not swallow and none of it goes in.
+// The dose is the usual prehospital one, 162 to 324 mg of chewed, non-coated aspirin, for an adult
+// with no aspirin allergy and no active gastrointestinal bleeding (National Model EMS Clinical
 // Guidelines; Los Angeles County Ref. 1317.7). Nothing here is printed on screen.
 
 export const BOTTLES = Object.freeze([
@@ -29,6 +28,8 @@ export const PER_S_PER_DEG = 1 / 22; // tablets a second for each degree past th
 export const YANK_PX_S = 1600;    // faster than this while tipped and a rush of them comes out [G]
 export const RUSH_TABLETS = 3;
 export const SWALLOW_S = 5;       // tablets left in a mouth with nothing said go down whole [G]
+export const CHEW_S = 1.5;        // told to chew, this long before they are down [G]
+export const OVER_PALM_M = 0.045; // a spout this near the palm, side to side, pours into it [G]
 /** The smallest loading dose that counts, mg. */
 export const ASPIRIN_MIN_MG = 162;
 
@@ -38,6 +39,8 @@ export function createBottle(id) {
   return {
     state: s,
     get def() { return bottleById(id); },
+    /** Put back on and screwed down. */
+    recap() { s.capped = true; s.twist = 0; s.due = 0; },
     /** The hand on the cap, dragged sideways by dx pixels. True the moment it comes off. */
     twist(dx) {
       if (!s.capped) return false;
@@ -81,13 +84,20 @@ export function tally(ids = []) {
 }
 
 /**
- * Which of the engine's own drugs a handful amounts to. Aspirin counts from the loading dose up;
- * less than that is put on the record but not given to the engine, which has one aspirin dose.
- * Acetaminophen and ibuprofen are the engine's "over the counter analgesic".
+ * What has been swallowed, against the engine's own drugs. Aspirin counts once the loading dose has
+ * gone down, in one mouthful or several; less than that is on the record but not given to the engine,
+ * which has one aspirin dose. Acetaminophen and ibuprofen are the engine's "over the counter
+ * analgesic". `swallow(t)` takes a tally and returns the engine ids to give now.
  */
-export function engineDoses(t) {
-  const out = [];
-  if ((t.mg.aspirin ?? 0) >= ASPIRIN_MIN_MG) out.push("aspirin");
-  if (t.mg.acetaminophen || t.mg.ibuprofen) out.push("otcAnalgesic");
-  return out;
+export function createLedger() {
+  let aspirin = 0;
+  return {
+    swallow(t) {
+      const out = [];
+      aspirin += t.mg.aspirin ?? 0;
+      if (aspirin >= ASPIRIN_MIN_MG) { out.push("aspirin"); aspirin = 0; }
+      if (t.mg.acetaminophen || t.mg.ibuprofen) out.push("otcAnalgesic");
+      return out;
+    },
+  };
 }
