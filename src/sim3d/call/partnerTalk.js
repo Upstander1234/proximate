@@ -5,7 +5,7 @@
 import { parseReply } from "../../dialogue/conversation/brain.js";
 import { askModel } from "../../dialogue/conversation/providers.js";
 import { volunteerGapS } from "../../call/partnerTraits.js";
-import { protocolSteps, jobLevel } from "./partnerProtocol.js";
+import { protocolSteps, jobLevel, challenge } from "./partnerProtocol.js";
 import { TASKS } from "../../gear.js";
 import { LEVELS } from "../../scope.js";
 
@@ -57,7 +57,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
   signs = () => null, pulse = () => null, seated = () => false, away = () => false, cotEnd = () => null, can = () => true,
   pr = { subj: "he", obj: "him", poss: "his" }, config, ask = askModel }) {
   let plan = [], offer = null, lastVolunteer = 0, start = null;
-  const offered = new Set();
+  const offered = new Set(), challenged = new Set();
   const name = partner.name.toUpperCase();
   const line = (text) => ({ say: `${name}: "${text}"` });
   const step = (id) => STEPS.find((s) => s.id === id);
@@ -124,6 +124,23 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     return options.find((x) => !offered.has(x.key ?? x.text)) ?? options.at(-1);
   }
   function make(s) { offer = s; offered.add(s.key ?? s.text); return line(s.text); }
+  /**
+   * The player has picked `action` ("cpr" or "naloxone"). The partner says something once if what
+   * has been found argues against it (partnerProtocol.js challenge). Nothing is blocked.
+   * @param {boolean} ventilating the player already has the bag on the patient's face
+   */
+  function picked(action, { ventilating = false } = {}) {
+    if (away()) return [];
+    const running = (id) => partner.job?.task?.id === id || !!state.doses?.some((d) => d.id === id);
+    const c = challenge(action, { signs: signs(), pulse: pulse(), ventilating: ventilating || running("bvm"), compressing: running("cpr"), free: !partner.job });
+    if (!c || challenged.has(c.key)) return [];
+    challenged.add(c.key);
+    lastVolunteer = now();
+    // A "yes" answers this and not an older offer.
+    offer = c.job ? { id: c.job, text: c.text } : null;
+    return [line(c.text)];
+  }
+
   const fromSeat = () => line(state.onSceneAt == null ? "Let's get there first." : "Can't do much for them from up front.");
 
   /** A plan out of "vitals, then the cot" or "you get a pressure and I'll do the history". */
@@ -229,5 +246,5 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     return [make(s)];
   }
 
-  return { hear, tick, get offering() { return !!offer; }, get plan() { return plan.map((s) => ({ ...s, done: !!done(s) })); }, markDone(id) { for (const s of plan) if (s.id === id) s.done = true; } };
+  return { hear, tick, picked, get offering() { return !!offer; }, get plan() { return plan.map((s) => ({ ...s, done: !!done(s) })); }, markDone(id) { for (const s of plan) if (s.id === id) s.done = true; } };
 }

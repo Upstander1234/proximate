@@ -181,5 +181,23 @@ ok("but are offered again when the protocol says", /another set/.test(v), v);
 delete state.vitals;
 ok("the scope file sets the level for a job", jobLevel("attachPulseOx", 9) === scope.levels.pulseox && jobLevel("assessPupils", 0) === 0);
 
+// A bad call: the partner speaks up once, and only on what has been found.
+state.doses = []; partner.job = null; given.length = 0;
+const awayNot = { awake: false, breathing: "shallow", rate: "slow" }, fine = { awake: false, breathing: "normal", rate: "normal" };
+const pick = (action, extra, opts) => { talk = make(extra); return talk.picked(action, opts).map((l) => l.say).join(" "); };
+ok("narcan before any breaths gets the bag offered", /Breathing comes first/.test(pick("naloxone", { signs: () => awayNot })));
+await said("yes");
+ok("and a yes starts bagging", given.join() === "bvm", given.join());
+partner.job = null; given.length = 0;
+ok("narcan while bagging is not questioned", !pick("naloxone", { signs: () => awayNot }, { ventilating: true }));
+ok("narcan with no pulse is questioned", /compressions, not Narcan/.test(pick("naloxone", { signs: () => ({ awake: false, breathing: "none", rate: "none" }), pulse: () => ({ present: false, t: 0 }) })));
+ok("narcan on someone breathing fine is questioned", /breathing fine/.test(pick("naloxone", { signs: () => fine })));
+ok("compressions over a felt pulse are questioned", /felt a pulse/.test(pick("cpr", { signs: () => awayNot, pulse: () => ({ present: true, t: 0 }) })));
+ok("compressions on someone breathing with no pulse check are questioned", /Check for a pulse/.test(pick("cpr", { signs: () => fine })));
+ok("compressions on no pulse are not", !pick("cpr", { signs: () => awayNot, pulse: () => ({ present: false, t: 0 }) }));
+ok("nothing from a partner who is not with the patient", !pick("cpr", { signs: () => fine, away: () => true }));
+talk = make({ signs: () => fine });
+ok("said once, not twice", talk.picked("cpr").length === 1 && !talk.picked("cpr").length);
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
