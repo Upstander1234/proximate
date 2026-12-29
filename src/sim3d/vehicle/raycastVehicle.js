@@ -30,8 +30,12 @@ export const AMBULANCE_TYPE_III = {
   // against the builder's weight slip for the modeled unit.
   mass: 5900,
   // [A] Box body plus cab treated as one box: 2.4 m wide (box is ~96 in),
-  // 2.6 m tall, 7.0 m long (typical 22-23 ft overall).
-  halfExtents: { x: 1.2, y: 1.3, z: 3.5 },
+  // 2.6 m tall, 7.43 m long: front plate to rear dock bumpers as modeled (~24 ft
+  // overall with the rear step, the long end of a 170 in module on this chassis).
+  halfExtents: { x: 1.2, y: 1.3, z: 3.715 },
+  // Box center along z from the model's origin, m. The rear step reaches 3.81 m
+  // behind it and the front plate 3.62 m ahead.
+  boxZ: -0.095,
   // [A] Center of mass height above ground ~1.2 m: box ambulances are
   // top-heavy relative to cars (~0.55 m). No published per-unit figure.
   comHeight: 1.2,
@@ -39,10 +43,10 @@ export const AMBULANCE_TYPE_III = {
   // ride the 158 in (4.01 m). Track ~2.0 m (dual rear wheels, rounded).
   wheelbase: 4.01,
   track: 2.0,
-  // [A] Rear overhang 1.95 m: a 22.5 ft unit on a 158 in wheelbase with a
-  // ~1.0 m front overhang leaves ~1.95 m behind the rear axle. Matches the
-  // Blender model's axles (src/assets/vehicles/ambulance_type3.md).
-  rearOverhang: 1.95,
+  // [A] Rear overhang 2.26 m, to the back of the box above. Puts the rear axle
+  // 1.55 m behind the model's origin, matching the Blender model's axles
+  // (src/assets/vehicles/ambulance_type3.md).
+  rearOverhang: 2.26,
   wheelRadius: 0.40, // [E] 225/75R16 tire: ~0.39 m loaded radius
   // [A] Suspension: rest length and a spring rate giving ~0.08 m static
   // compression at a corner load of mass*g/4 (k = 5900*9.81/4/0.08).
@@ -92,6 +96,7 @@ export const AMBULANCE_TYPE_I = {
   mass: 7000,
   // [A] Overall ~7.7 m (bumper to rear step), 2.44 m box, 2.7 m body height.
   halfExtents: { x: 1.22, y: 1.35, z: 3.85 },
+  boxZ: 0,
   comHeight: 1.3, // [A] taller, heavier box than Type III; no published figure
   // [E] Type I chassis are commonly the 169 in wheelbase; the model uses 170 in.
   wheelbase: 4.32,
@@ -119,6 +124,7 @@ export const AMBULANCE_TYPE_II = {
   // version; a stocked Type II ~4,300 kg (9,500 lb).
   mass: 4300,
   halfExtents: { x: 1.0, y: 1.1, z: 3.15 }, // [A] from the model: 6.3 m long, 2.0 m wide
+  boxZ: 0,
   comHeight: 1.0, // [A] no published figure
   wheelbase: 3.66, // [E] 144 in
   track: 1.75, // [E] ~1.72 m rear track
@@ -162,7 +168,7 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
   const he = p.halfExtents;
   // Chassis box bottom sits restLength above the axle line so the wheels hang
   // below it; the body origin is the box center.
-  const shape = new PhysicsShapeBox(Vector3.Zero(), Quaternion.Identity(), new Vector3(he.x * 2, he.y * 2, he.z * 2), scene);
+  const shape = new PhysicsShapeBox(new Vector3(0, 0, p.boxZ), Quaternion.Identity(), new Vector3(he.x * 2, he.y * 2, he.z * 2), scene);
   shape.filterMembershipMask = opts.membership ?? 2;
   shape.filterCollideMask = opts.collideWith ?? 0xffffffff;
   body.shape = shape;
@@ -183,7 +189,7 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
   body.setLinearDamping(0);
   body.setAngularDamping(0.05);
 
-  const rearZ = -he.z + p.rearOverhang;
+  const rearZ = p.boxZ - he.z + p.rearOverhang;
   const frontZ = rearZ + p.wheelbase;
   const mountY = -he.y; // chassis bottom
   const wheels = [

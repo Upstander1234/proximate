@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { METERS_PER_UNIT, GRAVITY, EYE_HEIGHT_M, ADULT_HEIGHT_M, CEILING_HEIGHT_M, CURB_HEIGHT_M } from "../world/units.js";
 import { CAR_SIZE } from "../sim3d/world/streetRules.js";
+import { AMBULANCE_TYPES } from "../sim3d/vehicle/raycastVehicle.js";
 
 let pass = 0, fail = 0;
 const ok = (name, cond, note = "") => { if (cond) pass++; else { fail++; console.log(`  FAIL ${name} ${note}`); } };
@@ -72,6 +73,12 @@ console.log("[MODELS]");
 for (const [file, bands] of Object.entries(BANDS)) {
   const s = glbSize(file);
   ok(file, s.every((v, i) => v >= bands[i][0] - 1e-3 && v <= bands[i][1] + 1e-3), `measures ${s.map((v) => v.toFixed(3)).join(" x ")} m`);
+}
+
+console.log("[AMBULANCE BOXES]");
+for (const [type, p] of Object.entries(AMBULANCE_TYPES)) {
+  const len = glbSize(`ambulance_type${{ I: 1, II: 2, III: 3 }[type]}`)[2], box = 2 * p.halfExtents.z;
+  ok(`type ${type} collision box is the model's length`, Math.abs(box - len) <= 0.15, `model ${len.toFixed(2)} m, box ${box.toFixed(2)} m`);
 }
 
 console.log("[CARS]");
