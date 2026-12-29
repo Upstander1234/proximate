@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { INCIDENT_TYPES, PRIORITIES, NEED_LABELS } from "../core/types.js";
 import { PRIORITY_COLORS, UNIT_COLORS } from "./mapView.js";
-import { clockText, elapsed, reportedText } from "./view.js";
+import { busyFirst, clockText, elapsed, reportedText } from "./view.js";
 
 const Section = ({ title, right, grow = 1, basis = 0, children }) => (
   <section className="dx-sec" style={{ flex: `${grow} ${grow ? 1 : 0} ${basis === 0 && !grow ? "auto" : basis}` }} aria-label={title}>
@@ -310,7 +310,7 @@ export function UnitRoster({ view, selected, onSelect, dispatch, act }) {
   const free = view.units.filter((u) => u.status === "available" && !u.incident).length;
   return (
     <Section title="Units" right={`${free} of ${view.units.length} free`} grow={3}>
-      {view.units.map((u) => {
+      {busyFirst(view.units).map((u) => {
         const on = selected?.kind === "unit" && selected.id === u.id;
         const out = u.status === "unavailable";
         const toggle = () => act(() => { if (!(out ? dispatch.inService(u.id) : dispatch.outOfService(u.id))) throw new Error(`${u.callsign} could not be changed.`); });

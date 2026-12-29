@@ -1,7 +1,7 @@
 // screens.js: what the monitors and the video wall in the 3D room show (room3d.js SCREENS): the
 // same picture the workstation has, drawn onto canvases.
 import { prepareMap, createView, drawBase, drawLive, PRIORITY_COLORS, UNIT_COLORS } from "./mapView.js";
-import { elapsed, clockText } from "./view.js";
+import { elapsed, busyFirst, clockText } from "./view.js";
 
 const INK = "#E8E6DD", DIM = "#9C9E93", BG = "#0B0D0F", HOT = "#FF5A45", LIME = "#D4EE3C";
 const MONO = "'IBM Plex Mono', monospace";
@@ -55,7 +55,7 @@ export function createScreenPainters(map, startHour) {
     const free = view.units.filter((u) => u.status === "available" && !u.incident).length;
     panel(c, w, h, "UNITS", `${free} free`);
     const rows = Math.floor((h - 52) / 37);
-    view.units.slice(0, rows * 2).forEach((u, n) => {
+    busyFirst(view.units).slice(0, rows * 2).forEach((u, n) => {
       const col = n < rows ? 0 : 1, y = 54 + (n % rows) * 37, x = 16 + col * (w / 2);
       c.fillStyle = UNIT_COLORS[u.status] ?? DIM; c.fillRect(x, y + 4, 14, 18);
       text(c, u.callsign, x + 24, y + 2, INK, 19, 600, 130);

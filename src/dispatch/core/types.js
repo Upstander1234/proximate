@@ -39,10 +39,18 @@ export const UNIT_KINDS = {
   rescue: { name: "Rescue", agency: "fire", level: "BLS", equipment: ["Extrication tools", "Rope rescue", "Trauma bag"] },
   patrol: { name: "Patrol", agency: "police", level: null, equipment: ["Naloxone", "Trauma kit"] },
   supervisor: { name: "Supervisor", agency: "ems", level: "ALS", equipment: ["Cardiac monitor", "Command kit"] },
+  heavyRescue: { name: "Heavy Rescue", agency: "fire", level: "BLS", equipment: ["Heavy extrication tools", "Cribbing and struts", "Trauma bag"] },
+  hazmat: { name: "Hazmat", agency: "fire", level: "BLS", equipment: ["Chemical suits", "Gas detectors", "Decontamination kit"] },
+  swiftwater: { name: "Swiftwater", agency: "fire", level: "BLS", equipment: ["Throw ropes", "Flotation gear", "Trauma bag"] },
+  brush: { name: "Brush", agency: "fire", level: "BLS", equipment: ["Water and hose", "Hand tools", "Trauma bag"] },
+  waterTender: { name: "Tender", agency: "fire", level: "BLS", equipment: ["Water tank and pump", "Trauma bag"] },
+  arff: { name: "Crash", agency: "fire", level: "BLS", equipment: ["Foam turret", "Forcible entry", "Trauma bag"] },
+  lifeguardTruck: { name: "Lifeguard", agency: "fire", level: "BLS", equipment: ["Rescue boards", "AED", "Oxygen"] },
+  qrv: { name: "QRV", agency: "ems", level: "BLS", equipment: ["AED", "Bag mask", "Oxygen"] },
 };
 
 /** What fills each need in INCIDENT_TYPES, best match first. */
-export const FILLS = { als: ["ambALS"], bls: ["ambBLS", "ambALS"], engine: ["engine", "truck"], rescue: ["rescue"], police: ["patrol"], supervisor: ["supervisor"] };
+export const FILLS = { als: ["ambALS"], bls: ["ambBLS", "ambALS"], engine: ["engine", "truck"], rescue: ["rescue", "heavyRescue"], police: ["patrol"], supervisor: ["supervisor"] };
 export const NEED_LABELS = { als: "ALS ambulance", bls: "Ambulance", engine: "Fire engine", rescue: "Rescue", police: "Police", supervisor: "Supervisor" };
 
 export const UNIT_STATUS_LABELS = {

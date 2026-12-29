@@ -2,7 +2,7 @@
 // node src/scripts/verifyDispatch.mjs
 import { createIncident } from "../incident/incident.js";
 import { gameMap } from "../sim3d/world/maps/gameMap.js";
-import { createDispatch } from "../dispatch/core/index.js";
+import { createDispatch, CORE_STATIONS } from "../dispatch/core/index.js";
 import { createDispatchSession } from "../dispatch/session.js";
 import { attachCaller } from "../dispatch/caller/index.js";
 
@@ -15,6 +15,16 @@ const d = createDispatch({ map });
 const units = d.units();
 check("the roster comes off the map's stations", units.some((u) => u.callsign === "Medic 1" && u.home === "ems-1") && units.some((u) => u.callsign === "Engine 7") && units.every((u) => u.status === "available" && u.pos && u.personnel.length));
 check("unit ids are unique", new Set(units.map((u) => u.id)).size === units.length, String(units.length));
+const DRIVEN = units.map((u) => u.kind);
+const parked = map.buildings.filter((b) => Object.keys(b.vehicles ?? {}).some((k) => !["helicopter", "rescueBoat", "cart"].includes(k)));
+check("every station with vehicles that drive is on the books", parked.length > 30 && parked.every((b) => units.some((u) => u.home === b.id)), `${parked.length} stations, ${units.length} units`);
+check("every driving vehicle listed is a unit", parked.every((b) => Object.entries(b.vehicles).every(([k, n]) => ["helicopter", "rescueBoat", "cart"].includes(k) || DRIVEN.filter((x, i) => x === k && units[i].home === b.id).length === n)));
+const old = createDispatch({ map, stations: CORE_STATIONS });
+check("the core stations keep their unit numbers", old.units().every((u) => units.some((x) => x.id === u.id && x.home === u.home)), old.units().map((u) => u.id).join(" "));
+const oldId = old.create(null, { type: "fall", address: map.callAddress }, 1);
+old.assign(oldId, "medic1", 2);
+const topped = createDispatch({ map, saved: JSON.parse(JSON.stringify(old.save())) });
+check("a shift saved with fewer stations gets the rest, and keeps what it had", topped.units().length === units.length && topped.unit("medic1").incident === oldId && topped.units().every((u) => u.pos));
 
 const truth = { at: map.callAddress, type: "overdose", scen: "od", caller: { name: "Marcus Webb", phone: "555-0142" } };
 const c = d.ring(truth, { t: 1 });
