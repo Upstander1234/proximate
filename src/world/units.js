@@ -17,6 +17,11 @@ export const GRAVITY = 9.81; // m/s^2, downward
 // ---- People ----
 export const ADULT_HEIGHT_M = 1.75;   // [A] the rig's build "a"; eye height and seat heights follow it
 export const EYE_HEIGHT_M = 1.63;     // [A] about 93% of stature
+// Standing eye height of each playable body at height 1, measured from the eye meshes of
+// public/models/player_f.glb and player_m.glb (crowns about 1.65 and 1.76 m).
+export const PLAYER_EYE_M = { f: 1.54, m: 1.65 };
+/** The eyes of a 3D character look ({ body, height: scale }), meters above its feet. */
+export const eyeHeightOf = (look) => (PLAYER_EYE_M[look?.body] ?? EYE_HEIGHT_M) * (look?.height ?? 1);
 
 // ---- Buildings ----
 export const CEILING_HEIGHT_M = 2.7;  // [A] typical US finished ceiling, 8 to 9 ft

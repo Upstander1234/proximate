@@ -5,10 +5,8 @@ import { WALK_CYCLE_M } from "./clipPose.js";
 import { Vector3, Matrix, Ray } from "@babylonjs/core";
 import { bodyState, patientPose, bystanderPose, basePose } from "./pose.js";
 import { positionForPosture } from "../../call/position.js";
-import { EYE_HEIGHT_M } from "../../world/units.js";
 import { showArms } from "./showPose.js";
 
-const EYE_M = EYE_HEIGHT_M; // standing eye height of the player
 const PERSONAL_M = 0.95;    // closer than this and the bystander gives way
 const RETURN_M = 1.7;       // and goes back once the crew is this far from where they stood
 // A6: a frightened bystander wants to be nearer the patient than a calm one, and crowding beats
@@ -178,12 +176,11 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     levels.jerk = pres.jerk ?? 0; // a shock is instant: nothing to smooth
     if (pres.family?.wantDistance != null) wantDistance = pres.family.wantDistance;
 
-    const feet = foot?.active ? foot.position : null;
-    const eye = feet ? new Vector3(feet.x, feet.y + EYE_M, feet.z) : null;
+    const eye = foot?.active ? foot.position.clone() : null; // foot.position is already at the eyes
     const partnerAt = mover && mover.mode !== "seat" ? mover.position : null;
     const ptHead = patient.joints.Head.getAbsolutePosition();
 
-    const strolling = !!pace && posture === "stand" && pacePatient(dt, [feet, partnerAt].filter(Boolean), now.awake);
+    const strolling = !!pace && posture === "stand" && pacePatient(dt, [eye, partnerAt].filter(Boolean), now.awake);
     const pose = strolling ? basePose("walk", pacing.stride % 1) : patientPose({ posture, levels, t, breath: pres.chest, painAt, legUp, holds });
     const speaker = t < talkUntil ? (talker === "partner" ? mover?.head : eye) : eye && Vector3.Distance(eye, ptHead) < 3 ? eye : null;
     turnHead(patient, pose, look.pt, speaker, now.awake ? 1 - 0.6 * levels.panic : now.drowsy && t < talkUntil ? 0.4 : 0, dt);
@@ -208,11 +205,11 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
       if (!roll.hostRolls) patient.root.rotation.y = roll.base + roll.k * ROLL_RAD;
     }
 
-    const crew = [feet, partnerAt].filter(Boolean);
+    const crew = [eye, partnerAt].filter(Boolean);
     const moved = moveBystander(dt, crew, ptHead);
     walking += ((moved ? 1 : 0) - walking) * ease(10, dt);
     // Turn to watch: the crew when one is close by, else the patient.
-    const watch = feet && Vector3.Distance(feet, bystander.root.position) < 4.5 ? eye : ptHead;
+    const watch = eye && Vector3.Distance(eye, bystander.root.position) < 4.5 ? eye : ptHead;
     const dx = watch.x - bystander.root.position.x, dz = watch.z - bystander.root.position.z;
     const off = wrap(Math.atan2(-dx, -dz) - yaw); // the unrotated model faces local -z
     if (Math.abs(off) > 0.3) yaw += Math.sign(off) * Math.min(Math.abs(off) - 0.3, 1.8 * dt);

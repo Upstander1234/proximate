@@ -77,8 +77,8 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
      * Each frame. at: the listener's eye; forward: where they face (unit vector);
      * vehicle: "cab" | "box" | null. Returns { room, surface } for the footsteps.
      */
-    update(dt, at, { vehicle = null, forward = null } = {}) {
-      const heard = acoustics.update(dt, at, { vehicle });
+    update(dt, at, { vehicle = null, forward = null, feet = null } = {}) {
+      const heard = acoustics.update(dt, at, { vehicle, feet });
       mixer?.setRoom(heard.room);
       weather?.update(at, heard.room);
       if (mixer && weather?.kind === "rain") rain ??= createRain(mixer.ctx, mixer.bus("ambience"));

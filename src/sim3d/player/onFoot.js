@@ -10,7 +10,6 @@ import { EYE_HEIGHT_M, GRAVITY } from "../../world/units.js";
 // Comfortable walking speed about 1.4 m/s; brisk/jog for an emergency about 2.5 m/s
 // (Bohannon 1997, Age Ageing 26:15; jog threshold about 2.0-2.5 m/s). [A]
 export const WALK_MPS = 1.4, HURRY_MPS = 2.5;
-export const EYE_M = EYE_HEIGHT_M; // a 1.75 m adult (../../world/units.js)
 // Colliders in this group do not stop the walker: a low step like the sidewalk is stood on through
 // setGround, because the ellipsoid cannot reliably climb a 0.15 m ledge.
 export const STEP_GROUP = 2;
@@ -21,11 +20,12 @@ const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, invertY = () => false, tapToHurry = () => false } = {}) {
   scene.collisionsEnabled = true;
   scene.gravity = new Vector3(0, -GRAVITY / 60, 0); // per-frame units for camera gravity
-  const cam = new UniversalCamera("footCam", new Vector3(0, EYE_M, 0), scene);
+  let eyeM = EYE_HEIGHT_M; // standing eye height; setEyeHeight fits it to the player's body
+  const cam = new UniversalCamera("footCam", new Vector3(0, eyeM, 0), scene);
   cam.minZ = 0.1; cam.fov = 1.05; // a nearer near plane makes far surfaces flicker; walls stop 0.25 m out
   // Ellipsoid radii: shoulder half-width 0.25 m; half of eye height so the bottom
-  // touches the floor when the eye is at EYE_M.
-  cam.ellipsoid = new Vector3(0.25, EYE_M / 2, 0.25);
+  // touches the floor when the eye is at eyeM.
+  cam.ellipsoid = new Vector3(0.25, eyeM / 2, 0.25);
   cam.ellipsoidOffset = new Vector3(0, 0, 0);
   cam.checkCollisions = true;
   cam.collisionMask = ~STEP_GROUP;
@@ -80,8 +80,8 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   function enter(at, facingYaw) {
     knelt = null;
     active = true; hurrying = false; lone = null; yaw = facingYaw; pitch = 0; headYaw = 0; headPitch = 0;
-    // Place the ellipsoid center: eye at EYE_M above the ground under `at`.
-    cam.position.set(at.x, (at.y ?? 0) + EYE_M + 0.05, at.z); // at.y: the floor, for an upper storey
+    // Place the ellipsoid center: eye at eyeM above the ground under `at`.
+    cam.position.set(at.x, (at.y ?? 0) + eyeM + 0.05, at.z); // at.y: the floor, for an upper storey
     scene.activeCamera = cam;
   }
   /** keepLock: the caller goes on using the mouse (getting into the cab). */
@@ -128,8 +128,8 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     // Stairs are not colliders (an ellipsoid cannot climb a riser and would slide back down a ramp):
     // a flight is a walking surface the feet are lifted onto.
     if (groundAt) {
-      const g = groundAt(cam.position.x, cam.position.z, cam.position.y - EYE_M);
-      if (g !== null && g > cam.position.y - EYE_M) cam.position.y = g + EYE_M;
+      const g = groundAt(cam.position.x, cam.position.z, cam.position.y - eyeM);
+      if (g !== null && g > cam.position.y - eyeM) cam.position.y = g + eyeM;
     }
     aim();
   }
@@ -154,6 +154,14 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     dispose() { if (document.pointerLockElement === canvas) document.exitPointerLock(); },
     get active() { return active; },
     get position() { return cam.position; },
+    /** Standing eye height above the feet, meters. position.y - eyeM is the floor. */
+    get eyeM() { return eyeM; },
+    /** Fit the eyes (and the collider under them) to a body; the feet stay where they are. */
+    setEyeHeight(m) {
+      const rise = m - eyeM;
+      eyeM = m; cam.ellipsoid.y = m / 2;
+      if (knelt) knelt.y += rise; else if (active) cam.position.y += rise;
+    },
     get yaw() { return yaw; }, set yaw(v) { yaw = v; },
     get pitch() { return pitch; }, set pitch(v) { pitch = v; },
     pressKey: (code, down) => onKey({ type: down ? "keydown" : "keyup", code }),

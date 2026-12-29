@@ -20,23 +20,25 @@ import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
 import { keepHeadOnNeck } from "../people/headWeights.js";
 import { createUndershirt } from "../people/undershirt.js";
-import { EYE_M } from "./onFoot.js";
+import { eyeHeightOf } from "../../world/units.js";
 
 const BACK = 2.4, UP = 0.35, STRIDE = WALK_CYCLE_M; // camera distance and rise (m); one gait cycle per WALK_CYCLE_M
-// First person: how far the body stands behind the eye, so the neck and shoulders stay out of the near plane,
-// and how far its own eye height may differ from the camera's before the feet would show it [G].
-const FP_BACK = 0.16, FP_BACK_CHEST = 0.34, FP_EYE_SLACK = 0.2, EYE_ABOVE_HEAD_JOINT = 0.09;
+// First person: how far the body stands behind the eye, so the neck and shoulders stay out of the near plane [G].
+const FP_BACK = 0.16, FP_BACK_CHEST = 0.34;
 const FOLD = 0.001; // a joint scaled to this is out of sight
 
 const onDuty = () => ({ ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" });
 
 export function createThirdPerson(scene, foot, { signal, allowed = () => true, look: lookOf = onDuty, firstPersonBody = true } = {}) {
-  const cam = new FreeCamera("thirdCam", new Vector3(0, EYE_M, 0), scene);
+  // The first-person eyes sit where this body's eyes are.
+  const fitEyes = () => foot.setEyeHeight(eyeHeightOf(lookOf()));
+  fitEyes();
+  const cam = new FreeCamera("thirdCam", new Vector3(0, foot.eyeM, 0), scene);
   cam.minZ = 0.1; // as onFoot.js
   cam.fov = foot.camera.fov;
   let on = false, person = null, loading = null, phase = 0, last = null, gone = false, idleT = 0;
   let chestView = () => false;
-  let handsShown = () => false, bodyEye = null, mode = null;
+  let handsShown = () => false, mode = null;
   const own = new Set();
   let outfits = null, model = null, hair = null, undershirt = null;
 
@@ -99,15 +101,6 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
   let swing = null;
   /** Fold a joint (and everything hung from it, such as the hair) out of sight, or bring it back. */
   function fold(joint, away) { joint?.scaling.setAll(away ? FOLD : 1); }
-  /** The body's eye height above its feet, standing, from where its head joint is. */
-  function measureEye() {
-    person.setPose("stand");
-    const r = person.root;
-    r.computeWorldMatrix(true);
-    for (const j of [person.joints.Hips, person.joints.Head]) j?.computeWorldMatrix(true);
-    const head = person.joints.Head;
-    return head ? head.getAbsolutePosition().y - r.position.y + EYE_ABOVE_HEAD_JOINT : EYE_M;
-  }
   function update(dt) {
     if (person?.root.isEnabled()) swing?.update(dt);
     if (on && (!foot.active || !allowed())) {
@@ -131,16 +124,14 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     if (!shown) return;
     if (mode === "first") for (const j of ["UpperArm_L", "UpperArm_R"]) fold(person.joints[j], handsShown());
     const eye = foot.position, yaw = foot.yaw;
-    const ground = eye.y - EYE_M;
+    const ground = eye.y - foot.eyeM;
     const r = person.root;
     r.rotationQuaternion = null;
     if (mode === "first") {
-      // Its own eye at the camera's height (within the slack), standing a hand's width behind it.
-      bodyEye ??= measureEye();
-      const lift = Math.max(-FP_EYE_SLACK, Math.min(FP_EYE_SLACK, EYE_M - bodyEye));
+      // Feet on the floor (the camera is at this body's eye height), standing a hand's width behind the eye.
       // Filmed from the chest (render/bodycam.js) the view is down inside the collar, so the body stands further back.
       const back = chestView() ? FP_BACK_CHEST : FP_BACK;
-      r.position.set(eye.x - Math.sin(yaw) * back, ground + lift, eye.z - Math.cos(yaw) * back);
+      r.position.set(eye.x - Math.sin(yaw) * back, ground, eye.z - Math.cos(yaw) * back);
     } else r.position.set(eye.x, ground, eye.z);
     r.rotation.set(0, yaw + Math.PI, 0);
     const moved = last ? Math.hypot(eye.x - last.x, eye.z - last.z) : 0;
@@ -184,10 +175,11 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     owns: (m) => own.has(m),
     /** Put opts.look() on again (the clothes changed). A change of build reloads the body. */
     async dress() {
+      fitEyes();
       if (!person) return;
       const look = lookOf();
       if (look.body !== model) {
-        const old = person; person = null; loading = null; swing = null; bodyEye = null; mode = null;
+        const old = person; person = null; loading = null; swing = null; mode = null;
         outfits?.dispose(); undershirt = null; old.dispose(); own.clear();
         const p = await load();
         p?.root.setEnabled(on);

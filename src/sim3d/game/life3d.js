@@ -379,7 +379,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if (n) foot.update(n / 60);
     third.update(n / 60);
     world.doors.update(n / 60);
-    const heard = senses.update(n / 60, foot.position, { forward: scene.activeCamera?.getDirection(Vector3.Forward()) });
+    const heard = senses.update(n / 60, foot.position, { feet: foot.position.y - foot.eyeM, forward: scene.activeCamera?.getDirection(Vector3.Forward()) });
     if (ambient) {
       const d = world.doors.nearest(foot.position.x, foot.position.z);
       ambient.update({ speed: 0, throttle: 0, inCab: false, onFoot: foot.active, at: { x: foot.position.x, z: foot.position.z }, surface: heard.surface,
