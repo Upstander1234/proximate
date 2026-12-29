@@ -1748,7 +1748,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (t.id === "fetchMonitor" && (!monitor || monitor.where !== "stowed")) return "The monitor is not in the ambulance.";
     return partner.refusal(t.id);
   }
+  // Your own compressions take the chest over from the partner.
+  if (sceneUi) sceneUi.cpr.onStart = () => {
+    if (partner?.job?.task.id !== "cpr") return;
+    partner.cancel();
+    partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "Your chest."` }]);
+  };
   const partnerEntries = () => [
+    ...(partner.job?.task.id === "cpr" ? [{ id: "partner_cpr_stop", label: "Stop compressions",
+      run: () => { partner.cancel(); partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "Stopping compressions."` }]); } }] : []),
     ...(talk && partnerTalk ? [{ id: "talk_partner", label: `Talk to ${partner.name}`, run: () => talk.show(mate()) }] : []),
     ...(cot?.state.site === "ground" ? helpEntry() : []),
     ...PARTNER_TASKS.map((t) => { const why = partnerRefusal(t); return { id: `partner_${t.id}`, label: t.id === "bvm" ? `Bag ${pr.obj}` : t.label,
@@ -1798,7 +1806,23 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       canSpeak: !partnerAway() && clock.simTime >= partnerTalksUntil });
     if (said) partnerSpeaks([said]);
   }
+  let knelt = false;
+  function kneelToCompress() {
+    if (!sceneUi?.cpr.on) { if (knelt) foot.stand(); knelt = false; return; }
+    if (knelt) { if (!foot.kneeling) { knelt = false; sceneUi.offChest(); } return; }
+    const at = patientSpine(), head = scenePeople.patient?.joints.Head.getAbsolutePosition();
+    if (!at || !foot.active || third.active) return;
+    const chest = Vector3.Lerp(at, head, 0.35); chest.y += 0.12;
+    foot.kneel(chest); knelt = true;
+  }
   function stepPartner(dt) {
+    // You kneel to do compressions. Walk away from the chest and they are over.
+    kneelToCompress();
+    if (sceneUi?.cpr.on) {
+      const at = patientSpine(), p = foot.position;
+      const seated = !foot.active && view === "back" && !!cot?.state.patient && !onBay;
+      if (!seated && (!foot.active || !at || Math.hypot(at.x - p.x, at.z - p.z) > sceneUi.reach)) sceneUi.offChest();
+    }
     if (partnerTalk && mover && mover.mode !== "seat") partnerSpeaks(partnerTalk.tick());
     if (crewNotice && mover && mover.mode !== "seat") noticePosition();
     if (!partner) return;
@@ -1909,6 +1933,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       return;
     }
     const r = partner.tick(dt, handsOn);
+    // They are pushing now, so your hands come off without a break in the compressions.
+    if (partner.compressing && handsOn) sceneUi?.offChest({ quiet: true });
+    if (r?.started) callEvents.push({ t: clock.simTime, kind: "procedure", id: "cpr", by: "partner" });
     if (!r) return;
     partnerSays(r);
     if (r.failed) return;
@@ -2136,6 +2163,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       onFoot: foot.active,
       holdingCot,
       cuff: !!h?.cuff,
+      compressing: !!sceneUi?.cpr.on,
       bag: !!sceneUi?.bagging && !h?.bagHelper,
       radio: !!transportUi && transport.state.phase === "transporting",
       talk: canTalk(),

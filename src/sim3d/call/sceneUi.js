@@ -21,6 +21,7 @@ import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
 import { signsLine } from "./patientSigns.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
 import { createEars } from "./auscultate3d.js";
+import { createCompressions } from "./compressions.js";
 import { createStrokeCheck } from "./strokeCheck.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
@@ -89,6 +90,13 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   if (typeof addEventListener === "function") {
     addEventListener("keydown", (e) => { if (e.code === "KeyB" && bag.on && !bag.helper && bag.down == null && !e.repeat) bag.down = now(); }, { signal });
     addEventListener("keyup", (e) => { if (e.code === "KeyB") bagBreath(); }, { signal });
+  }
+  // Your own compressions (./compressions.js): Space pushes while your hands are on the chest.
+  const cpr = createCompressions({ runtime, now, record, note });
+  if (typeof addEventListener === "function") {
+    const typing = (e) => /^(INPUT|TEXTAREA)$/.test(e.target?.tagName ?? "");
+    addEventListener("keydown", (e) => { if (e.code === "Space" && cpr.on && !e.repeat && !typing(e)) { e.preventDefault(); cpr.down(); } }, { signal });
+    addEventListener("keyup", (e) => { if (e.code === "Space" && cpr.on) cpr.up(); }, { signal });
   }
   // Manual blood pressure: a cuff of the size you picked, a bulb (hold H), a valve (hold V, with Shift
   // wide open), a stethoscope you listen through, and M to note the number under the needle.
@@ -214,6 +222,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       ppe.gloves = !ppe.gloves;
       note(ppe.gloves ? "You pull on a pair of nitrile gloves." : "You peel your gloves off inside out.");
       record("ppe", { id: "gloves", on: ppe.gloves });
+    } },
+    { id: "cpr", label: () => (cpr.on ? "Stop compressions" : "Start chest compressions"), run: () => {
+      if (cpr.on) { cpr.stop({ end: true }); return; }
+      if (cpr.refusal()) { cpr.start(); return; }
+      letGo(true); maskOff(); cpr.start();
     } },
     // Held with both hands until let go. The engine's own procedures (headTilt, jawThrust) open the airway.
     { id: "airway", label: () => (airwayHold ? "Let go of the head" : "Open the airway"),
@@ -377,6 +390,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     if (id) record("detach", { id });
   }
   function holdHead(id) {
+    cpr.stop();
     airwayHold = id;
     runtime.give(id);
     note(id === "headTilt" ? `One hand on ${poss} forehead, two fingers under the chin, and you tip the head back.`
@@ -384,6 +398,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     record("procedure", { id });
   }
   function letGo(said) {
+    cpr.stop({ quiet: !said });
     if (roll) {
       // Stopping part way through is a real outcome, not a cancel: the body stays where it was let
       // go of, and the engine keeps draining it at that reduced rate.
@@ -437,7 +452,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     : `${Subj} ${be} flat on ${poss} back again${sideOf(was) ? ", off the recovery position" : ""}.`);
   // Both hands are on the head while it is held: any other job takes them off it.
   for (const a of ACTIONS) {
-    if (a.id === "airway" || a.id === "gloves") continue;
+    if (a.id === "airway" || a.id === "gloves" || a.id === "cpr") continue;
     const take = (run) => () => { letGo(true); run(); };
     if (a.run) { a.raw = a.run; a.run = take(a.run); }
     if (a.children) { const kids = a.children; a.children = () => kids().map((c) => ({ ...c, run: take(c.run) })); }
@@ -490,6 +505,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   }
 
   function update() {
+    cpr.update();
     updateBp();
     ears.update();
     stroke.update();
@@ -592,6 +608,10 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,
     /** Both hands off the patient at once: "Clear!" (call/cardiac.js). */
     handsOff() { letGo(true); maskOff(); },
+    /** Only your compressions end: you reach for something else, or somebody takes over. */
+    offChest(opts) { return cpr.stop(opts); },
+    /** Your compressions, for the scene, the monitor and the touch button. */
+    cpr,
     /** The patient's own actions, for the interaction ring to list. */
     actions: () => ACTIONS,
     /** How close the player's hands have to be for those actions. */
@@ -626,7 +646,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     },
     bvm3d: null,
     /** What the hands are doing right now, for the animation. */
-    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, bagHelper: bag.on && bag.helper, gloves: ppe.gloves, airway: airwayHold, rolling: roll && roll.target, rollSide: roll && (sideOf(roll.target) ?? sideOf(runtime.position)) }; },
+    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, bagHelper: bag.on && bag.helper, gloves: ppe.gloves, compressing: cpr.on, push: cpr.push, airway: airwayHold, rolling: roll && roll.target, rollSide: roll && (sideOf(roll.target) ?? sideOf(runtime.position)) }; },
     /**
      * Which way up the body is, and how far through a roll. people/peopleAnim.js turns the body by
      * `lean`; nothing else needs to know. `rollTick` is driven by game/call3d.js each frame.

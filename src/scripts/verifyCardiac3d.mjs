@@ -74,9 +74,11 @@ function rig(scen, { job = null } = {}) {
   r.logic.power(true);
   ok("analysis needs pads", !r.cardiac.analyze());
   r.cardiac.padsOn("al");
-  r.partner.job = { task: { id: "cpr" } };
+  r.sceneUi.cpr = { moving: true };
   r.cardiac.analyze(); r.run(ANALYZE_S + 3);
   ok("compressions stop an analysis", r.lines.some((l) => l.includes("Motion detected")) && !r.lines.some((l) => l.includes("Shock advised")));
+  r.sceneUi.cpr = null;
+  r.partner.job = { task: { id: "vitals" } };
   r.cardiac.clear();
   ok("Clear takes the partner off", r.partner.job === null);
   r.run(ANALYZE_S + 1);

@@ -32,6 +32,8 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   cam.applyGravity = false; // gravity is in the displacement passed to the collider below
   cam.inputs.clear(); // movement and look are driven below, not by Babylon's defaults
   let yaw = 0, pitch = 0, active = false;
+  let knelt = null; // where the eyes were before kneeling (compressions), or null on your feet
+  const KNEEL_BACK_M = 0.3, KNEEL_UP_M = 0.62; // eyes back from and above the breastbone
   let free = false, headYaw = 0, headPitch = 0;
   const viewPitch = () => clamp(pitch + headPitch, PITCH_MAX);
   let pace = null;      // m/s cap while the hands are on something heavy, or null
@@ -76,13 +78,26 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   canvas.addEventListener("click", () => { if (active && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); }, { signal });
 
   function enter(at, facingYaw) {
+    knelt = null;
     active = true; hurrying = false; lone = null; yaw = facingYaw; pitch = 0; headYaw = 0; headPitch = 0;
     // Place the ellipsoid center: eye at EYE_M above the ground under `at`.
     cam.position.set(at.x, (at.y ?? 0) + EYE_M + 0.05, at.z); // at.y: the floor, for an upper storey
     scene.activeCamera = cam;
   }
   /** keepLock: the caller goes on using the mouse (getting into the cab). */
-  function exit({ keepLock = false } = {}) { active = false; lone = null; if (!keepLock && document.pointerLockElement === canvas) document.exitPointerLock?.(); }
+  function stand() { if (knelt) { cam.position.copyFrom(knelt); knelt = null; } }
+  /** Down on your knees over `chest` (world), looking at it. Walking, or stand(), gets you up. */
+  function kneel(chest) {
+    if (!active || knelt) return;
+    knelt = cam.position.clone();
+    let x = cam.position.x - chest.x, z = cam.position.z - chest.z;
+    const d = Math.hypot(x, z) || 1;
+    x /= d; z /= d;
+    cam.position.set(chest.x + x * KNEEL_BACK_M, chest.y + KNEEL_UP_M, chest.z + z * KNEEL_BACK_M);
+    yaw = Math.atan2(-x, -z); headYaw = 0; headPitch = 0; pitch = -Math.atan2(KNEEL_UP_M, KNEEL_BACK_M);
+    aim();
+  }
+  function exit({ keepLock = false } = {}) { stand(); active = false; lone = null; if (!keepLock && document.pointerLockElement === canvas) document.exitPointerLock?.(); }
 
   function update(dt) {
     if (!active) return;
@@ -90,6 +105,10 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     let r = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
     const held = keys.has("ShiftLeft") || keys.has("ShiftRight");
     let speed = (tapToHurry() ? hurrying : held) ? HURRY_MPS : WALK_MPS;
+    if (knelt) {
+      if (!f && !r && !stick.x && !stick.y) { aim(); return; }
+      stand();
+    }
     let len = Math.hypot(f, r) || 1;
     // A stick part way over is a slow walk; pushed to its rim it is a hurried one.
     const push = Math.min(1, Math.hypot(stick.x, stick.y));
@@ -118,7 +137,8 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   function aim() { if (active) cam.rotation.set(-viewPitch(), yaw + headYaw, 0); }
 
   return {
-    camera: cam, enter, exit, update, aim,
+    camera: cam, enter, exit, update, aim, kneel, stand,
+    get kneeling() { return !!knelt; },
     setStick(v) { stick.x = v.x; stick.y = v.y; },
     look: turn,
     /** While on, the mouse moves the head only; letting go faces the way the body does. */

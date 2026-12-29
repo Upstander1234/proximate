@@ -77,6 +77,7 @@ function sentence(e, pr) {
     }
     case "procedure":
       if (e.id === "ppe") return "You put on gloves and eye protection.";
+      if (e.id === "cpr") return e.by === "partner" ? "Your partner started chest compressions." : "You did chest compressions.";
       if (e.id === "pacing") return `You paced ${obj} at ${e.mA} milliamps.`;
       if (e.id === "shock") return `You shocked ${obj} at ${e.energy} joules.`;
       if (e.id === "opa" || e.id === "npa") {

@@ -3,6 +3,7 @@ import { C, MONO } from "../theme.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 import HandoffRow from "./HandoffRow.jsx";
 import { compressionRate, depthFromHold } from "../traumaRules.js";
+import { DEPTH_LO, DEPTH_HI, REGEN_PER_SEC, staminaDrain, fatigueMult, compressionScore } from "../call/cprScore.js";
 
 // Hands-on CPR, continuous. Press and hold on the chest to push down, let go
 // for recoil: one release is one compression. How long it is held sets the
@@ -16,12 +17,6 @@ import { compressionRate, depthFromHold } from "../traumaRules.js";
 // stamina your compressions get shallower and weaker than the depth you set,
 // and it only recovers while you rest. Hand off to a crew member before it
 // runs out.
-const DEPTH_LO = 5, DEPTH_HI = 6;
-const clamp01 = (x) => Math.max(0, Math.min(1, x));
-const depthScore = (d) => (d >= DEPTH_LO && d <= DEPTH_HI ? 1 : clamp01(1 - (d < DEPTH_LO ? DEPTH_LO - d : d - DEPTH_HI) / 2));
-const rateScore = (r) => (r == null ? 1 : r < 100 ? clamp01(1 - (100 - r) / 40) : r > 120 ? clamp01(1 - (r - 120) / 40) : 1);
-const REGEN_PER_SEC = 100 / 60;   // a full bar back in a minute of rest
-
 // Hands laced over the sternum; the chest sinks while the press is held.
 function ChestScene({ pressed, onDown, onUp }) {
   const sink = pressed ? 12 : 0;
@@ -84,9 +79,7 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
   if (!open || kind !== "cpr") return null;
   const Chest = View ?? ChestScene;   // the 3D story passes its own picture of the same chest
 
-  const drain = 100 / (120 + 12 * (fitness ?? 10));
-  // 1 above half stamina, falling to 0.55 when empty.
-  const fatigueMult = (st) => (st >= 50 ? 1 : 0.55 + 0.45 * (st / 50));
+  const drain = staminaDrain(fitness);
   const fm = fatigueMult(stamina);
 
   const down = () => {
@@ -109,7 +102,7 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
     const r = compressionRate(st, now);
     const fmNow = fatigueMult(staminaRef.current);
     const d = depthFromHold(holdMs, fmNow);
-    const s = (0.6 * depthScore(d) + 0.4 * rateScore(r)) * (0.7 + 0.3 * fmNow);
+    const s = compressionScore(d, r, fmNow);
     scores.current.push(s);
     depths.current.push(d);
     staminaRef.current = Math.max(0, staminaRef.current - drain);

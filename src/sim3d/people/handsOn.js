@@ -64,6 +64,9 @@ export function taskHands(id, s, t, p, squeeze) {
   return { at: s.mouth, hands: [near(s.mouth, 0, 0.07, 0), near(s.mouth, 0, 0.2 - 0.05 * squeeze, 0).addInPlace(s.chest.subtract(s.mouth).normalize().scale(-0.12))], key: "head", bag: true };
 }
 
+/** How much longer the sleeve is when the whole arm shows, as in compressions. */
+const ARM_REACH = 2.4;
+
 function makeProps(scene) {
   const mats = new Map();
   const mat = (hex, emissive = 0) => {
@@ -112,6 +115,8 @@ function makeProps(scene) {
     // The cuff laps over the glove's cut edge, wide enough that the wrist never pokes through it as the fingers move.
     const sleeve = part(cyl("sleeve", 0.248, 0.079, { diameterBottom: 0.09, diameterTop: 0.072 }), "#26344F", n, 0, -0.013, -0.196); sleeve.rotation.x = Math.PI / 2;
     const hand = { n, side: name === "L" ? -1 : 1, dirs: null, at: null, glove: null, hex: GLOVE,
+      /** A longer sleeve, for a straight arm that runs out of the bottom of the picture. */
+      stretch(k) { sleeve.scaling.y = k; sleeve.position.z = -0.072 - 0.124 * k; },
       /** Glove or bare skin: the same hand mesh, recolored. */
       paint(hex) { if (hex === hand.hex) return; hand.hex = hex; if (hand.glove) hand.glove.mesh.material = mat(hex); } };
     poseHand(hand, HAND_POSES.open, 1);
@@ -244,6 +249,15 @@ export function createHandsOn({ scene, patient, skin }) {
       const far = h.rollSide === "left" ? "R" : "L";
       return { L: s[`shoulder${far}`], R: s[`hip${far}`], grip: 0.9, gripL: 0.9, pose: "wrap", poseL: "wrap" };
     }
+    // Compressions: heel of one hand on the breastbone, the other laced over it, elbows high over
+    // the chest so the arms come straight down, pushed in as far as the press has got.
+    if (h.compressing) {
+      const c = s.chest.subtract(UP.scale(h.push));
+      const right = ctx.camera.getDirection(Vector3.Right()), up = ctx.camera.getDirection(UP);
+      const shoulder = (side) => eye.add(right.scale(side * 0.19)).addInPlace(up.scale(-0.3));
+      return { L: plus(c, 0.012, 0, 0), R: plus(c, -0.012, 0.025, 0), grip: 0.3, pose: "open", poseL: "open",
+        elbowL: shoulder(-1), elbowR: shoulder(1), reach: ARM_REACH };
+    }
     if (ctx.sceneUi.bagging) {
       const k = h.squeezing ? 1 : 0, w = taskHands("bvm", s, t, 0, k).hands;
       return { L: w[0], R: w[1], grip: k, gripL: 0.7, bag: k, pose: mixPose(HAND_POSES.open, HAND_POSES.bagSqueeze, 0.45 + 0.55 * k), poseL: "cradle" };
@@ -276,6 +290,7 @@ export function createHandsOn({ scene, patient, skin }) {
       if (typeof pose === "string") pose = HAND_POSES[pose];
       pose ??= mixPose(HAND_POSES.open, HAND_POSES.wrap, side === "L" ? want.gripL ?? want.grip : want.grip);
       poseHand(arm, pose, ease(14, dt));
+      arm.stretch(want.reach ?? 1);
       out[side] = arm.at;
     }
   }
@@ -308,6 +323,11 @@ export function createHandsOn({ scene, patient, skin }) {
       work = taskHands(id, s, t, job ? 1 - job.left / job.task.dur : 1, partnerBags ? breathing : 0);
       work.squeeze = partnerBags ? breathing : 0;
       work.prefer = work.at;
+      // Standing clear (or not started yet): still kneeling there, both hands off the chest.
+      if (id === "cpr" && !partner.compressing) {
+        work.hands = [s.chest.add(V(0.1, 0.22, 0)), s.chest.add(V(-0.1, 0.22, 0))];
+        work.compress = false;
+      }
     } else if (helper && visible) {
       const b = held?.bagAt ?? defaultBag(), k = sceneUi.hands.squeezing ? 1 : 0;
       const across = Vector3.Cross(UP, s.chest.subtract(s.mouth)).normalize().scale(0.06 * (1 - 0.3 * k));

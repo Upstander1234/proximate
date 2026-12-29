@@ -46,6 +46,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
 - Cardiac arrest on the monitor: defib pads (two placements), an AED that analyzes and charges, a manual defibrillator with energy, charge and shock keys, synchronized cardioversion, a pacer you dial up until it captures, capnography, and calling "Clear!".
+- Chest compressions of your own: you kneel over the chest and push with Space (the hold is the depth, the presses are the rate, and you tire). Your partner, once told to compress, keeps going until told to stop: off the chest for an analysis, a charged AED or "Clear!", back on by themselves after the shock or "no shock advised". Either of you can take over from the other.
 - A 12-lead with your own hands: ten stickers placed by mouse or finger, ribs found by feel, and a printed tracing that records from wherever you put them (swapped or misplaced wires show). Send the printout to the receiving hospital from the monitor and a physician reads it back over the radio; crossed limb wires or missing chest stickers get it sent back.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 - In first person your hands stay on the cot's frame or side rail however it is turned, with no crossed arms; facing a wall, putting on gloves stays this side of it; a bag or the monitor set down at the cot goes beside it, not inside it.
