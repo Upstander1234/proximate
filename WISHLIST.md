@@ -21,6 +21,11 @@ Type anything under this line. It does not need to be tidy.
 Every item should also work on a phone or iPad, and stay easy to move to mods or other platforms.
 Which list an item sits in is an estimate.
 
+## First: finish the move to 3D
+
+Ahead of everything else: every 2D element is replaced by 3D and then removed. What is still
+2D is listed under "Still borrowed from the 2D game" and "Only the 2D game has" below.
+
 ## Already lined up
 
 - **Important:** things in the game should have real and realistic dimensions.
@@ -57,6 +62,7 @@ Which list an item sits in is an estimate.
 - A graphic content option in settings, once the game shows enough blood or vomit for it to change anything.
 
 ### Calls and places
+- Calls happen dynamically, and almost every one is unique.
 - Every case now runs in 3D. Children are shown adult size.
 - The pileup's back-seat passenger and second driver can be spoken to and looked over, but not treated or moved, and no second ambulance is drawn taking them.
 - A real beach call: no road reaches Northwood Beach, so the jellyfish sting happens on a sand lot near the coast.
@@ -103,6 +109,7 @@ Which list an item sits in is an estimate.
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
+- The player walks from place to place instead of being teleported.
 - Next in opening order: the diner collapse, the flyer and the first aid course as fully staged scenes.
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
@@ -111,6 +118,7 @@ Which list an item sits in is an estimate.
 - The credit union's checking and savings are a separate ledger from the money you spend, so moving or saving there never changes what you can buy.
 
 ### Code cleanup
+- Remove the third person view (later, when there is a chance).
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
 - The walk-up and the generic call house work out the same body placement twice.
 - Unused files to check and remove.
@@ -237,6 +245,8 @@ Rough names only; check the code before building, since some have shipped.
 - **Chronic:** Neuropathy, Osteoporosis, Chronic Anemia, Peripheral Arterial Disease, Peripheral Neuropathy, Parkinson Disease, Multiple Sclerosis, Amyotrophic Lateral Sclerosis (ALS), Dementia with Behavioral Disturbance.
 
 ## World, fire, people and agencies
+
+- Vehicles have crumple zones.
 
 ### World and physics
 - Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
