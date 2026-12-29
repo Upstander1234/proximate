@@ -39,6 +39,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
+- Aspirin by hand: read the labels on the drug box's bottles, twist the cap off, tip the tablets into your palm, give them to someone awake and tell them to chew. Wrong bottles, too few tablets and tablets swallowed whole all go on the record.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - A windlass tourniquet by hand on a bleeding limb: wrap it between the wound and the body, pull the strap, wind the rod in circles and let go with it in its clip. A slack strap or the wrong place does not stop the bleeding.
 - A neck collar by hand: draw the chin support out to fit the neck, click to slide it round, then pull the strap. The wrong size or a strap too tight shows on the patient. Your partner can be told to hold the head, and the head moves if nobody does.
