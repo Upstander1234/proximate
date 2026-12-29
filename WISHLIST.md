@@ -448,3 +448,243 @@ From your longer list. Only what is not built and not already on a line above (a
 
 ### Games to study
 - Flashing Lights (multi-agency co-op), 911 Operator and 112 Operator (calls, workload, resources), Rescue HQ (stations and budgets), Ambulance Life (patients, driving, career), Emergency Call 112 and Firefighting Simulator: The Squad (fireground), EMERGENCY 5 (incident command), Police Simulator (patrol), Contraband Police (inspections, evidence), Ready or Not (briefings, optional objectives, helmet cameras, door wedges), Lethal Company (proximity voice), REALITi and SimX (monitors, debrief, instructor control), Full Code (cases and debrief), Dispatch Simulator (desk grading).
+
+## Realism in depth, area by area (added Dec 29)
+
+Specific things to build so the game feels as close to real EMS as it can. Only what is not
+built and not already named above. The priority lists at the top still decide what comes first;
+nothing in this section is ordered. "(physiology, later)" marks engine work.
+
+### Looking the patient over
+
+- Count a pulse yourself by touch against your watch, at the wrist, neck, groin, upper arm and foot, with no number shown.
+- Count breathing yourself by watching the chest rise.
+- Feel skin temperature and moisture with the back of your hand.
+- Score alertness and the Glasgow Coma Scale yourself from what the patient does when you speak, then pinch.
+- Press the four parts of the belly: soft, guarded or rigid, with a flinch where it hurts.
+- Press the chest wall, pelvis, spine and long bones for tenderness, grating and looseness.
+- Check pulse, movement and feeling in hands and feet before and after splinting and moving.
+- Look at the neck veins and windpipe position.
+- Press a thumb into the shin or lower back to find swelling that keeps the dent.
+- Check ears and nose after a blow to the head, and pupils for following your finger.
+- Take sitting and standing vitals, with the patient able to get dizzy and need catching.
+- Find the things real crews look for: medical ID bracelet, medicine patches, insulin pump, feeding tube, dialysis fistula, pacemaker scar, hearing aids, dentures.
+- Smells reported as captions when you are close: alcohol, fruity breath, smoke, gas, urine.
+- Time contractions by your watch and check for crowning during labor.
+- Guess or ask body weight, and measure a child with a length tape.
+
+### How patients act
+
+- More positions people take on their own: knees drawn up, cradling an arm, curled on their side, refusing to lie flat.
+- Short phrases between breaths when short of breath, more words as they improve.
+- Flinching, groaning and pulling away when a hurt part is touched or moved.
+- A fear of needles or masks that reassurance and explanation can get past.
+- Asking "am I going to be okay?" and reacting to how you answer.
+- Repeating the same question after a head injury.
+- Pulling at the mask or wires, trying to stand, wandering off the cot.
+- Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
+- A story that changes on the second telling.
+- Wanting to be covered when clothes are opened, and asking for a blanket or water.
+- Refusing one treatment while accepting the rest.
+- Sleepy patients who need waking again and again on the way in.
+
+### Hands and procedures
+
+- Spike a fluid bag, prime the line without bubbles, hang it, set the drip by watching drops, squeeze a pressure bag.
+- Draw blood from a new IV line into tubes and label them.
+- Intramuscular injection: pick needle length and site, pinch or stretch, push, dispose.
+- Put a nebulizer together from its parts and hold or fit it.
+- Oral glucose gel on a tongue blade into the cheek, only worth it if they can swallow.
+- Flush an eye with saline through tubing while the lids are held open.
+- Cool and dress a burn, remove rings and watches before swelling.
+- Traction splint for a broken thigh, pelvic binder at the right height.
+- Scoop stretcher, long board, head blocks, straps, vacuum mattress and vest-style extrication device.
+- Sling and swathe, roll bandage, and a pressure dressing over a packed wound.
+- Steady an object stuck in a wound without pulling it out.
+- Wrap, bag and cool a severed part and label it with the time.
+- Childbirth with the delivery kit: support the head, check the cord, dry and warm the baby, clamp and cut, deliver the placenta, score the newborn at one and five minutes.
+- Fit a mechanical CPR device without long pauses.
+- Cold packs or ice water cooling for heat stroke, warm blankets and heat packs for cold.
+- Soft restraints under protocol, with circulation checks and a chart entry.
+- Write the time on a tourniquet with a marker.
+- Count compressions and breaths aloud with your partner when you share them.
+- A shock while someone is still touching the patient has consequences.
+
+### Medicines
+
+- Read every vial: name, strength, expiry, cloudiness, with look-alike vials side by side.
+- Snap an ampule, use a filter needle, draw the volume yourself, clear the air, label the syringe.
+- Push speed matters: slow pushes, fast pushes with a flush.
+- Work out doses from weight yourself, with a calculator or length tape if you choose to use one.
+- Read the dose back with your partner before giving it, or skip it at your own risk.
+- Ask when they last took the same medicine, and check their own bottles and pill organizer.
+- Spilled, dropped and contaminated doses that have to be replaced from the box.
+
+### Equipment behaving like equipment
+
+- Electrodes and pads that will not stick to wet, hairy or sweaty skin until you dry or shave it.
+- Cuff sizes that read wrong when the size is wrong.
+- A glucose meter that reads falsely high on a sticky finger, and strips that run out.
+- A finger probe that struggles with cold hands and nail polish.
+- A suction canister that fills and tubing that kinks.
+- Monitor self-test at shift start, and printer paper that runs out.
+- Headlamp and flashlight for dark rooms and night roadsides.
+- Kit bags with real pockets: you open the pocket a thing is in, and can arrange your own layout.
+- Powered cot with its own battery, loading hook and safety catch; forget the catch and it drops.
+- Cot shoulder harness and leg straps, a child restraint for the cot, a bariatric cot with a ramp.
+- Packaging you tear open, caps you lose, and wrappers to clean up.
+
+### The ambulance and driving
+
+- Seat belts in the back; standing up to treat while moving throws you on hard turns.
+- Anything not strapped down slides or flies under hard braking.
+- Hands sway while working in a moving box, so a stick is harder unless you ask your partner to pull over.
+- Drivers who notice the siren late because their music is on.
+- Stopping at red lights before going through, even with lights and siren.
+- Speed limits that still apply in part, with complaints and a supervisor talk for reckless driving.
+- Turn signals, mirrors, a reversing camera and compartment doors left open.
+- Shore power cord at the station that you unplug before pulling out.
+- Status buttons on the cab computer: responding, on scene, transporting, at hospital, available.
+- Parking to shield the patient on a road, wheels turned away, hi-vis vest on.
+- Cleaning and restocking before you can clear the call.
+- Heat and cooling in the patient box that the patient feels.
+
+### Arriving and working the scene
+
+- Knock and announce, wait for someone to open, use a lockbox code, or have fire force the door.
+- A buzzer or gate code, and an elevator too small for the cot laid flat.
+- House numbers that are hard to read at night, a porch light flashed to guide you, the wrong house.
+- Pets that bark, get underfoot or need shutting in another room.
+- Hazards to notice for yourself: gas smell, car running in a closed garage, downed wire, broken glass, someone smoking near oxygen, something unsafe in view.
+- Keeping yourself between the patient and the way out when a scene turns tense, and backing out to wait.
+- A loud television or music to turn off before you can hear breath sounds.
+- Getting the patient out of rain, off hot pavement or off a cold floor.
+- Holding up a sheet for privacy in public places.
+- Clutter to clear and furniture to shift so the cot or chair has a path.
+- A last look around for gear, sharps and the patient's keys, glasses and phone.
+
+### Family, bystanders and the public
+
+- Give a bystander a job: hold the light, meet the fire crew, hold a fluid bag, gather medicines.
+- Someone asks to ride along; you decide, and they sit up front.
+- Different grief after a death: silence, anger, crying, disbelief, and you stay or call someone for them.
+- Neighbors and coworkers who add history the family did not know.
+- A child watching who needs a calm word and an adult to stay with them.
+- Someone who insists they are a nurse or doctor and wants to take over.
+- A relative who wants a different hospital, or does not want them taken at all.
+
+### Dispatch and radio
+
+- Read the address back, ask for the cross street, apartment number and gate code, and catch mistakes.
+- Calls from medical alert pendants, alarm companies, care homes and clinics, each talking differently.
+- A caller who has to leave the patient to unlock the door or put the dog away.
+- Choose for each call whether units go with lights and siren.
+- A timer that flags a unit sitting too long in one status, and a welfare check for a quiet crew.
+- Radio habits that are scored: wait for the tone, say who you are calling, keep it short, read back orders.
+
+### Partners and other crews
+
+- A partner who tires on compressions and asks to swap at the two minute mark.
+- A spoken count before every lift and move, and a partner who waits for it.
+- Fire crews who hold the head, lift, carry gear, force doors or take over compressions.
+- Police or fire who got there first may have started CPR or given naloxone, and hand over what they did.
+- Care home and clinic staff who hand you a transfer packet, sometimes with old or missing information.
+- A partner with habits, moods and pet peeves who talks between calls.
+
+### Moving and transporting
+
+- Load the cot into its floor mount until it latches; an unlatched cot rolls.
+- Choose who rides in the back and who drives.
+- Gather wires, oxygen tubing and lines before a move so nothing snags.
+- Curbs, gravel, grass and door sills that can stop or tip a rolling cot.
+- Rechecks on the way are up to you; nothing reminds you, and the review shows the gaps.
+- Bad lifting that strains your back and can take you off shift.
+
+### The hospital
+
+- A trauma or stroke team waiting: more people, more noise, one person who takes your report, or straight to the scanner.
+- Fresh linen, a wiped cot and restock from the hospital supply room.
+- An EMS room to sit, write the report and get a drink before clearing.
+
+### Paperwork
+
+- A monitor event log beside your own notes, with mismatched times pointed out after filing.
+- Choose how to write the narrative, with no template forced on you.
+- Record what you checked and did not find, not only what you found.
+- Attach the printed heart tracing and a picture of the medicine bottles.
+- Separate reports for a vehicle bump, lost or broken equipment and a complaint.
+- An unfinished chart that follows you to the next call.
+
+### City and time
+
+- Homes and shops that keep hours: dark houses at night, crowded streets at school pickup.
+- Night calls where people answer half asleep.
+- Heat waves, cold snaps and storms that change which calls come in on a 3D shift.
+- Seasons on trees, lawns and sidewalks.
+- Road work and double parked cars that force you to park farther away and carry gear.
+
+### Sound
+
+- Breathing you can hear across the room (wheeze, stridor, gurgling), matched to the case.
+- Voices that sound breathless, slurred, hoarse or faint.
+- Gear sounds: cot wheels and latches, bag zippers, torn packets, the monitor printer, compartment doors.
+- Neighbors, pipes and televisions heard through walls.
+- Sirens that echo between tall buildings.
+- The radio in an earpiece or out loud, so the patient and family can hear it.
+
+### What you see
+
+- Faces that show pain, fear, confusion and relief, with eyes that follow you.
+- Tears, sweat that beads and runs, and color that returns as they improve.
+- A side of the chest that does not rise when the case calls for it.
+- Gloves that get bloody, clothes that get wet, dirty and creased.
+- Limbs that hang and heads that loll when an unresponsive person is moved.
+- Emergency lights flashing across walls and faces at night, headlights in rain.
+- Rain drops and fog on the body camera lens, wipers on the windshield.
+- People sitting, getting up and leaning on furniture without sliding or floating.
+
+### Station life and career
+
+- Off-going crew tells you what is broken or missing on the rig.
+- Tones for each service that switch the station lights on and wake you from the bunk, and food left to go cold.
+- Your own badge, stethoscope and shears, which you can forget or lose.
+- A late call that keeps you past the end of your shift, with overtime on the pay stub.
+- A supervisor who rides along to evaluate you.
+- Skill sign-offs during probation before you may do some things alone.
+
+### Story (Zero-To-Hero)
+
+- Ride along as a student who watches and carries bags before you may touch a patient.
+- Practice vitals on classmates, who have their own numbers.
+- Practical exam stations with an examiner who says nothing and marks you.
+- A call to someone you know from class, work or your street.
+- Friends and family who text about your shift and notice when you are worn out.
+
+### Review and learning
+
+- A graph of the patient's vital signs over the call with your actions marked on it.
+- After the call, switch between what you measured and what was really happening.
+- Two runs of the same case side by side.
+- Your own trends: IV success, compression quality, scene times, missed questions.
+- Study questions from the question bank suggested after a call on that topic.
+
+### Sharing and videos
+
+- A short code that gives a friend the exact same call: patient, place, time and weather.
+- Export a clip in tall video format with captions, for short videos.
+
+### Comfort and access
+
+- Captions that name who is speaking and point toward off screen sounds.
+- An option to caption heard findings for players who cannot hear them.
+- Hold or toggle for every held key, and a one handed layout.
+- Graphics that lower themselves when the frame rate drops.
+- A loading bar that says what is loading.
+
+### Body changes (physiology, later)
+
+- Calm talk and reassurance that lower an anxious patient's heart rate (physiology, later).
+- A cold floor, wet clothes and rain that cool the patient, and blankets that help (physiology, later).
+- Pain from rough moves and bumps that shows in the vital signs (physiology, later).
+- Age that changes normal vital signs and how fast someone worsens (physiology, later).
+- Days of poor eating and drinking that show as dehydration and low sugar (physiology, later).
