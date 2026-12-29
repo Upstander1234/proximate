@@ -26,7 +26,8 @@ function surfaceAt(scene, root, name, at) {
 }
 
 export async function spawnCallScene(scene, house, sc, { rng }) {
-  const furniture = await furnishHouse(scene, house);
+  // A walk-up brings its own furniture (../world/walkUp.js): the ranch house's set does not go in it.
+  const furniture = await furnishHouse(scene, house, house.plan === "walkUp" ? [] : undefined);
   const { X, Z, bx, bz } = house.local;
   // The sofa and armchair anchors, as furnish.js places them (both against the -z wall, facing +z).
   const SOFA = { x: X - 4.6, z: -Z + 0.6, half: 1.05 }, CHAIR = { x: X - 2.4, z: -Z + 0.6 };

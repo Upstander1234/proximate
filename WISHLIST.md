@@ -227,7 +227,7 @@ Rough names only; check the code before building, since some have shipped.
 ## World, fire, people and agencies
 
 ### World and physics
-- Gravity still to reach: things finished with in the hands (gloves, sharps, drug cartons) vanish instead of dropping, the furniture in ordinary houses can be walked through, and the walk-up also gets a ranch house's furniture on its ground floor that should not be there.
+- Gravity still to reach: things finished with in the hands (gloves, sharps, drug cartons) vanish instead of dropping, and the furniture built into the studio and dorm room models (bed, desk and so on) can still be walked through.
 - Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
 - Vehicle weight: the ambulance already sends signs, banners, bins, news boxes and carts flying by their weight. Parked cars and posts still stop it like walls, hitting something costs it no damage or handling, knocked things can be walked through, and there is a brief stutter as each one comes loose.
 - Sizes still off: the Type III ambulance model is 7.4 m long over a 7 m collision box, so its bumpers can poke into things, the diner story room's booth seats are about 0.6 m high (real is about 0.46), and vehicle models nothing loads yet are not to scale (the golf cart is 80 m long).

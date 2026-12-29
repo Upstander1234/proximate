@@ -3,7 +3,7 @@
 // is drawn at about half scale and squat, so each model is stretched to the real
 // size in the table, axis by axis, then placed in the house's local frame (x across
 // the width, front door at +x).
-import { LoadAssetContainerAsync, TransformNode, Vector3 } from "@babylonjs/core";
+import { LoadAssetContainerAsync, MeshBuilder, TransformNode, Vector3 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { FLOOR_TOP } from "./interiors.js";
 import { publicUrl } from "../../publicUrl.js";
@@ -11,7 +11,7 @@ import { finishModel } from "../render/finishes.js";
 
 // [file, local x, local z, yaw (rad, in the house frame), size [width, height, depth] in meters
 // before the turn, lift (m above the floor)]. Sizes are [A] ordinary US fixtures and furniture.
-function layout(L) {
+export function layout(L) {
   const { X, Z, bx, bz } = L;
   return [
     ["toilet", -X + 0.45, Z - 0.45, Math.PI, [0.4, 0.76, 0.7]],
@@ -35,6 +35,19 @@ function layout(L) {
   ];
 }
 
+/** Whether a piece stops the walker: it stands on the floor and is more than a mat or a bin. */
+export const blocksWalker = ([file, , , , [, h], lift = 0]) => lift === 0 && h >= 0.2 && file !== "trashcan";
+
+/** An unseen box the size of a piece, for the on-foot camera's collider; it goes when root does. */
+export function blockWalker(scene, root, file, [w, h, d], at, yaw) {
+  const box = MeshBuilder.CreateBox(`fcol_${file}`, { width: w, height: h, depth: d }, scene);
+  box.parent = root;
+  box.position.set(at.x, FLOOR_TOP + h / 2, at.y);
+  box.rotation.y = yaw;
+  box.isVisible = false; box.isPickable = false; box.checkCollisions = true;
+  box.computeWorldMatrix(true);
+}
+
 /** items: the pieces to place, in layout()'s shape; the house's own by default. */
 export async function furnishHouse(scene, room, items = layout(room.local)) {
   const root = new TransformNode("furniture", scene);
@@ -44,7 +57,8 @@ export async function furnishHouse(scene, room, items = layout(room.local)) {
     if (!cache.has(f)) cache.set(f, finishModel(await LoadAssetContainerAsync(publicUrl(url), scene), url));
     return cache.get(f);
   };
-  for (const [file, lx, lz, yaw, [w3, h3, d3], lift = 0] of items) {
+  for (const item of items) {
+    const [file, lx, lz, yaw, [w3, h3, d3], lift = 0] = item;
     const c = await load(file);
     // One set of materials per furniture model, shared by every copy of it.
     const inst = c.instantiateModelsToScene((n) => `${n}_${file}`, false);
@@ -63,6 +77,7 @@ export async function furnishHouse(scene, room, items = layout(room.local)) {
     holder.position.set(w.x, lift, w.y);
     holder.rotation.y = room.rotY + yaw;
     for (const mesh of holder.getChildMeshes()) mesh.isPickable = false;
+    if (blocksWalker(item)) blockWalker(scene, root, file, [w3, h3, d3], w, holder.rotation.y);
   }
   return root;
 }

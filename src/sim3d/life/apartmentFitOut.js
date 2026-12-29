@@ -4,7 +4,7 @@
 // also the story's room models, opened on the street door side.
 import { LoadAssetContainerAsync, TransformNode, Vector3 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
-import { furnishHouse } from "../world/furnish.js";
+import { blockWalker, furnishHouse } from "../world/furnish.js";
 import { FLOOR_TOP } from "../world/interiors.js";
 import { apartmentStations } from "./apartmentPlan.js";
 import { publicUrl } from "../../publicUrl.js";
@@ -61,5 +61,7 @@ export async function furnishApartment(scene, room) {
   holder.position.set(w.x, 0, w.y);
   holder.rotation.y = room.rotY + Math.PI; // doors face into the bedroom
   for (const mesh of holder.getChildMeshes()) mesh.isPickable = false;
+  const size = max.subtract(min).scale(WARDROBE_H / (max.y - min.y)); // as scaled above
+  blockWalker(scene, root, "wardrobe", [size.x, WARDROBE_H, size.z], w, holder.rotation.y);
   return root;
 }
