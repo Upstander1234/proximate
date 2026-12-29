@@ -1500,6 +1500,24 @@ export default function App({embed,call3d=null}={}){
   },[g.phase]);
   // One career call done: pay, reputation and the shift's next step. The 2D debrief's button and a
   // story call played in 3D (`embed.callResult`) both come through here.
+  // PATROL has taken over at the first collapse (campaignHeatStrokeSim): what the aftermath reads.
+  // Played in 2D's call screen until the 3D story takes it (`embed.callResult`).
+  const afterHeatStroke=(n,moved,hesitated)=>{
+    const partnerDraw=drawName(), secondDraw=drawName();
+    const relationships={...(n.relationships||{}),
+      partner_patrol:n.relationships?.partner_patrol||
+        createRelationship({name:partnerDraw.name,role:"PATROL partner",gender:partnerDraw.gender,startFriendship:20})};
+    return {...n,phase:"campaignHeatStrokeAftermath",heatStrokeMovedToShade:moved,heatStrokeHesitated:hesitated,
+      confidence:moved?(n.confidence??10)+1:n.confidence,
+      relationships,campaignSecondRespName:secondDraw.name,
+      tutorialHeatStrokeActive:0,busy:null};
+  };
+  useEffect(()=>{
+    const r=embed?.callResult?.bystander;
+    if(!r||g.phase!=="campaignHeatStrokeSim") return undefined;
+    const to=setTimeout(()=>{embed.callResult=null; setG(s=>afterHeatStroke(s,r.movedToShade,r.hesitated));},0);
+    return ()=>clearTimeout(to);
+  },[g.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const advanceCareer=(g,result)=>{
               const idx=g.career.idx+1, results=[...g.career.results,result];
               const money=(g.money||0)+result.pay;
@@ -2670,14 +2688,7 @@ export default function App({embed,call3d=null}={}){
         // careful look first." Read once, here, since tutorialHeatStroke911At
         // is about to go stale the moment tutorialHeatStrokeActive clears.
         const hesitated=(n.tutorialHeatStroke911At-(n.tutorialHeatStrokeStartAt??n.tutorialHeatStroke911At))>=45;
-        const partnerDraw=drawName(), secondDraw=drawName();
-        const relationships={...(n.relationships||{}),
-          partner_patrol:n.relationships?.partner_patrol||
-            createRelationship({name:partnerDraw.name,role:"PATROL partner",gender:partnerDraw.gender,startFriendship:20})};
-        return {...n,phase:"campaignHeatStrokeAftermath",heatStrokeMovedToShade:moved,heatStrokeHesitated:hesitated,
-          confidence:moved?(n.confidence??10)+1:n.confidence,
-          relationships,campaignSecondRespName:secondDraw.name,
-          tutorialHeatStrokeActive:0,busy:null};
+        return afterHeatStroke(n,moved,hesitated);
       }
       if(s.phase==="transport") n.transportT=s.transportT+dt;
 
@@ -4327,7 +4338,8 @@ export default function App({embed,call3d=null}={}){
      campaignHeatStrokeAftermath instead of running through transport/
      debrief. ═══ */
   if(g.phase==="campaignHeatStrokeSim"){
-    const begin=()=>setG(s=>withLoadoutRefresh({...s,scen:"heatStroke",phase:"approach",
+    if(embed?.callResult?.bystander) return null;
+    const begin=()=>embed?.storyCall?embed.storyCall({...g,scen:"heatStroke"}):setG(s=>withLoadoutRefresh({...s,scen:"heatStroke",phase:"approach",
       ...SCEN.heatStroke.seed(),
       exposed:initialExposure(SCEN.heatStroke.clothing),shoesOff:initialShoes(SCEN.heatStroke.clothing),
       tutorialHeatStrokeActive:1,tutorialHeatStroke911At:null,tutorialHeatStrokeStartAt:s.t,

@@ -118,4 +118,10 @@ export function foilBlanket(scene, spine) {
   return m;
 }
 
-export const OUTDOOR_PROPS = { picketFence, crowdBarrier, cone, waterBottle, shoulderBag, leafRake, leafBag, stalledPickup };
+/** A team's 2.4 m pop-up canopy: four legs and a flat roof at 2.1 m. */
+const popUpCanopy = (scene, mat, parent) => build(scene, mat, parent, "popUpCanopy", [
+  ...[[-1.18, -1.18], [-1.18, 1.18], [1.18, -1.18], [1.18, 1.18]].map(([x, z]) => [0.035, 2.1, 0.035, x, 1.05, z, "#8E9499"]),
+  [2.45, 0.05, 2.45, 0, 2.12, 0, "#1F4E8C"], [2.45, 0.22, 0.02, 0, 2.0, 1.215, "#1F4E8C"], [2.45, 0.22, 0.02, 0, 2.0, -1.215, "#1F4E8C"],
+  [0.02, 0.22, 2.45, 1.215, 2.0, 0, "#1F4E8C"], [0.02, 0.22, 2.45, -1.215, 2.0, 0, "#1F4E8C"]]);
+
+export const OUTDOOR_PROPS = { popUpCanopy, picketFence, crowdBarrier, cone, waterBottle, shoulderBag, leafRake, leafBag, stalledPickup };

@@ -216,5 +216,5 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
 
   // lookY: the height the player's eyes start on, the chest of someone standing.
   const crew = { lookY: ptAt.y + (posture === "stand" ? 1.35 : 0.23), patient: ptAt, player: at(stage.player), partner: at(stage.partner), monitor: at(stage.monitor), bags: stage.bags.map((p) => at(p)) };
-  return { patient: pt, casualties, body, handsOn, bystander: by, facing, kneelOff: lying && !onFloor ? 0.8 : undefined, floorY: ptAt.y, groundAt, raisedAt, crew };
+  return { patient: pt, casualties, body, handsOn, bystander: by, facing, kneelOff: lying && !onFloor ? 0.8 : undefined, floorY: ptAt.y, groundAt, raisedAt, crew, shade: stage.shade ? at(stage.shade) : null };
 }

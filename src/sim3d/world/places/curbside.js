@@ -59,7 +59,11 @@ const SETUPS = {
     barrier(S, SPOT - 2.5), barrier(S, SPOT + 3.6),
     { prop: "cone", x: S - 0.35, z: SPOT - 1.05, face: [1, 0] }, bottle(S - 0.35, SPOT - 0.5),
   ]),
-  heatStroke: (S) => onPavement(S, S - 0.85, 1, {}, [bottle(S - 0.4, SPOT + 0.7)]),
+  // Practice on a hot day: the team's pop-up canopy stands a few steps along, the only shade.
+  heatStroke: (S) => ({
+    ...onPavement(S, S - 0.85, 1, {}, [bottle(S - 0.4, SPOT + 0.7), { prop: "popUpCanopy", x: S - 1.7, z: SPOT - 3.4, face: [1, 0] }]),
+    shade: { x: S - 1.3, z: SPOT - 3.4 },
+  }),
   // Against the pickets, legs out across the sidewalk, the yard work left where it was.
   aorticStenosis(S) {
     const x = fenceX(S) + 0.24, z = SPOT;
