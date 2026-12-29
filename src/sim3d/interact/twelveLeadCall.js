@@ -27,8 +27,8 @@ export function physicianReply(scen, state, snap) {
  * hospital:   () => the receiving hospital's name, or null when there is none to send to
  * speak:      (line) => says the physician's reply aloud
  */
-export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, scenario, events, say, now, atPatient, blocked, hospital = () => null, speak = () => {}, signal }) {
-  let sending = null, session = null, paper = null, loading = null, acquiring = null, waiting = false, count = 0, last = null;
+export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, scenario, events, say, now, atPatient, blocked, hospital = () => null, speak = () => {}, signal, onSpent }) {
+  let unpacked = false, sending = null, session = null, paper = null, loading = null, acquiring = null, waiting = false, count = 0, last = null;
   const L = () => monitor.logic;
   const record = (kind, extra) => events.push({ t: now(), kind, ...extra });
 
@@ -49,6 +49,7 @@ export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, s
   function place() {
     if (!atPatient()) return false;
     const s = hands();
+    if (!unpacked) { unpacked = true; onSpent?.("wrapper"); } // the stickers come off a backing card
     if (L().isAttached("ecg")) s.standardLimbs(); // put on already, by the plain action
     say(`You bare ${scenario.pr.poss} chest.`);
     s.start();

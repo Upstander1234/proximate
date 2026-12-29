@@ -1,21 +1,33 @@
 // spentItems.js: what the hands are finished with does not vanish. Gloves, the naloxone carton and
-// the fired spray are let go beside the player and fall (world/physics.js). Needles and lancets go
-// into a sharps container that the crew set down. None of it is in the walking colliders, so it
-// never blocks a step. Sizes are in ../../world/gravity.js SPENT.
+// the fired spray are let go beside the player and fall. Gloves and the carton are rigid bodies
+// (world/physics.js). The spray, swabs, test strips and wrappers are too thin for one, so they fall
+// straight down and lie flat (gravity.js fallStep). In the ambulance everything falls that way to the box or cab floor and
+// rides with the vehicle. Needles and lancets go into a sharps container: the one the crew set
+// down on foot, or the one on the ambulance wall (ambulance_type3_interior.py), which is opaque,
+// so nothing is drawn for them there. None of it is in the walking colliders, so it never blocks
+// a step. Sizes are in ../../world/gravity.js SPENT.
 import { Color3, MeshBuilder, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
-import { SPENT } from "../../world/gravity.js";
+import { SPENT, fallStep } from "../../world/gravity.js";
 
 /** Where each thing leaves the hands, meters ahead of and to the right of the player. */
-const FROM = { gloves: [0.18, -0.2], carton: [0.22, 0.02], sprayer: [0.18, 0.2], sharps: [0.1, 0.22] };
+const FROM = { gloves: [0.18, -0.2], carton: [0.22, 0.02], sprayer: [0.18, 0.2], sharps: [0.1, 0.22],
+  swab: [0.24, -0.09], strip: [0.27, 0.07], wrapper: [0.14, 0.1], pouch: [0.3, -0.16] };
+// Too thin for a rigid body: one can pass through a floor between two physics steps.
+const FLAT = new Set(["sprayer", "swab", "strip", "wrapper", "pouch"]);
 const DROP_M = 0.45;   // the hands of somebody kneeling or bent over, above the floor
 const KEEP = 6;        // of each kind, so a player pulling gloves on and off does not pile them up
 const SHARPS_M = 3;    // further from the container than this and it comes with you
 // Gloves as the hands wear them (people/handsOn.js), the carton and spray as in interact/session.js.
-const HEX = { gloves: "#6B54B4", board: "#F1F0EC", band: "#5A6E8C", plastic: "#ECEAE4", plunger: "#B4303A", bin: "#C8312B", lid: "#E9EEF2", steel: "#9AA4AC" };
+const HEX = { gloves: "#6B54B4", board: "#F1F0EC", band: "#5A6E8C", plastic: "#ECEAE4", plunger: "#B4303A", bin: "#C8312B", lid: "#E9EEF2", steel: "#9AA4AC",
+  pad: "#F4F6F2", paper: "#E6E9EC", foil: "#B8BEC4", strip: "#E9EDE6", blood: "#8A2A28" };
 
-/** where(): { eye, forward } of the player on foot, or null when there is no floor of theirs to drop on. */
+/**
+ * where(): on foot, { eye, eyeM, forward }; in the ambulance, { host, spot: [x, floor, z] } in the
+ * vehicle's own frame; null when there is nowhere for a thing to go.
+ */
 export function createSpentItems({ scene, physics, where }) {
   const mats = new Map(), dropped = new Map(), later = [];
+  const falling = new Set();
   let box = null, used = 0, count = 0;
   const mat = (name, alpha = 1) => {
     let m = mats.get(name);
@@ -40,6 +52,18 @@ export function createSpentItems({ scene, physics, where }) {
     } else if (kind === "carton") {
       part(block(w, h, d), mat("board"), root, 0, h / 2);
       part(block(w + 0.001, 0.03, d + 0.001), mat("band"), root, 0, h / 2 - 0.03);
+    } else if (kind === "swab") {
+      const wad = part(MeshBuilder.CreateIcoSphere("spent", { radius: 0.5, subdivisions: 1 }, scene), mat("pad"), root, 0, h / 2);
+      wad.scaling.set(w, h, d);
+    } else if (kind === "strip") {
+      part(block(w, h, d), mat("strip"), root, 0, h / 2);
+      part(block(w + 0.0004, h + 0.0004, 0.006), mat("blood"), root, 0, h / 2, d / 2 - 0.003); // the used end
+    } else if (kind === "wrapper" || kind === "pouch") {
+      // Two halves at a slight angle: opened and creased, not a flat card.
+      for (const side of [-1, 1]) {
+        const half = part(block(w, 0.0008, d / 2), mat(kind === "pouch" ? "foil" : "paper"), root, side * 0.004, h / 2, side * d / 4);
+        half.rotation.x = side * Math.atan2(h, d);
+      }
     } else if (kind === "sprayer") {
       part(block(w, 0.012, d), mat("plastic"), root, 0, 0.05);
       for (const side of [-1, 1]) part(block(0.01, 0.026, d), mat("plastic"), root, side * 0.02, 0.031);
@@ -63,23 +87,48 @@ export function createSpentItems({ scene, physics, where }) {
     return true;
   }
 
+  /** Falls straight down onto `floor` and lies on its broadest face. */
+  function flat(root, kind, floor) {
+    const { h, d } = SPENT[kind], tall = h > d;
+    root.rotation.set(tall ? Math.PI / 2 : 0, count * 2.4, 0);
+    const rest = floor + (tall ? d / 2 : 0), entry = { root, rest, fall: { y: root.position.y, vy: 0 } };
+    falling.add(entry);
+    return entry;
+  }
+
   function letGo(kind) {
+    const at = where();
+    if (!at) return null;
     const root = draw(kind);
-    if (!place(root, kind, DROP_M)) { root.dispose(); return null; }
-    // A little off level and turned, so it does not land standing to attention.
-    root.rotation.set(0.5 + (count % 3) * 0.3, count * 2.4, 0.2);
-    const thing = physics.item(root, SPENT[kind]);
-    thing.drop();
+    let entry;
+    if (at.host) { // the ambulance: in the vehicle's frame, so it rides along
+      const [x, floor, z] = at.spot;
+      root.parent = at.host;
+      root.position.set(x + ((count % 4) - 1.5) * 0.08, floor + DROP_M, z + ((count % 3) - 1) * 0.11);
+      entry = flat(root, kind, floor);
+    } else {
+      place(root, kind, DROP_M);
+      if (FLAT.has(kind)) {
+        root.position.x += ((count % 4) - 1.5) * 0.03;
+        entry = flat(root, kind, root.position.y - DROP_M);
+      } else {
+        // A little off level and turned, so it does not land standing to attention.
+        root.rotation.set(0.5 + (count % 3) * 0.3, count * 2.4, 0.2);
+        const thing = physics.item(root, SPENT[kind]);
+        thing.drop();
+        entry = { root, thing };
+      }
+    }
     const mine = dropped.get(kind) ?? dropped.set(kind, []).get(kind);
-    mine.push({ root, thing });
-    if (mine.length > KEEP) { const old = mine.shift(); old.thing.dispose(); old.root.dispose(); }
+    mine.push(entry);
+    if (mine.length > KEEP) { const old = mine.shift(); falling.delete(old); old.thing?.dispose(); old.root.dispose(); }
     return root;
   }
 
   /** A used needle or lancet: into the container, which is set down the first time. */
   function sharp() {
     const at = where();
-    if (!at) return null;
+    if (!at || at.host) return null; // in the ambulance it goes into the wall container
     if (!box) {
       const root = draw("sharps");
       place(root, "sharps", 0.02);
@@ -107,6 +156,11 @@ export function createSpentItems({ scene, physics, where }) {
     dropAfter(kind, seconds) { later.push({ kind, left: seconds }); },
     update(dt) {
       for (let i = later.length - 1; i >= 0; i--) if ((later[i].left -= dt) <= 0) drop(later.splice(i, 1)[0].kind);
+      for (const e of falling) {
+        fallStep(e.fall, e.rest, dt);
+        e.root.position.y = e.fall.y;
+        if (e.fall.y === e.rest) falling.delete(e);
+      }
     },
     /** For checks only. */
     get all() { return [...[...dropped.values()].flat(), ...(box ? [box] : [])]; },

@@ -26,6 +26,10 @@ export const SPENT = {
   carton: { w: 0.084, h: 0.13, d: 0.03, mass: 0.04 },  // the naloxone carton (interact/session.js)
   sprayer: { w: 0.05, h: 0.07, d: 0.02, mass: 0.02 },  // the fired nasal spray
   sharps: { w: 0.18, h: 0.2, d: 0.1, mass: 0.4 },      // a portable sharps container, about 1.4 quarts
+  swab: { w: 0.03, h: 0.008, d: 0.03, mass: 0.002 },    // an alcohol prep pad or gauze square, crumpled
+  strip: { w: 0.006, h: 0.001, d: 0.038, mass: 0.0003 },  // a glucose test strip
+  wrapper: { w: 0.045, h: 0.006, d: 0.11, mass: 0.004 },  // an empty peel pack or backing card
+  pouch: { w: 0.13, h: 0.008, d: 0.17, mass: 0.012 },     // the torn foil pouch of a seal or gauze roll
 };
 
 /**

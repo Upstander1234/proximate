@@ -175,6 +175,7 @@ export function createIvSession({ scene, canvas, patient, handsOn, runtime, sign
     stick = createStick({ limb, gauge, pat: runtime.patient, x: along / geo.len, off, angle, banded: banded() });
     stick.cleaned = swabbed.some((s) => Math.hypot(s.along - along, s.off - off) < 0.022);
     needleOut = false;
+    onSpent?.("wrapper"); // a fresh catheter, out of its pack
     if (awake()) once("wince", `${Subj} wince${pr.plural ? "" : "s"} as the needle goes in.`);
   }
   function rub() {
@@ -358,6 +359,8 @@ export function createIvSession({ scene, canvas, patient, handsOn, runtime, sign
       if (!needleOut && stick.state.maxDepth > 0) onSpent?.("sharp");
     }
     stick = null;
+    if (swabbed.length) onSpent?.("swab");
+    swabbed = [];
     for (const m of all()) m?.setEnabled(false);
     handsOn.hold(null);
     onEnd?.();
