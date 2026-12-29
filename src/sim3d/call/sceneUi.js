@@ -32,7 +32,7 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1 }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null }) {
   const { pr } = runtime.scenario;
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
@@ -161,7 +161,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   // the same composition the 2D game uses, so there is one set of findings in the
   // project rather than two (./exam.js).
   const ears = createEars({ runtime, note, volume, where, signal });
-  const exam = createExam({ runtime, note, record, takes, maxLevel, hear: (id) => ears.listen(id), seesColor });
+  const exam = createExam({ runtime, note, record, takes, maxLevel, hear: (id) => ears.listen(id), seesColor, burns });
   const stroke = createStrokeCheck({ runtime, note, record, takes, speak: (line) => speak(line) });
   /**
    * An assessment the scene declares itself. The act holds the hands for its own seconds
@@ -180,6 +180,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       const line = signsLine(runtime.pres.signs ?? {}, poss, { color: seesColor() });
       if (!line) return;
       note(line); record("finding", { what: "appearance", text: line });
+      exam.lookAtSkin();
     }) },
     // Fingers on the neck for ten seconds: whether there is one, and no number.
     { id: "carotid", label: `Feel for a carotid pulse`, run: () => slow("carotid", () => {

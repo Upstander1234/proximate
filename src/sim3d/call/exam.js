@@ -25,6 +25,7 @@ import { lungSound } from "../../physio/auscultation.js";
 import { HEART_SPOTS, heartWords } from "./auscultate3d.js";
 import { crewHands } from "./edBay.js";
 import { skinByTouch, TOO_DIM } from "./patientLight.js";
+import { burnFinding } from "../people/burns.js";
 
 /**
  * The survey, in the order it is done, and the body region each step examines.
@@ -119,8 +120,9 @@ const FIELD_SEVERE = new Set(["absent", "diminished", "none", "dull", "stridor"]
  * "now" (run it). Left out, every act is instant, which is what it was before.
  * `hear(id)` is called as the stethoscope goes on, so it can be heard (./auscultate3d.js).
  * `seesColor()` is whether there is light enough on the patient to tell color (./patientLight.js).
+ * `burns` is what was painted on the body for a built burn case (../people/burns.js), or null.
  */
-export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null, seesColor = () => true }) {
+export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null, seesColor = () => true, burns = null }) {
   // A number, or a function read each time: a shift's certification can change at the lockers.
   const top = () => (typeof maxLevel === "function" ? maxLevel() : maxLevel);
   const s = runtime.state;
@@ -150,7 +152,22 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     if (!seesColor()) return skinInTheDim();
     const colour = act(LIB.find((a) => a.id === "skin"));
     const lips = act(LIB.find((a) => a.id === "cyan"));
+    if (burns?.seen.has("head")) lookAtSkin("head");
     return { colour, lips };
+  }
+
+  /**
+   * The burns in one survey region, or over the whole body with no region. The skin is the same
+   * one that was painted, so the finding cannot disagree with what is on screen.
+   */
+  function lookAtSkin(region = null) {
+    if (!burns) return null;
+    if (!seesColor()) { if (region) note("It is too dim to see the skin."); return null; }
+    const { burned, text } = burnFinding(burns, region, backReachable());
+    if (region) done.add(`skin_${region}`);
+    note(text);
+    record("finding", { what: "burns", text, ...(burned ? { find: text } : {}) });
+    return { burned, text };
   }
 
   /** The same movement with the glance left out of it: what the hand feels, and nothing of the lips. */
@@ -348,20 +365,30 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
   function sweep() {
     return SWEEP.map((r) => {
       const acts = regionActs(r.region, top());
-      if (!acts.length) return null;
+      // On a burn case every region can be looked at, burned or not, so the list gives nothing away.
+      const skinId = burns ? `skin_${r.region}` : null;
+      if (!acts.length && !skinId) return null;
       return {
         id: r.id,
-        label: () => `${r.label}${acts.every((a) => done.has(a.id)) ? " (done)" : ""}`,
-        children: () => acts.map((a) => ({
-          id: `sweep_${a.id}`,
-          label: () => `${a.label}${done.has(a.id) ? " (done)" : ""}`,
-          run: () => (!takes || takes(`sweep_${a.id}`, () => act(a)) === "now" ? act(a) : null),
-        })),
+        label: () => `${r.label}${acts.every((a) => done.has(a.id)) && (!skinId || done.has(skinId)) ? " (done)" : ""}`,
+        children: () => [
+          ...(skinId ? [{
+            id: `sweep_${skinId}`,
+            label: () => `Look at the skin${done.has(skinId) ? " (done)" : ""}`,
+            // Priced as the skin check (./examTime.js).
+            run: () => (!takes || takes("sweep_skin", () => lookAtSkin(r.region)) === "now" ? lookAtSkin(r.region) : null),
+          }] : []),
+          ...acts.map((a) => ({
+            id: `sweep_${a.id}`,
+            label: () => `${a.label}${done.has(a.id) ? " (done)" : ""}`,
+            run: () => (!takes || takes(`sweep_${a.id}`, () => act(a)) === "now" ? act(a) : null),
+          })),
+        ],
       };
     }).filter(Boolean);
   }
 
-  return { avpu, skin, fields, heartSpots, sweep, listen, backReachable, done, act,
+  return { avpu, skin, lookAtSkin, fields, heartSpots, sweep, listen, backReachable, done, act,
     moves, sitForward, layBack, logroll, rollBack, canSitForward, canLogroll,
     get posture() { return posture; }, get rolled() { return rolled; },
     /** The posture they are sat forward in, or null. The scene moves the body to match. */

@@ -383,7 +383,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (scenePeople.raisedAt) world?.addGround(scenePeople.raisedAt);
   } else if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
   // A built burn case shows on the body.
-  if (scenePeople.patient && sc.S.patient?.burnTbsaFraction) attachBurns(scenePeople.patient, sc.S.patient.burnTbsaFraction);
+  const burns = scenePeople.patient && sc.S.patient?.burnTbsaFraction
+    ? attachBurns(scenePeople.patient, sc.S.patient.burnTbsaFraction) : null;
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
   const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: peopleMemory?.about(`caller:${casualtyId}`) }) : null;
   if (patientRt) patientRt.hour = CALL_HOUR; // what the patient says when asked the time
@@ -403,7 +404,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
-    takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(),
+    takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(), burns,
     ...(shift ? { maxLevel: () => LEVELS[signedLevel()].n } : {}),
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
