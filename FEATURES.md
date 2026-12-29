@@ -193,6 +193,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Places and city streets have their own names: no near-duplicate places (one market, one cafe of each name), no generic ones like "Bistro" or "Home Town", and no bare "Lane" or "Larch Street 1" streets.
 - Every building can be walked into. Detailed fronts for each kind of building. A walk-up between neighbors turns its street door to open ground, never into the wall next door.
+- Doors at real sizes: station apparatus bays stand open under a 4.1 m door, the hospital ambulance entrance is a pair of 2.4 m glass sliding doors, and hinged doors have lever handles.
 - Furniture in your own home is solid: you walk round the sofa, bed, table and counters, not through them. That includes the furniture built into the studio and dorm rooms (bed, desk, kitchen counter, chairs, moving boxes).
 - Sidewalks stop at building walls, and the player steps up onto curbs.
 - Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.
