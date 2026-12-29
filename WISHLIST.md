@@ -21,9 +21,40 @@ Type anything under this line. It does not need to be tidy.
 Every item should also work on a phone or iPad, and stay easy to move to mods or other platforms.
 Which list an item sits in is an estimate.
 
+## Newest priority: make the first call work
+
+Noted Dec 29 and not built or fixed. The problems below were reported on Dec 29 and have not
+been rechecked since.
+
+- A start menu button for the first call, so a player knows it is close to finished, with everything else labelled WIP.
+- A full replay of the first call through to the chart, noting every problem.
+
+Controls:
+- Aiming slightly off the patient, holding Q offers only the bags.
+- Closing that menu does not recapture the mouse.
+- Releasing Q on nothing leaves the menu open.
+- Walking and driving can stutter.
+- "Partner drive to the hospital" shows before there is a patient.
+- No on screen hint to click to look, or how to answer dispatch.
+
+Menus:
+- Searching "overdose" gives a blank list.
+- The character screen's Start button sits below dozens of outfits.
+- Loading takes about 40 seconds, and dispatch waits another 90.
+- The key list leaves out P to skip the wait.
+- The call board still says "drawn at random" after you pick a call.
+
+Looks:
+- About 36 frames per second at the station.
+- Stretched trash bins look like white pillars in the front hall.
+- Grass shows through the hall floor.
+- Kit bags are plain boxes.
+- The speed readout can show "-0 mph".
+- The address says "(large home)".
+
 ## First: finish the move to 3D
 
-Ahead of everything else: every 2D element is replaced by 3D and then removed. What is still
+Ahead of everything but the first call: every 2D element is replaced by 3D and then removed. What is still
 2D is listed under "Still borrowed from the 2D game" below.
 
 ## Second: multiplayer
