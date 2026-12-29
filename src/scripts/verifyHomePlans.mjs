@@ -33,6 +33,7 @@ function blocks(L) {
   return [
     ...(L.local.furniture ?? []).filter(blocksWalker).map(([, x, z, yaw, [w, , d]]) => box(x, z, w, d, yaw)),
     ...(L.local.model?.solids ?? []).map(([, x, z, [w, , d]]) => box(x, z, w, d, L.local.model.yaw)),
+    ...(L.local.boxes ?? []).filter((b) => b.y === 0).map((b) => box(b.x, b.z, b.size[0], b.size[2], b.yaw)),
   ];
 }
 // radius 0 asks only about the walls; a radius also keeps that far off the furniture.

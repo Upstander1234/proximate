@@ -826,6 +826,14 @@ export function applyEffects(n, e, label) {
   return out;
 }
 
+// Moving day left for later: the boxes are still packed until this is done (the 3D apartment).
+export const boxesPacked = (g) => (g.life.seen?.arrival ? !!g.life.flags?.boxesPacked : g.life.day === 1);
+export function unpackBoxes(g) {
+  if (!g.life.flags?.boxesPacked || g.life.onShift) return g;
+  const n = advance(g, 3);
+  return applyEffects({ ...n, life: { ...n.life, flags: { ...n.life.flags, boxesPacked: false } } }, { mood: 4, fatigue: 6 }, "Unpacked the boxes.");
+}
+
 // Run one activity: time passes first, then its effects land.
 export function doActivity(g, actId, rng = Math.random) {
   const act = ACTIVITIES.find((a) => a.id === actId);

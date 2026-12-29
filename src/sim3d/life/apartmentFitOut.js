@@ -7,6 +7,7 @@ import "@babylonjs/loaders/glTF";
 import { blockWalker, furnishHouse } from "../world/furnish.js";
 import { FLOOR_TOP } from "../world/interiors.js";
 import { apartmentStations } from "./apartmentPlan.js";
+import { dressHome } from "./homeDressing.js";
 import { publicUrl } from "../../publicUrl.js";
 import { finishModel } from "../render/finishes.js";
 
@@ -33,6 +34,9 @@ function openFrontWall(meshes) {
 export async function furnishApartment(scene, room) {
   const { furniture, model } = room.local;
   const root = await furnishHouse(scene, room, furniture);
+  const dressing = dressHome(scene, room);
+  dressing.root.parent = root;
+  root.metadata = { showBoxes: dressing.showBoxes };
   if (model) {
     const c = await LoadAssetContainerAsync(publicUrl(`/models/story/${model.file}.glb`), scene);
     const inst = c.instantiateModelsToScene((n) => `${n}_home`, false, { doNotInstantiate: true });
