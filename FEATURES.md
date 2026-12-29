@@ -115,7 +115,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The ambulance bay is at the curb in front of the trauma center's ambulance doors, under a canopy. The partner pulls up there.
 - A walkable resuscitation room (9 by 7 m) stands just inside the automatic ambulance doors, with a headwall, exam light, counter and sink, crash cart, shelving and the hospital's bed and staff. You wheel the cot in, move the patient across and then give your report.
 - In the resuscitation room, standing by the hospital's bed offers raise, lower, rails and "Slide the patient across". The slide follows the bed's own rules (brake, rails, height gap, staff with free hands), and the crew cannot clear while the patient is still on your cot. Once across, the patient lies on the hospital's bed. A move the team had to strain through gets a remark from them.
-- The Zero-To-Hero corner diner story screen has a modeled 3D room (windows onto the street, red booths, counter with display cases, stools), ready for the story frame to plug in through `storyScene("diner")`.
+- The Zero-To-Hero corner diner story screen has a modeled 3D room (windows onto the street, red booths, counter with display cases, stools), ready for the story frame to plug in through `storyScene("diner")`. Its booth and window bench seats are a real 0.46 m high.
 - Building fires with smoke: a fire grows with its fuel and windows, climbs floor to floor and can be put out with water. Flames show at the windows, a smoke column leans with the wind, smoke indoors cuts how far you can see, and burned windows stay black. Add `&fire` to a `?3d` address to start one near you (`&fire=<building id>` picks the building).
 
 ## Testing
