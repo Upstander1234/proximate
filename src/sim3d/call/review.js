@@ -29,6 +29,7 @@ const DEVICE_NAMES = {
   monitor_pads: "the defib pads", monitor_capno: "the capnography line",
 };
 const DRUG_NAMES = { naloxone_in: "naloxone", naloxoneIN: "naloxone",
+  otcAnalgesic: "over the counter pain reliever",
   aedShock: "AED shock", defib: "defibrillation", cardiovert: "synchronized shock" };
 const ROOM_NAMES = { living: "living room" };
 
@@ -61,6 +62,12 @@ function sentence(e, pr) {
       if (e.id === "aedShock") return `You shocked ${obj} with the AED.`;
       if (e.id === "defib") return `You defibrillated ${obj}${at}.`;
       if (e.id === "cardiovert") return `You gave ${obj} a synchronized shock${at}.`;
+      if (e.mg != null) {
+        // Tablets by hand (interact/aspirinSession.js).
+        const what = `${e.mg} mg of ${e.name ?? words(e.id)}`;
+        const line = e.chewed ? `You had ${obj} chew ${what}.` : `You gave ${obj} ${what}, swallowed whole.`;
+        return e.name === "aspirin" && e.askedAllergies === false ? `${line} You had not asked about allergies.` : line;
+      }
       const name = DRUG_NAMES[e.id] ?? words(e.id);
       const amount = e.amount != null ? `${e.amount} mg of ` : "";
       return /naloxone_?in/i.test(e.id ?? "") ? `You gave ${amount}${name} up ${poss} nose.` : `You gave ${amount}${name}.`;

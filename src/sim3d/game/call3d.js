@@ -59,6 +59,7 @@ import { createCaseBoard, BOARD_REACH } from "../ui/caseBoard.js";
 import { createMedicalMenu } from "../ui/medicalMenu.js";
 import { createExamTimer } from "../call/examTime.js";
 import { createNaloxoneSession } from "../interact/session.js";
+import { createAspirinSession } from "../interact/aspirinSession.js";
 import { createBvmSession } from "../interact/bvmSession.js";
 import { createAdjunctSession } from "../interact/adjunctSession.js";
 import { createSuctionSession } from "../interact/suctionSession.js";
@@ -726,11 +727,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let nasal = null; // naloxone in the player's hands
   let mask = null;  // the bag-valve-mask in the player's hands
   let adjunct = null, suction = null, oxygen = null, stick = null; // the airway adjuncts, the catheter, the cylinder, the glucose meter
+  let pills = null; // the drug box's tablets
   let vascular = null; // IV and IO lines (../call/vascularKit.js)
   let trauma = null; // bleeding control and the other trauma items (../trauma/)
   /** Any hands-on session that has the player kneeling at the face. */
   let ecg12 = null; // the 12-lead: electrodes in the player's hands, then the printout (interact/twelveLeadCall.js)
-  const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active || stick?.active || trauma?.active || ecg12?.active || vascular?.active || examHands.active);
+  const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active || stick?.active || pills?.active || trauma?.active || ecg12?.active || vascular?.active || examHands.active);
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.isEnabled() && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
   let drive = { x: 0, y: 0 }; // the touch stick while seated: x steers, y up is the throttle
@@ -2026,6 +2028,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       sceneUi.fingerstick3d = stick;
     }
     stick?.update(dt);
+    if (!pills && scenePeople.handsOn && sceneUi) {
+      pills = createAspirinSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal });
+      sceneUi.pills3d = pills;
+    }
+    pills?.update(dt);
     if (!trauma && scenePeople.handsOn && sceneUi) {
       trauma = createTrauma({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, crew: headHolder,
         onSpent, gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });
@@ -2313,7 +2320,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const tutorial = call && !PATROL && !touch && !GUEST ? createTutorial({ settings }) : null;
   // Phones and tablets (../ui/touchControls.js). The buttons send the keys above; only the
   // stick, the look drag and the menu are wired here.
-  const HANDS = { naloxone: () => nasal, bvm: () => mask, adjunct: () => adjunct, suction: () => suction, oxygen: () => oxygen, fingerstick: () => stick, trauma: () => trauma, ecg12: () => ecg12?.hands, vascular: () => vascular };
+  const HANDS = { naloxone: () => nasal, bvm: () => mask, adjunct: () => adjunct, suction: () => suction, oxygen: () => oxygen, fingerstick: () => stick, aspirin: () => pills, trauma: () => trauma, ecg12: () => ecg12?.hands, vascular: () => vascular };
   const openMenu = (self) => {
     if (menu.isOpen) { menu.close(); return; }
     if (!openInteraction(self, { held: false })) say(self ? "Nothing to do from here." : "Nothing there to use.");
@@ -2741,7 +2748,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
-      () => stick?.dispose?.(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
+      () => stick?.dispose?.(), () => pills?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
       () => third.dispose?.(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }

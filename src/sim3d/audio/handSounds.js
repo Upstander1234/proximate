@@ -23,6 +23,9 @@ export const HAND_SOUNDS = {
   suck: [["n", 0, 0.35, 0.16, 700]],
   lancet: [["n", 0, 0.01, 0.45, 4200], ["n", 0.035, 0.012, 0.25, 3000]],
   beep: [["t", 0, 0.12, 0.08, 2000, 2000]],
+  pills: [["n", 0, 0.012, 0.16, 3800], ["n", 0.03, 0.01, 0.09, 4600]],
+  capoff: [["n", 0, 0.015, 0.3, 2400], ["n", 0.03, 0.05, 0.08, 1500]],
+  crunch: [["n", 0, 0.05, 0.2, 2100], ["n", 0.22, 0.05, 0.17, 1800], ["n", 0.47, 0.05, 0.14, 2000], ["n", 0.75, 0.04, 0.1, 1700]],
 };
 // The same sound is not started again sooner than this, so a steady pull is not a buzz.
 const GAP_S = { strap: 0.14, ratchet: 0.07, snip: 0.16, wipe: 0.18, default: 0.05 };

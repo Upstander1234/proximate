@@ -15,7 +15,7 @@ const contexts = [];
 for (const onFoot of [true, false]) for (let bits = 0; bits < 32; bits++) {
   contexts.push({ onFoot, holdingCot: !!(bits & 1) && onFoot, cuff: !!(bits & 2), bag: !!(bits & 4), radio: !!(bits & 8), talk: !!(bits & 16) });
 }
-for (const session of ["naloxone", "bvm", "adjunct", "suction", "oxygen", "fingerstick", "ecg12"]) contexts.push({ onFoot: true, session });
+for (const session of ["naloxone", "aspirin", "bvm", "adjunct", "suction", "oxygen", "fingerstick", "ecg12"]) contexts.push({ onFoot: true, session });
 for (const ctx of contexts) {
   const want = touchLayout(ctx).buttons.map((b) => b.id);
   const got = new Set(Object.values(padLayout(ctx).buttons).map((b) => b.id));

@@ -13,6 +13,7 @@ import { airwayBlockReason } from "../../orderGates.js";
 import { ROLLABLE, ROLL_S, rollBlocked, sideOf } from "../../call/position.js";
 import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
+import { engineDoses } from "../interact/aspirin.js";
 import { interview } from "./interview.js";
 import { reassuresPatient } from "./refusal.js";
 import { orientationAsked, orientationAnswer } from "./refusalForm.js";
@@ -218,6 +219,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       // until the plunger is pressed with the nozzle in a nostril.
       api.onPick?.("naloxone");
       api.hands3d?.start();
+    } },
+    { id: "aspirin", label: "Aspirin", run: () => {
+      // The drug box's bottles go in front of the player (../interact/aspirinSession.js); nothing is
+      // given until the tablets are in the patient's mouth.
+      api.onPick?.("aspirin");
+      api.pills3d?.start();
     } },
     // Gloves start off: nothing puts them on but the player.
     { id: "gloves", label: () => (ppe.gloves ? "Take your gloves off" : "Put on gloves"), run: () => {
@@ -550,6 +557,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     if (!q) return [];
     const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     note(`YOU: "${esc(q)}"`);
+    if (/allerg/i.test(q)) askedAllergies = true;
     // A6. The crew's own words are the only thing that settles either of them: no prompt says so,
     // no entry in the ring offers it, and nothing on screen shows how settled they are. Saying it
     // twice adds nothing, because each is already at its ceiling.
@@ -584,6 +592,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${runtime.scenario.staging.bystander.label.toUpperCase()}: ${ack}` }];
     const deliver = (list) => {
       for (const h of list) {
+        if (/allerg/i.test(`${h.say ?? ""} ${h.find ?? ""}`)) askedAllergies = true;
         if (h.say) note(esc(h.say)); // a model's words are text, never markup
         if (h.find) record("finding", { what: `history:${h.find}`, text: h.find });
       }
@@ -595,6 +604,21 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     return heard;
   }
   let talk = null;
+  let askedAllergies = false;
+  /** Tablets from the drug box (../interact/aspirinSession.js): handed over, then chewed or not. */
+  function tabletsInMouth(t) { note(`${Subj} put${pr.plural ? "" : "s"} the ${t.count === 1 ? "tablet" : `${t.count} tablets`} in ${poss} mouth.`); }
+  function tabletsRefused() { note(`${Subj} do${pr.plural ? "" : "es"} not open ${poss} mouth for them.`); }
+  function toldToChew() { note(`YOU: "Chew these up. Don't swallow them whole."`); }
+  function tabletsTaken(t) {
+    note(t.chewed ? `${Subj} chew${pr.plural ? "" : "s"} them up and swallow${pr.plural ? "" : "s"}.` : `${Subj} swallow${pr.plural ? "" : "s"} them whole.`);
+    const doses = engineDoses(t);
+    for (const id of doses) runtime.give(id);
+    const got = Object.entries(t.mg);
+    for (const [drug, mg] of got) {
+      const id = drug === "aspirin" ? "aspirin" : "otcAnalgesic";
+      record("dose", { id: doses.includes(id) ? id : "tablets", name: drug, mg, count: t.count, chewed: t.chewed, askedAllergies });
+    }
+  }
   /** The end of a hands-on naloxone device: what reached the nose, if anything.
    *  One 4 mg/0.1 mL device per dose; repeat every 2-3 min as needed (nasal spray label). [A] */
   function sprayed({ mg, target }) {
@@ -606,7 +630,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
 
   const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, onPick: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
-    adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null,
+    adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null,
+    tabletsInMouth, tabletsRefused, toldToChew, tabletsTaken,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,
     /** Both hands off the patient at once: "Clear!" (call/cardiac.js). */
     handsOff() { letGo(true); maskOff(); },

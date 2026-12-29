@@ -147,6 +147,7 @@ export function gateByStock(actions, setup) {
 // stand for. An id that is not listed needs no certification.
 const ITEM = [
   [/^narcan$/, "naloxone_in"],
+  [/^aspirin$/, "aspirin"],
   [/^trauma_collar$/, "cCollar"],
   [/^trauma_seal$/, "chestSeal"],
   [/^ox$|^mon_spo2$/, "pulseox"],
