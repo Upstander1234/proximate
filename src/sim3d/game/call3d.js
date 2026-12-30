@@ -159,6 +159,7 @@ import { atPatrolSite } from "../call/patrolSites.js";
 import { curbEdge, pathToCurb, edPlace, edDoorway, workDoors } from "../call/erArrival.js";
 import { publicUrl } from "../../publicUrl.js";
 import { createCoopSeat } from "../coop/seat.js";
+import { decodeModelImagesOffThread } from "../render/offThreadImages.js";
 import { onSceneSpots, parkedPose } from "../call/onScene.js";
 import { GRAVITY, MPH } from "../../world/units.js";
 
@@ -205,6 +206,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   coopSeat?.blockKeys(ac.signal);
   let padLast = null;
   const engine = new Engine(canvas, true);
+  decodeModelImagesOffThread(engine);
   Object.assign(started, { ac, engine });
   const scene = new Scene(engine);
   scene.clearColor.set(0.55, 0.62, 0.68, 1);
@@ -242,7 +244,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // ?site=N: a PATROL call's address, one of the campus houses (call/patrolSites.js).
   const CITY = gameMap(qs.get("map") ?? "city", sc.staging.place);
   const MAP = PATROL && qs.get("site") != null && !CITY.callPlace ? atPatrolSite(CITY, Number(qs.get("site"))) : CITY;
-  const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true }) : null;
+  const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true, defer: true }) : null;
+  await world?.prime();
   if (!world) {
     const ground = MeshBuilder.CreateBox("ground", { width: 600, height: 1, depth: 600 }, scene);
     ground.position.y = -0.5; ground.material = mat(0.32, 0.34, 0.33);

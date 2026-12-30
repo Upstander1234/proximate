@@ -16,6 +16,7 @@ import { signalState, approachGroup } from "../world/buildWorld.js";
 import { PARK_W, parkingOn, travelWidth } from "../world/streetRules.js";
 import { MPH } from "../../world/units.js";
 import { railLayout } from "../rail/railLogic.js";
+import { ambientConditions } from "../world/ambientConditions.js";
 
 const DEFAULT_WIDTH = { highway: 22, freeway: 22, ramp: 7, arterial: 14, shoppingStreet: 8, lane: 5, local: 9, alley: 5 };
 const DEFAULT_LANES = { highway: 6, freeway: 6, arterial: 4, local: 2, lane: 2, alley: 1, ramp: 1, shoppingStreet: 2 };
@@ -146,10 +147,14 @@ function segDir(P, i, t) {
  * opts: { rng, count, hour, avoid (node ids never chosen as trip ends),
  *   focus (() => { x, y }: trips start and end within `reach` m of it, so a 100 km^2 map keeps its
  *   cars round the player instead of spread across the region),
- *   driverOverride (fields merged into every drawn driver; tests use it for sober, rested drivers) }.
+ *   driverOverride (fields merged into every drawn driver; tests use it for sober, rested drivers),
+ *   weather (a { drive, grip } object, or a getter for it, read each step: rain, fog, snow and a
+ *   road still wet after rain slow the cars and stretch their braking; left out, it reads the
+ *   world's current conditions from world/ambientConditions.js, which is a dry clear day until
+ *   game/immersion.js sets them) }.
  * amb: { x, y, vx, vy, sirenOn } in map coordinates, or null.
  */
-export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = [], driverOverride = null, focus = null, reach = 900 } = {}) {
+export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = [], driverOverride = null, focus = null, reach = 900, weather = null } = {}) {
   const g = buildRoadGraph(map);
   const nodeIds = map.nodes.map((n) => n.id).filter((id) => !avoid.includes(id) && (g.out.get(id)?.length ?? 0) > 0);
   const sigOffset = new Map((world?.signals ?? []).map((s) => [s.node, s.offset]));
@@ -351,7 +356,18 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
   }
 
   function step(dt, t, amb) {
-    for (const car of cars) car.box = boxOf(car);
+    // Weather this step: the driver's model is rebuilt when it changes, so a shower that starts
+    // mid-trip lowers desired speed and braking without resetting the car. With no weather given,
+    // it reads the world's ambient conditions. Read only here, never at construction.
+    const w = weather ? (typeof weather === "function" ? weather() : weather) : ambientConditions();
+    const wKey = w ? `${w.drive}/${w.grip}` : "";
+    for (const car of cars) {
+      car.box = boxOf(car);
+      if (car.wKey !== wKey) {
+        car.wKey = wKey;
+        car.p = driverParams(car.d, (car.edge ?? car.path[0]).speed, w);
+      }
+    }
     for (const car of cars) {
       // Siren notice and reaction.
       if (amb?.sirenOn && !car.yielding && car.reaction !== "oblivious") {
@@ -409,7 +425,7 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
       }
       {
         const r = edgeAt(car);
-        if (r && r !== car.edge) { car.edge = r; car.p = driverParams(car.d, r.speed); }
+        if (r && r !== car.edge) { car.edge = r; car.p = driverParams(car.d, r.speed, w); }
       }
       place(car);
       car.box = boxOf(car); // live, so a car later in this loop sees it

@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # onnxruntime-node downloads a native binary during install. That download
+      # sometimes times out on the hosted runner, so retry a failed install.
+      - name: Install dependencies
+        run: |
+          npm config set fetch-retries 5
+          npm config set fetch-retry-maxtimeout 120000
+          for attempt in 1 2 3; do
+            if npm ci --no-audit --no-fund; then
+              exit 0
+            fi
+            echo "npm ci failed on attempt $attempt; retrying in 20s"
+            sleep 20
+          done
+          exit 1
+
+      # Plain-node verification scripts only: no browser, no physiology engine.
+      # The allow-list and exclusion rules live in tools/runNodeTests.mjs.
+      - name: Node tests
+        run: npm test
+
+      - name: Lint source
+        run: npx eslint src
+
+      - name: Production build
+        run: npx vite build

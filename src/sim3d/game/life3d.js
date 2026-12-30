@@ -115,7 +115,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   scene.physicsEnabled = false;   // nothing here is simulated; the colliders serve the walking camera
   const look = installPhotoreal(scene, { quality: settings.get().graphicsQuality });
   settings.subscribe((v) => look.setQuality(v.graphicsQuality));
-  const world = buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true });
+  const world = buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true, defer: true });
+  await world.prime();
   const parkedCars = await createParkedCars(scene, world);
   const rail = createRail3d(scene, { map: MAP, hour: g.life.hour });
 
