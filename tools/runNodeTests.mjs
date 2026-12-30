@@ -90,6 +90,9 @@ export const ALLOW_LIST = [
   "verifyCareerScreen",          // 3D career and roster screen data, and its start menu wiring
   "verifyCoopShared",            // co-op: host call state shared with the guest (shared.js, seat.js)
   "verifyFreeHands",             // crew task and free-hands rows on the 3D HUD
+  "verifyScenarioObjectives",    // scenario objectives and end-of-call learning points
+  "verifySceneVariation",        // scene variation, case codes, dynamic events
+  "verifyTraining",              // guided training cases and the education training tab
 ];
 
 function parseArgs(argv) {

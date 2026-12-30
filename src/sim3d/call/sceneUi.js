@@ -26,6 +26,7 @@ import { hasPulse } from "../equipment/monitorLogic.js";
 import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
 import { signsLine } from "./patientSigns.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
+import { createReassessment, fileFinding, recheckList } from "./reassess.js";
 import { createEars } from "./auscultate3d.js";
 import { createCompressions } from "./compressions.js";
 import { createStrokeCheck } from "./strokeCheck.js";
@@ -70,7 +71,21 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   // The same moments, kept as records rather than prose: this is what the handoff
   // and the debrief are allowed to draw on, so what the player never saw, never
   // measured and never gave cannot appear in either.
-  const record = (kind, extra) => { events.push({ t: now(), kind, ...extra }); };
+  //
+  // A finding the crew has made before goes through the reassessment ledger (./reassess.js):
+  // it is filed with what it was last time, and when it changed, a reassessment line is filed
+  // and shown beside it. The first time any check is made, nothing extra is recorded.
+  const reassess = createReassessment();
+  const record = (kind, extra) => {
+    const t = now();
+    if (kind === "finding") {
+      const filed = fileFinding(reassess, extra, t);
+      for (const e of filed) events.push({ t, ...e });
+      if (filed.length > 1) note(filed[1].text);
+      return;
+    }
+    events.push({ t, kind, ...extra });
+  };
   const measured = {};   // vital -> { value, at }, written only by a device
 
   const oxState = { on: false, at: 0, last: 0, offset: 0 };
@@ -178,7 +193,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   const slow = (id, fn) => (!takes || takes(id, fn) === "now" ? fn() : null);
 
   const ACTIONS = [
-    { id: "rouse", label: "Tap shoulders and shout", run: () => slow("rouse", () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", by: "player", text: s }); }) },
+    { id: "rouse", label: "Tap shoulders and shout", run: () => slow("rouse", () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", by: "player", key: "rouse", text: s }); }) },
     { id: "pupils", label: "Penlight: pupils", run: () => slow("pupils", () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); }) },
     // Looking at him: breathing, airway noise, color, skin, posture — every one of them read off
     // the engine (patientSigns.js), none of them a number and none of them a measurement.
@@ -318,6 +333,28 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     // declares for it; a region with nothing to do on this patient is not offered.
     { id: "sweep", label: "Head-to-toe survey", children: () => exam.sweep() },
   ];
+  // REASSESSMENT. Any check the crew has already done can be run again from one entry, and the
+  // repeat is filed beside its last result (./reassess.js). The act is the same action the menu
+  // already offers, with its own seconds and the same patient, so nothing new happens here.
+  const RECHECK_ACTION = { rouse: "rouse", loc: "avpu", pupils: "pupils", skin: "skin", cyan: "skin",
+    appearance: "look", pulse: "carotid" };
+  function recheckLookup(key) {
+    const act = RECHECK_ACTION[key];
+    if (act) {
+      const a = ACTIONS.find((x) => x.id === act);
+      return a ? { id: a.id, run: () => { letGo(true); a.run(); } } : null;
+    }
+    if (key.startsWith("lung:")) {
+      const f = exam.fields().find((x) => x.id === `lung_${key.slice(5)}`);
+      return f ? { id: f.id, run: () => { letGo(true); f.run(); } } : null;
+    }
+    if (key.startsWith("heart:")) {
+      const h = exam.heartSpots().find((x) => x.id === `heart_${key.slice(6)}`);
+      return h ? { id: h.id, run: () => { letGo(true); h.run(); } } : null;
+    }
+    return null;
+  }
+  const recheckEntries = () => recheckList(reassess, recheckLookup);
   function maskOff() {
     if (!bag.on) return;
     bag.on = false; bag.down = null; bag.helper = false; bag.helperUp = null;
@@ -707,8 +744,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     offChest(opts) { return cpr.stop(opts); },
     /** Your compressions, for the scene, the monitor and the touch button. */
     cpr,
-    /** The patient's own actions, for the interaction ring to list. */
-    actions: () => ACTIONS,
+    /** The patient's own actions, for the interaction ring to list. Reassess once any check is done. */
+    actions: () => {
+      const repeat = recheckEntries();
+      return repeat.length ? [...ACTIONS, { id: "reassess", label: "Reassess", children: () => recheckEntries() }] : ACTIONS;
+    },
     /** How close the player's hands have to be for those actions. */
     reach: REACH_M,
     /** What a device measured, newest value per vital, for the handoff. */

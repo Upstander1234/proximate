@@ -13,6 +13,7 @@ import { openCustomizer, savedLook } from "./ui/customize.js";
 import { createShiftPanel } from "./shift/shiftPanel.js";
 import { openSharedCall } from "./overlay/sharedCall.js";
 import { onSceneRequest } from "./call/onScene.js";
+import { caseFromUrl } from "../scenarios/variation.js";
 import { startPadMenus } from "./ui/gamepad.js";
 import { recordCall, recordShift } from "./shift/achievements3d.js";
 import { showAchievements } from "./ui/achievementToast.js";
@@ -53,8 +54,11 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     // A case picked in Medical Education Mode wins over it.
     // A case picked on the menu or at the board; without one, the call is drawn when it is needed.
     const chosen = board ? board.key : picked;
+    // ?case=CODE (scenarios/variation.js): that scenario, with the same variation every time.
+    // loadScenario reads the same code from the address, so the two always agree.
+    const recase = chosen || board ? null : caseFromUrl(location.search);
     const onScene = chosen || board ? null : onSceneRequest(location.search, PLAYABLE);
-    const scen = chosen ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
+    const scen = chosen ?? recase?.scen ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
     const params = onScene ? { scen, onscene: "1" } : { scen };
     // ?fire: a building fire near where the call starts (world/fire.js), to see and try it.
     const fire = new URLSearchParams(location.search).get("fire");
