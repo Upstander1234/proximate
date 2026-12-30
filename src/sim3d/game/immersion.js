@@ -8,9 +8,16 @@
 //     (audio/music.js);
 //   - captions for every spoken line (ui/captions.js);
 //   - the weather the player picked: light, haze, rain or snow, and the sound of rain
-//     (render/weather.js, audio/rain.js).
+//     (render/weather.js, audio/rain.js);
+//   - its change through a shift (render/weatherCycle.js, on unless `weatherCycle` is false): the
+//     spell moves on every few minutes, the road settles wet or snowy and dries after, a caption
+//     says when the weather turns, and the world's ambient conditions (world/ambientConditions.js)
+//     pass the settled grip and pace to traffic.
 // Nothing here touches the physiology or the call's rules.
 import { applyDaylight } from "../render/daylight.js";
+import { weatherOf } from "../render/weatherTable.js";
+import { createWeatherCycle } from "../render/weatherCycle.js";
+import { setAmbientConditions } from "../world/ambientConditions.js";
 import { createMixer } from "../audio/mixer.js";
 import { setHandStage } from "../audio/handSounds.js";
 import { createAcoustics } from "../audio/acoustics.js";
@@ -26,8 +33,11 @@ import { ambientGain } from "../ui/settings.js";
  * look: what installPhotoreal returned. third: the player body (player/thirdPerson.js), whose meshes
  * are not walls. settings: the 3D settings store. hour: local clock hours for the light.
  * skyLook: installPhotoreal's result for the weather, where `look` is left out to keep the light.
+ * weatherCycle: let the weather change through the shift (render/weatherCycle.js), starting from
+ * the player's weather setting; on by default, and the "Weather changes during a shift" setting
+ * can hold it still. weatherRng: the draw for the spells (injected for tests).
  */
-export function createImmersion({ scene, look, skyLook = look, world = null, third = null, settings = null, date = new Date(), hour = 12, lite = false }) {
+export function createImmersion({ scene, look, skyLook = look, world = null, third = null, settings = null, date = new Date(), hour = 12, lite = false, weatherCycle = true, weatherRng = Math.random }) {
   const sun = look ? applyDaylight(scene, look, { date, hour }) : null;
   const captions = createCaptions();
   const acoustics = createAcoustics(scene, {
@@ -37,6 +47,19 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
   });
   let mixer = null, music = null, radio = null, rain = null;
   const weather = skyLook ? createWeather(scene, skyLook, { lite }) : null; // after the daylight it dims
+  // The weather through the shift, and the road's settled grip. Without a cycle, the player's
+  // setting is the weather and its table values are the road.
+  const cycle = weatherCycle ? createWeatherCycle({ rng: weatherRng, start: settings?.get().weather ?? "clear", hour }) : null;
+  // pickedWeather is the last weather the player chose in the settings; the cycle's own kind moves
+  // on from it, and only a new pick from the settings resets the cycle.
+  let pickedWeather = settings?.get().weather ?? "clear", pendingWeather = null;
+  const conditions = () => {
+    if (cycle) return cycle.conditions();
+    const w = weatherOf(pickedWeather);
+    return { kind: pickedWeather, grip: w.grip, drive: w.drive };
+  };
+  // Traffic reads the ambient conditions each step (world/ambientConditions.js).
+  setAmbientConditions(conditions());
   const offs = [];
   // The buses whose level nothing else sets from the master volume (the street, engine, siren and monitor do).
   const setVolumes = (v) => {
@@ -47,6 +70,13 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
     captions.setEnabled(v.captions !== false);
     captions.setScale(v.textSize ?? 1);
     weather?.set(v.weather ?? "clear");
+    // A new pick from the settings starts a fresh spell from that weather. Other settings changing
+    // (volume, captions) leave the weather where the cycle has taken it.
+    if ((v.weather ?? "clear") !== pickedWeather) {
+      pickedWeather = v.weather ?? "clear";
+      cycle?.reset(pickedWeather);
+      setAmbientConditions(conditions());
+    }
     music?.setBackground(!!v.backgroundMusic, v.musicVolume ?? 0.5);
   }));
 
@@ -73,11 +103,27 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
     voiceOutput: () => (mixer ? { ctx: mixer.ctx, node: mixer.bus("voice") } : null),
     onLine: (part, who) => captions.show(who, part),
     onSpeak: (on) => mixer?.speaking(on),
+    /** What to drive and how the road grips now: { kind, grip, drive }. */
+    conditions,
+    /** The weather changed since the last call: { kind, note } | null (also shown as a caption). */
+    takeWeatherChange() { const p = pendingWeather; pendingWeather = null; return p; },
     /**
      * Each frame. at: the listener's eye; forward: where they face (unit vector);
      * vehicle: "cab" | "box" | null. Returns { room, surface } for the footsteps.
      */
     update(dt, at, { vehicle = null, forward = null, feet = null } = {}) {
+      // The weather moves on unless the player turned changing weather off. Done before the rain
+      // sound is set below, so rain starts and stops on the frame the spell changes.
+      if (cycle && dt > 0 && dt < 5 && settings?.get().changingWeather !== false) {
+        const ev = cycle.update(dt);
+        if (ev.changed) {
+          weather?.set(ev.kind);
+          pendingWeather = { kind: ev.kind, note: ev.note };
+          captions.show("Weather", ev.note);
+        }
+      }
+      // The road settles every frame: traffic picks the new grip and pace up on its next step.
+      if (cycle) setAmbientConditions(cycle.conditions());
       const heard = acoustics.update(dt, at, { vehicle, feet });
       mixer?.setRoom(heard.room);
       weather?.update(at, heard.room);
