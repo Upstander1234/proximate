@@ -92,7 +92,6 @@ export const ALLOW_LIST = [
   "verifyFreeHands",             // crew task and free-hands rows on the 3D HUD
 ];
 
-
 function parseArgs(argv) {
   const opts = { list: false, only: null, timeoutMs: 120000 };
   for (const arg of argv) {
