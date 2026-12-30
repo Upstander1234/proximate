@@ -14,6 +14,7 @@ import AdminReviewTab from "./AdminReviewTab.jsx";
 import ProfileSettings from "./ProfileSettings.jsx";
 import DailyChallengeTab from "./DailyChallengeTab.jsx";
 import AuscultationPracticeTab from "./AuscultationPracticeTab.jsx";
+import TrainingTab from "./TrainingTab.jsx";
 
 // Flashcards (Spaced Lab) replaced the older MCQ, study, assessment,
 // progress and lecture tabs. Their component files are kept.
@@ -22,6 +23,7 @@ const TABS = [
   { key: "adaptive", label: "Adaptive Exam" },
   { key: "daily", label: "Daily Challenge" },
   { key: "auscultation", label: "Auscultation Practice" },
+  { key: "training", label: "Training Cases" },
   { key: "submit", label: "Submit a Question" },
   { key: "submitMedicdle", label: "Submit a Case" },
 ];
@@ -138,6 +140,7 @@ export default function EducationApp({ onExit }) {
         ))}
       {tab === "daily" && <DailyChallengeTab user={user} onOpenMedicdleSubmit={() => setTab("submitMedicdle")} />}
       {tab === "auscultation" && <AuscultationPracticeTab user={user} />}
+      {tab === "training" && <TrainingTab />}
       {tab === "submit" && <SubmitQuestionForm user={user} />}
       {tab === "submitMedicdle" && <SubmitMedicdleForm user={user} />}
       {tab === "admin" && admin && <AdminReviewTab user={user} />}

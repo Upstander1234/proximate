@@ -88,6 +88,9 @@ export const ALLOW_LIST = [
   "verifyCaseBoardText",         // station call board text
   "verifyKeyList",               // pause menu key list data
   "verifyUiWiring",              // UI wiring: loading screens, menu split, customizer, governor
+  "verifyScenarioObjectives",    // scenario objectives and end-of-call learning points
+  "verifySceneVariation",        // scene variation, case codes, dynamic events
+  "verifyTraining",              // guided training cases and the education training tab
 ];
 
 function parseArgs(argv) {
