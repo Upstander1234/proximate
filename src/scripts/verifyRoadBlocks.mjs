@@ -59,7 +59,7 @@ const burn = (incident, id, at, t = 1) => incident.post("fire.started", { id, at
   const atB = two.find((r) => r.from === "b"), atC = two.find((r) => r.from === "c");
   // Junctions b and c: 9 m roads, so a pad of 4.5 + 1 = 5.5 m each end of the 200 m block.
   check("the b-end row stands 2.2 m inside the pad, near the kerb line", near(atB.x, 200 + 5.5 + BLOCK_INSET_M, 1e-9) && near(atB.y, 200, 1e-9), `(${atB.x.toFixed(1)}, ${atB.y})`);
-  check("the c-end row stands 2.2 m inside the other end", near(atC.x, 400 - 5.5 - BLOCK_INSET_M, 1e-9) && near(atC.y, 200, 1e-9), `(${atB.x.toFixed(1)}, ${atC.y})`);
+  check("the c-end row stands 2.2 m inside the other end", near(atC.x, 400 - 5.5 - BLOCK_INSET_M, 1e-9) && near(atC.y, 200, 1e-9), `(${atC.x.toFixed(1)}, ${atC.y})`);
   check("each row faces the junction its traffic comes from", near(atB.face.x, -1) && near(atB.face.y, 0) && near(atC.face.x, 1) && near(atC.face.y, 0));
   check("rotY turns the row's +z to its face", near(Math.sin(atB.rotY), -1) && near(Math.cos(atB.rotY), 0) && near(Math.sin(atC.rotY), 1));
   check("a row spans the road less 0.5 m at each kerb", near(atB.cover, 9 - 2 * KERB_CLEAR_M) && atB.width === 9 && atB.units === 4 && atB.edge === "b>c" && atC.edge === "c>b");
