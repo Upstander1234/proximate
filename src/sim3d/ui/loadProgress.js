@@ -50,4 +50,5 @@ export const LOAD_LABELS = {
   scene: "Building the call: the city, the models and the lights",
   scope: "Loading the scope of practice",
   storyPick: "Loading Story Mode saves",
+  career: "Loading your career and roster",
 };

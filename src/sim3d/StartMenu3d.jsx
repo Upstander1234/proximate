@@ -26,6 +26,7 @@ const DispatchCenter = lazy(() => import("../dispatch/ui/DispatchCenter.jsx"));
 const CoopMode = lazy(() => import("./coop/CoopMode.jsx"));
 const StoryPick = lazy(() => import("./menu/StoryPick.jsx"));
 const ScopePage = lazy(() => import("./menu/ScopePage.jsx"));
+const CareerScreen = lazy(() => import("./menu/CareerScreen.jsx"));
 
 const HOW = [
   ["The clock never stops", "You have one pair of hands. While they are busy, the illness keeps going. The patient's clock starts when you reach them, not at the tones."],
@@ -132,6 +133,7 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
   if (screen === "how") return <How onBack={title} />;
   if (screen === "scope") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.scope} />}><ScopePage onBack={title} /></Suspense>;
   if (screen === "achievements") return <Achievements onBack={title} />;
+  if (screen === "career") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.career} />}><CareerScreen onBack={title} /></Suspense>;
   if (screen === "storyPick") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.storyPick} />}><StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} /></Suspense>;
   if (screen === "meded") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.meded} />}><MedEd3d level={level} onLevel={pickLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
   if (screen === "shift") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.shift} />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
@@ -164,6 +166,7 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
             <button className="px-home-link" onClick={() => setScreen("how")}>How it works</button>
             <button className="px-home-link" onClick={() => setScreen("scope")}>Scope of practice</button>
             <button className="px-home-link" onClick={() => setScreen("achievements")}>Achievements</button>
+            <button className="px-home-link" onClick={() => setScreen("career")}>Career and roster</button>
             <button className="px-home-link" onClick={() => setScreen("settings")}>Settings</button>
             <button className="px-home-link" onClick={() => setScreen("credits")}>Credits</button>
           </div>

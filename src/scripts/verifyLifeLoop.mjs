@@ -9,7 +9,11 @@ import {
 import { modesFor } from "../campaign/transport.js";
 import { dueInterrupt, waitingHere, resolveEvent, eventById } from "../campaign/storyEvents.js";
 import { SCEN } from "../data/scenarios.js";
-// Content packs (inheritance, family emergencies and so on) roll rng on the weekly hook; pin it so these base-rule checks are deterministic.
+// Content packs (inheritance, family emergencies, workplace injuries and so on) roll rng in their
+// hooks, and the shift hooks default to Math.random (finishCallShift and workShift take no rng
+// argument). Pin the stream for this whole check so every base-rule result below is deterministic;
+// the packs keep their own coverage in their own suites.
+Math.random = () => 0.999;
 const wait = (g, hours) => waitRaw(g, hours, () => 0.999);
 
 let pass = 0, fail = 0;

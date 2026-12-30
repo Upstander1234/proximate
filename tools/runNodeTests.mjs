@@ -38,8 +38,6 @@
 //   - verifyTemplateBuckets: samples template pools at random and passes or
 //     fails depending on the draw (observed 15/0, 14/1, 13/2 on identical
 //     code), so it cannot gate CI.
-//   - auditActivityRefs: currently crashes on a fresh life (campus.schedule guard in
-//     src/campaign/content/campus.js), so it cannot gate CI until that bug is fixed.
 //   - verifyHands, verifyCallRuntime: import the engine through call modules.
 //   - The Playwright scripts in tools/browser/ (need Chromium and a dev server;
 //     set PROXIMATE_CHROMIUM to a browser binary to run them by hand).
@@ -88,6 +86,10 @@ export const ALLOW_LIST = [
   "verifyCaseBoardText",         // station call board text
   "verifyKeyList",               // pause menu key list data
   "verifyUiWiring",              // UI wiring: loading screens, menu split, customizer, governor
+  "verifyCareerRanks",           // career ladder: ranks, promotion, duties (careers content pack)
+  "verifyCareerScreen",          // 3D career and roster screen data, and its start menu wiring
+  "verifyCoopShared",            // co-op: host call state shared with the guest (shared.js, seat.js)
+  "verifyFreeHands",             // crew task and free-hands rows on the 3D HUD
   "verifyScenarioObjectives",    // scenario objectives and end-of-call learning points
   "verifySceneVariation",        // scene variation, case codes, dynamic events
   "verifyTraining",              // guided training cases and the education training tab

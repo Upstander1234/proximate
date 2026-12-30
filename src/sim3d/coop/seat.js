@@ -3,9 +3,13 @@
 // doors either one opens or shuts move for both. The host drives, and the host's patient is the
 // one that counts: the guest's copy does not run its own physiology, it shows what the host's shows.
 //
-// Not shared yet (WISHLIST.md): the bags, monitor and cot, patient care by the guest, traffic.
+// The call itself is shared too (./shared.js): the host's call phase and times, care state, patient
+// position, live vitals and new call feed lines go out with the pose stream, so both players read
+// the same call. Not shared yet (WISHLIST.md): the bags, monitor and cot, patient care by the
+// guest, traffic.
 import { PhysicsMotionType, Quaternion, Vector3 } from "@babylonjs/core";
 import { WALK_CYCLE_M } from "../people/clipPose.js";
+import { createShareHub, applyShare } from "./shared.js";
 
 const SEND_MS = 80;
 const SEAT_X = 0.46;   // the partner figure's place across the cab; the driver's is the mirror of it
@@ -20,6 +24,7 @@ const CAR_DOORS = ["driver", "passenger", "rearDriver", "rearCurb", "side"];
 export function createCoopSeat({ session, role }) {
   const guest = role === "guest";
   let parts = null, off = null, last = null, sentAt = 0, stepAt = 0, phase = 0, seated = false, gone = false;
+  let hub = null;                  // host only: watches the call log and paces the shared snapshot
   const shut = new Map();          // door key -> open, for every door moved in this call
   const setters = new Map();       // "car" | "flat" | "street" -> the setter as it was
   const target = new Vector3(), truckAt = new Vector3(), truckTo = new Quaternion();
@@ -73,6 +78,7 @@ export function createCoopSeat({ session, role }) {
         if (msg.pres && parts.patientRt) Object.assign(parts.patientRt.pres, msg.pres);
         if (msg.dispatched && parts.call?.state.phase === "available") parts.call.dispatchNow();
       }
+      if (guest && msg.share) applyShare(parts, msg.share);
     } else if (msg.k === "ready" && !guest) session.send("doors", { list: [...shut] });
   }
 
@@ -87,6 +93,9 @@ export function createCoopSeat({ session, role }) {
       msg.truck = { p: chassis.position.asArray(), q: [q.x, q.y, q.z, q.w], v: [v.x, v.y, v.z] };
       msg.dispatched = !!call && call.state.phase !== "available";
       msg.pres = patientRt?.pres;
+      // The guest's calls show the host's call state; throttled inside the hub (changed, or heartbeat).
+      const share = hub?.next(now);
+      if (share) msg.share = share;
     }
     session.send("pose", msg);
   }
@@ -169,6 +178,7 @@ export function createCoopSeat({ session, role }) {
         parts.veh.body.disablePreStep = false;
         if (parts.patientRt) parts.patientRt.update = () => {};
       }
+      if (!guest) hub = createShareHub(parts);
       watchDoors();
       off = session.onMessage(receive);
       // For the browser check (tools/browser/verifyCoop3d.mjs); not in a production build.
