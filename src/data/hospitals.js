@@ -62,7 +62,7 @@ export const HOSPITAL_ORDER = ["community", "trauma", "cardiac", "stroke"];
 function designationRank(h, capability) {
   const d = h.designations || {};
   if (capability === "trauma") return d.traumaLevel ? 5 - d.traumaLevel : 0;
-  if (capability === "stroke") return { comprehensive: 3, primary: 2, "acute-ready": 1 }[d.stroke] || 0;
+  if (capability === "stroke") return { comprehensive: 4, "thrombectomy-capable": 3, primary: 2, "acute-ready": 1 }[d.stroke] || 0;
   if (capability === "cardiac") return d.stemi ? 1 : 0;
   return 0;
 }
@@ -107,7 +107,7 @@ export function chooseDestination(map, incidentPoint, neededCapability, weather 
 // not just the generic archetype tag. Returns null for a hospital with no
 // designations object (renders nothing extra, not an empty string).
 const TRAUMA_NUMERAL = { 1: "I", 2: "II", 3: "III", 4: "IV" };
-const STROKE_LABEL = { comprehensive: "Comprehensive Stroke", primary: "Primary Stroke", "acute-ready": "Acute Stroke-Ready" };
+const STROKE_LABEL = { comprehensive: "Comprehensive Stroke", "thrombectomy-capable": "Thrombectomy-Capable Stroke", primary: "Primary Stroke", "acute-ready": "Acute Stroke-Ready" };
 export function designationLabel(h) {
   const d = h?.designations;
   if (!d) return null;
