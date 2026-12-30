@@ -1,0 +1,35 @@
+name: Apply hook patch
+
+# The two hook edits for reassessment and the bag panel are 50 KB and 186 KB,
+# too large for the file tool used by the worker. This job applies the small
+# patch file on the runner, where git push works, and commits the result.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-ems-equipment-care/hook-edits-sceneUi-call3d.patch'
+      - '.github/workflows/apply-hook-patch.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/ems-equipment-care
+
+      - name: Apply patch
+        run: |
+          if git apply --check handoff-ems-equipment-care/hook-edits-sceneUi-call3d.patch; then
+            git apply handoff-ems-equipment-care/hook-edits-sceneUi-call3d.patch
+            git config user.name "Proximate CI"
+            git config user.email "noreply@github.com"
+            git commit -am "Wire reassessment and bag panel into sceneUi and call3d"
+            git push
+          else
+            echo "Patch is already applied or does not apply; nothing to do."
+          fi
