@@ -116,6 +116,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
 - Leave in the pause menu asks before it leaves.
 - Keys in the pause menu lists the walking, driving and radio keys (with a keyboard).
+- Rough driving with a patient aboard: the cab growls when you brake or corner too hard, your partner speaks up, and the call review lists each hard moment and counts them.
 - Jot pad during a call (N, or "Notes" on your own menu): each line starts with the clock time, and your notes show beside the radio patch, the handover, the bay's questions and the chart.
 - Keying a radio takes a free hand: not during compressions, on the mask and bag, holding the head, rolling or moving the patient, holding the cot or in the middle of a close-up job.
 - "Copy bug report" in the pause menu copies and shows the last error, the call or place, the device, the settings and what just happened, to paste into a message. Nothing is sent anywhere.
@@ -333,6 +334,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Click a unit on the roster to take it out of service or put it back. A unit on a call stays in service until it is taken off; one on its way home finishes the drive and is not sent anywhere until it is put back.
 - AI crews for every unit (`src/dispatch/radio/`): they copy the page, turn out, drive the roads, report what they find, ask for help or a destination, transport and return, and answer the dispatcher on the radio. Test: `src/scripts/verifyDispatchRadio.mjs`.
 - Dispatch radio on a 3D call (X, or "Radio dispatch" on your own ring): the page is spoken, you send status, typed or held-to-talk reports and police requests, and all of it is filed with the incident. Browser check: `tools/browser/verifyDispatchRadio3d.mjs`.
+- Mutual aid units drive in from the county line nearest the incident and go back there.
 
 ## Repo
 

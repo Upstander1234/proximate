@@ -167,12 +167,15 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     setStatus(unit, home ? "available" : "clear", { t });
     return true;
   }
-  /** A unit from outside the city, a long way out. kind: a UNIT_KINDS key. */
-  function mutualAid(kind = "ambALS", t = now) {
+  /** A unit from outside the city. It drives in from a county line, the one quickest to `near` (a
+   * building id or a point) when given, and goes back to it. kind: a UNIT_KINDS key. */
+  function mutualAid(kind = "ambALS", t = now, near = null) {
     if (!UNIT_KINDS[kind]) throw new Error(`unknown unit kind: ${kind}`);
     const n = 90 + Object.values(data().roster).filter((u) => u.mutualAid).length + 1;
-    const home = map.buildings.find((b) => b.id === "ems-4") ?? map.buildings.find((b) => b.vehicles);
-    const unit = { ...unitRecord(kind, n, home.id), mutualAid: true };
+    const etaFrom = (id) => (near == null ? 0 : geo.plan(geo.placeOf(id), near)?.etaS ?? Infinity);
+    const home = geo.countyLines.reduce((a, b) => (etaFrom(b) < etaFrom(a) ? b : a), geo.countyLines[0])
+      ?? (map.buildings.find((b) => b.vehicles)).id;
+    const unit = { ...unitRecord(kind, n, home), mutualAid: true };
     register(unit, t);
     const p = geo.placeOf(unit.home);
     positions.set(unit.id, { x: p.x, y: p.y });
@@ -256,7 +259,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   function recommendFor(id) {
     const inc = need(data().incidents, id, "incident");
     if (!inc.address) return { needs: [], short: [], add: [], reasons: [], priority: null, divert: [], mutualAid: [], hospitals: [] };
-    const homes = [...new Set(Object.values(data().roster).filter((u) => u.kind === "ambALS" || u.kind === "ambBLS").map((u) => geo.placeOf(u.home)?.node))];
+    const homes = [...new Set(Object.values(data().roster).filter((u) => !u.mutualAid && (u.kind === "ambALS" || u.kind === "ambBLS")).map((u) => geo.placeOf(u.home)?.node))];
     const coverage = (free) => coverageCost(map, free.filter((u) => u.pos).map((u) => ({ id: u.id, node: geo.nearestNode(u.pos).id })), { homes, hour: hourAt(now), closed: closedEdges(incident) });
     const reported = Object.fromEntries(Object.entries(inc.reported).map(([k, v]) => [k, v.value]));
     const hospitals = hospitalsFor(map, geo.placeOf(inc.address).node, { type: inc.type, age: reported.age, hour: hourAt(now), weather: weatherNow(), closed: closedEdges(incident) });
