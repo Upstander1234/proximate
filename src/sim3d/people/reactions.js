@@ -17,12 +17,14 @@ export const STILL_PHASE = 0.2; // the walk loop's feet-together frame, for some
  * What one walker does this tick. w: a crowd.js walker (afraid and startled are kept on it).
  * what: { truck: { x, z, speed, siren } | null, emergency: { x, z } | null, wary: boolean (this
  * town has reason to distrust the crew) }. index picks the walker's temper.
- * Returns { stance: "walk" | "watch" | "film" | "startled", face, from, nearMiss, shout }:
- * face is what they turn to, from what they walk away from.
+ * Returns { stance: "walk" | "watch" | "film" | "startled", face, from, nearMiss, shout, gather }:
+ * face is what they turn to, from what they walk away from. gather is true while a watcher or
+ * filmer is walking to the scene (stance stays "walk" so they keep the walk animation, and
+ * crowd.js steers them along their sidewalk toward face).
  */
 export function reactTo(w, index, what, dt) {
   const { truck, emergency, wary = false } = what;
-  const out = { stance: "walk", face: null, from: null, nearMiss: false, shout: null };
+  const out = { stance: "walk", face: null, from: null, nearMiss: false, shout: null, gather: false };
   const dTruck = truck ? Math.hypot(w.x - truck.x, w.z - truck.z) : Infinity;
   if (truck && truck.speed > NEAR_MPS && dTruck < NEAR_M && !(w.startled > 0)) {
     w.startled = STARTLED_S;
@@ -45,8 +47,20 @@ export function reactTo(w, index, what, dt) {
   if (d > SEE_M) return out;
   const temper = TEMPERS[index % TEMPERS.length];
   if (temper === "wary" || wary && temper !== "minder") { out.from = emergency; return out; }
-  if (temper === "minder" || d > STOP_M || d < KEEP_M) return out;
+  if (temper === "minder" || d < KEEP_M) return out;
   out.stance = temper === "filmer" ? "film" : "watch";
   out.face = emergency;
+  if (d > STOP_M) {
+    // Too far to watch from here, but close enough to have seen it: head along the sidewalk to the
+    // point on their own street nearest the scene (crowd.js walks a gather stance toward `face`).
+    // Somebody with no street to walk along, or already at that nearest point, just keeps going.
+    if (!w.road || w.ux === undefined || w.uz === undefined) { out.stance = "walk"; out.face = null; return out; }
+    const along = (emergency.x - w.x) * w.ux + (emergency.z - w.z) * w.uz;
+    const margin = w.margin ?? 0, L = w.L ?? 0;
+    const target = Math.max(margin, Math.min(L - margin, w.s + along));
+    if (Math.abs(target - (w.s ?? 0)) < 0.5) return out; // already at the nearest point: watch from here
+    out.stance = "walk";
+    out.gather = true;
+  }
   return out;
 }

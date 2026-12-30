@@ -99,8 +99,13 @@ export function createCrowd({ roads, rng, count, focus, inBuilding = () => false
         if (Math.hypot(w.x - f.x, w.z - f.z) > FAR) place(w, f, true, look);
         continue;
       }
-      // Walking away: turn whichever way along the street leads off from it.
+      // Walking away: turn whichever way along the street leads off from it. Gathering (r.gather):
+      // walk whichever way along the street leads toward the scene (reactTo's face).
       if (r?.from) w.dir = (w.x - r.from.x) * w.ux + (w.z - r.from.z) * w.uz >= 0 ? 1 : -1;
+      else if (r?.gather && r.face) {
+        const along = (r.face.x - w.x) * w.ux + (r.face.z - w.z) * w.uz;
+        if (Math.abs(along) > 0.2) w.dir = along >= 0 ? 1 : -1;
+      }
       const pace = w.v * (r?.from ? HURRY : 1);
       const from = w.s;
       w.s += w.dir * pace * dt;
