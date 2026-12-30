@@ -2,6 +2,7 @@
 // Nothing here may call dispatch.truth(): the screens hold only what was said, heard or radioed.
 // No React, so a node check can run it.
 import { INCIDENT_TYPES, PRIORITIES, INCIDENT_STATUS_LABELS } from "../core/types.js";
+import { PATROL_FIELD_WORDS } from "../police/patrolTypes.js";
 
 export const clockText = (startHour, t, seconds = true) => {
   const s = Math.floor(startHour * 3600 + t) % 86400;
@@ -51,7 +52,7 @@ const WORDS = {
   conscious: "Conscious", breathing: "Breathing", bleeding: "Bleeding", hazards: "Hazards", sceneSafe: "Scene safe",
   callerName: "Caller", callback: "Callback", relation: "Relation", clue: "Also said", drugs: "Drugs", onset: "Onset",
   pain: "Pain", pregnant: "Pregnant", patientName: "Patient", color: "Color", stroke: "Stroke signs", seizing: "Seizing",
-  crossStreet: "Cross street", landmark: "Landmark", access: "Access",
+  crossStreet: "Cross street", landmark: "Landmark", access: "Access", ...PATROL_FIELD_WORDS,
 };
 /** One reported field as [label, value] in words. */
 export function reportedText(dispatch, key, value) {

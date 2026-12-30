@@ -149,7 +149,8 @@ export function attachCaller(dispatch, { rng = Math.random, saved = null } = {})
 
   const off = [
     dispatch.on("dispatch.ring", ({ fact }) => {
-      if (!fact.truth) return;
+      // A police-only call (police/patrol.js) has no medical caller: that module files its fields.
+      if (!fact.truth || fact.truth.police) return;
       const seed = `${fact.call}:${Math.floor(rng() * 1e9)}`;
       live.set(fact.call, { person: adopting ?? meet(fact.call, seed, fact.truth), rangAt: fact.t });
     }),

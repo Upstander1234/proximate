@@ -21,6 +21,7 @@ import { pageText, updateText, minutes } from "./words.js";
 import { handoffText, HANDOFF_S } from "./handoff.js";
 import { rolesOf } from "../core/crewRoles.js";
 import { fireAt } from "../../incident/domains/fires.js";
+import { isPoliceOnly } from "../police/patrolTypes.js";
 
 const ACK_S = [4, 10], TURNOUT_S = [20, 50], REPLY_S = [3, 6], ON_SCENE_S = [2, 4];
 const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
@@ -31,6 +32,7 @@ const HAZARD_POLICE = /violen|weapon|assault|aggress|gun|knife|traffic/i;
 const HAZARD_FIRE = /fire|smoke|gas|wire|water|chemical|hazmat|fuel|entrap|extric/i;
 const FIRE_S = [600, 900];
 const FIRE_POLL_S = 15; // how often a crew at a recorded fire looks to see whether it is still burning
+const POLICE_HOLD_S = 30; // [G] how often an officer holding a police-only call checks for its outcome
 
 export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = patientFor, saved = null } = {}) {
   const crews = new Map(); // unit id -> what that crew is doing
@@ -154,6 +156,13 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   function hold(c) {
     const view = dispatch.unit(c.id), call = inc(c.incident);
     c.stage = "holding";
+    // A police-only call (dispatch/police/) is worked by the police modules. The officer holds the
+    // scene until the outcome is on the record, then clears; there is no patient to look for.
+    if (view.agency === "police" && isPoliceOnly(call.type)) {
+      if (call.status === "closed" || call.reported.outcome) then(c, between(SUPPORT_CLEAR_S), "goClear");
+      else then(c, POLICE_HOLD_S, "hold");
+      return;
+    }
     const others = onCall(c.incident), x = callOf(c.incident);
     const coming = x.taken || others.some(isAmbulance);
     const rt = patientOn(c.incident);
@@ -251,6 +260,10 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     c.gen++;
     dispatch.stop(c.id);
     c.stage = "returning";
+    // A police-only call the police modules closed (outcome filed) sends the officer home without
+    // the cancelled line: the outcome was the last word on that call.
+    const closed = dispatch.incidentById(c.incident);
+    if (closed?.disposition && isPoliceOnly(closed.type)) { home(c); return; }
     then(c, between(REPLY_S), "turnBack");
   }
 

@@ -1,0 +1,149 @@
+diff --git a/src/sim3d/game/call3d.js b/src/sim3d/game/call3d.js
+index 91f84301..3fa4269f 100644
+--- a/src/sim3d/game/call3d.js
++++ b/src/sim3d/game/call3d.js
+@@ -139,6 +139,14 @@ import { createSceneUi } from "../call/sceneUi.js";
+ import { createShiftSetup, gateByScope, gateByStock, spendItem, topUp, itemUsed } from "../shift/shiftSetup.js";
+ import { createShelfPanel } from "../shift/shelfPanel.js";
+ import { createStationSignOn } from "../shift/stationSignOn.js";
++import { hangReadinessBoard } from "../shift/readinessBoard.js";
++import { stationReadiness } from "../shift/stationReadiness.js";
++import { createHospitalBoard } from "../../hospital/status.js";
++import { needFromCall } from "../../hospital/accept.js";
++import { createRoadBlockView } from "../world/roadBlockView.js";
++import { watchFireClosures } from "../world/roadBlocks.js";
++import { vehicleStart, normalizeCondition } from "../vehicle/readiness.js";
++import { fuelFrac, fuelIsEmpty, fuelIsLow } from "../vehicle/fuel.js";
+ import { LEVELS } from "../../scope.js";
+ import { createTransportUi } from "../call/transportUi.js";
+ import { capacity } from "../call/refusal.js";
+@@ -414,6 +422,21 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+   // call passes its certification alone (params.level); life, test and dev calls pass neither and are
+   // gated by nothing. ?setup=1 gives the dev pages one.
+   const shift = shiftSetup ?? (devBridge && qs.has("setup") ? createShiftSetup() : null);
++  // The truck starts with the fuel and tire condition the walk-around left on the shift setup
++  // (vehicle/readiness.js, shift/stationSignOn.js); raycastVehicle.js runs the tank and the tires.
++  if (shift) {
++    const start = vehicleStart(shift.get().vehicle);
++    if (veh.state?.fuel) veh.state.fuel.litres = Math.max(0, Math.min(1, start.fuelFrac)) * veh.state.fuel.tankL;
++    for (const wh of veh.state?.wheels ?? []) {
++      const d = start.tires?.[wh.name];
++      if (Number.isFinite(d)) wh.damage.tire = Math.max(0, Math.min(1, d));
++    }
++  }
++  // The station readiness board on the day room wall (shift/readinessBoard.js): what was signed on
++  // and whether the bags and truck are stocked. Redraws when the shift setup changes.
++  if (home) hangReadinessBoard(scene, home, { signal: ac.signal,
++    report: () => stationReadiness(shift?.get() ?? null,
++      { station: MAP.buildings?.find((b) => b.id === MAP.homeStation)?.name ?? "EMS Station 1" }) });
+   const storyLevel = LEVELS[params.level] ? params.level : null;
+   const signedLevel = () => shift?.get().level ?? storyLevel;
+   // The shared call under the full controls grades and stocks at the same certification.
+@@ -799,7 +822,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+   // hospital and takes the player's keys out of the loop; O again takes it back.
+   // The same controller is the accessibility option for a player who would rather
+   // not drive at all.
+-  const transport = world && !PATROL ? createTransport({ map: MAP, hospitalId: MAP.hospitalId, log: call?.log ?? [], now: () => clock.simTime }) : null;
++  // The city's hospital status board (hospital/status.js) and what this patient needs (accept.js):
++  // the transport's receiving desk refuses the wrong destination from these. The need is refreshed
++  // from the radio patch while the truck rolls.
++  const hospitalBoard = world && !PATROL && MAP.id !== "slice" ? createHospitalBoard(MAP, { startHour: CALL_HOUR }) : null;
++  const burnPercent = (sc.S.patient?.burnTbsaFraction ?? 0) * 100;
++  const patientNeed = needFromCall({ age: sc.age, reported: { burnPercent } });
++  const transport = world && !PATROL ? createTransport({ map: MAP, hospitalId: MAP.hospitalId, log: call?.log ?? [], now: () => clock.simTime,
++    board: hospitalBoard, need: patientNeed, startHour: CALL_HOUR }) : null;
+   let partnerDriver = null, roadGraph = null;
+   /** The partner at the wheel, slower and gentler in the corners when the weather calls for it. */
+   const createPartnerDriver = (poly) => {
+@@ -2475,6 +2505,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+   });
+   // Building fires (world/fire.js draws the incident's). ?fire starts one a short way off, already
+   // two minutes old; ?fire=<building id> picks the building.
++  // A fire closes its street while it burns (world/roadBlocks.js); the closed roads show up as
++  // barricade rows with ROAD CLOSED boards (world/roadBlockView.js).
++  const fireClosures = world ? watchFireClosures(incident, MAP) : null;
++  const roadBlocks = world ? createRoadBlockView(scene, MAP, incident, { hour: CALL_HOUR }) : null;
+   const fireView = world ? createFireView(scene, world, incident, { lite: !!touch, range: () => pause.distance }) : null;
+   if (qs.has("fire")) fireView?.start(qs.get("fire"), { near: { x: chassis.position.x, y: chassis.position.z }, avoid: [MAP.callAddress], t: -120 });
+   const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
+@@ -2491,6 +2525,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+     }
+   }
+   let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
++  let loadKey = "", fuelWarned = false, lastHospital = transport?.hospital?.id ?? null, lastRadio = null;
++  const wheelNames = { FL: "left front", FR: "right front", RL: "left rear", RR: "right rear" };
+   coopSeat?.attach({ veh, chassis, foot, eyeM: foot.eyeM, partnerPerson, seatPartner, doors, walkUp, apartment, world, call, patientRt });
+   ac.signal.addEventListener("abort", () => coopSeat?.dispose());
+   if (board && qs.get("board") === "wait") say("No call yet. The next one goes up on the call board.");
+@@ -2538,6 +2574,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+       veh.step(1 / 60); pe._step(1 / 60);
+       feelRide(1 / 60);
+     }
++    // A kerb strike is felt and noted (vehicle/damage.js); the truck's tank has its own warning.
++    for (const strike of veh.takeEvents()) say(`The ${wheelNames[strike.wheel] ?? strike.wheel} tire hits the kerb.`);
++    if (!fuelWarned && veh.state?.fuel && (fuelIsLow(veh.state.fuel) || fuelIsEmpty(veh.state.fuel))) {
++      fuelWarned = true;
++      say(fuelIsEmpty(veh.state.fuel) ? "The engine stops: the tank is empty." : "The low fuel light comes on.");
++    }
+     if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
+     third.update(n / 60);
+     pushCot(n / 60);
+@@ -2562,6 +2604,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+       cotDeckH = cotView.sync(cot.state).h;
+       if (cot.state.patient && !onBay && scenePeople.patient) setOnCot(scenePeople.patient);
+     }
++    // What the box carries changes the body the physics drives (vehicle/load.js).
++    const loadNow = {
++      cot: !!cot && (cot.state.site === "mount" || !!transport?.state.patientAboard),
++      patient: !!transport?.state.patientAboard || (!!cot?.state.patient && cot.state.site === "mount"),
++      attendant: !foot.active && view === "back", bags: false,
++    };
++    const keyNow = `${+loadNow.cot}${+loadNow.patient}${+loadNow.attendant}`;
++    if (keyNow !== loadKey) { loadKey = keyNow; veh.setLoad(loadNow); }
+     const carried = !!cot?.state.patient && !onBay && !!scenePeople.patient;
+     rideAlong(carried ? cotView.host : null, scenePeople.patient?.root, fineWork() && !examHands.active ? scene.activeCamera : null);
+     // After the truck and the cot have moved, so hands and tools land where the patient is now.
+@@ -2570,6 +2620,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+     stepPeds(n / 60);
+     world?.update(clock.simTime);
+     fireView?.update(clock.simTime, dtS);
++    roadBlocks?.update(clock.simTime);
+     // Buildings near the player get their rooms; ones well behind give them back.
+     // Twice a second is often enough: at 25 m/s the truck covers 12 m between
+     // passes, well inside the 35 m between the build radius and the drop radius.
+@@ -2629,6 +2680,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+         if (patrol.state.phase === "over" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }
+       }
+       transport?.update(n / 60, clock.simTime, amb);
++      // The radio patch sharpens what the patient needs (hospital/accept.js), and a refusal that
++      // sends the crew to another hospital (transport.divertTo) re-routes them at once.
++      const radioNow = transport?.radio ?? null;
++      if (radioNow !== lastRadio) {
++        lastRadio = radioNow;
++        Object.assign(patientNeed, needFromCall({ age: radioNow?.age ?? sc.age, tags: radioNow?.tags ?? [], reported: { burnPercent } }));
++      }
++      if (transport && transport.hospital?.id !== lastHospital) {
++        lastHospital = transport.hospital.id;
++        toHospital = null; toHospitalAt = -Infinity;
++        if (partnerDriver && !patrol) { const poly = routeToHospital(); if (poly) partnerDriver = createPartnerDriver(poly); }
++      }
+       odometer += (Math.abs(veh.forwardSpeed()) * n) / 60 / METERS_PER_MILE;
+       logTrip();
+       fieldRadio?.step(clock.simTime);
+@@ -2823,8 +2886,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+   function dispose() {
+     ac.abort();
+     engine.stopRenderLoop();
++    // Leave the truck as the player left it: fuel and tire damage carry to the next call's
++    // walk-around (vehicle/readiness.js, shift/stationSignOn.js).
++    if (shift) {
++      const prev = normalizeCondition(shift.get().vehicle), tires = { ...prev.tires };
++      for (const wh of veh.state?.wheels ?? []) tires[wh.name] = Math.round(wh.damage.tire * 100) / 100;
++      shift.set({ vehicle: { ...prev, fuelFrac: Math.round(fuelFrac(veh.state.fuel) * 100) / 100, tires } });
++    }
+     try { rail?.dispose(); } catch { /* already gone */ }
+     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
++      () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
+       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(),
+       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
+       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
