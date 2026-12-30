@@ -10,6 +10,9 @@
 import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, radioReadback } from "./radioReport.js";
 import { bayStaff, createEdBed } from "./edBay.js";
 import { callMoments, clockText, timeSentences, durationText } from "./review.js";
+import { createHospitalBoard } from "../../hospital/status.js";
+import { createReceiving, planArrival } from "../../hospital/receiving.js";
+import { needFromCall, boardAlternatives } from "../../hospital/accept.js";
 
 const PHASES = ["scene", "loading", "transporting", "atHospital", "handoff", "cleared"];
 
@@ -75,8 +78,12 @@ export function extendToBay(poly, x, y, { step = 4, stopShort = 8 } = {}) {
   return { ...poly, pts, len: s };
 }
 
-export function createTransport({ map, hospitalId = "slice-hospital", bayRadius = 25, log = [], now = () => 0 } = {}) {
-  const hospital = placeOf(map, hospitalId);
+export function createTransport({ map, hospitalId = "slice-hospital", bayRadius = 25, log = [], now = () => 0, board = null, need = null, startHour = 14 } = {}) {
+  let hospital = placeOf(map, hospitalId);
+  // The live city carries a hospital status board (hospital/status.js) even when nobody hands one
+  // in: the same board dispatch runs, from the same clock. The slice map keeps the plain bay
+  // unless a board is passed, so the slice and its checks stay exactly as they were.
+  const live = board ?? (map?.id && map.id !== "slice" ? createHospitalBoard(map, { startHour }) : null);
   const state = {
     phase: "scene", loadedAt: null, departedAt: null, arrivedAt: null,
     handoffAt: null, clearedAt: null, patientAboard: false,
@@ -86,19 +93,64 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
     // The patient is on the bed rather than on our cot. Set by the scene when the move
     // finishes (edBay.js), and the crew cannot clear before it.
     onBedAt: null,
+    // The receiving desk's answer at the doors (hospital/receiving.js): the room and nurse that
+    // took the patient, the team activated, or the refusal and where to go instead. Plain data.
+    receiving: null, refusal: null, refusedAt: null, alternatives: [],
   };
   let report = null;
   let radio = null;
   let bay = null;
+  let desk = null;
   // The scene's own cot-to-bed move (edBay.js), once the scene has one to give. Until the bay has a
   // bed in it that the player can actually push the cot up to, clearing cannot wait on a move that
   // nothing in the world can perform, so the rule below only bites once this is attached.
   let bedTransfer = null;
   const note = (t, text) => { log.push({ t: t ?? now(), text }); };
   const at = (phase) => state.phase === phase;
+  /** What this patient needs from a receiving hospital, if the caller did not already say. */
+  function needNow() {
+    if (need) return need;
+    return needFromCall({ tags: radio?.tags ?? [], age: radio?.age ?? null });
+  }
+
+  /**
+   * The receiving desk's side of the arrival (hospital/receiving.js): does this hospital take the
+   * patient, and if so which room, which nurse and how long until a bed is free. Runs only when a
+   * status board is attached (always on the live city map).
+   */
+  function arriveAtHospital(t, patchWaitS) {
+    if (!live) return;
+    const profile = live.profileOf(hospital.id);
+    if (!profile) return;
+    const status = live.statusOf(hospital.id, t);
+    const wanted = needNow();
+    desk = createReceiving({ profile, status, need: wanted, arrivalT: t });
+    const plan = planArrival({ desk, patchWaitS, arrivalT: t, alternatives: boardAlternatives(live, wanted, hospital.id, t) });
+    if (!plan.accepted) {
+      // Refusing the wrong destination: the patient stays with us and the crew goes elsewhere.
+      state.phase = "diverted"; state.arrivedAt = null; state.refusedAt = t;
+      state.refusal = { code: plan.refusal.code, reason: plan.refusal.reason };
+      state.alternatives = plan.alternatives;
+      state.teamReadyAt = null; state.prep = []; state.receiving = null;
+      bay = null; desk = null;
+      note(t, `${hospital.name}: ${plan.refusal.reason}`);
+      note(t, plan.alternatives.length
+        ? `Divert to: ${plan.alternatives.map((x) => x.name).join(", ")}.`
+        : "No other hospital is accepting. Take the nearest emergency department.");
+      return;
+    }
+    state.teamReadyAt = t + plan.waitS;
+    state.receiving = { ...plan.receiving, teamReadyAt: state.teamReadyAt };
+    bay.staff = bayStaff(state.prep, plan.waitS <= 0);
+    for (const line of plan.notes) note(t, line);
+  }
 
   return {
-    state, hospital, phases: PHASES,
+    state, phases: PHASES,
+    /** The hospital the patient is being taken to; changes when the crew diverts. */
+    get hospital() { return hospital; },
+    /** The receiving desk for the arrival (hospital/receiving.js), or null. */
+    get receiving() { return desk; },
     get report() { return report; },
     /** The radio report as parsed, or null if none was given. */
     get radio() { return radio; },
@@ -112,6 +164,27 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
      */
     attachBedTransfer(tr) { bedTransfer = tr ?? null; return !!bedTransfer; },
     get bedTransfer() { return bedTransfer; },
+
+    /**
+     * Take the patient to another hospital instead: after a refusal at the doors or while still
+     * rolling. Returns false when there is no status board, the call is not under way, or the
+     * destination is not a hospital on the map or is where we already are.
+     */
+    divertTo(id, t = now()) {
+      if (!live) return false;
+      if (!at("diverted") && !at("transporting")) return false;
+      if (!id || id === hospital.id) return false;
+      const b = (map.buildings ?? []).find((x) => x.id === id);
+      if (!b || b.type !== "hospital") return false;
+      let next;
+      try { next = placeOf(map, id); } catch { return false; }
+      hospital = next;
+      state.phase = "transporting"; state.arrivedAt = null; state.refusedAt = null; state.refusal = null;
+      state.teamReadyAt = null; state.prep = []; state.receiving = null; state.alternatives = [];
+      bay = null; desk = null;
+      note(t, `Diverted to ${next.name}.`);
+      return true;
+    },
 
     loadPatient(t) {
       if (!at("scene")) return false;
@@ -152,6 +225,7 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
         note(t, have.length
           ? `Waiting for you: ${have.join(", ")}.${wait > 0 ? ` The team is still gathering, ${wait} s out.` : ""}`
           : "Nobody is expecting you. A nurse looks up as the doors open.");
+        arriveAtHospital(t, wait);
       }
     },
 
@@ -187,6 +261,7 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
     patientToBed(t) {
       if (!state.patientAboard) return false;
       state.patientAboard = false; state.onBedAt = t;
+      desk?.patientOffCot(t);
       note(t, "Patient moved onto the bed.");
       return true;
     },
@@ -199,6 +274,7 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
     giveHandoff(t, text, asked = []) {
       if (!at("atHospital")) return false;
       state.phase = "handoff"; state.handoffAt = t; report = text ?? null;
+      desk?.giveReport(t);
       const waited = state.teamReadyAt != null && t < state.teamReadyAt;
       note(t, waited
         ? "You give the report to the one nurse who is there. The rest of the team arrives as you finish."
@@ -249,6 +325,7 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       // our cot is not a worse handoff, it is a different call.
       if (bedTransfer && state.patientAboard) { note(t, "The patient is still on our cot."); return false; }
       state.phase = "cleared"; state.clearedAt = t;
+      desk?.crewRelease(t);
       note(t, "Clear of the hospital.");
       return true;
     },
@@ -264,6 +341,10 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
         // How long the patient waited on the team, which is what a patch buys or costs.
         "team waiting": state.teamReadyAt == null ? null : Math.max(0, state.teamReadyAt - state.arrivedAt),
         "bay to bed": d(state.arrivedAt, state.onBedAt),
+        // How long a bed took to free up at the doors, when the hospital desk gave a wait.
+        "offload wait": desk ? desk.state.offloadS : null,
+        // Arrival at the doors to clear of the hospital: offload delay plus the turn round.
+        turnover: d(state.arrivedAt, state.clearedAt),
         total: d(state.loadedAt, state.clearedAt),
       };
     },

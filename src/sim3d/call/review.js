@@ -216,6 +216,8 @@ export function timeSentences(times = {}) {
   if (times["team waiting"]) say("team waiting", (d) => `The receiving team needed another ${d} to gather.`);
   say("atBay", (d) => `You gave your report ${d} after arriving.`);
   say("bay to bed", (d) => `The patient was on the hospital bed ${d} after you arrived.`);
+  if (times["offload wait"]) say("offload wait", (d) => `A bed took ${d} to free up after you arrived.`);
+  say("turnover", (d) => `You were clear of the hospital ${d} after arriving.`);
   say("total", (d) => `From loading to clearing the hospital was ${d}.`);
   return out;
 }

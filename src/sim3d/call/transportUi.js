@@ -85,6 +85,13 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     pick.append(Object.assign(document.createElement("option"), { value, textContent: label }));
   }
   pick.addEventListener("keydown", (e) => e.stopPropagation());
+  // Where to take the patient when the hospital refuses them (hospital/receiving.js). Shown only then.
+  const divertPick = document.createElement("select");
+  divertPick.dataset.transportDivert = "";
+  divertPick.setAttribute("aria-label", "Divert to");
+  divertPick.className = "px-field";
+  divertPick.style.cssText = "display:none;width:100%;margin:0 0 12px";
+  divertPick.addEventListener("keydown", (e) => e.stopPropagation());
   // Dictation, where the browser has it. Hidden otherwise, with no explanation: a control that is
   // not there says enough, and the patch can always be typed.
   const talk = document.createElement("button");
@@ -144,7 +151,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   jotted.dataset.transportNotes = "";
   jotted.style.cssText = `display:none;margin:0 0 12px;font:13px/1.6 ${FONT.mono};color:${INK.text};white-space:pre-wrap;max-height:22vh;overflow:auto;`
     + `border-left:3px solid ${INK.rule};padding:2px 0 2px 12px`;
-  panel.append(title, tabs, body, replayBar, jotted, formHost, entry, pick, talk, act, shut);
+  panel.append(title, tabs, body, replayBar, jotted, formHost, entry, pick, divertPick, talk, act, shut);
   mount.append(panel);
 
   let screen = null;   // null | "radio" | "handoff" | "bay" | "debrief" | "chart" | "chartReview"
@@ -181,6 +188,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     jotted.textContent = own ? `Your notes\n${own}` : "";
     jotted.style.display = own ? "block" : "none";
     pick.style.display = (which === "handoff" || which === "refusal" || which === "death") && impressions.length ? "block" : "none";
+    divertPick.style.display = which === "divert" ? "block" : "none";
     talk.style.display = which === "radio" && speechRecognizer() ? "inline-block" : "none";
     entry.rows = which === "bay" ? 3 : 8;
     entry.setAttribute("aria-label", which === "bay" ? "Your answer" : "Your report");
@@ -288,6 +296,21 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     report = buildReport();
     entry.value = "";
     show("handoff", `Handing over at ${transport.hospital?.name ?? "the hospital"}`, "", "Give the report", giveReport);
+  }
+  /** The hospital refused the patient (hospital/accept.js): say why and where they can go instead. */
+  function openDivert() {
+    const r = transport.state.refusal;
+    const alts = transport.state.alternatives ?? [];
+    if (!r || !alts.length || typeof transport.divertTo !== "function") return false;
+    divertPick.textContent = "";
+    for (const a of alts) divertPick.append(Object.assign(document.createElement("option"), { value: a.id, textContent: a.name }));
+    const text = `${r.reason}\n\nThey cannot take this patient. Choose where to take them instead.`;
+    show("divert", `${transport.hospital?.name ?? "The hospital"}: refused`, text, "Divert", () => {
+      const to = divertPick.value;
+      if (!to || !transport.divertTo(to, now())) return;
+      hide();
+    });
+    return true;
   }
   function giveReport() {
     const said = entry.value.trim();
@@ -604,11 +627,12 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   function update() {
     sampleReadings();
     if (screen) return;
-    if (transport.state.phase === "atHospital" && ready()) openHandoff();
+    if (transport.state.phase === "diverted" && ready()) openDivert();
+    else if (transport.state.phase === "atHospital" && ready()) openHandoff();
   }
 
   return {
-    update, openRadio, sendRadio, openHandoff, giveReport, openDebrief, openChart, fileChart, openRefusal, fileRefusal, openDeath, fileDeath,
+    update, openRadio, sendRadio, openHandoff, openDivert, giveReport, openDebrief, openChart, fileChart, openRefusal, fileRefusal, openDeath, fileDeath,
     /** How the call ended on scene ("refused" or "deceased"), or null for a transport. */
     get disposition() { return disposition; },
     /** The audit of the form that ended it: { faults, score, alive? }. */

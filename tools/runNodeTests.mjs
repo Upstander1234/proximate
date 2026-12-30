@@ -80,6 +80,10 @@ export const ALLOW_LIST = [
   "verifyDispatchReopen",        // dispatch: close and reopen an incident, save/resume
   "verifyDispatchDuplicates",    // dispatch: duplicate-call suggestions
   "verifyDispatchSummary",       // dispatch: end-of-shift summary statistics
+  "verifyHospitalStatus",        // hospital capability profiles and the live status board
+  "verifyHospitalAccept",        // need from the call, accepting or refusing a destination
+  "verifyHospitalReceiving",     // receiving desk: activation, bay, nurse, offload, belongings, release
+  "verifyDispatchHospitalBoard", // dispatch: hospital status, diversion and destination advice
   "verifyQualityGovernor",       // adaptive graphics: frame-rate governor rule
   "verifyLoadProgress",          // loading bar numbers and labels
   "verifyCaseSearch",            // Medical Education Mode case search
