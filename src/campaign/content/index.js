@@ -4,6 +4,7 @@ import addiction from "./addiction.js";
 import altcareers from "./altcareers.js";
 import business from "./business.js";
 import campus from "./campus.js";
+import careers from "./careers.js";
 import clinical from "./clinical.js";
 import difficulty from "./difficulty.js";
 import digital from "./digital.js";
@@ -33,5 +34,5 @@ import neighbors from "./neighbors.js";
 import newems from "./newems.js";
 import property from "./property.js";
 
-export const PACKS = [altcareers, arcs, civic, dating, fertility, finance, addiction, business, campus, clinical, difficulty, digital, economy, education, friends, health, home, identity,
+export const PACKS = [altcareers, arcs, civic, dating, fertility, finance, addiction, business, campus, careers, clinical, difficulty, digital, economy, education, friends, health, home, identity,
   legacy, lifestyle, misconduct, neighbors, newems, nonclinical, phone, property, romance, surprises, travel2, venues, world];

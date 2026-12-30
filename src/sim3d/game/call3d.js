@@ -127,6 +127,7 @@ import { createOnFoot } from "../player/onFoot.js";
 import { hangAwardsBoard } from "../shift/awardsBoard.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot, BAG_LOOK } from "../equipment/kitBag.js";
+import { createBagPanel } from "../equipment/bagPanel.js";
 import { createKeepOut } from "../player/keepOut.js";
 import { createWorldPhysics } from "../world/physics.js";
 import { createSpentItems } from "../world/spentItems.js";
@@ -769,7 +770,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (touch || e.pointerType === "touch" || foot.active) return;
     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
   }, { signal: ac.signal });
-  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open || !!shelves?.open || !!board?.open });
+  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open || !!shelves?.open || !!bagPanel?.open || !!board?.open });
   // Mouse deltas: movementX/Y under pointer lock; otherwise the change in cursor
   // position (movementX is zero for some synthetic and unlocked events).
   let lastMX = null, lastMY = null;
@@ -998,6 +999,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Signing on for the shift at the station: lockers and the ambulance (../shift/stationSignOn.js).
   // The supply shelves' panel, and what the call takes out of the bags (../shift/shelfPanel.js).
   const shelves = shift ? createShelfPanel({ setup: shift, signal: ac.signal }) : null;
+  // Looking inside a bag: what it holds, and how much of each counted supply is left (../equipment/bagPanel.js).
+  const bagPanel = shift ? createBagPanel({ setup: shift, signal: ac.signal }) : null;
   let stockSeen = 0;
   const useSupplies = () => {
     for (; stockSeen < callEvents.length; stockSeen++) {
@@ -1225,12 +1228,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (kits.size) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
     const held = bagsOnMe();
+    // Look inside a bag on a shift: its gear, and what is left of each counted supply (bagPanel.js).
+    const open = (k) => (bagPanel ? [{ id: `kit_open_${k}`, label: `Open the ${bagName(k).toLowerCase()}`, run: () => bagPanel.show(k) }] : []);
     if (ctx.self) return [...kits].filter(([, b]) => b.where === "carried")
-      .map(([k]) => ({ id: `kit_down_${k}`, label: `Set the ${bagName(k).toLowerCase()} down`, run: () => kitAction(k) }));
-    return [...kits].filter(([, b]) => b.where !== "carried" && bagInReach(b)).map(([k]) => ({
+      .flatMap(([k]) => [...open(k), { id: `kit_down_${k}`, label: `Set the ${bagName(k).toLowerCase()} down`, run: () => kitAction(k) }]);
+    return [...kits].filter(([, b]) => b.where !== "carried" && bagInReach(b)).flatMap(([k]) => [...open(k), {
       id: `kit_up_${k}`, label: `Pick up the ${bagName(k).toLowerCase()}`,
       ...(canCarry(held, k) ? {} : { disabled: true, reason: "Your hands are full." }),
-      run: () => kitAction(k) }));
+      run: () => kitAction(k) }]);
   });
 
   // The monitor/defibrillator: carried apart from the jump bag, set down at the patient's side,
@@ -1629,6 +1634,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       return miss ? { ...a, children: undefined, disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : a;
     }), ...(!PATROL && trauma ? trauma.actions() : [])];
     // What is above the certification signed on with, or used up, stays on the ring, greyed out.
+    // The trauma bag's own list is in here too, so its seal, collar and splint run out like the rest.
     return shift ? gateByStock(gateByScope(own, signedLevel()), shift.get()) : own;
   }
   // The monitor's own sensors, once it is on the floor: each goes where it sticks on the body.
@@ -2381,7 +2387,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });
-  paused = () => pause.open || !!shelves?.open || !!board?.open;
+  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!board?.open;
   const minimap = world ? createMinimap(world.roads) : null;
   // The first-call tutorial card (../ui/tutorial.js): keyboard only, and not for a volunteer's walk-in.
   const tutorial = call && !PATROL && !touch && !GUEST ? createTutorial({ settings }) : null;
@@ -2398,7 +2404,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const inputContext = () => {
     const h = sceneUi?.hands;
     return {
-      blocked: pause.open || !!shelves?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
+      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
       ring: menu.isOpen,
       session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
       onFoot: foot.active,
@@ -2819,7 +2825,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     engine.stopRenderLoop();
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(),
+      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

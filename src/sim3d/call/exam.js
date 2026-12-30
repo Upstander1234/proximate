@@ -332,7 +332,8 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     }
     done.add("heart");
     note(say);
-    record("finding", { what: "heart", text: say, ...(find ? { find } : {}) });
+    record("finding", { what: "heart", text: say, key: `heart:${spot.id}`, label: `heart sounds at the ${spot.label.toLowerCase()}`,
+      ...(find ? { find } : {}) });
     return { spot: spot.id, say };
   }
 
@@ -353,7 +354,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     const say = `${f.label}: ${word}.`;
     done.add(`lung_${f.id}`);
     note(say);
-    record("finding", { what: "breath sounds", text: say,
+    record("finding", { what: "breath sounds", text: say, key: `lung:${f.id}`, label: `breath sounds at the ${f.label.toLowerCase()}`,
       ...(FIELD_SEVERE.has(finding) ? { find: `Breath sounds ${word}, ${f.label.toLowerCase()}.` } : {}) });
     return { field: f.id, finding, say };
   }
