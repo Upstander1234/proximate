@@ -17,7 +17,7 @@ const load = () => {
   try { const v = Number(localStorage.getItem(KEY)); return RENDER_DISTANCES.includes(v) ? v : def; } catch { return def; }
 };
 
-export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDistance, showKeys = false, leaveNote = "This call will not be finished." }) {
+export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDistance, showKeys = false, report = null, leaveNote = "This call will not be finished." }) {
   let distance = load(), open = false;
   ensureLook();
   const el = document.createElement("div");
@@ -63,12 +63,28 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
   };
   const keysPage = () => [head("Keys"), ...KEY_LIST.flatMap((g) => [label(g.title), ...g.rows.map(keyRow)]), ...padRows(),
     button("Back", () => show("main"))];
+  // The bug report as text (./bugReport.js): copied, and shown so the player sees what it holds
+  // (and can copy it by hand where the browser refuses the clipboard).
+  let bug = "", copied = false;
+  async function copyReport() {
+    bug = report();
+    try { await navigator.clipboard.writeText(bug); copied = true; } catch { copied = false; }
+    if (open) show("report");
+  }
+  function reportPage() {
+    const box = Object.assign(document.createElement("textarea"), { value: bug, readOnly: true, rows: 10, className: "px-field" });
+    box.style.cssText = "width:100%;box-sizing:border-box;font-size:11px;resize:vertical";
+    box.onfocus = () => box.select();
+    return [head("Bug report"),
+      Object.assign(document.createElement("div"), { className: "px-note", textContent: copied ? "Copied. Paste it into a message and add what went wrong." : "Select all of this text, copy it and paste it into a message." }),
+      box, button("Back", () => show("main"))];
+  }
   function show(page) {
     const size = settings?.get().textSize ?? 1; // applied per page, so a slider does not move under the finger
     panel.style.zoom = String(size);
     panel.style.maxHeight = `${88 / size}vh`;
     panel.style.width = `min(420px,${90 / size}vw)`;
-    panel.replaceChildren(...(page === "leave" ? leavePage() : page === "keys" ? keysPage() : page === "settings"
+    panel.replaceChildren(...(page === "leave" ? leavePage() : page === "report" ? reportPage() : page === "keys" ? keysPage() : page === "settings"
       ? [head("Settings"), label("Render distance"), distanceRow(), ...(settings ? [...settingsRows(settings), button("Reset to defaults", () => { settings.reset(); show("settings"); })] : []),
         ...(showKeys && !isTouchDevice() ? [] : padRows()),
         ...(ai ? aiRows(ai, () => show("settings")) : []), button("Back", () => show("main"), { key: "Esc" })]
@@ -76,6 +92,7 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
         ...(showKeys && !isTouchDevice() ? [button("Keys", () => show("keys"))] : []),
         // Full screen also lets the game keep the close-tab shortcuts (Chrome and Edge).
         ...(document.fullscreenEnabled ? [button(document.fullscreenElement ? "Leave full screen" : "Full screen", () => toggleFullScreen())] : []),
+        ...(report ? [button("Copy bug report", copyReport)] : []),
         button("Leave", () => show("leave"))]));
   }
   // The four distances sit side by side, like a selector switch.

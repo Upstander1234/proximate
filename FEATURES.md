@@ -116,6 +116,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
 - Leave in the pause menu asks before it leaves.
 - Keys in the pause menu lists the walking, driving and radio keys (with a keyboard).
+- "Copy bug report" in the pause menu copies and shows the last error, the call or place, the device, the settings and what just happened, to paste into a message. Nothing is sent anywhere.
 - Z hides or shows everything on screen but the 3D view, for clean screenshots and clips. The pause menu still shows. Keyboard only.
 - An optional first-call tutorial (Settings, off by default, keyboard only): one card naming the keys that work where you are, and it switches itself off after a finished call.
 - The receiving bay shows the hospital's stretcher (rails and height follow the radio patch) beside where the cot comes off, with the nurse, technician and physician from the report standing round it in scrubs and a white coat.
