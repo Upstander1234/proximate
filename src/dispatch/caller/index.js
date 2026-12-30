@@ -5,6 +5,9 @@
 //     callBack(callId, t)     ring back a call that ended; returns the new call's id, or null if unanswered
 //     update(callId, patch, t) the scene changed (truth.js fields); the caller notices if they can see
 //     suggestions(callId)     empty unless hints are asked for: the interview is free text
+//     callbacks(t)            callers who hung up, dropped or gave up on hold, waiting for a ring back
+//     callBackNext(t)         ring back the next one due in that queue; returns the new call's id, or null
+//     revisions(callId)       claims the caller changed their story on, with the old and the new value
 //     save()                  plain data; attachCaller(dispatch, { saved }) brings the callers back
 //     dispose()
 //   }
@@ -14,9 +17,14 @@
 import { createCaller } from "./caller.js";
 import { RELATIONS, TEMPERAMENTS } from "./profile.js";
 import { truthFor, sceneTruth } from "./truth.js";
+import { createCallbackQueue } from "./callbacks.js";
+import { revisionsIn, revisionNote } from "./revisions.js";
 
 export { createCaller } from "./caller.js";
 export { truthFor, placeFor } from "./truth.js";
+export { createCallbackQueue, CALLBACK } from "./callbacks.js";
+export { revisionsIn, revisionNote, isChange } from "./revisions.js";
+export { guessMedical, WRONG_NONE_RATE } from "./guess.js";
 
 // What a call taker would file this as from the caller's own account (core/types.js INCIDENT_TYPES).
 const TYPE_OF = {
@@ -84,6 +92,17 @@ function callerFor(map, id, situation, seed) {
 export function attachCaller(dispatch, { rng = Math.random, saved = null } = {}) {
   const live = new Map(); // call id -> { person, rangAt }
   let adopting = null;    // the person being rung back, who keeps their memory of the first call
+  const queue = createCallbackQueue({ saved: saved?.callbacks });
+  const story = new Map(saved?.revisions ?? []); // call id -> [{ field, from, to, t, noted }]
+
+  // File the revisions that have not been noted on an incident yet. A revision made before the
+  // dispatcher opened an incident is held and posted when the call is linked (dispatch.link).
+  function fileRevisions(call, incident, t) {
+    const fresh = (story.get(call) ?? []).filter((r) => !r.noted);
+    if (!incident || !fresh.length) return;
+    for (const r of fresh) r.noted = true;
+    dispatch.note(incident, revisionNote(fresh), { t });
+  }
 
   // A caller is rebuilt from the same seed by saying to them again everything that was said, so a
   // person is kept as { first: their first call, seed, said: [[method, ...args]], caller }.
@@ -100,11 +119,32 @@ export function attachCaller(dispatch, { rng = Math.random, saved = null } = {})
   }
 
   function relay(call, out, t) {
+    const person = live.get(call)?.person;
     for (const l of out.lines) dispatch.line(call, "caller", l.text, l.t);
-    const fields = toRecord(dispatch, live.get(call)?.person.caller.truth.at, out.reports);
-    if (Object.keys(fields).length) dispatch.heard(call, fields, t);
+    const fields = toRecord(dispatch, person?.caller.truth.at, out.reports);
+    if (Object.keys(fields).length) {
+      const prior = Object.fromEntries(Object.entries(dispatch.call(call)?.reported ?? {}).map(([k, v]) => [k, v.value]));
+      const revs = revisionsIn(prior, fields).map((r) => ({ ...r, t }));
+      dispatch.heard(call, fields, t);
+      if (revs.length) {
+        story.set(call, [...(story.get(call) ?? []), ...revs.map((r) => ({ ...r, noted: false }))]);
+        fileRevisions(call, dispatch.call(call)?.incident, t);
+      }
+    }
     const over = out.events.find((e) => e.type === "disconnected" || e.type === "ended");
-    if (over) dispatch.hangUp(call, over.type === "ended" ? "dispatcher" : over.why === "line dropped" ? "lost" : "caller", over.t);
+    if (over) {
+      // A caller who hung up, dropped or gave up on hold is put in the callback queue; one the
+      // dispatcher released, or a prank, is not.
+      if (over.type === "disconnected" && !person?.caller.truth.prank) {
+        const was = dispatch.call(call);
+        queue.add({
+          call, phone: person?.caller.profile.callback, incident: was?.incident ?? null,
+          priority: was?.incident ? dispatch.incidentById(was.incident)?.priority ?? 3 : 3,
+          endedAt: over.t, why: over.why ?? "",
+        });
+      }
+      dispatch.hangUp(call, over.type === "ended" ? "dispatcher" : over.why === "line dropped" ? "lost" : "caller", over.t);
+    }
   }
 
   const off = [
@@ -121,6 +161,12 @@ export function attachCaller(dispatch, { rng = Math.random, saved = null } = {})
     }),
     dispatch.on("dispatch.hold", ({ fact }) => { const p = live.get(fact.call)?.person; if (p) tell(p, "hold", fact.t); }),
     dispatch.on("dispatch.end", ({ fact }) => { const p = live.get(fact.call)?.person; if (p) tell(p, "release", fact.t); }),
+    // A call linked to an incident after the caller already changed their story: file it there.
+    dispatch.on("dispatch.link", ({ fact }) => { fileRevisions(fact.call, fact.incident, fact.t); }),
+    // An incident that is closed has nobody left to ring back.
+    dispatch.on("dispatch.close", ({ fact }) => {
+      for (const call of dispatch.incidentById(fact.incident)?.calls ?? []) queue.remove(call);
+    }),
     // A caller waiting at the address sees the first crew walk in, says so and hangs up.
     dispatch.on("dispatch.unitStatus", ({ fact }) => {
       if (fact.status !== "onscene") return;
@@ -134,50 +180,70 @@ export function attachCaller(dispatch, { rng = Math.random, saved = null } = {})
     }),
   ];
 
-  return {
-    say(call, text, t = dispatch.time) {
-      const person = live.get(call)?.person;
-      if (!person || dispatch.call(call)?.state !== "active") return null;
-      dispatch.line(call, "dispatcher", text, t);
-      const out = tell(person, "ask", text, t);
+  function say(call, text, t = dispatch.time) {
+    const person = live.get(call)?.person;
+    if (!person || dispatch.call(call)?.state !== "active") return null;
+    dispatch.line(call, "dispatcher", text, t);
+    const out = tell(person, "ask", text, t);
+    relay(call, out, t);
+    return out.lines.map((l) => l.text).join(" ") || null;
+  }
+
+  function step(t) {
+    for (const [call, { person, rangAt }] of live) {
+      const { caller } = person;
+      const state = dispatch.call(call)?.state;
+      if (!state || state === "ended") continue;
+      // Nobody picked up.
+      if (state === "ringing") { if (t - rangAt > 45 + caller.profile.patience) dispatch.hangUp(call, "caller", t); continue; }
+      const was = caller.state.lastAt, out = caller.tick(t);
+      // Most ticks do nothing; only the ones that did are kept.
+      if (out.lines.length || out.events.length || caller.state.lastAt !== was) person.said.push(["tick", t]);
       relay(call, out, t);
-      return out.lines.map((l) => l.text).join(" ") || null;
-    },
+    }
+  }
 
-    step(t) {
-      for (const [call, { person, rangAt }] of live) {
-        const { caller } = person;
-        const state = dispatch.call(call)?.state;
-        if (!state || state === "ended") continue;
-        // Nobody picked up.
-        if (state === "ringing") { if (t - rangAt > 45 + caller.profile.patience) dispatch.hangUp(call, "caller", t); continue; }
-        const was = caller.state.lastAt, out = caller.tick(t);
-        // Most ticks do nothing; only the ones that did are kept.
-        if (out.lines.length || out.events.length || caller.state.lastAt !== was) person.said.push(["tick", t]);
-        relay(call, out, t);
-      }
-    },
+  function callBack(call, t = dispatch.time) {
+    const person = live.get(call)?.person, was = dispatch.call(call);
+    if (!person || was?.state !== "ended") return null;
+    const out = tell(person, "callBack", t);
+    if (!out.events.some((e) => e.type === "answered")) {
+      if (out.events.some((e) => e.type === "no_answer")) queue.attempt(call, t, { answered: false });
+      return null;
+    }
+    queue.attempt(call, t, { answered: true });
+    adopting = person;
+    const id = dispatch.ring(dispatch.truth(call), { t });
+    adopting = null;
+    dispatch.answer(id, t);
+    if (was.incident) dispatch.link(was.incident, id, t);
+    relay(id, out, t);
+    return id;
+  }
 
-    callBack(call, t = dispatch.time) {
-      const person = live.get(call)?.person, was = dispatch.call(call);
-      if (!person || was?.state !== "ended") return null;
-      const out = tell(person, "callBack", t);
-      if (!out.events.some((e) => e.type === "answered")) return null;
-      adopting = person;
-      const id = dispatch.ring(dispatch.truth(call), { t });
-      adopting = null;
-      dispatch.answer(id, t);
-      if (was.incident) dispatch.link(was.incident, id, t);
-      relay(id, out, t);
-      return id;
-    },
+  function callBackNext(t = dispatch.time) {
+    let next = queue.due(t);
+    while (next && next.incident && ["cleared", "closed"].includes(dispatch.incidentById(next.incident)?.status)) {
+      queue.remove(next.call);
+      next = queue.due(t);
+    }
+    return next ? callBack(next.call, t) : null;
+  }
 
+  return {
+    say, step, callBack, callBackNext,
+    /** Callers waiting for a ring back, in the order they will be rung. */
+    callbacks: (t = dispatch.time) => queue.list(t),
+    /** Claims the caller changed their story on, oldest first. */
+    revisions: (call) => structuredClone(story.get(call) ?? []),
     update(call, patch, t = dispatch.time) { const p = live.get(call)?.person; if (p) tell(p, "update", patch, t); },
     save() {
       const people = [...new Set([...live.values()].map((x) => x.person))];
       return structuredClone({
         people: people.map(({ first, seed, said }) => ({ first, seed, said })),
         live: [...live].map(([call, x]) => [call, people.indexOf(x.person), x.rangAt]),
+        callbacks: queue.save(),
+        revisions: [...story],
       });
     },
     suggestions: (call, { hints = false } = {}) => (hints && live.has(call) ? [...HINTS] : []),
