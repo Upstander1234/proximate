@@ -52,6 +52,8 @@ export function readSetup(storage = defaultStorage()) {
 export function writeSetup(patch, storage = defaultStorage()) {
   const next = normalizeSetup({ ...readSetup(storage), ...patch });
   try { storage?.setItem(SETUP_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  // The station's readiness board redraws (shift/readinessBoard.js). No DOM under node.
+  try { globalThis.dispatchEvent?.(new CustomEvent("proximate:shiftsetup")); } catch { /* no DOM */ }
   return next;
 }
 
@@ -62,10 +64,8 @@ export function createShiftSetup(storage = defaultStorage()) {
 }
 
 // ---- supplies (data/loadout.js, the 2D game's limited items) ----------------------------------
-// Only the supplies the 3D call uses up: a count of anything else would do nothing. The trauma
-// bag's seal, collar and splint join the list now that all three are done by hand in 3D
-// (trauma/index.js records chestSeal, cCollar and splint when each one goes on).
-export const SHELF_ITEMS = ["naloxone_in", "opa", "npa", "pack", "tq", "chestSeal", "cCollar", "splint", "glucoseStrips"];
+// Only the supplies the 3D call uses up: a count of anything else would do nothing.
+export const SHELF_ITEMS = ["naloxone_in", "opa", "npa", "pack", "tq", "glucoseStrips"];
 export const itemName = (id) => STOCK_ITEMS[id].label;
 
 /** What a truck may carry: the player's certification, and on the BLS unit no more than its crew's (AEMT). */
@@ -129,8 +129,7 @@ export function itemUsed(event) {
 }
 
 const NEEDS = [[/^narcan$/, "naloxone_in"], [/^opa_/, "opa"], [/^npa_/, "npa"], [/^gluc$/, "glucoseStrips"],
-  [/^trauma_pack_/, "pack"], [/^trauma_tq_/, "tq"], [/^trauma_seal$/, "chestSeal"],
-  [/^trauma_collar$/, "cCollar"], [/^trauma_splint_/, "splint"]];
+  [/^trauma_pack_/, "pack"], [/^trauma_tq_/, "tq"]];
 
 /** The menu with what has run out of the bags greyed out, down through its children. */
 export function gateByStock(actions, setup) {
