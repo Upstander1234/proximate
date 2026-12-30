@@ -3,21 +3,17 @@
 // the liability notice, a Medical Education shift, Zero-To-Hero from a save slot, settings,
 // how it works, scope of practice and credits. It is light on purpose: the heavy 3D modules
 // (Babylon, Havok, the world) are behind the lazy imports below, so opening the menu
-// downloads none of them.
+// downloads none of them. The Story Mode saves page and the scope page are lazy too, so the
+// front door does not download the campaign paths or the drug and procedure lists to draw.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import CreditsScreen from "../components/CreditsScreen.jsx";
 import PartnerPick from "./menu/PartnerPick.jsx";
 import RigRear from "../components/RigRear.jsx";
-import { deleteSave, exportSave } from "../saves.js";
-import { importSaveFile } from "./menu/saveFiles.js";
-import { PATHS } from "../campaign/life.js";
-import { DISCLAIMER_KEY, seenDisclaimer, storySlots } from "./menu/frontDoor.js";
-import { DIFFICULTIES } from "../campaign/content/difficulty.js";
-import { LEVELS } from "../scope.js";
-import { PROCS } from "../data/procedures.js";
-import { DRUGS } from "../data/drugs.js";
-import { getScope, effectiveLvl } from "../scopes/index.js";
+import MenuPage from "./menu/MenuPage.jsx";
+import { DISCLAIMER_KEY, seenDisclaimer } from "./menu/frontDoor.js";
 import { createSettings, settingsRows, applyPageSettings } from "./ui/settings.js";
+import LoadingScreen from "./ui/LoadingScreen.jsx";
+import { LOAD_LABELS } from "./ui/loadProgress.js";
 import { readSetup, writeSetup } from "./shift/shiftSetup.js";
 import { ensureLook } from "./ui/look.js";
 import { startPadMenus } from "./ui/gamepad.js";
@@ -28,15 +24,8 @@ const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
 const MedEd3d = lazy(() => import("./MedEd3d.jsx"));
 const DispatchCenter = lazy(() => import("../dispatch/ui/DispatchCenter.jsx"));
 const CoopMode = lazy(() => import("./coop/CoopMode.jsx"));
-
-/** What each certification level adds, under the Northwood scope (the 2D "Scope of practice" page). */
-function scopeTable(scope = getScope("northwood")) {
-  const at = (n) => ({
-    procs: Object.entries(PROCS).filter(([id, p]) => effectiveLvl(id, p.lvl, scope) === n).map(([, p]) => p.name),
-    drugs: Object.entries(DRUGS).filter(([id, d]) => effectiveLvl(id, d.lvl, scope) === n).map(([, d]) => d.name),
-  });
-  return Object.values(LEVELS).sort((a, b) => a.n - b.n).map((lv) => ({ ...lv, ...at(lv.n) }));
-}
+const StoryPick = lazy(() => import("./menu/StoryPick.jsx"));
+const ScopePage = lazy(() => import("./menu/ScopePage.jsx"));
 
 const HOW = [
   ["The clock never stops", "You have one pair of hands. While they are busy, the illness keeps going. The patient's clock starts when you reach them, not at the tones."],
@@ -46,21 +35,9 @@ const HOW = [
   ["You are graded on reasoning, not on guessing", "Commit with no evidence and survive anyway, and the debrief will say you got lucky. Which is worse than being wrong."],
 ];
 
-function Page({ children, onBack, title }) {
-  return (
-    <div className="px-home min-h-screen w-full px-6 sm:px-12 py-8">
-      <div className="max-w-3xl">
-        {onBack ? <button onClick={onBack} className="px-home-link mb-6">Back</button> : null}
-        {title ? <h1 className="px-study-head mb-4">{title}</h1> : null}
-        {children}
-      </div>
-    </div>
-  );
-}
-
 function Disclaimer({ onDone }) {
   return (
-    <Page title="Proximate">
+    <MenuPage title="Proximate">
       <p className="mb-6 text-[17px] leading-relaxed text-[#D2D0C6]">
         A fictional EMS game set in the city of Northwood. Run calls in 3D, or study with NREMT-style
         practice questions. Free, in your web browser.
@@ -78,7 +55,7 @@ function Disclaimer({ onDone }) {
         try { localStorage.setItem(DISCLAIMER_KEY, "1"); } catch { /* storage unavailable */ }
         onDone();
       }}>I understand, continue</button>
-    </Page>
+    </MenuPage>
   );
 }
 
@@ -93,17 +70,17 @@ function Settings({ onBack }) {
     return store.subscribe(applyPageSettings);
   }, []);
   return (
-    <Page title="Settings" onBack={onBack}>
+    <MenuPage title="Settings" onBack={onBack}>
       <div ref={host} className="px-home-card p-5 flex flex-col gap-3" />
       <button className="px-home-link mt-4" onClick={() => reset.current?.()}>Reset to defaults</button>
       <p className="px-tag mt-4">Render distance and the voice and AI talk options are in the pause menu during play.</p>
-    </Page>
+    </MenuPage>
   );
 }
 
 function How({ onBack }) {
   return (
-    <Page title="How it works" onBack={onBack}>
+    <MenuPage title="How it works" onBack={onBack}>
       <div className="flex flex-col gap-3">
         {HOW.map(([h, b]) => (
           <div key={h} className="px-home-card p-4">
@@ -112,14 +89,14 @@ function How({ onBack }) {
           </div>
         ))}
       </div>
-    </Page>
+    </MenuPage>
   );
 }
 
 function Achievements({ onBack }) {
   const rows = useMemo(() => achievementRows(), []);
   return (
-    <Page title="Achievements" onBack={onBack}>
+    <MenuPage title="Achievements" onBack={onBack}>
       <p className="text-[15px] leading-relaxed text-[#A9AB9F] mb-4">
         {rows.filter((a) => a.on).length} of {rows.length} earned on this browser. The rest stay hidden until you earn them.
       </p>
@@ -131,129 +108,9 @@ function Achievements({ onBack }) {
           </div>
         ))}
       </div>
-    </Page>
+    </MenuPage>
   );
 }
-
-function ScopePage({ onBack }) {
-  const rows = useMemo(() => scopeTable(), []);
-  return (
-    <Page title="Scope of practice" onBack={onBack}>
-      <p className="text-[15px] leading-relaxed text-[#A9AB9F] mb-4">
-        Northwood EMS. Scope is cumulative: each level can do everything below it, plus what is new here.
-        Not every procedure is in the game yet.
-      </p>
-      <div className="flex flex-col gap-3">
-        {rows.map((lv) => (
-          <div key={lv.n} className="px-home-card p-4">
-            <div className="font-semibold text-[#E8E6DD]">{lv.name}</div>
-            <div className="text-[14px] text-[#9C9E93] mt-1">{lv.note}</div>
-            <div className="text-[13px] mt-3 text-[#D2D0C6]"><span className="text-[#9C9E93]">New procedures: </span>{lv.procs.length ? lv.procs.join(", ") : "none"}</div>
-            <div className="text-[13px] mt-1 text-[#D2D0C6]"><span className="text-[#9C9E93]">New medications: </span>{lv.drugs.length ? lv.drugs.join(", ") : "none"}</div>
-          </div>
-        ))}
-      </div>
-    </Page>
-  );
-}
-
-function StoryPick({ onBack, onPlay }) {
-  const [slots, setSlots] = useState(() => storySlots());
-  const [path, setPath] = useState(null);
-  const [note, setNote] = useState("");
-  const importFile = async (e) => {
-    const input = e.target, file = input.files?.[0];
-    if (!file) return;
-    const text = await file.text().catch(() => "");
-    input.value = ""; // the same file can be picked again
-    const said = importSaveFile(text, (q) => confirm(q));
-    if (said) { setNote(said); setSlots(storySlots()); }
-  };
-  const exportButton = (s) => (
-    <button className="px-home-link text-[15px]" onClick={() => { if (!exportSave(s.id)) setNote("That save could not be read."); }}>Export</button>
-  );
-  if (path) {
-    return (
-      <Page title="How hard is the world on you?" onBack={() => setPath(null)}>
-        <p className="px-tag mb-4">This cannot be changed once the first day passes.</p>
-        <div className="flex flex-col gap-3">
-          {Object.values(DIFFICULTIES).map((d) => (
-            <button key={d.id} className="px-home-card p-4 text-left hover:border-[#9C9E93]" onClick={() => onPlay({ path, difficulty: d.id })}>
-              <div className="font-semibold text-[#E8E6DD]">{d.name}</div>
-              <div className="text-[14px] text-[#A9AB9F] mt-1">{d.desc}</div>
-            </button>
-          ))}
-        </div>
-      </Page>
-    );
-  }
-  return (
-    <Page title="Story Mode: Zero-To-Hero" onBack={onBack}>
-      {slots.lives.length ? (
-        <>
-          <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Continue</h2>
-          <div className="flex flex-col gap-2 mb-8">
-            {slots.lives.map((s) => (
-              <div key={s.id} className="px-home-card p-3 flex items-center justify-between gap-3">
-                <button className="text-left flex-1" onClick={() => onPlay({ saveId: s.id })}>
-                  <div className="font-semibold text-[#E8E6DD]">{s.name}</div>
-                  <div className="text-[13px] text-[#9C9E93]">Day {s.day}{PATHS[s.path] ? `, ${PATHS[s.path].short}` : ""}</div>
-                </button>
-                {exportButton(s)}
-                <button className="px-home-link text-[15px]" onClick={() => {
-                  if (!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
-                  deleteSave(s.id); setSlots(storySlots());
-                }}>Delete</button>
-              </div>
-            ))}
-          </div>
-        </>
-      ) : null}
-      {slots.chapters.length ? (
-        <>
-          <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Still in the opening chapters</h2>
-          <div className="flex flex-col gap-2 mb-8">
-            {slots.chapters.map((s) => (
-              <div key={s.id} className="px-home-card p-3 flex items-center justify-between gap-3">
-                <button className="text-left flex-1 font-semibold text-[#E8E6DD]" onClick={() => onPlay({ saveId: s.id })}>{s.name}</button>
-                {exportButton(s)}
-              </div>
-            ))}
-          </div>
-        </>
-      ) : null}
-      <div className="mb-8">
-        <label className="px-home-link cursor-pointer">
-          Import a save file
-          <input type="file" accept="application/json,.json" onChange={importFile} className="sr-only" />
-        </label>
-        <p className="text-[13px] text-[#9C9E93] mt-2">
-          Saves live in this browser. Export one to keep a copy, or to move it to another computer.
-        </p>
-        {note ? <p role="status" className="text-[14px] text-[#D4EE3C] mt-2">{note}</p> : null}
-      </div>
-      <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">New story</h2>
-      <button className="px-home-card p-4 text-left w-full mb-8 hover:border-[#9C9E93]" onClick={() => onPlay({ opening: true })}>
-        <div className="font-semibold text-[#E8E6DD]">From the beginning</div>
-        <div className="text-[14px] text-[#A9AB9F] mt-1">The opening chapters, then your week in the city.</div>
-      </button>
-      <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Or skip the opening: where do you start?</h2>
-      <div className="flex flex-col gap-3">
-        {Object.entries(PATHS).map(([id, p]) => (
-          <button key={id} className="px-home-card p-4 text-left hover:border-[#9C9E93]" onClick={() => setPath(id)}>
-            <div className="font-semibold text-[#E8E6DD]">{p.name}</div>
-            <ul className="mt-2 text-[14px] text-[#A9AB9F] list-disc pl-5">
-              {p.pros.map((t) => <li key={t}>{t}</li>)}
-              {p.cons.map((t) => <li key={t} className="text-[#9C9E93]">{t}</li>)}
-            </ul>
-          </button>
-        ))}
-      </div>
-    </Page>
-  );
-}
-
-const Loading = () => <div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>;
 
 export default function StartMenu3d({ account = null, onStudy, startShift = false }) {
   // ?ecc on the web address goes straight to the dispatch center.
@@ -269,17 +126,17 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
   useEffect(() => startPadMenus(), []); // a controller on these screens (ui/gamepad.js)
 
   if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(first())} />;
-  if (screen === "dispatch") return <Suspense fallback={<Loading />}><DispatchCenter onExit={title} /></Suspense>;
+  if (screen === "dispatch") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.dispatch} />}><DispatchCenter onExit={title} /></Suspense>;
   if (screen === "credits") return <CreditsScreen onDone={title} />;
   if (screen === "settings") return <Settings onBack={title} />;
   if (screen === "how") return <How onBack={title} />;
-  if (screen === "scope") return <ScopePage onBack={title} />;
+  if (screen === "scope") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.scope} />}><ScopePage onBack={title} /></Suspense>;
   if (screen === "achievements") return <Achievements onBack={title} />;
-  if (screen === "storyPick") return <StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} />;
-  if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d level={level} onLevel={pickLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
-  if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
-  if (screen === "coop") return <Suspense fallback={<Loading />}><CoopMode onBack={title} /></Suspense>;
-  if (screen === "story" && story) return <Suspense fallback={<Loading />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
+  if (screen === "storyPick") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.storyPick} />}><StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} /></Suspense>;
+  if (screen === "meded") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.meded} />}><MedEd3d level={level} onLevel={pickLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
+  if (screen === "shift") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.shift} />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
+  if (screen === "coop") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.coop} />}><CoopMode onBack={title} /></Suspense>;
+  if (screen === "story" && story) return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.story} />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
 
   return (
     <div className="px-home min-h-screen w-full">

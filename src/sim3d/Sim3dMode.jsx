@@ -16,6 +16,8 @@ import { onSceneRequest } from "./call/onScene.js";
 import { startPadMenus } from "./ui/gamepad.js";
 import { recordCall, recordShift } from "./shift/achievements3d.js";
 import { showAchievements } from "./ui/achievementToast.js";
+import LoadingScreen from "./ui/LoadingScreen.jsx";
+import { LOAD_LABELS } from "./ui/loadProgress.js";
 
 // One character screen at a time, however often the effect below runs (React runs it twice in development).
 let customizing = null;
@@ -26,6 +28,8 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
   const hudRef = useRef(null);
   const [error, setError] = useState(null);
   const [ready, setReady] = useState(false);
+  // What the loading bar under the canvas says is loading (ui/loadProgress.js).
+  const [stage, setStage] = useState(LOAD_LABELS.scene);
 
   const leave = useRef(onExit);
   useEffect(() => { leave.current = onExit; }, [onExit]);
@@ -83,7 +87,8 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       s.panel.between(result, s.results.length, { onNext: () => { setBoard((b) => b && { key: null }); setRound((n) => n + 1); }, onEnd: finish });
     };
     // First play: the player makes their character before the call (not on the test shortcut).
-    (onScene ? Promise.resolve() : ensureLook())
+    (onScene ? Promise.resolve()
+      : (!savedLook() ? Promise.resolve().then(() => { if (!disposed) setStage(LOAD_LABELS.character); }) : Promise.resolve()).then(() => ensureLook()))
       // A picked case carries the 2D controls over the view, on the same patient. Without them the
       // call still runs, on its own.
       .then(() => (disposed || !chosen ? null : openSharedCall({ scen, level, onDebrief: count, onClose: () => canvasRef.current?.focus(),
@@ -93,6 +98,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       .then((c) => {
         if (disposed) { c?.dispose(); return null; }
         controls = c;
+        if (!disposed) setStage(LOAD_LABELS.scene);
         return startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, onBoard, patientHost: c?.bridge ?? null,
           shiftSetup: createShiftSetup() });
       })
@@ -120,13 +126,16 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
         style={{ position: "fixed", left: 12, bottom: 12, color: "#E8E6DD", font: "500 12px/1.4 'IBM Plex Mono', ui-monospace, monospace",
           background: "#0E100Ecc", borderRadius: 3, padding: "6px 10px", pointerEvents: "none", display: "none" }}
       />
-      {error || !ready ? (
+      {error ? (
         <div
           style={{ position: "fixed", left: 12, bottom: 40, color: "#E8E6DD", font: "500 12px/1.4 'IBM Plex Mono', ui-monospace, monospace",
             background: "#0E100Ecc", borderRadius: 3, padding: "6px 10px", pointerEvents: "none" }}
         >
-          {error ? `3D failed to start: ${error}` : "Loading the scene..."}
+          {`3D failed to start: ${error}`}
         </div>
+      ) : !ready ? (
+        <LoadingScreen fixed label={stage} expectedMs={9000}
+          hint="The first load takes the longest. Later loads come from this browser's cache." />
       ) : null}
       {ready ? (
         <div style={{ position: "fixed", left: "50%", top: "50%", width: 6, height: 6, margin: -3, borderRadius: 3,

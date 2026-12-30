@@ -5,15 +5,23 @@ import { useMemo, useState } from "react";
 import { SCEN } from "../data/scenarios.js";
 import { bodySystemOf, BODY_SYSTEMS } from "../data/bodySystems.js";
 import { CASES } from "./call/scenario3d.js";
+import { caseSearchText, caseMatches } from "./call/caseSearch.js";
 import { LEVELS } from "../scope.js";
 
 export default function MedEd3d({ onBack, onShift, onCase, level, onLevel }) {
   const [find, setFind] = useState("");
   const [open, setOpen] = useState(null);
+  // Each case is indexed once by its title, id, condition, body system and key, so a search for
+  // "overdose" finds the overdose cases whose titles never say that word (call/caseSearch.js).
   const groups = useMemo(() => BODY_SYSTEMS
-    .map((sys) => [sys, CASES.filter((k) => bodySystemOf(k) === sys)])
-    .filter(([, keys]) => keys.length), []);
-  const q = find.trim().toLowerCase();
+    .map((sys) => [sys, CASES.filter((k) => bodySystemOf(k) === sys).map((k) => ({
+      key: k,
+      text: caseSearchText({ key: k, title: SCEN[k].title, id: SCEN[k].id, condition: SCEN[k].condition, system: sys }),
+    }))])
+    .filter(([, list]) => list.length), []);
+  const q = find.trim();
+  const shownIn = (list) => (q ? list.filter((c) => caseMatches(q, c.text)) : list);
+  const anyShown = groups.some(([, list]) => shownIn(list).length > 0);
   const random = (keys) => onCase(keys[Math.floor(Math.random() * keys.length)]);
   return (
     <div className="px-home min-h-screen w-full px-6 sm:px-12 py-8">
@@ -34,9 +42,14 @@ export default function MedEd3d({ onBack, onShift, onCase, level, onLevel }) {
         </label>
         <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search cases" aria-label="Search cases"
           className="px-home-card mt-3 w-full p-3 text-[16px] text-[#E8E6DD] bg-transparent" />
+        {q && !anyShown ? (
+          <p role="status" className="mt-4 text-[15px] text-[#A9AB9F]">
+            No case matches that search. Try a symptom, a condition or a body system.
+          </p>
+        ) : null}
         <div className="mt-4 flex flex-col gap-3">
-          {groups.map(([sys, keys]) => {
-            const shown = q ? keys.filter((k) => `${SCEN[k].title} ${sys}`.toLowerCase().includes(q)) : keys;
+          {groups.map(([sys, list]) => {
+            const shown = shownIn(list);
             if (!shown.length) return null;
             const unfolded = q || open === sys;
             return (
@@ -44,13 +57,13 @@ export default function MedEd3d({ onBack, onShift, onCase, level, onLevel }) {
                 <div className="flex items-center justify-between gap-3">
                   <button className="flex-1 text-left font-semibold text-[#E8E6DD]" aria-expanded={!!unfolded}
                     onClick={() => setOpen(open === sys ? null : sys)}>{sys} ({shown.length})</button>
-                  <button className="px-home-link text-[14px]" onClick={() => random(keys)}>Random</button>
+                  <button className="px-home-link text-[14px]" onClick={() => random(list.map((c) => c.key))}>Random</button>
                 </div>
                 {unfolded ? (
                   <div className="mt-3 flex flex-col gap-2">
-                    {shown.map((k) => (
-                      <button key={k} className="px-home-card p-3 text-left text-[15px] text-[#D2D0C6]" onClick={() => onCase(k)}>
-                        {SCEN[k].title}
+                    {shown.map((c) => (
+                      <button key={c.key} className="px-home-card p-3 text-left text-[15px] text-[#D2D0C6]" onClick={() => onCase(c.key)}>
+                        {SCEN[c.key].title}
                       </button>
                     ))}
                   </div>

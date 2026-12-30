@@ -5,6 +5,7 @@
 import { HDRCubeTexture, HemisphericLight, DirectionalLight, Vector3, Color3, CascadedShadowGenerator, DefaultRenderingPipeline,
   SSAO2RenderingPipeline, ImageProcessingConfiguration, MeshBuilder, StandardMaterial, Texture, Scene, Ray } from "@babylonjs/core";
 import { cullShadowCasters } from "./shadowCull.js";
+import { createQualityGovernor, isQuality } from "./qualityGovernor.js";
 import { isTouchDevice } from "../ui/touchControls.js";
 
 const SUN = new Vector3(-0.4, -1, 0.3);
@@ -148,8 +149,32 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
     })]);
     made = [ao, post, shadows, { dispose: () => { gone = true; } }].filter(Boolean);
   }
-  set(quality);
-  return { setQuality: set, sun, bounce, sky: paint,
+  // The quality setting is the ceiling. A governor watches the frame time and steps the picture
+  // down when the frame rate stays low (render/qualityGovernor.js); it never raises the quality.
+  let requested = isQuality(quality) ? quality : "medium", applied = requested;
+  const governor = createQualityGovernor({ start: requested });
+  set(applied);
+  scene.onBeforeRenderObservable.add(() => {
+    const next = governor.sample(scene.getEngine().getDeltaTime());
+    if (!next || next === applied) return;
+    const from = applied;
+    applied = next;
+    set(next);
+    try { globalThis.dispatchEvent?.(new CustomEvent("px-quality-step", { detail: { from, to: next, why: "frame rate" } })); } catch { /* no DOM events here */ }
+  });
+  return { sun, bounce, sky: paint,
+    /** The quality drawn now; lower than the setting after the governor steps it down. */
+    get quality() { return applied; },
+    get governor() { return governor; },
+    /** The player's graphics quality setting changed. The same value again is ignored, so an
+     *  unrelated settings change never undoes a step down or rebuilds the picture. */
+    setQuality(level) {
+      const lv = isQuality(level) ? level : "medium";
+      if (lv === requested) return;
+      requested = lv;
+      governor.request(lv);
+      if (lv !== applied) { applied = lv; set(lv); }
+    },
     setLevels(next) { levels = next; light(); },
     setWeather(next) { wx = next; light(); },
     dispose() { clear(); sky.dispose(false, true); } };

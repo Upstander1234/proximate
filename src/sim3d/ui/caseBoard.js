@@ -7,6 +7,9 @@ import { Color3, DynamicTexture, MeshBuilder, StandardMaterial, TransformNode } 
 import { CONDITION_META } from "../../data/customScenario.js";
 import { conditionGroups, customKey, clampAge, clampBurn } from "../call/customCase.js";
 import { WALL_T } from "../world/interiors.js";
+import { boardLines, PAPER, INK, BLUE, RED, PENCIL } from "./caseBoardText.js";
+
+export { boardLines };
 
 // A standard 8 x 4 ft wall board, hung with its middle a little under eye height [A].
 export const BOARD_W = 2.4, BOARD_H = 1.2, BOARD_MID = 1.45;
@@ -15,7 +18,6 @@ export const BOARD_W = 2.4, BOARD_H = 1.2, BOARD_MID = 1.45;
 const ALONG = 4.4;
 export const BOARD_REACH = 2.5; // m from the player's shoulders to the point looked at
 
-const PAPER = "#F3F4EF", INK = "#1B1F24", BLUE = "#1D4E9E", RED = "#B4282D", PENCIL = "#6B7076";
 const HAND = "'Barlow Condensed', 'Arial Narrow', sans-serif";
 
 // What was last written, kept for the next time the board is used (the scene is rebuilt per call).
@@ -75,17 +77,6 @@ function hang(scene, home, lines) {
   return { mesh: sheet, inFront, dispose, stand: { x: at.x + n.x * 1.8, z: at.y + n.z * 1.8, yaw: Math.atan2(-n.x, -n.z) } };
 }
 
-/** What the board in the room says. `next` is the case about to be dispatched, or null. */
-export function boardLines(next) {
-  const head = [["CALL BOARD", RED, 72]];
-  if (!next) return [...head, ["Next call: nothing up yet.", INK, 56], ["Build one, or draw one at random.", PENCIL, 44]];
-  if (!next.custom) return [...head, ["Next call: drawn at random.", INK, 56]];
-  const { conditions, age, gender, burn } = next.custom;
-  const shown = conditions.slice(0, 4).map((k) => [CONDITION_META[k].name + (k === "thermalBurn" ? `, ${burn}%` : ""), BLUE, 50]);
-  if (conditions.length > shown.length) shown.push([`and ${conditions.length - shown.length} more`, BLUE, 40]);
-  return [...head, [`Next call: ${age} ${gender === "male" ? "M" : gender === "female" ? "F" : "patient"}`, INK, 56], ...shown];
-}
-
 const CSS = `
 .px-board{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:#0e100ecc;padding:16px;box-sizing:border-box}
 .px-board-sheet{display:flex;flex-direction:column;gap:10px;width:min(980px,100%);max-height:100%;box-sizing:border-box;padding:14px 18px 16px;
@@ -115,7 +106,7 @@ const CSS = `
  * null. onPick: what was chosen. onToggle(open): so the game holds while the board is being used.
  */
 export function createCaseBoard({ scene, home, next = null, onPick, onToggle, signal }) {
-  const board = hang(scene, home, boardLines(next));
+  const board = hang(scene, home, boardLines(next, (k) => CONDITION_META[k]?.name ?? k));
   if (!document.getElementById("px-board-css")) document.head.append(Object.assign(document.createElement("style"), { id: "px-board-css", textContent: CSS }));
   const el = document.createElement("div");
   el.className = "px-board";
