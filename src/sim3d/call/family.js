@@ -37,6 +37,7 @@
 // is now answered on its own and `reassured` is what is left across all of them.
 
 import { TRUSTS } from "../people/memory.js";
+import { roleTraits } from "./callerRole.js";
 
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 
@@ -68,6 +69,9 @@ const NOTICE_RR = 3;
 const RECAP_QUIET_S = 30;
 // Panic moves over seconds, not frames.
 const PANIC_TAU_S = 4;
+// How long after offering to help a trained bystander asks once more if nobody answered them.
+// Gameplay setting.
+const INSIST_AFTER_S = 30;
 // Above this they start asking the crew the same questions. Gameplay setting, placed just under the
 // 0.6 a plainly unresponsive patient produces, so somebody watching their friend not wake up does
 // eventually speak rather than standing there silently for the whole call.
@@ -80,7 +84,11 @@ const ASK_AGAIN_PANIC = 0.55;
 export const FEARS = ["dying", "legal"];
 
 export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him", poss: "his" },
-  fears = ["dying"], past = null } = {}) {
+  fears = ["dying"], past = null, role = "layperson" } = {}) {
+  // Who they are beyond their label (./callerRole.js): a layperson by default, so every existing
+  // call and test keeps the behavior it had. A nurse or off-duty medic starts calmer, is steadier
+  // while the crew work, gives a counted account of what they watched, and offers to help.
+  const traits = roleTraits(role);
   // Somebody carrying no fear at all would read as settled on the first tick, which would open any
   // history their scenario holds back before a word had been said to them. Fall back to the one
   // fear every bystander on these calls has.
@@ -93,7 +101,10 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
   const vals0 = Object.values(fears0);
   const answerWait = ANSWER_WAIT_S * (1 - 0.5 * fedUp);
   const state = {
-    panic: 0.55 + 0.3 * fedUp, // they called 911 and are standing in the doorway: not calm to start with
+    panic: traits.startPanic + 0.3 * fedUp, // they called 911 and are standing in the doorway: not calm to start with
+    offeredHelp: false,       // a trained bystander has offered to help
+    insistedHelp: false,      // and asked once more after nobody answered
+    helpOfferedAt: -99,
     fears: fears0,
     trusted: Object.values(fears0).filter((v) => v >= 1).length, // fears answered before the crew said a word
     reassured: vals0.reduce((a, b) => a + b, 0) / vals0.length, // the mean across `fears`: what is left once each has had its answer
@@ -140,7 +151,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     // Drowsy counts with unresponsive here, because a layperson cannot tell them apart — what they
     // can see is that he will not wake up properly.
     else target = 0.6;
-    if (crewWorking) target *= 0.85;            // somebody is doing something, which helps a little
+    if (crewWorking) target *= traits.workingRelief; // somebody is doing something, which helps a little
     target = clamp(target - 0.45 * state.reassured);
     state.panic += (target - state.panic) * (1 - Math.exp(-dt / PANIC_TAU_S));
 
@@ -172,6 +183,19 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
           : state.askedBack === 3 ? `"How long is this going to take?"`
             : `"Please. Please do something."`;
     }
+    // A trained bystander offers to help once the crew are with them and has told them what they
+    // watched, and asks once more if nobody answers or gives them anything to do. Being told to
+    // stand back ends it. Nothing here says what they may do: the crew decide.
+    if (!say && canHear && state.recapped && traits.offer && !state.toldToStandBack && quiet) {
+      if (!state.offeredHelp) {
+        state.offeredHelp = true;
+        state.helpOfferedAt = t;
+        say = `"${traits.offer}"`;
+      } else if (!state.insistedHelp && t - state.helpOfferedAt >= INSIST_AFTER_S) {
+        state.insistedHelp = true;
+        say = `"${traits.insist}"`;
+      }
+    }
     // A question left hanging brings them in close. The first time, they also say why.
     if (asks && canHear) state.pending = { waited: 0, ignored: false };
     else if (state.pending && !state.pending.ignored && canHear) {
@@ -201,7 +225,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
   // Only what a layperson can see: the chest, whether he answers, shaking, sick, color.
   function watch(signs, t, seizing) {
     const w = state.watched;
-    const now = { t, stopped: signs.breathing === "none", rr: signs.rr ?? 0, slow: signs.rate === "slow", shallow: signs.breathing === "shallow",
+    const now = { t, stopped: signs.breathing === "none", rr: signs.rr ?? 0, slow: signs.rate === "slow", fast: signs.rate === "fast", shallow: signs.breathing === "shallow",
       level: signs.awake ? 0 : signs.out ? 2 : 1, confused: signs.cons === "confused", vomits: signs.vomits,
       blue: signs.cyanosis === "mild" || signs.cyanosis === "severe", seizing: !!seizing };
     w.first ??= now;
@@ -225,6 +249,14 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     const out = [];
     if (stopped) out.push(b.stopped ? `${Subj} stopped breathing.` : `${Subj} stopped breathing for a bit, then started again.`);
     else if (a.stopped && !b.stopped) out.push(`${Subj} started breathing again.`);
+    else if (traits.detail && ((b.slow && !a.slow) || (b.fast && !a.fast) || (b.shallow && !a.shallow) || Math.abs(a.rr - b.rr) >= NOTICE_RR)) {
+      // Somebody who counts respirations for a living says the number they counted and says shallow
+      // when the chest is moving but little air is going in. Built only from the signs they saw.
+      out.push(b.slow ? `${Subj} is breathing about ${Math.max(1, Math.round(b.rr))} times a minute.`
+        : b.fast ? `${Subj} is breathing fast, about ${Math.round(b.rr)} times a minute.`
+          : b.shallow ? `${Poss} breathing is shallow.`
+            : `${Poss} breathing has settled to about ${Math.round(b.rr)} times a minute.`);
+    }
     else if (!a.shallow && b.shallow || !a.slow && b.slow && a.rr - b.rr >= NOTICE_RR) out.push(`${Poss} breathing got really ${b.slow ? "slow" : "shallow"}.`);
     else if (!b.slow && !b.shallow && !b.stopped && (a.shallow || a.slow && b.rr - a.rr >= NOTICE_RR)) out.push(`${Poss} breathing's picked up.`);
 
@@ -236,7 +268,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     if (fit) out.push(b.seizing ? (a.seizing ? `${Subj} ${pr.plural ? "haven't" : "hasn't"} stopped shaking.` : `${Subj} started shaking all over.`)
       : a.seizing ? `The shaking stopped.` : `${Subj} had a fit, shaking all over, then it stopped.`);
     if (b.vomits > a.vomits) out.push(`${Subj} threw up.`);
-    if (!a.blue && blue) out.push(b.blue ? `${Poss} lips went gray.` : `${Subj} went gray for a bit.`);
+    if (!a.blue && blue) out.push(traits.detail ? `${Poss} lips are blue.` : b.blue ? `${Poss} lips went gray.` : `${Subj} went gray for a bit.`);
     else if (a.blue && !b.blue) out.push(`${Poss} color's come back.`);
 
     if (!out.length && b.t - a.t < RECAP_QUIET_S && !hello) return null;
@@ -274,7 +306,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     return true;
   }
 
-  return { update, recap, reassure, answer, standBack, state, label,
+  return { update, recap, reassure, answer, standBack, state, label, role: traits.id, roleTitle: traits.title,
     get reassured() { return state.reassured; },
     get panic() { return state.panic; } };
 }
