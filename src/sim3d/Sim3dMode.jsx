@@ -11,6 +11,8 @@ import { savedPartnerId } from "../call/partnerRoster.js";
 import { createShiftSetup } from "./shift/shiftSetup.js";
 import { openCustomizer, savedLook } from "./ui/customize.js";
 import { createShiftPanel } from "./shift/shiftPanel.js";
+import { SCEN } from "../data/scenarios.js";
+import { withSceneBoard } from "../mci/scene.js";
 import { openSharedCall } from "./overlay/sharedCall.js";
 import { onSceneRequest } from "./call/onScene.js";
 import { caseFromUrl } from "../scenarios/variation.js";
@@ -85,10 +87,12 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       const h = handle; handle = null; setReady(false);
       setTimeout(() => { h?.dispose(); controls?.dispose(); }, 0);
       if (!result) { finish(); return; }
-      s.results.push(result);
-      count(result);
+      // A multi-patient scene carries its triage tags and transport order into the shift screens (mci/scene.js).
+      const shown = withSceneBoard(result, SCEN[result.scen]);
+      s.results.push(shown);
+      count(shown);
       if (picked && !board) { finish(); return; } // one picked case: its score, then back to the case list
-      s.panel.between(result, s.results.length, { onNext: () => { setBoard((b) => b && { key: null }); setRound((n) => n + 1); }, onEnd: finish });
+      s.panel.between(shown, s.results.length, { onNext: () => { setBoard((b) => b && { key: null }); setRound((n) => n + 1); }, onEnd: finish });
     };
     // First play: the player makes their character before the call (not on the test shortcut).
     (onScene ? Promise.resolve()
