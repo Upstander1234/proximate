@@ -35,6 +35,7 @@ import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { bodyRoot, BODY_HALF, STATURE } from "../world/walkUpPosture.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
+import { bindCleanView } from "../ui/cleanView.js";
 import { createTutorial } from "../ui/tutorial.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
@@ -185,6 +186,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const ac = new AbortController();
   const on = (type, fn, opts) => addEventListener(type, fn, { ...(opts ?? {}), signal: ac.signal });
   const guard = installKeyGuard({ signal: ac.signal }); // first, so it sees every key before the game does
+  bindCleanView({ signal: ac.signal });
   // While paused, game keys stay with the pause menu: only Escape and keys typed
   // into a field or on a button get through. Registered first, so it runs first.
   let paused = () => false;

@@ -20,6 +20,7 @@ import { Engine, Scene, Vector3, HavokPlugin } from "@babylonjs/core";
 import { createSettings, applyViewSettings } from "../ui/settings.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
+import { bindCleanView } from "../ui/cleanView.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { createInteraction } from "../ui/interact.js";
@@ -78,6 +79,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const ac = new AbortController();
   const on = (type, fn, opts) => addEventListener(type, fn, { ...(opts ?? {}), signal: ac.signal });
   const guard = installKeyGuard({ signal: ac.signal }); // first, so it sees every key before the game does
+  bindCleanView({ signal: ac.signal });
 
   // The game state. Only this file writes it, through set().
   let g = isLifeSave(save) ? save : newLifeGame({ path: params.path ?? "university" });
