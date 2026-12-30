@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { INCIDENT_TYPES, PRIORITIES, NEED_LABELS } from "../core/types.js";
 import { PRIORITY_COLORS, UNIT_COLORS } from "./mapView.js";
+import { describeStatus } from "../../hospital/status.js";
 import { busyFirst, clockText, elapsed, reportedText } from "./view.js";
 
 const Section = ({ title, right, grow = 1, basis = 0, children }) => (
@@ -209,6 +210,8 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
   }
   const plan = inc.open && inc.address ? dispatch.recommend(inc.id) : { needs: [], short: [] };
   const hospitals = plan.hospitals?.length ? plan.hospitals : dispatch.hospitals();
+  // Hospitals whose receiving status is not plain open: high volume, diversion, or a service out.
+  const flagged = hospitals.filter((h) => { const st = h.status; return st && (st.diversion.level !== "open" || Object.values(st.services ?? {}).some((s) => !s.ok)); });
   const assign = (id) => act(() => { if (!dispatch.assign(inc.id, id)) throw new Error("That unit is no longer free."); });
   const assigned = inc.units.map(unit).filter((u) => u?.incident === inc.id);
   const unsent = assigned.some((u) => inc.unitStatus[u.id] === "assigned");
@@ -280,8 +283,17 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
             <label htmlFor="dx-dest">Hospital</label>
             <select id="dx-dest" className="dx-field" value={inc.destination ?? ""} onChange={(e) => e.target.value && act(() => dispatch.destination(inc.id, e.target.value))}>
               <option value="">Not decided</option>
-              {hospitals.map((h) => <option key={h.id} value={h.id}>{h.name}{h.etaS != null ? `, ${elapsed(h.etaS)}` : ""}{h.suited ? ", suited" : ""}</option>)}
+              {hospitals.map((h) => {
+                const div = h.diversion ?? h.status?.diversion?.level ?? "open";
+                const tag = h.divert || div === "divert" ? ", diverted" : div === "saturation" ? ", high volume" : "";
+                return <option key={h.id} value={h.id}>{h.name}{h.etaS != null ? `, ${elapsed(h.etaS)}` : ""}{h.suited ? ", suited" : ""}{tag}{h.offloadMin >= 10 ? `, ${h.offloadMin} min offload` : ""}</option>;
+              })}
             </select>
+            <label htmlFor="dx-hosp">Receiving</label>
+            <div id="dx-hosp" className="dx-dim">
+              {flagged.length ? flagged.map((h) => <div key={h.id}><b className="dx-mono">{h.name}</b>: {describeStatus(h.status)}</div>)
+                : hospitals.some((h) => h.status) ? <div>All hospitals open.</div> : null}
+            </div>
             <label htmlFor="dx-close">Close as</label>
             <select id="dx-close" className="dx-field" value="" onChange={(e) => e.target.value && act(() => dispatch.close(inc.id, e.target.value))}>
               <option value="">Keep open</option>
