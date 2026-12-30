@@ -115,6 +115,7 @@ import { voiceFor, spokenPart } from "../../dialogue/voice/lines.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createMic } from "../../dialogue/voice/mic.js";
 import { createTalkBox } from "../ui/talkBox.js";
+import { createJotPad } from "../ui/jotPad.js";
 import { createVoiceCommands, createListener, answerTo } from "../call/voiceCommands.js";
 import { PI } from "../../gear.js";
 import { registerPatientSource } from "../../debug/physioDebug.js";
@@ -2141,7 +2142,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return ctx.distance > 3 ? [{ id: "partner_far", label: "Partner", disabled: true, reason: "Get closer to talk." }] : partnerEntries();
   });
   // At the bay: the report, then the call's own record.
+  // Your own notes: N, or "Notes" on your own ring. The screens you report from show them.
+  const jot = sceneUi ? createJotPad({ canvas, time: () => clockHM(CALL_HOUR, clock.simTime) }) : null;
+  ac.signal.addEventListener("abort", () => jot?.dispose());
+  on("keydown", (e) => { if (e.code !== "KeyN" || e.repeat || pause.open || talk?.open || transportUi?.screen || voiceCmd?.pending) return; e.preventDefault(); jot?.toggle(); });
+  menu.addProvider((ctx) => (jot && ctx.self ? [{ id: "notes", label: "Notes", run: () => jot.show() }] : []));
   const transportUi = transport && sceneUi ? createTransportUi({
+    notes: () => { jot?.close(); return jot?.notes ?? ""; },
     transport, observed: sceneUi.observed, events: callEvents, now: () => clock.simTime,
     // In a room of its own the report is given at the bedside, once the patient is across.
     ready: () => !cotView || !erRoom() || !transport.state.patientAboard,
