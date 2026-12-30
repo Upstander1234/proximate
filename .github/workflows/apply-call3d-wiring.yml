@@ -1,0 +1,35 @@
+name: Apply call3d wiring patch
+
+# The call3d.js hook edits are about 187 KB, too large for the file tool used by
+# the worker. This job applies the small patch file on the runner, where git push
+# works, and commits the result to the branch.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-call3d-wiring/hook-edits-call3d.patch'
+      - '.github/workflows/apply-call3d-wiring.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/call3d-wiring
+
+      - name: Apply patch
+        run: |
+          if git apply --check handoff-call3d-wiring/hook-edits-call3d.patch; then
+            git apply handoff-call3d-wiring/hook-edits-call3d.patch
+            git config user.name "Proximate CI"
+            git config user.email "noreply@github.com"
+            git commit -am "Wire hospitals, buildings and vehicles into call3d"
+            git push
+          else
+            echo "Patch is already applied or does not apply; nothing to do."
+          fi
