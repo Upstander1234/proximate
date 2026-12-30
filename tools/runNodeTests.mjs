@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+// tools/runNodeTests.mjs -- plain-node test runner for Proximate.
+//
+// Runs an explicit allow-list of verification scripts from src/scripts/ that:
+//   1. load and run under plain `node` (no browser, no dev server, no wall-clock waits),
+//   2. do NOT import the proprietary physiology engine, directly or transitively
+//      (src/physiology.js, src/physio/**, src/ecg.js, src/twelveLead.js,
+//      src/twelveLeadElectrodes.js, src/data/drugs.js, src/data/procedures.js),
+//   3. give a stable pass/fail result on every run.
+//
+// Usage:
+//   npm test                      run every script in ALLOW_LIST
+//   node tools/runNodeTests.mjs --list
+//   node tools/runNodeTests.mjs --only=verifyLifeLoop,mapGraphValidate
+//   node tools/runNodeTests.mjs --timeout=180000
+//
+// To add a script: confirm by hand that (a) `node src/scripts/<name>.mjs` exits 0
+// twice in a row, and (b) its import graph (following relative imports) never
+// reaches a protected path listed above. Then add its name to ALLOW_LIST.
+//
+// Deliberately NOT in this list (checked 2026-12-30 on 3d-game):
+//   - Engine and physiology suites (physiologyValidation, mechanismWiring,
+//     scenarioSweep, pkAudit, curveDrugAudit, conservationAudit, renalValidation,
+//     arrhythmiaEfficacy, pregnancyBenchmark, verifyRestingState,
+//     verifyFluidKinetics, verifyHemorrhageReflexes, verifyScenarioProse,
+//     verifyPatientExposure, ausculRetimeTest) are proprietary engine work.
+//   - Scripts whose relative import graph reaches a protected module, even when
+//     the test itself only uses pure logic: verifyItemTypes and
+//     verifySubmitQuestionDrafts (-> src/ecg.js), verifyEducationCore (-> src/ecg.js
+//     through the study question bank), verifyDialogueNonBrowser
+//     (-> src/physio/conditions.js), verifyIncident (-> src/physio/wounds.js),
+//     verifyDispatchCaller and verifyDispatchCalls (-> src/physio/patient.js),
+//     verifyDispatch, verifyDispatchRadio and verifyDispatchSave
+//     (-> src/physiology.js and src/physio/*).
+//   - verifyTemplateBuckets: samples template pools at random and passes or
+//     fails depending on the draw (observed 15/0, 14/1, 13/2 on identical
+//     code), so it cannot gate CI.
+//   - auditActivityRefs: currently crashes on a fresh life (campus.schedule guard in
+//     src/campaign/content/campus.js), so it cannot gate CI until that bug is fixed.
+//   - verifyHands, verifyCallRuntime: import the engine through call modules.
+//   - The Playwright scripts in tools/browser/ (need Chromium and a dev server;
+//     set PROXIMATE_CHROMIUM to a browser binary to run them by hand).
+
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const SCRIPT_DIR = join(ROOT, "src", "scripts");
+
+// name -> why it is safe to run here (kept short; the header has the rules).
+export const ALLOW_LIST = [
+  "mapGraphValidate",            // street graph integrity over src/data/maps.js
+  "verifyAdaptiveBlueprint",     // education adaptive exam blueprint
+  "verifyStoryEvents",           // career story event schema and text
+  "verifyLifeLoop",              // life-sim loop: calendar, courses, needs, jobs
+  "voiceCommandMatcherTest",     // pure voice command matcher
+  "verifyJotPad",                // call notes formatting
+  "verifyRoughRide",             // rough-driving review logic
+  "verifySimClock",              // simulation clock
+  "verifyShiftScore",            // shift score aggregation
+  "verifySyntheticDifficultyCalibration", // education difficulty checks
+  "verifyDispatchResources",     // dispatch roster and resource planning
+  "verifyBodySystems",           // every scenario maps to a body system
+  "verifyScenarios",             // scenario ids, required fields, specialty destinations
+  "verifyLectures",              // lecture coverage for every course session
+  "verifyDispatchReopen",        // dispatch: close and reopen an incident, save/resume
+  "verifyDispatchDuplicates",    // dispatch: duplicate-call suggestions
+  "verifyDispatchSummary",       // dispatch: end-of-shift summary statistics
+];
+
+function parseArgs(argv) {
+  const opts = { list: false, only: null, timeoutMs: 120000 };
+  for (const arg of argv) {
+    if (arg === "--list") opts.list = true;
+    else if (arg.startsWith("--only=")) opts.only = arg.slice(7).split(",").map((s) => s.trim()).filter(Boolean);
+    else if (arg.startsWith("--timeout=")) {
+      const n = Number(arg.slice(10));
+      if (Number.isFinite(n) && n > 0) opts.timeoutMs = n;
+    } else if (arg === "--help" || arg === "-h") {
+      console.log("Usage: node tools/runNodeTests.mjs [--list] [--only=a,b] [--timeout=ms]");
+      process.exit(0);
+    }
+  }
+  return opts;
+}
+
+function lastLine(text) {
+  const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  // Prefer the final summary-looking line (contains passed/failed/error/checks), else the last line.
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (/passed|failed|error|warning|checks|flagged|ok\b/i.test(lines[i])) return lines[i];
+  }
+  return lines[lines.length - 1] || "";
+}
+
+function runOne(name, timeoutMs) {
+  const file = join(SCRIPT_DIR, `${name}.mjs`);
+  if (!existsSync(file)) return { name, ok: false, seconds: 0, detail: "script not found: src/scripts/" + name + ".mjs", status: null };
+  const t0 = Date.now();
+  const res = spawnSync(process.execPath, [file], {
+    cwd: ROOT,
+    encoding: "utf8",
+    timeout: timeoutMs,
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
+  });
+  const seconds = (Date.now() - t0) / 1000;
+  if (res.error && res.error.code === "ETIMEDOUT") {
+    return { name, ok: false, seconds, detail: `timed out after ${timeoutMs} ms`, status: null };
+  }
+  if (res.error) {
+    return { name, ok: false, seconds, detail: `spawn error: ${res.error.message}`, status: null };
+  }
+  const ok = res.status === 0;
+  const detail = lastLine(res.stdout) || lastLine(res.stderr) || (ok ? "exit 0" : "exit " + res.status);
+  return { name, ok, seconds, detail, status: res.status };
+}
+
+const opts = parseArgs(process.argv.slice(2));
+const names = opts.only ? opts.only : ALLOW_LIST;
+
+if (opts.list) {
+  for (const n of names) console.log(n);
+  process.exit(0);
+}
+
+console.log(`Proximate node tests (${names.length} script${names.length === 1 ? "" : "s"})`);
+const results = [];
+for (const name of names) {
+  const r = runOne(name, opts.timeoutMs);
+  results.push(r);
+  const tag = r.ok ? "PASS" : "FAIL";
+  console.log(`${tag}  ${name.padEnd(40)} ${r.seconds.toFixed(1).padStart(6)}s  ${r.detail}`);
+}
+
+const passed = results.filter((r) => r.ok).length;
+const failed = results.length - passed;
+const total = results.reduce((s, r) => s + r.seconds, 0);
+console.log(`\n${passed} passed, ${failed} failed in ${total.toFixed(1)}s`);
+if (failed > 0) {
+  console.log("Failed: " + results.filter((r) => !r.ok).map((r) => r.name).join(", "));
+  process.exit(1);
+}
