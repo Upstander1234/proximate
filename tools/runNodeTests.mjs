@@ -97,6 +97,10 @@ export const ALLOW_LIST = [
   "verifyScenarioObjectives",    // scenario objectives and end-of-call learning points
   "verifySceneVariation",        // scene variation, case codes, dynamic events
   "verifyTraining",              // guided training cases and the education training tab
+  // Buildings, stations and scene detail (wishlist W168, W169):
+  "verifyHydrantSupply",         // kerb hydrants (sim3d/world/hydrants.js) and fireground supply from them
+  "verifyRoadBlocks",            // barricades on closed roads, fire closures, roadBlockView on NullEngine
+  "verifyReadiness",             // station readiness board text and wall board (W168)
 ];
 
 function parseArgs(argv) {
