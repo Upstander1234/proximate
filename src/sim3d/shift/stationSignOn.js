@@ -8,6 +8,7 @@
 import { LEVELS } from "../../scope.js";
 import { quartersFixtures } from "../world/furniture.js";
 import { SHIFT_LEVELS, RIGS, rigName, rigAllowed, DEPARTMENTS, departmentOf, departmentRig } from "./shiftSetup.js";
+import { checkReadiness, readinessLine, normalizeCondition, fillTank, needsFuel } from "../vehicle/readiness.js";
 
 const REACH_M = 2.5;  // arm's length plus a step, as far as the ring's other furniture
 const BAY_DEPTH_M = 8; // quarters take the last 8 m of the plan (world/interiors.js `quarters`)
@@ -71,13 +72,29 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
       ...(rigAllowed(k, setup.get().level) ? {} : { disabled: true, reason: "Your certification cannot lead that crew." }),
       run: () => sign({ rig: k }) })) });
 
+  // The walk-around before the shift (vehicle/readiness.js): what passes and what needs fixing,
+  // and the station's fuel pump. What it finds is stored on the shift setup, so the truck in
+  // the call starts with the fuel and tire condition the player left it in.
+  const condition = () => normalizeCondition(setup.get().vehicle);
+  const checkNode = () => ({ id: "signon_check", label: "Check the truck before the shift", run: () => {
+    const cond = condition(), result = checkReadiness(cond);
+    setup.set({ vehicle: cond, readiness: { ok: result.ok, failed: result.failed, items: result.items } });
+    say(readinessLine(result));
+  } });
+  const fuelNode = () => {
+    const cond = condition();
+    return { id: "signon_fuel", label: `Fuel the truck (${Math.round(cond.fuelFrac * 100)}% full)`,
+      disabled: !needsFuel(cond), reason: "The tank is full.",
+      run: () => { setup.set({ vehicle: fillTank(cond), readiness: null }); say("You fill the diesel tank. Check the truck again before you roll."); } };
+  };
+
   return {
     /** A ring provider (ui/interact.js). */
     actions(ctx) {
       if (ctx.self || !ctx.onFoot || !open()) return [];
       if (lookingAt(lockers)) return [levelNode(), deptNode()];
       if (openShelves && lookingAt(shelves)) return [{ id: "signon_shelves", label: "Stock your bags", run: openShelves }];
-      return ctx.distance <= REACH_M && isTruck(ctx.mesh) ? [rigNode()] : [];
+      return ctx.distance <= REACH_M && isTruck(ctx.mesh) ? [rigNode(), checkNode(), fuelNode()] : [];
     },
     /** What the ring says it is pointed at, or null when that is not one of the station's own. */
     labelFor(ctx) {

@@ -37,9 +37,12 @@ export function normalizeSetup(raw) {
   // With no choice made, the 2D game's usual unit for the level (fleet.js myVehicle).
   const usual = rigAllowed("ambALS", level) ? "ambALS" : "ambBLS";
   const rig = RIGS.includes(raw?.rig) && rigAllowed(raw.rig, level) ? raw.rig : usual;
-  // Supplies are kept only once somebody has been to the shelves.
+  // Supplies are kept only once somebody has been to the shelves. The truck's condition and
+  // its last walk-around (vehicle/readiness.js) are kept once somebody has checked the truck.
   return { level, rig, ...(raw?.limited ? { limited: true } : {}),
-    ...(raw?.loadout ? { loadout: raw.loadout } : {}), ...(raw?.stock ? { stock: raw.stock } : {}) };
+    ...(raw?.loadout ? { loadout: raw.loadout } : {}), ...(raw?.stock ? { stock: raw.stock } : {}),
+    ...(raw?.vehicle && typeof raw.vehicle === "object" ? { vehicle: raw.vehicle } : {}),
+    ...(raw?.readiness && typeof raw.readiness === "object" ? { readiness: raw.readiness } : {}) };
 }
 
 const defaultStorage = () => { try { return globalThis.localStorage; } catch { return null; } };
