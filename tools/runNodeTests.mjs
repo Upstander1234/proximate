@@ -52,6 +52,19 @@
 //   - verifyUiWiring: reads source files as text; checks that the loading screens,
 //     the lazy start menu pages, the adaptive quality hook, the customizer layout,
 //     the case search and the call board stay wired as their tests expect.
+//
+// Added for mass casualty and major incidents (wishlist W197):
+//   - verifyMciTriage: START triage rules in src/mci/triage.js (pure).
+//   - verifyMciOrder: loading order, hospital spread and multi-patient scene
+//     boards in src/mci/order.js and src/mci/scene.js (pure).
+//   - verifyMciBoard: resource board, objectives and after-action report
+//     rules in src/mci/board.js, objectives.js and afterAction.js (pure).
+//   - verifyMciIncident: the mci and casualty incident domains, controller and
+//     resource board over the dispatch core, city map and scenario data.
+//   - verifyMciResume: save/resume, old saves without the mci domain, and
+//     speed with 150 casualties over the dispatch core and city map.
+//   - verifyMciWiring: MCI modules, desk and 3D scene boards stay wired and
+//     free of protected imports (source text plus the pure scene board).
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -105,6 +118,19 @@ export const ALLOW_LIST = [
   "verifyVehicleDynamics",       // vehicle grip by weather (ice, snow, rain), load, skids, braking (Havok)
   "verifyVehicleCondition",      // kerb damage, repair and fuel for the vehicle (Havok)
   "verifyVehicleReadiness",      // before-shift ambulance walk-around, pure rules
+  // Police patrol and public order (wishlist W191):
+  "verifyPolicePatrol",          // police: patrol call types, fields, outcomes, stream
+  "verifyTrafficStop",           // police: officer-initiated stops, records check, outcomes, flee
+  "verifyMissingPerson",         // police: missing-person search area and sector sweeps
+  "verifyCrowdLine",             // police: crowd growth, police line, hostile turn
+  "verifyPursuitPolicy",         // police: pursuit policy limits, approval, terminations
+  // Mass casualty and major incidents (wishlist W197):
+  "verifyMciTriage",              // mass casualty: START triage rules (pure)
+  "verifyMciOrder",               // mass casualty: loading order, hospital spread, scene boards (pure)
+  "verifyMciBoard",               // mass casualty: pure board, objectives and after-action report
+  "verifyMciIncident",            // mass casualty: incident state, controller and resource board
+  "verifyMciResume",              // mass casualty: save, resume, old saves, many casualties
+  "verifyMciWiring",              // mass casualty: console desk, shift session and 3D scene boards
 ];
 
 function parseArgs(argv) {
