@@ -109,8 +109,15 @@ export function fatigueBacEquivalent(hoursAwake) {
 
 /**
  * Turn a driver's state into model parameters. roadSpeedMps is the posted limit.
+ *
+ * weather (optional): { drive, grip } from the weather table or the settled road
+ * (render/weatherTable.js, render/weatherCycle.js). drive scales the speed the driver
+ * chooses; grip scales comfortable braking and acceleration, because a stop takes longer as
+ * grip falls. Both are gameplay values [G]. Without weather the driver is on a dry road.
  */
-export function driverParams(d, roadSpeedMps) {
+export function driverParams(d, roadSpeedMps, weather = null) {
+  const drive = clamp(weather?.drive ?? 1, 0.4, 1.2);
+  const grip = clamp(weather?.grip ?? 1, 0.3, 1.2);
   const fat = fatigueBacEquivalent(d.hoursAwake);
   const impair = d.bac + fat; // combined BAC-equivalent; additivity is no anchor
   const ageRt = d.age > 60 ? 0.01 * (d.age - 60) : 0; // older drivers slower: no anchor for slope
@@ -120,8 +127,10 @@ export function driverParams(d, roadSpeedMps) {
   // the literature, so it is not applied.
   const speedFactor = clamp(1 + 0.08 * d.aggression + 0.08 * d.urgency, 0.8, 1.35);
   const T = clamp(IDM_BASE.T * (1 - 0.15 * d.aggression - 0.15 * d.urgency), 0.6, 2.5); // no anchor
-  const a = clamp(IDM_BASE.a * (1 + 0.2 * d.aggression), 0.6, 2.0);
-  const b = clamp(IDM_BASE.b * (1 + 0.15 * d.aggression), 1.0, 3.0);
+  // Low grip: braking distance grows as 1/grip, so comfortable braking and acceleration shrink
+  // with it and the IDM keeps a longer gap. Dry road: grip 1, unchanged.
+  const a = clamp(IDM_BASE.a * (1 + 0.2 * d.aggression) * (0.55 + 0.45 * grip), 0.4, 2.0);
+  const b = clamp(IDM_BASE.b * (1 + 0.15 * d.aggression) * grip, 0.5, 3.0);
   const sdlp = BASE_SDLP_M + SDLP_PER_BAC * impair;
   // Lapses: windows of no perception. Phone glances every 8-20 s while in use
   // (no anchor for the interval); fatigue microsleeps scale with sleep loss and
@@ -135,8 +144,8 @@ export function driverParams(d, roadSpeedMps) {
   // Siren noticing: integration gain on loudness. Loud music and a phone cut it.
   const sirenGain = clamp((d.musicLoud ? 0.4 : 1) * (d.phone ? 0.6 : 1) / (1 + 8 * impair), 0.05, 1);
   return {
-    v0: roadSpeedMps * speedFactor, T, s0: IDM_BASE.s0, a, b, delta: IDM_BASE.delta,
-    reaction, sdlp, lapsePerMin, runYellow, rollStop, sirenGain, impair,
+    v0: roadSpeedMps * speedFactor * drive, T, s0: IDM_BASE.s0, a, b, delta: IDM_BASE.delta,
+    reaction, sdlp, lapsePerMin, runYellow, rollStop, sirenGain, impair, grip,
   };
 }
 
