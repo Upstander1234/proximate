@@ -109,7 +109,7 @@ import { installPhotoreal } from "../render/photoreal.js";
 import { createBodycam } from "../render/bodycam.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
-import { freeHands, freeHandsText } from "../call/freeHands.js";
+import { freeHands, freeHandsText, radioHandsBusy } from "../call/freeHands.js";
 import { createCrewNotice } from "../call/crewNotice.js";
 import { voiceFor, spokenPart } from "../../dialogue/voice/lines.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
@@ -1205,9 +1205,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The radio, on the way in. Only while the truck is rolling with the patient aboard, which is when
   // there is a hospital to call. The player opens it; nothing opens it for them.
   // With a cuff on, H is the bulb (call/sceneUi.js), and the radio is on your own ring.
-  on("keydown", (e) => { if (e.code === "KeyH" && !e.repeat && !sceneUi?.hands.cuff) transportUi?.openRadio(); });
+  // Keying a radio takes a free hand. What the hands are on is filled in once all of it exists.
+  let radioBusy = () => null;
+  const handForRadio = () => {
+    const what = radioBusy();
+    if (what) say(`No free hand for the radio: you are ${what}.`);
+    return !what;
+  };
+  const radioHospital = () => (transport?.state.phase === "transporting" && handForRadio() ? transportUi?.openRadio() : false);
+  on("keydown", (e) => { if (e.code === "KeyH" && !e.repeat && !sceneUi?.hands.cuff) radioHospital(); });
   menu.addProvider((ctx) => (ctx.self && sceneUi?.hands.cuff && transport?.state.phase === "transporting"
-    ? [{ id: "radio", label: "Radio the hospital", run: () => transportUi?.openRadio() }] : []));
+    ? [{ id: "radio", label: "Radio the hospital", run: radioHospital }] : []));
   if (kits.size) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
     const held = bagsOnMe();
@@ -2192,9 +2200,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     },
   }) : null;
   const fieldPanel = fieldRadio ? createRadioPanel({ radio: fieldRadio, mic, micOn: () => ai.get().mic, canvas, clock: (t) => clockHM(CALL_HOUR, t) }) : null;
-  on("keydown", (e) => { if (e.code === "KeyX" && !e.repeat && !pause.open && !talk?.open && !transportUi?.screen) fieldPanel?.toggle(); });
+  // Putting the radio away never needs a hand.
+  on("keydown", (e) => { if (e.code === "KeyX" && !e.repeat && !pause.open && !talk?.open && !transportUi?.screen && fieldPanel && (fieldPanel.open || handForRadio())) fieldPanel.toggle(); });
   menu.addProvider((ctx) => (fieldPanel && ctx.self && fieldRadio.incidentId
-    ? [{ id: "dispatch_radio", label: "Radio dispatch", run: () => fieldPanel.show() }] : []));
+    ? [{ id: "dispatch_radio", label: "Radio dispatch", run: () => { if (handForRadio()) fieldPanel.show(); } }] : []));
 
   // A PATROL call: the volunteer starts on foot a short walk out with the backpack on, and
   // the county unit leaves quarters so it pulls up the drawn time after they reach the patient.
@@ -2352,6 +2361,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Phones and tablets (../ui/touchControls.js). The buttons send the keys above; only the
   // stick, the look drag and the menu are wired here.
   const HANDS = { naloxone: () => nasal, bvm: () => mask, adjunct: () => adjunct, suction: () => suction, oxygen: () => oxygen, fingerstick: () => stick, aspirin: () => pills, nitro: () => nitro, epi: () => epi, trauma: () => trauma, ecg12: () => ecg12?.hands, vascular: () => vascular };
+  radioBusy = () => radioHandsBusy({ hands: sceneUi?.hands, bagging: !!sceneUi?.bagging, dragging: !!apartment?.dragging, sliding: !!bayMove?.moving,
+    holdingCot, examining: examHands.active, session: Object.values(HANDS).some((get) => get()?.active) });
   const openMenu = (self) => {
     if (menu.isOpen) { menu.close(); return; }
     if (!openInteraction(self, { held: false })) say(self ? "Nothing to do from here." : "Nothing there to use.");
@@ -2372,7 +2383,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       talk: canTalk(),
     };
   };
-  const inputActions = { use: () => openMenu(false), self: () => openMenu(true), radio: () => transportUi?.openRadio() };
+  const inputActions = { use: () => openMenu(false), self: () => openMenu(true), radio: radioHospital };
   // A game controller (../ui/gamepad.js). Head range in the cab matches the mouse's free look.
   const padUi = createGamepadControls({
     context: inputContext, actions: inputActions, ring: menu,

@@ -82,7 +82,6 @@ in this order:
 - CPR readout on the monitor once the pads are on, as on a real defibrillator: depth and rate, an optional metronome, and the time your hands were off the chest in the call review.
 - Rough driving with a patient aboard: a warning growl in the cab, like real ambulance driver monitors, your partner speaks up, the monitor trace shakes and a blood pressure reading can fail. The review counts the hard moments.
 - Key times in the call review (first breath, naloxone, first shock, 12-lead, scene time), each beside a target from the Northwood protocol file.
-- Keying the radio takes a free hand.
 - A jot pad during a call: note times and vitals yourself, then use it for the report.
 - Optional extras on a call that the review notices, like soft objectives in Ready or Not: bringing the medicine bottles, locking up, finding someone to look after a child or a pet.
 

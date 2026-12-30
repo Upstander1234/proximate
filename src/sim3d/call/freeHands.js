@@ -22,5 +22,20 @@ export function freeHands({ partnerName, pr = { obj: "him" }, hands = {}, examin
   return [{ name: "You", doing: mine }, { name: partnerName, doing: theirs }];
 }
 
+/** What both of your hands are doing when you cannot key a radio, or null with one free. Driving
+ * keeps a hand free, and so does a cuff left on the arm. `session` is a close-up job with the
+ * hands (../interact/), `bagging` your own hands on the mask and bag. */
+export function radioHandsBusy({ hands = {}, bagging = false, dragging = false, sliding = false,
+  holdingCot = false, examining = false, session = false }) {
+  if (hands.compressing) return "doing compressions";
+  if (bagging && !hands.bagHelper) return "on the mask and bag";
+  if (hands.airway) return "holding the head";
+  if (hands.rolling) return "rolling the patient";
+  if (dragging || sliding) return "moving the patient";
+  if (holdingCot) return "holding the cot";
+  if (session || examining) return "busy with what you are doing";
+  return null;
+}
+
 /** The rows as the few lines on screen. */
 export const freeHandsText = (rows) => (rows ? ["Hands", ...rows.map((r) => `${r.name}: ${r.doing ?? "free"}`)].join("\n") : "");
