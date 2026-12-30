@@ -71,6 +71,9 @@ check("timeline is in time order", d.timeline(id).every((e, i, a) => !i || a[i -
 
 const aid = d.mutualAid("ambALS", t);
 check("mutual aid joins the roster", d.unit(aid)?.mutualAid === true && d.unit(aid).status === "available");
+const edge = map.region?.bounds ?? map.bounds, from = d.unit(aid).pos;
+check("and starts at the edge of the map", Math.min(from.x, from.y, edge.width - from.x, edge.height - from.y) <= 500, JSON.stringify(from));
+check("from the county line", d.placeOf(d.unit(aid).home)?.name === "the county line", d.unit(aid).home);
 d.assign(other, aid, t);
 d.close(other, "Caller cancelled", t + 1);
 check("closing an incident frees its units", d.incidentById(other).status === "closed" && !d.unit(aid).incident);
