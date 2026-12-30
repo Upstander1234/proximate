@@ -18,6 +18,8 @@ import { crewRadio } from "./field.js";
 import { findingsOf, patientFor } from "./findings.js";
 import { readTransmission } from "./replies.js";
 import { pageText, updateText, minutes } from "./words.js";
+import { handoffText, HANDOFF_S } from "./handoff.js";
+import { rolesOf } from "../core/crewRoles.js";
 
 const ACK_S = [4, 10], TURNOUT_S = [20, 50], REPLY_S = [3, 6], ON_SCENE_S = [2, 4];
 const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
@@ -248,7 +250,9 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     else if (c.stage === "transporting" && to === c.hospital) {
       c.stage = "atHospital";
       own(c, () => c.radio.atHospital(c.hospital));
-      then(c, between(TURNOVER_S), "goClear");
+      // The transport ends in a handoff: the crew reports the patient to the receiving team
+      // before the turnover wait, then clears.
+      then(c, between(HANDOFF_S), "handoff");
     } else if (c.stage === "returning" && to === dispatch.unit(unit).home) {
       c.stage = "idle";
       // Not if they have been given another call on the way back.
@@ -341,8 +345,16 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   }
 
   // ---- What is due ----
+  /** At the hospital door: the patient, as the crew last found them, and who is handing over. */
+  function handoff(c) {
+    if (c.stage !== "atHospital") return;
+    const roles = rolesOf(dispatch.unit(c.id));
+    own(c, () => c.radio.handoff(c.hospital, handoffText({ place: place(c.hospital), found: c.found, roles })));
+    then(c, between(TURNOVER_S), "goClear");
+  }
+
   const jobs = {
-    ack, respond, arrived, contact, assess, decide, hold, goClear, update,
+    ack, respond, arrived, contact, assess, decide, hold, goClear, update, handoff,
     nobody: (c) => own(c, () => c.radio.say("Nobody here needs us. Can you confirm the address?")),
     noAnswer: (c) => { if (c.stage === "asking") transport(c, pickHospital(c)); },
     leave: (c) => { if (c.stage === "holding") goClear(c); },
