@@ -198,6 +198,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## 3D world
 
+- Starting a call hangs the page much less: the lighting effects are set up once, not again for each of the call's cameras, model pictures decode in the background, and the city is built a piece at a time.
 - One shared incident state for the world, medical and agency sides (`src/incident/`): closed roads, every agency's units and the casualties bound for each hospital. The 3D call records its unit and patient there, and its GPS and a driving partner go round closed roads (nothing closes a road yet).
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
 - Bags and the monitor have weight: set down, they drop the last bit and rest on the floor or the stairs, fall if what held them is moved, and can be stacked. The stretcher stays on the ground under its wheels and drops off a curb.

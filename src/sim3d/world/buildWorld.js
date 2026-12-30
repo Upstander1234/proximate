@@ -93,6 +93,13 @@ export function signalState(t, phaseOffset = 0) {
   // Aspect shown to approaches of `phase`; the other phase sees red.
   return { phase, aspect };
 }
+/** A turn of the event loop: input and painting get in. Not a timer, which a hidden tab slows to a second. */
+const nextTurn = () => new Promise((done) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); done(); };
+  port2.postMessage(0);
+});
+
 /** Approach group of an edge arriving at a node: 0 for roughly north-south, 1 for east-west. */
 export const approachGroup = (from, node) => (Math.abs(node.y - from.y) >= Math.abs(node.x - from.x) ? 0 : 1);
 
@@ -126,7 +133,7 @@ function distToSegment(x, y, a, b) {
   return Math.hypot(x - a.x - dx * t, y - a.y - dy * t);
 }
 
-export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, preload = 300, parked = false } = {}) {
+export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, preload = 300, parked = false, defer = false } = {}) {
   const root = new TransformNode(`world_${map.id}`, scene);
   const nodeById = new Map(map.nodes.map((n) => [n.id, n]));
   const mats = new Map();
@@ -1634,6 +1641,16 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
   const edgeDist = (c, x, z) => Math.hypot(Math.max(0, Math.abs((c.i + 0.5) * CHUNK - x) - CHUNK / 2), Math.max(0, Math.abs((c.j + 0.5) * CHUNK - z) - CHUNK / 2));
   let viewDist = 300;
+  /** The chunks in reach of (x, z) that are not built, each with its distance, nearest first. */
+  function wanted(x, z, dist) {
+    const reach = dist + GEO_MARGIN, n = Math.ceil(reach / CHUNK) + 1, ci = Math.floor(x / CHUNK), cj = Math.floor(z / CHUNK);
+    const want = [];
+    for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
+      const c = chunks.get(`${i},${j}`);
+      if (c && !c.tiles && edgeDist(c, x, z) < reach) want.push([edgeDist(c, x, z), c]);
+    }
+    return want.sort((p, q) => p[0] - q[0]);
+  }
   /**
    * Build the chunks within the view distance of (x, z) and drop those well past it. Those
    * inside the collider ring are built now; the rest a few per pass, nearest first. all: no limit.
@@ -1641,15 +1658,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   function streamGeometry(x, z, dist = viewDist, all = false) {
     viewDist = dist;
     for (const c of [...live]) if (edgeDist(c, x, z) > dist + GEO_DROP) dropChunk(c);
-    const reach = dist + GEO_MARGIN, n = Math.ceil(reach / CHUNK) + 1, ci = Math.floor(x / CHUNK), cj = Math.floor(z / CHUNK);
-    const want = [];
-    for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
-      const c = chunks.get(`${i},${j}`);
-      if (c && !c.tiles && edgeDist(c, x, z) < reach) want.push([edgeDist(c, x, z), c]);
-    }
-    want.sort((p, q) => p[0] - q[0]);
     let spare = GEO_PER_PASS;
-    for (const [d, c] of want) {
+    for (const [d, c] of wanted(x, z, dist)) {
       if (all || d < COL_OFF) buildChunk(c);
       else if (spare-- > 0) buildChunk(c);
     }
@@ -1711,10 +1721,28 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
 
   const station = map.station ? nodeById.get(map.station) : map.nodes[0];
-  // The first chunks, round the station, before the first frame.
-  if (station) streamGeometry(station.x, station.y, preload, true);
-  if (station && preload > 0) streamStreet(station.x, station.y, Math.min(preload, STREET_ON), true);
-  return { knock, root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, inBuilding, groundAt, addGround: (fn) => raised.push(fn), pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
+  // The first chunks, round the station, before the first frame. Built in one go they held the page
+  // for seconds, so with `defer` the caller awaits prime(), which gives the browser a turn between them.
+  if (station && !defer) streamGeometry(station.x, station.y, preload, true);
+  if (station && !defer && preload > 0) streamStreet(station.x, station.y, Math.min(preload, STREET_ON), true);
+  async function prime() {
+    if (!station) return;
+    viewDist = preload;
+    for (const [, c] of wanted(station.x, station.y, preload)) {
+      if (scene.isDisposed) return;
+      if (!c.tiles) buildChunk(c);
+      await nextTurn();
+    }
+    if (preload <= 0) return;
+    const dist = Math.min(preload, STREET_ON);
+    // A few cells a pass, until a pass adds none.
+    for (let had = -1; scells.size > had && !scene.isDisposed;) {
+      had = scells.size;
+      streamStreet(station.x, station.y, dist);
+      await nextTurn();
+    }
+  }
+  return { knock, root, prime, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, inBuilding, groundAt, addGround: (fn) => raised.push(fn), pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
     // Which buildings are furnished right now, and who decides.
     doors,
     /** The built walk-up in a building, while its fit-out is up: its doors, props and stairs. */
