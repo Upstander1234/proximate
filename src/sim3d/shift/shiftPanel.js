@@ -1,8 +1,11 @@
 // shiftPanel.js: the screens between the calls of a Medical Education shift and at its end: the call's
-// grade with what to tighten up, Next call or End shift, and the shift's score (shift/shiftScore.js).
-// Plain DOM in the shared overlay look (ui/look.js).
+// grade with what to tighten up, its objectives and learning points (education/learningPoints.js),
+// Next call or End shift, and the shift's score (shift/shiftScore.js) with what to work on.
+// Plain DOM in the shared overlay look (ui/look.js). A call reviewed as a story carries no grade
+// and no objective tally here either.
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { rateCall, shiftScore, shiftScoreLines } from "./shiftScore.js";
+import { reviewLines, shiftLearningLines } from "../../education/learningPoints.js";
 
 export function createShiftPanel({ mount = document.body } = {}) {
   ensureLook();
@@ -45,6 +48,8 @@ export function createShiftPanel({ mount = document.body } = {}) {
         const r = rateCall(result);
         lines.push("", `Grade ${r.grade} (${r.overall} of 100): stable ${r.stab}, care ${r.practice}.`, r.line);
         if (r.gaps.length) lines.push("", "To tighten up:", ...r.gaps.map((g) => `- ${g[0].toUpperCase()}${g.slice(1)}`));
+        // What the call asked of the crew, and what to take from it.
+        lines.push("", ...reviewLines(result));
       }
       open(`Call ${n} done`, lines, [["Next call", onNext, true, "next"], ["End shift", onEnd, false, "end"]]);
     },
@@ -52,7 +57,8 @@ export function createShiftPanel({ mount = document.body } = {}) {
     summary(results, { onDone }) {
       const score = shiftScore(results);
       const story = results.every((r) => r.review === "story");
-      const lines = story ? results.map((r) => [r.title, r.complaint].filter(Boolean).join(", ")) : shiftScoreLines(score);
+      const lines = story ? results.map((r) => [r.title, r.complaint].filter(Boolean).join(", "))
+        : [...shiftScoreLines(score), ...shiftLearningLines(results)];
       open("End of shift", lines, [["Back to the menu", onDone, true, "done"]]);
       return score;
     },
