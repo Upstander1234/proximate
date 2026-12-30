@@ -43,6 +43,17 @@
 //   - verifyHands, verifyCallRuntime: import the engine through call modules.
 //   - The Playwright scripts in tools/browser/ (need Chromium and a dev server;
 //     set PROXIMATE_CHROMIUM to a browser binary to run them by hand).
+//
+// Added for UI, accessibility and performance (team 15):
+//   - verifyQualityGovernor: pure rule in src/sim3d/render/qualityGovernor.js.
+//   - verifyLoadProgress: pure numbers and labels in src/sim3d/ui/loadProgress.js.
+//   - verifyCaseSearch: pure search in src/sim3d/call/caseSearch.js, also run over
+//     src/data/scenarios.js (content data; its only import is src/nitroCause.js).
+//   - verifyCaseBoardText: pure call board text in src/sim3d/ui/caseBoardText.js.
+//   - verifyKeyList: the plain data in src/sim3d/ui/keyList.js.
+//   - verifyUiWiring: reads source files as text; checks that the loading screens,
+//     the lazy start menu pages, the adaptive quality hook, the customizer layout,
+//     the case search and the call board stay wired as their tests expect.
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -75,6 +86,15 @@ export const ALLOW_LIST = [
   "verifyHospitalAccept",        // need from the call, accepting or refusing a destination
   "verifyHospitalReceiving",     // receiving desk: activation, bay, nurse, offload, belongings, release
   "verifyDispatchHospitalBoard", // dispatch: hospital status, diversion and destination advice
+  "verifyQualityGovernor",       // adaptive graphics: frame-rate governor rule
+  "verifyLoadProgress",          // loading bar numbers and labels
+  "verifyCaseSearch",            // Medical Education Mode case search
+  "verifyCaseBoardText",         // station call board text
+  "verifyKeyList",               // pause menu key list data
+  "verifyUiWiring",              // UI wiring: loading screens, menu split, customizer, governor
+  "verifyScenarioObjectives",    // scenario objectives and end-of-call learning points
+  "verifySceneVariation",        // scene variation, case codes, dynamic events
+  "verifyTraining",              // guided training cases and the education training tab
 ];
 
 function parseArgs(argv) {
