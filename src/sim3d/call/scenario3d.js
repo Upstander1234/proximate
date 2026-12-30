@@ -8,13 +8,14 @@ import { scenarioSex } from "../../physio/patient.js";
 import { drawNameByGender } from "../../names.js";
 import { PLACE_STAGING } from "../world/places/registry.js";
 import { customParams, scenarioFor } from "./customCase.js";
+import { varyCall, applyVariant, caseFromUrl } from "../../scenarios/variation.js";
 
 /**
  * room: a room anchor of the residence plan. posture: supine (on the floor), floorSit (on the
- * floor against the sofa), bed (lying on it), bedSit (on its edge), sofaSit and sofaLie (on the
- * living-room sofa), chairSit (in the living-room armchair). bystander: who else is there and
- * where. painAt: where the scenario says it hurts (pose.js). Each row restates the scenario's own
- * `impression` text, nothing more.
+ * floor against the sofa), bed (lying on it), bedProp (propped up on it), bedSit (on its edge),
+ * sofaSit and sofaLie (on the living-room sofa), chairSit (in the living-room armchair).
+ * bystander: who else is there and where. painAt: where the scenario says it hurts (pose.js).
+ * Each row restates the scenario's own `impression` text, nothing more.
  *
  * withhold: which of the SCENARIO'S OWN history paragraphs the person with the patient does not
  * give until somebody reassures them ("sample" and/or "opqrst", the two vocabularies history.js
@@ -111,15 +112,27 @@ function customStaging(S) {
   return generalStaging({ impression: down ? "Unresponsive, lying on the floor." : "Sitting in a chair.", dispatch: [what] });
 }
 
-export function loadScenario(key = "od") {
+/**
+ * `opts.code` is a case code (scenarios/variation.js) that pins one variation of the case; a
+ * `?case=` code in the page address counts as one. With neither `code` nor `opts.seed` the
+ * variation is drawn fresh, so the same case can stage the bystander in another room, hold back
+ * other history, or send dispatch's update at another time. `opts.fixed` keeps the case exactly
+ * as written: no variation and no dynamic events. Nothing clinical is varied.
+ */
+export function loadScenario(key = "od", opts = {}) {
   const custom = customParams(key);
-  const S = scenarioFor(key);
-  if (!S) throw new Error(`no such scenario: ${key}`);
-  const staging = STAGING[key] ?? (custom ? customStaging(S) : generalStaging(S));
+  const base = scenarioFor(key);
+  if (!base) throw new Error(`no such scenario: ${key}`);
+  const written = STAGING[key] ?? (custom ? customStaging(base) : generalStaging(base));
+  const variant = opts.fixed ? null
+    : varyCall(key, { code: opts.code ?? caseFromUrl(globalThis.location?.search), seed: opts.seed });
+  const { S, staging } = variant ? applyVariant(written, base, variant) : { S: base, staging: written };
   const pr = pron(S);
   const sex = scenarioSex(S, S.patient);
   return {
     key, S, staging, pr, sex, custom,
+    // Which variation of the case this is (scenarios/variation.js): id, label, seed and code.
+    variant: variant ? { id: variant.id, label: variant.label, seed: variant.seed, code: variant.code } : null,
     // Medical or trauma. Read by the scene before it lets anyone roll a patient: ILCOR scoped the
     // recovery position to a "non-traumatic etiology", and one person pulling on a hip and a
     // shoulder does not keep a spine in line.
