@@ -13,6 +13,7 @@ import { truthFor, seeded, pick } from "./truth.js";
 import { profileFor, referredAs } from "./profile.js";
 import { intentsOf } from "./questions.js";
 import { words, COMPLAINT, sorePart, HURTS, HAZARD, OPENERS, DEFLECT, NAG, REASSURED } from "./phrases.js";
+import { guessMedical } from "./guess.js";
 
 // Questions that need eyes on the patient.
 const LOOK = new Set(["conscious", "breathing", "breathingCount", "bleeding", "color", "seizure", "stroke", "pain"]);
@@ -35,6 +36,9 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
   const key = seed ?? `${scen ?? truth?.scen}:${at}`;
   const real = { ...(truth ?? truthFor(scen, { map, at, seed: key })) };
   const rng = seeded(`${key}:caller`);
+  // Guesswork has its own stream, so how often a caller is wrong does not move anything else they
+  // say or do for the same seed.
+  const guessRng = seeded(`${key}:guess`);
   const who = profileFor(SCEN[real.scen] ?? {}, real, rng, profile);
   const c = words(real, who.relation, referredAs(who.relation, real.sex));
   const place = real.place;
@@ -116,6 +120,10 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
   function medical(out, t, field, has, line, none) {
     if (who.knows === "stranger") return say(out, t, `No idea. I don't know ${c.him}.`, { [field]: "unknown" });
     if (who.knows === "friend" && rng() < 0.5) return say(out, t, "I'm not sure, honestly.", { [field]: "unknown" });
+    // A caller who does not share a household with the patient can be confidently wrong about it
+    // (guess.js). The record keeps what they claimed, not the truth.
+    if (guessMedical({ knows: who.knows, has: !!has, rng: guessRng }) === "wrongNone")
+      return say(out, t, field === "allergies" ? "No allergies that I know of." : "I don't think so.", { [field]: "none known" });
     if (!has) return say(out, t, none, { [field]: "none known" });
     return say(out, t, line, { [field]: has });
   }

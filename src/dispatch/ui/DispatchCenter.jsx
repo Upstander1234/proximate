@@ -171,6 +171,16 @@ export default function DispatchCenter({ onExit }) {
     if (id) { setSelected({ kind: "call", id }); setTimeout(() => input.current?.focus(), 0); }
   };
 
+  // The next caller waiting in the callback queue (caller/callbacks.js), in its own order.
+  const callBackNext = () => {
+    let id = null;
+    act(() => {
+      id = shift.caller.callBackNext();
+      if (!id) throw new Error("No answer on the call back. The number stays queued for another try.");
+    });
+    if (id) { setSelected({ kind: "call", id }); setTimeout(() => input.current?.focus(), 0); }
+  };
+
   const keys = useRef({});
   useEffect(() => { keys.current = { call, incident, answer, act }; });
   useEffect(() => {
@@ -199,6 +209,7 @@ export default function DispatchCenter({ onExit }) {
 
   const ringing = view?.live.filter((c) => c.state === "ringing") ?? [];
   const pending = view?.incidents.filter((i) => i.waiting && i.open).length ?? 0;
+  const waitingBack = shift?.caller?.callbacks && view ? shift.caller.callbacks(view.t) : [];
 
   return (
     <div className="dx-root">
@@ -233,6 +244,7 @@ export default function DispatchCenter({ onExit }) {
             <span className="dx-dim">{view.weather[0].toUpperCase() + view.weather.slice(1)}</span>
             <span className={ringing.length ? "dx-hot" : "dx-dim"}>{ringing.length} ringing</span>
             <span className={pending ? "dx-hot" : "dx-dim"}>{pending} waiting for a unit</span>
+            {waitingBack.length ? <button type="button" className="dx-btn" title={waitingBack.map((c) => `${c.phone}: ${c.why || "hung up"}`).join("\n")} onClick={callBackNext}>Call back next ({waitingBack.length})</button> : null}
             <span className="dx-note" role="status">{note}</span>
             <span className="dx-grow" />
             <span className="dx-line" role="group" aria-label="Time">

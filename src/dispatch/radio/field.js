@@ -39,6 +39,8 @@ export function crewRadio(dispatch, unitId, on = null) {
       send("status", `Transporting to ${place(hospital)}.`);
     },
     atHospital(hospital) { board("atHospital", hospital); send("status", `At ${place(hospital)}.`); },
+    /** The report at the hospital door (./handoff.js). It is a report, and it files with the incident. */
+    handoff(hospital, text = "Handoff given.") { board("atHospital", hospital); send("report", text); },
     clear(text = "Clear and returning.") {
       const on = incident();
       board("clear");
