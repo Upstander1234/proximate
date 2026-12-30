@@ -19,6 +19,20 @@ const CEILINGS = /ceiling|slab|roof/i;
 // (interiorLight.js) and cost nothing.
 const MAX_LIGHTS = 8;
 
+// A rebuild drops the old tone mapping pass and makes a new one, and each half tells every material
+// to check every mesh again, although nothing they read has changed. In the city that was the
+// longest freeze of a call starting. The first build, which does change what materials read, is
+// left alone. The private field is cleared directly because Babylon's setter would redo all of them.
+function rebuildQuietly(scene, pipeline) {
+  const quiet = scene.imageProcessingConfiguration.applyByPostProcess && !scene.blockMaterialDirtyMechanism;
+  if (quiet) scene.blockMaterialDirtyMechanism = true;
+  try {
+    pipeline.prepare();
+  } finally {
+    if (quiet) scene._blockMaterialDirtyMechanism = false;
+  }
+}
+
 export function installPhotoreal(scene, { quality = "medium" } = {}) {
   const base = import.meta.env?.BASE_URL ?? "/";
   scene.materials.forEach((m) => { m.maxSimultaneousLights = MAX_LIGHTS; });
@@ -119,12 +133,20 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
       if (high) ao.textureSamples = 4;
       watch.push([scene.onNewCameraAddedObservable, scene.onNewCameraAddedObservable.add((c) => scene.postProcessRenderPipelineManager.attachCamerasToRenderPipeline("ao", c))]);
     }
-    const post = new DefaultRenderingPipeline("photo", true, scene, scene.cameras);
+    // Built by prepare() alone, not on every setting and camera: a call makes a dozen cameras.
+    const post = new DefaultRenderingPipeline("photo", true, scene, scene.cameras, false);
     post.fxaaEnabled = true; post.samples = high ? 4 : 1;
     post.bloomEnabled = true; post.bloomThreshold = 0.95; post.bloomWeight = 0.2; post.bloomScale = 0.5;
     post.sharpenEnabled = high;
-    watch.push([scene.onNewCameraAddedObservable, scene.onNewCameraAddedObservable.add((c) => post.addCamera(c))]);
-    made = [ao, post, shadows].filter(Boolean);
+    post.prepare();
+    let joining = false, gone = false;
+    watch.push([scene.onNewCameraAddedObservable, scene.onNewCameraAddedObservable.add((c) => {
+      post.addCamera(c);
+      if (joining) return;
+      joining = true;
+      queueMicrotask(() => { joining = false; if (!gone) rebuildQuietly(scene, post); });
+    })]);
+    made = [ao, post, shadows, { dispose: () => { gone = true; } }].filter(Boolean);
   }
   set(quality);
   return { setQuality: set, sun, bounce, sky: paint,
