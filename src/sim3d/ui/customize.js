@@ -105,7 +105,16 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
   ensureLook();
   const box = el("div", `position:fixed;inset:0;z-index:1000;display:flex;background:${INK.bg};color:${INK.text};font:14px ${FONT.body}`);
   const canvas = el("canvas", "flex:1;min-width:0;height:100%;touch-action:none;outline:none");
-  const panel = el("div", `width:320px;overflow-y:auto;padding:22px 22px 24px;background:${INK.panel};border-left:1px solid ${INK.rule}`);
+  // The title and Start stay put at the top; the choices under them scroll in their own box.
+  // Start used to sit at the very bottom, below the whole outfit list.
+  const panel = el("div", `width:320px;display:flex;flex-direction:column;min-height:0;background:${INK.panel};border-left:1px solid ${INK.rule}`);
+  const top = el("div", `display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px 14px;border-bottom:1px solid ${INK.rule};flex:none`);
+  top.append(el("div", `font:700 30px/1 ${FONT.label}`, "Your character"));
+  const done = el("button", "justify-content:center;flex:none;padding:8px 16px", "Start");
+  done.className = "px-btn px-go";
+  top.append(done);
+  const body = el("div", "flex:1;min-height:0;overflow-y:auto;padding:0 22px 24px");
+  panel.append(top, body);
   // A screen held upright: the character on top, the choices under it.
   if (globalThis.matchMedia?.("(max-width: 760px) and (orientation: portrait)").matches) {
     box.style.flexDirection = "column";
@@ -143,7 +152,7 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
   let swing = null;
   if (navigator.webdriver) window.__proximateCustomize = { scene, cam, look, show, get swing() { return swing; } }; // browser checks
 
-  const section = (title) => { const h = el("div", "margin:18px 0 8px", title); h.className = "px-label"; panel.append(h); const row = el("div", "display:flex;flex-wrap:wrap;gap:6px"); panel.append(row); return row; };
+  const section = (title) => { const h = el("div", "margin:18px 0 8px", title); h.className = "px-label"; body.append(h); const row = el("div", "display:flex;flex-wrap:wrap;gap:6px"); body.append(row); return row; };
   function choices(title, list, key, swatch) {
     const row = section(title), buttons = [];
     const mark = () => buttons.forEach(([v, b]) => { b.style.borderColor = look[key] === v ? INK.vis : (b.dataset.swatch ? "transparent" : INK.rule); });
@@ -164,9 +173,8 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
     Object.assign(input, { type: "range", min, max, step: (max - min) / 40, value: get() });
     input.oninput = () => { set(Number(input.value)); show(); };
     input.style.accentColor = INK.vis;
-    row.append(el("span", `width:78px;color:${INK.dim}`, label), input); panel.append(row);
+    row.append(el("span", `width:78px;color:${INK.dim}`, label), input); body.append(row);
   }
-  panel.append(el("div", `font:700 32px/1 ${FONT.label};padding-bottom:12px;border-bottom:1px solid ${INK.rule}`, "Your character"));
   const views = section("View");
   for (const [label, y, r] of [["Full body", 0.9, 3.4], ["Face", 1.53, 0.85]]) {
     const b = el("button", CHIP, label);
@@ -174,7 +182,7 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
     views.append(b);
   }
   choices("Body", BUILDS, "body");
-  panel.append(el("div", "height:8px"));
+  body.append(el("div", "height:8px"));
   slider("Height", 0.94, 1.06, () => look.height, (v) => { look.height = v; });
   for (const [k, label] of SHAPES) slider(label, -1, 1, () => look.shapes[k] ?? 0, (v) => { look.shapes[k] = v; });
   choices("Skin", SKIN.map((v, i) => [v, `Tone ${i + 1}`]), "skin", (v) => (v === "#FFFFFF" ? "#F6E0D2" : v));
@@ -187,13 +195,10 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
   const resize = () => engine.resize(); addEventListener("resize", resize);
   show();
   return new Promise((resolve) => {
-    const done = el("button", "margin-top:22px;justify-content:center", "Start");
-    done.className = "px-btn px-go";
     done.onclick = () => {
       saveLook(look);
       removeEventListener("resize", resize); engine.dispose(); box.remove();
       resolve(look);
     };
-    panel.append(done);
   });
 }
