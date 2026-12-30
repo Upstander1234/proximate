@@ -185,7 +185,7 @@ in this order:
 - Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 
 ### Still borrowed from the 2D game (needed before 2D can be deleted)
-- Story screens with no 3D scene of their own run the 2D game over the city: most minigames, shops, job and course boards and the week and town panels. No flat art of people or places shows there in 3D, but the maps, the blood pressure cuff minigame and the equipment pictures on a 2D call screen are still drawn flat.
+- Story screens with no 3D scene of their own run the 2D game over the city: most minigames, the store, the week and town panels and the hub itself. No flat art of people or places shows there in 3D, but the maps, the blood pressure cuff minigame and the equipment pictures on a 2D call screen are still drawn flat.
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### 2D game and classic story mode (being replaced by 3D)
