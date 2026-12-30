@@ -99,6 +99,8 @@ function sentence(e, pr) {
       if (what.startsWith("scene:")) return `You noticed: ${text}`;
       return text;
     }
+    // A repeat check beside its last result (call/reassess.js): the line says whether it changed.
+    case "reassess": return e.text ?? "";
     case "procedure":
       if (e.id === "ppe") return "You put on gloves and eye protection.";
       if (e.id === "cpr") return e.by === "partner" ? "Your partner started chest compressions." : "You did chest compressions.";
