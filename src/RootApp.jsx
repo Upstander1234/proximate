@@ -1,13 +1,20 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import App from "./App.jsx";
-import EducationApp from "./education/EducationApp.jsx";
 import { subscribeAuth, signOutUser } from "./education/auth.js";
 import { firebaseConfigured } from "./education/firebase.js";
 import AuthScreen from "./education/AuthScreen.jsx";
 
 // The front door of the site. It loads Babylon, Havok and the world models only when a
-// shift or a story starts, so opening the menu downloads none of them.
+// shift or a story starts, so opening the menu downloads none of them. The 2D game
+// (App.jsx) and the study platform are lazy too: the menu no longer downloads the
+// 2D App chunk before they are opened. Both are kept as separate chunks instead of
+// one monolithic entry file.
 const StartMenu3d = lazy(() => import("./sim3d/StartMenu3d.jsx"));
+const App = lazy(() => import("./App.jsx"));
+const EducationApp = lazy(() => import("./education/EducationApp.jsx"));
+
+const Loading = () => (
+  <div className="px-home min-h-screen p-8"><p className="px-tag">Loading...</p></div>
+);
 
 // ?embed=call: the 2D game's call screens inside a frame over the 3D view (sim3d/overlay/).
 const embedRequest = () => {
@@ -17,7 +24,11 @@ const embedRequest = () => {
 const EMBED = embedRequest();
 
 export default function RootApp() {
-  return EMBED ? <App call3d={EMBED} /> : <Root />;
+  return EMBED ? (
+    <Suspense fallback={<Loading />}>
+      <App call3d={EMBED} />
+    </Suspense>
+  ) : <Root />;
 }
 
 function Root() {
@@ -34,10 +45,14 @@ function Root() {
   }, []);
 
   const leave3d = (next) => { setOnScene(false); setMode(next); };
-  if (mode === "education") return <EducationApp onExit={() => setMode("3d")} />;
+  if (mode === "education") return (
+    <Suspense fallback={<Loading />}>
+      <EducationApp onExit={() => setMode("3d")} />
+    </Suspense>
+  );
   if (showAuth) return <SignIn onDone={() => setShowAuth(false)} />;
   return (
-    <Suspense fallback={<div className="px-home min-h-screen p-8"><p className="px-tag">Loading...</p></div>}>
+    <Suspense fallback={<Loading />}>
       <StartMenu3d startShift={onScene}
         account={<AccountBar user={user} onShowAuth={() => setShowAuth(true)} />}
         onStudy={() => leave3d("education")} />
