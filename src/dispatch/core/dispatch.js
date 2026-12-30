@@ -22,6 +22,7 @@ import { buildRoster, unitRecord } from "./roster.js";
 import { recommend } from "./recommend.js";
 import { coverageCost } from "../generate/coverage.js";
 import { hospitalsFor } from "../generate/hospitals.js";
+import { createHospitalBoard } from "../../hospital/status.js";
 import { trafficAt } from "../generate/clock.js";
 import { SIREN_TRAFFIC_SHARE } from "../generate/travel.js";
 import { INCIDENT_TYPES, PRIORITIES, UNIT_KINDS, UNIT_STATUS_LABELS } from "./types.js";
@@ -42,6 +43,9 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   };
   const data = () => incident.read("dispatch");
   const unitState = (id) => incident.read("unit").byId[id];
+  // Receiving hospitals' live status: a pure function of the map, the start hour and the clock,
+  // so a saved shift restores it without storing anything extra.
+  const hospitalBoard = createHospitalBoard(map, { startHour });
   const positions = new Map(), trips = new Map(), arriveListeners = new Set();
   let now = saved?.now ?? 0;
 
@@ -262,7 +266,10 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     const homes = [...new Set(Object.values(data().roster).filter((u) => !u.mutualAid && (u.kind === "ambALS" || u.kind === "ambBLS")).map((u) => geo.placeOf(u.home)?.node))];
     const coverage = (free) => coverageCost(map, free.filter((u) => u.pos).map((u) => ({ id: u.id, node: geo.nearestNode(u.pos).id })), { homes, hour: hourAt(now), closed: closedEdges(incident) });
     const reported = Object.fromEntries(Object.entries(inc.reported).map(([k, v]) => [k, v.value]));
-    const hospitals = hospitalsFor(map, geo.placeOf(inc.address).node, { type: inc.type, age: reported.age, hour: hourAt(now), weather: weatherNow(), closed: closedEdges(incident) });
+    const hospitals = hospitalsFor(map, geo.placeOf(inc.address).node, {
+      type: inc.type, age: reported.age, hour: hourAt(now), weather: weatherNow(), closed: closedEdges(incident),
+      statusOf: (id, t) => hospitalBoard.statusOf(id, t), profileOf: (id) => hospitalBoard.profileOf(id), now, reported,
+    });
     const advice = recommend(inc.type, units(), {
       incident: id, reported, priority: inc.priority, coverage, eta: (u) => eta(u.id, inc.address),
       priorityOf: (other) => data().incidents[other]?.priority, stationName: (s) => geo.placeOf(s)?.name ?? s,
@@ -349,6 +356,13 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     units, unit: unitView, call, calls, incidents, incidentById, radioLog, recommend: recommendFor,
     fieldView, truth, timeline, coverage,
     placeOf: geo.placeOf, findAddress: geo.findAddress,
-    hospitals: () => map.buildings.filter((b) => b.type === "hospital").map((b) => ({ ...geo.placeOf(b.id), capabilities: b.capabilities ?? [], designations: b.designations ?? null })),
+    hospitals: () => map.buildings.filter((b) => b.type === "hospital").map((b) => {
+      const status = hospitalBoard.statusOf(b.id, now);
+      return { ...geo.placeOf(b.id), capabilities: b.capabilities ?? [], designations: b.designations ?? null,
+        diversion: status?.diversion?.level ?? "open", status };
+    }),
+    hospitalBoard: () => hospitalBoard,
+    hospitalStatus: (id) => hospitalBoard.statusOf(id, now),
+    hospitalProfile: (id) => hospitalBoard.profileOf(id),
   };
 }
