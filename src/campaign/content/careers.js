@@ -53,7 +53,7 @@ const pack = {
         "You finished the field training officer course. The qualification is on your record.") }),
 
     at({ id: "careerPrecept", name: "Precept a new member", hours: 4,
-      at: ["station", "rescue", "crosswind", "ems4"], needs: { energy: 20 },
+      at: ["station", "rescue", "crosswind", "ems4"], needs: { energy: 25 },
       effects: { money: PRECEPT_PAY, fatigue: 8, knowledge: 1, confidence: 1, mood: 2, burnout: 1 },
       desc: "Ride with a new member and sign off their skills. Preceptor pay.",
       block: preceptBlock,
