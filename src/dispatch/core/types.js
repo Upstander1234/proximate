@@ -28,6 +28,20 @@ export const INCIDENT_TYPES = {
   fall: { label: "Fall", priority: 3, needs: { bls: 1 } },
   sick: { label: "Sick person", priority: 3, needs: { bls: 1 } },
   other: { label: "Unknown problem", priority: 2, needs: { als: 1 } },
+  // Police-only calls (../police/): no medical unit by default. The caller's fields and what the
+  // officers find are in police/patrolTypes.js; searches, crowds, stops and pursuits in their files.
+  welfareCheck: { label: "Welfare check", priority: 3, needs: { police: 1 } },
+  suspicious: { label: "Suspicious activity", priority: 3, needs: { police: 1 } },
+  noise: { label: "Noise complaint", priority: 4, needs: { police: 1 } },
+  domestic: { label: "Domestic disturbance", priority: 2, needs: { police: 2 } },
+  missingPerson: { label: "Missing person", priority: 2, needs: { police: 2 } },
+  alarm: { label: "Alarm activation", priority: 3, needs: { police: 1 } },
+  theft: { label: "Theft report", priority: 4, needs: { police: 1 } },
+  publicAssist: { label: "Public assistance", priority: 4, needs: { police: 1 } },
+  crowd: { label: "Crowd disturbance", priority: 2, needs: { police: 2 } },
+  trafficStop: { label: "Traffic stop", priority: 4, needs: { police: 1 } },
+  pedestrianStop: { label: "Pedestrian stop", priority: 4, needs: { police: 1 } },
+  pursuit: { label: "Vehicle pursuit", priority: 2, needs: { police: 1 } },
 };
 
 /** The unit kinds the roster puts on the books, by the key a map station lists in `vehicles`. */

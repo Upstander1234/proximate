@@ -105,6 +105,12 @@ export const ALLOW_LIST = [
   "verifyVehicleDynamics",       // vehicle grip by weather (ice, snow, rain), load, skids, braking (Havok)
   "verifyVehicleCondition",      // kerb damage, repair and fuel for the vehicle (Havok)
   "verifyVehicleReadiness",      // before-shift ambulance walk-around, pure rules
+  // Police patrol and public order (wishlist W191):
+  "verifyPolicePatrol",          // police: patrol call types, fields, outcomes, stream
+  "verifyTrafficStop",           // police: officer-initiated stops, records check, outcomes, flee
+  "verifyMissingPerson",         // police: missing-person search area and sector sweeps
+  "verifyCrowdLine",             // police: crowd growth, police line, hostile turn
+  "verifyPursuitPolicy",         // police: pursuit policy limits, approval, terminations
 ];
 
 function parseArgs(argv) {
