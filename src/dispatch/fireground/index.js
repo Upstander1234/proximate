@@ -5,41 +5,61 @@
 // fire.water facts; the fire itself, its growth and what water does to it stay in fires.js.
 // Works alongside the AI crews (../radio/), which stay on scene until the fire is out.
 //
-// attachFireground(dispatch, { pace, saved }) -> { step(t), status(incidentId), save(), dispose() }
+// The hydrant is a real one on the kerb: the nearest of the map's hydrants (sim3d/world/hydrants.js)
+// within hose reach of the fire (HYDRANT_REACH_M). With none in reach the apparatus fights from its
+// tank only, runs dry, and says so on the radio.
+//
+// attachFireground(dispatch, { pace, saved, hydrants }) -> { step(t), status(incidentId), save(), dispose() }
 //   pace multiplies every delay (below 1 hurries them), like the crews' pace.
+//   hydrants: a hydrant list to use instead of the map's own (checks pass their own).
 //
 // [G] every delay below is a game setting.
 import { APPARATUS, GPM_TO_LPS } from "./apparatus.js";
 import { fireAt, stepFires } from "../../incident/domains/fires.js";
+import { hydrantIndex, nearestHydrant, HYDRANT_REACH_M } from "../../sim3d/world/hydrants.js";
 
 const FIRST_LINE_S = 30; // stretch and charge the first attack line after arrival
 const SECOND_LINE_S = 20; // open the larger line once the supply is charged, if it is still burning
 
 const lpsOf = (gpm) => gpm * GPM_TO_LPS;
 
+/** [G] When the tank runs dry if no supply is charged: the first line's flow times its size. */
+const tankDryAt = (u) => u.firstAt + u.tankL / lpsOf(APPARATUS[u.kind].lines[0].gpm);
+
 /** One apparatus's water on the fire at t, L/s. Tank water first, hydrant water after supplyAt. */
 function waterOf(u, t) {
   if (t < u.firstAt) return 0;
   const a = APPARATUS[u.kind], first = lpsOf(a.lines[0].gpm);
-  const dryAt = u.firstAt + u.tankL / first; // the tank runs out here if no supply is charged yet
-  if (t < u.supplyAt) return t < dryAt ? first : 0;
+  // supplyAt is null (or missing in an old save) when there is no hydrant in reach: tank only.
+  const supplyAt = u.supplyAt ?? Infinity;
+  if (t < supplyAt) return t < tankDryAt(u) ? first : 0;
   const second = u.second && a.lines[1] && t >= u.secondAt ? lpsOf(a.lines[1].gpm) : 0;
   return first + second;
 }
 
-export function attachFireground(dispatch, { pace = 1, saved = null } = {}) {
+export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = null } = {}) {
   const commits = new Map(); // unit id -> what that apparatus is doing at the fire
   const waterOn = new Map(); // incident id -> when water first went on the fire
   let now = saved?.now ?? dispatch.time;
+  // The map's hydrants, made the first time an apparatus is committed.
+  let supply = hydrants;
+  const hydrantList = () => (supply ??= hydrantIndex(dispatch.map));
 
   const firesAt = (address) => Object.values(dispatch.incident.read("fire").byId).filter((f) => f.at === address);
 
-  function commit(unit, kind, incident, at) {
+  function commit(unit, kind, incident, address, at) {
     const a = APPARATUS[kind];
+    const place = address != null ? dispatch.placeOf(address) : null;
+    const found = place ? nearestHydrant(hydrantList(), place, HYDRANT_REACH_M) : null;
+    const hydrant = found ? { x: found.hydrant.x, y: found.hydrant.y, distM: Math.round(found.distM * 10) / 10, road: found.hydrant.road } : null;
     commits.set(unit, {
-      unit, kind, incident, at, tankL: a.tankL,
-      firstAt: at + FIRST_LINE_S * pace, supplyAt: at + a.supplyS * pace, secondAt: at + (a.supplyS + SECOND_LINE_S) * pace,
-      second: false,
+      unit, kind, incident, at, tankL: a.tankL, hydrant,
+      firstAt: at + FIRST_LINE_S * pace,
+      // A hydrant inside hose reach is charged after this apparatus's supply time. With none, null:
+      // the tank is all the water there is (null, not Infinity, so a JSON save keeps its meaning).
+      supplyAt: hydrant ? at + a.supplyS * pace : null,
+      secondAt: at + (a.supplyS + SECOND_LINE_S) * pace,
+      second: false, drySaid: false,
     });
   }
 
@@ -50,7 +70,7 @@ export function attachFireground(dispatch, { pace = 1, saved = null } = {}) {
     if (!view || view.agency !== "fire" || !view.incident || !APPARATUS[view.kind] || commits.has(view.id)) return;
     const call = dispatch.incidentById(view.incident);
     if (!call?.address || !firesAt(call.address).length) return;
-    commit(view.id, view.kind, call.id, e.t);
+    commit(view.id, view.kind, call.id, call.address, e.t);
   });
 
   function step(t) {
@@ -74,10 +94,17 @@ export function attachFireground(dispatch, { pace = 1, saved = null } = {}) {
       // A second line is only worth opening while there is still fire to put it on. (A change in
       // flow restarts the 60 s sweep-in of fire.water, so the crews do not open it needlessly.)
       for (const u of list) {
-        if (!u.second && APPARATUS[u.kind].lines[1] && now >= u.secondAt && burning) u.second = true;
+        // Without a hydrant supply (supplyAt null) there is no water for a second line either.
+        if (!u.second && APPARATUS[u.kind].lines[1] && u.supplyAt != null && now >= u.secondAt && burning) u.second = true;
       }
       const lps = list.reduce((s, u) => s + waterOf(u, now), 0);
       for (const f of fires) dispatch.incident.post("fire.water", { id: f.id, lps, t: now }, now);
+      // No hydrant in reach: an engine that has pumped its tank dry says so, once.
+      for (const u of list) {
+        if (u.supplyAt != null || u.drySaid || now < tankDryAt(u)) continue;
+        u.drySaid = true;
+        dispatch.radio({ from: u.unit, kind: "status", incident: id, text: "Tank is dry and no hydrant is in reach. We are out of water." }, now);
+      }
       if (lps > 0 && !waterOn.has(id)) {
         waterOn.set(id, now);
         const first = list.slice().sort((a, b) => a.at - b.at || (a.unit < b.unit ? -1 : 1))[0];
@@ -88,12 +115,17 @@ export function attachFireground(dispatch, { pace = 1, saved = null } = {}) {
     if (Object.keys(dispatch.incident.read("fire").byId).length) stepFires(dispatch.incident, now);
   }
 
-  /** What the fireground is doing at an incident: total L/s, the units and when water went on. */
+  /**
+   * What the fireground is doing at an incident: total L/s, the units, when water went on, and for
+   * each unit the hydrant it took (null when none was in reach) and when its supply is charged
+   * (null when it stays on the tank).
+   */
   function status(incidentId) {
     const call = dispatch.incidentById(incidentId);
     const fires = call?.address ? firesAt(call.address) : [];
     const units = [...commits.values()].filter((u) => u.incident === incidentId).map((u) => ({
       unit: u.unit, kind: u.kind, at: u.at, lps: waterOf(u, now), hydrantAt: u.supplyAt, secondAt: u.second ? u.secondAt : null,
+      hydrant: u.hydrant ?? null,
     }));
     return {
       lps: units.reduce((s, u) => s + u.lps, 0),
