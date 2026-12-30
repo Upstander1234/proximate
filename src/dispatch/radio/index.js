@@ -20,6 +20,7 @@ import { readTransmission } from "./replies.js";
 import { pageText, updateText, minutes } from "./words.js";
 import { handoffText, HANDOFF_S } from "./handoff.js";
 import { rolesOf } from "../core/crewRoles.js";
+import { fireAt } from "../../incident/domains/fires.js";
 
 const ACK_S = [4, 10], TURNOUT_S = [20, 50], REPLY_S = [3, 6], ON_SCENE_S = [2, 4];
 const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
@@ -29,6 +30,7 @@ const isAmbulance = (u) => u.kind === "ambALS" || u.kind === "ambBLS";
 const HAZARD_POLICE = /violen|weapon|assault|aggress|gun|knife|traffic/i;
 const HAZARD_FIRE = /fire|smoke|gas|wire|water|chemical|hazmat|fuel|entrap|extric/i;
 const FIRE_S = [600, 900];
+const FIRE_POLL_S = 15; // how often a crew at a recorded fire looks to see whether it is still burning
 
 export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = patientFor, saved = null } = {}) {
   const crews = new Map(); // unit id -> what that crew is doing
@@ -164,8 +166,26 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     if (HAZARD_POLICE.test(hazards) && view.agency !== "police" && !others.some((u) => u.agency === "police")) own(c, () => c.radio.request("police", "the scene is not safe"));
     if (HAZARD_FIRE.test(hazards) && view.agency !== "fire" && !others.some((u) => u.agency === "fire")) own(c, () => c.radio.request("engine", "there is a hazard here"));
     // Nothing to hold the scene for: an ambulance has already left, or there was never a patient.
-    if (call.type === "fire") then(c, between(FIRE_S), "goClear");
-    else if (x.taken || !rt) then(c, between(SUPPORT_CLEAR_S), "goClear");
+    // At a fire in the shared incident state (fires.js) the crew stays until the fire is out; a
+    // fire that exists only as a report gets the fixed wait.
+    if (call.type === "fire") {
+      if (firesAt(call.address).length) then(c, between([FIRE_POLL_S, FIRE_POLL_S + 10]), "fireWatch");
+      else then(c, between(FIRE_S), "goClear");
+    } else if (x.taken || !rt) then(c, between(SUPPORT_CLEAR_S), "goClear");
+  }
+
+  /** Every fire recorded at an address, if the incident state has any. */
+  const firesAt = (address) => Object.values(dispatch.incident.read("fire").byId).filter((f) => f.at === address);
+
+  /** Holding at a fire: stay while it burns and go clear once it is out. A fire the fireground has
+   * water on is out only when fires.js says so (fire.out); a fire with no water on it may also
+   * have simply burned out. */
+  function fireWatch(c) {
+    if (c.stage !== "holding") return;
+    const fires = firesAt(c.address);
+    const out = (f) => f.out || (!f.water && fireAt(f, now).floors.length === 0);
+    if (!fires.length || fires.every(out)) { goClear(c, "Fire is out. Clear and returning."); return; }
+    then(c, FIRE_POLL_S, "fireWatch");
   }
 
   /** The scene is worked: stay, go, or ask where. */
@@ -354,7 +374,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   }
 
   const jobs = {
-    ack, respond, arrived, contact, assess, decide, hold, goClear, update, handoff,
+    ack, respond, arrived, contact, assess, decide, hold, fireWatch, goClear, update, handoff,
     nobody: (c) => own(c, () => c.radio.say("Nobody here needs us. Can you confirm the address?")),
     noAnswer: (c) => { if (c.stage === "asking") transport(c, pickHospital(c)); },
     leave: (c) => { if (c.stage === "holding") goClear(c); },
