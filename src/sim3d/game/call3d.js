@@ -36,6 +36,7 @@ import { bodyRoot, BODY_HALF, STATURE } from "../world/walkUpPosture.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { bindCleanView } from "../ui/cleanView.js";
+import { buildBugReport, recentLines } from "../ui/bugReport.js";
 import { createTutorial } from "../ui/tutorial.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
@@ -2339,6 +2340,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     };
   }
   const pause = createPauseMenu({ settings, ai, signal: ac.signal, showKeys: true,
+    report: () => buildBugReport({ where: sc ? `Call: ${sc.name} (${sc.key}), ${Math.round(clock.simTime / 60)} min in` : "3D, no call",
+      lines: recentLines(call?.log, callEvents), engine, settings: settings.get() }),
     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });

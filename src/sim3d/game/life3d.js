@@ -21,6 +21,7 @@ import { createSettings, applyViewSettings } from "../ui/settings.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { bindCleanView } from "../ui/cleanView.js";
+import { buildBugReport, recentLines } from "../ui/bugReport.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { createInteraction } from "../ui/interact.js";
@@ -160,7 +161,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const story = createStoryPanel({ onOpen: () => clock.pause(), onClose: () => clock.resume() });
   const touch = isTouchDevice();
   const menu = createInteraction({ signal: ac.signal, list: touch });
-  const say = (text) => hud.toast(text);
+  const said = []; // the latest lines shown, for the bug report
+  const say = (text) => { said.push({ t: performance.now() / 1000, text }); if (said.length > 30) said.shift(); hud.toast(text); };
   let away = false;   // a story screen has the player
   function openScreen(panel = null) {
     if (away || !onScreen) return;
@@ -321,6 +323,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   settings.subscribe((v) => { ambient?.setVolume(ambientGain(v)); rail?.setVolume(ambientGain(v)); });
 
   const pause = createPauseMenu({ settings, ai, signal: ac.signal, leaveNote: "Your game is saved first.",
+    report: () => buildBugReport({ where: "Story Mode city", lines: recentLines(said), engine, settings: settings.get() }),
     onLeave: () => { onSave(g); guard.release(); (onLeave ?? (() => location.assign("/")))(g); },
     onPause: (v) => { if (v) onSave(g); },
     onDistance: () => {} });

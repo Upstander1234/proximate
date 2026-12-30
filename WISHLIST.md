@@ -79,7 +79,6 @@ in this order:
 
 ## 1. Quick wins
 
-- A "copy bug report" button in the pause menu: the last error (`src/crashReporting.js` keeps it), the call, the device and recent actions, so a friend can paste it to you.
 - CPR readout on the monitor once the pads are on, as on a real defibrillator: depth and rate, an optional metronome, and the time your hands were off the chest in the call review.
 - Rough driving with a patient aboard: a warning growl in the cab, like real ambulance driver monitors, your partner speaks up, the monitor trace shakes and a blood pressure reading can fail. The review counts the hard moments.
 - Key times in the call review (first breath, naloxone, first shock, 12-lead, scene time), each beside a target from the Northwood protocol file.
