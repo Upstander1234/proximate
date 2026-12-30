@@ -37,9 +37,12 @@ export function normalizeSetup(raw) {
   // With no choice made, the 2D game's usual unit for the level (fleet.js myVehicle).
   const usual = rigAllowed("ambALS", level) ? "ambALS" : "ambBLS";
   const rig = RIGS.includes(raw?.rig) && rigAllowed(raw.rig, level) ? raw.rig : usual;
-  // Supplies are kept only once somebody has been to the shelves.
+  // Supplies are kept only once somebody has been to the shelves. The truck's condition and
+  // its last walk-around (vehicle/readiness.js) are kept once somebody has checked the truck.
   return { level, rig, ...(raw?.limited ? { limited: true } : {}),
-    ...(raw?.loadout ? { loadout: raw.loadout } : {}), ...(raw?.stock ? { stock: raw.stock } : {}) };
+    ...(raw?.loadout ? { loadout: raw.loadout } : {}), ...(raw?.stock ? { stock: raw.stock } : {}),
+    ...(raw?.vehicle && typeof raw.vehicle === "object" ? { vehicle: raw.vehicle } : {}),
+    ...(raw?.readiness && typeof raw.readiness === "object" ? { readiness: raw.readiness } : {}) };
 }
 
 const defaultStorage = () => { try { return globalThis.localStorage; } catch { return null; } };
@@ -62,10 +65,8 @@ export function createShiftSetup(storage = defaultStorage()) {
 }
 
 // ---- supplies (data/loadout.js, the 2D game's limited items) ----------------------------------
-// Only the supplies the 3D call uses up: a count of anything else would do nothing. The trauma
-// bag's seal, collar and splint join the list now that all three are done by hand in 3D
-// (trauma/index.js records chestSeal, cCollar and splint when each one goes on).
-export const SHELF_ITEMS = ["naloxone_in", "opa", "npa", "pack", "tq", "chestSeal", "cCollar", "splint", "glucoseStrips"];
+// Only the supplies the 3D call uses up: a count of anything else would do nothing.
+export const SHELF_ITEMS = ["naloxone_in", "opa", "npa", "pack", "tq", "glucoseStrips"];
 export const itemName = (id) => STOCK_ITEMS[id].label;
 
 /** What a truck may carry: the player's certification, and on the BLS unit no more than its crew's (AEMT). */
@@ -129,8 +130,7 @@ export function itemUsed(event) {
 }
 
 const NEEDS = [[/^narcan$/, "naloxone_in"], [/^opa_/, "opa"], [/^npa_/, "npa"], [/^gluc$/, "glucoseStrips"],
-  [/^trauma_pack_/, "pack"], [/^trauma_tq_/, "tq"], [/^trauma_seal$/, "chestSeal"],
-  [/^trauma_collar$/, "cCollar"], [/^trauma_splint_/, "splint"]];
+  [/^trauma_pack_/, "pack"], [/^trauma_tq_/, "tq"]];
 
 /** The menu with what has run out of the bags greyed out, down through its children. */
 export function gateByStock(actions, setup) {
