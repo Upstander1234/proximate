@@ -1,5 +1,8 @@
 // session.js: one dispatch shift: the core with the call generator, the caller and the crews
-// attached. The workstation creates one of these and calls step(t) as sim time passes.
+// attached, and the police side (police/traffic.js traffic control, plus patrol calls, officer
+// stops, missing-person searches, crowds and pursuits in police/patrol.js, trafficStop.js,
+// missing.js, crowd.js and pursuit.js).
+// The workstation creates one of these and calls step(t) as sim time passes.
 // Each module is attach<Name>(dispatch, opts) -> { step(t), dispose(), ... }.
 import { gameMap } from "../sim3d/world/maps/gameMap.js";
 import { createDispatch } from "./core/index.js";
@@ -8,6 +11,11 @@ import { attachCaller } from "./caller/index.js";
 import { attachCrews } from "./radio/index.js";
 import { attachFireground } from "./fireground/index.js";
 import { attachTrafficControl } from "./police/traffic.js";
+import { attachPatrol } from "./police/patrol.js";
+import { attachTrafficStops } from "./police/trafficStop.js";
+import { attachMissing } from "./police/missing.js";
+import { attachCrowds } from "./police/crowd.js";
+import { attachPursuits } from "./police/pursuit.js";
 import { attachMci } from "../mci/controller.js";
 
 export const SHIFT_VERSION = 1;
@@ -21,12 +29,35 @@ export function createDispatchSession({ map = gameMap(), rng = Math.random, save
   const crews = attachCrews(dispatch, { rng, saved: saved?.crews });
   const fireground = attachFireground(dispatch, { saved: saved?.fireground });
   const traffic = attachTrafficControl(dispatch, { rng, saved: saved?.traffic });
+  const pursuits = attachPursuits(dispatch, { rng, saved: saved?.pursuits });
+  const patrol = attachPatrol(dispatch, { rng, saved: saved?.patrol });
+  const missing = attachMissing(dispatch, { rng, saved: saved?.missing });
+  const crowds = attachCrowds(dispatch, { rng, saved: saved?.crowds });
+  const stops = attachTrafficStops(dispatch, {
+    rng, saved: saved?.stops,
+    // A driver who flees a stop goes to the pursuit policy: a serious matter is pursued, a traffic
+    // infraction is not, and the officer says so and clears.
+    onFlee: (info, t) => {
+      const r = pursuits.start({ unit: info.unit, at: info.at, offense: info.offense, vehicle: info.vehicle, reason: info.reason }, t);
+      return r.started ? { taken: true } : { denialText: r.message };
+    },
+  });
   // Major incidents (mci/controller.js): state lives in the shared incident domains, so save() needs no change.
   const mci = attachMci(dispatch);
   return {
-    dispatch, generator, caller, crews, fireground, traffic, mci,
-    step(t) { dispatch.step(t); generator.step(t); caller.step(t); crews.step(t); fireground.step(t); traffic.step(t); },
-    save: () => ({ version: SHIFT_VERSION, core: dispatch.save(), generator: generator.save(), caller: caller.save(), crews: crews.save(), fireground: fireground.save(), traffic: traffic.save() }),
-    dispose() { generator.dispose(); caller.dispose(); crews.dispose(); fireground.dispose(); traffic.dispose(); },
+    dispatch, generator, caller, crews, fireground, traffic, pursuits, patrol, missing, crowds, stops, mci,
+    step(t) {
+      dispatch.step(t); generator.step(t); caller.step(t); crews.step(t); fireground.step(t); traffic.step(t);
+      patrol.step(t); missing.step(t); crowds.step(t); stops.step(t); pursuits.step(t);
+    },
+    save: () => ({
+      version: SHIFT_VERSION, core: dispatch.save(), generator: generator.save(), caller: caller.save(),
+      crews: crews.save(), fireground: fireground.save(), traffic: traffic.save(), patrol: patrol.save(),
+      missing: missing.save(), crowds: crowds.save(), stops: stops.save(), pursuits: pursuits.save(),
+    }),
+    dispose() {
+      generator.dispose(); caller.dispose(); crews.dispose(); fireground.dispose(); traffic.dispose();
+      patrol.dispose(); missing.dispose(); crowds.dispose(); stops.dispose(); pursuits.dispose();
+    },
   };
 }
