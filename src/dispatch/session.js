@@ -6,6 +6,8 @@ import { createDispatch } from "./core/index.js";
 import { attachGenerator } from "./generate/index.js";
 import { attachCaller } from "./caller/index.js";
 import { attachCrews } from "./radio/index.js";
+import { attachFireground } from "./fireground/index.js";
+import { attachTrafficControl } from "./police/traffic.js";
 
 export const SHIFT_VERSION = 1;
 
@@ -16,10 +18,12 @@ export function createDispatchSession({ map = gameMap(), rng = Math.random, save
   const generator = attachGenerator(dispatch, { rng, saved: saved?.generator });
   const caller = attachCaller(dispatch, { rng, saved: saved?.caller });
   const crews = attachCrews(dispatch, { rng, saved: saved?.crews });
+  const fireground = attachFireground(dispatch, { saved: saved?.fireground });
+  const traffic = attachTrafficControl(dispatch, { rng, saved: saved?.traffic });
   return {
-    dispatch, generator, caller, crews,
-    step(t) { dispatch.step(t); generator.step(t); caller.step(t); crews.step(t); },
-    save: () => ({ version: SHIFT_VERSION, core: dispatch.save(), generator: generator.save(), caller: caller.save(), crews: crews.save() }),
-    dispose() { generator.dispose(); caller.dispose(); crews.dispose(); },
+    dispatch, generator, caller, crews, fireground, traffic,
+    step(t) { dispatch.step(t); generator.step(t); caller.step(t); crews.step(t); fireground.step(t); traffic.step(t); },
+    save: () => ({ version: SHIFT_VERSION, core: dispatch.save(), generator: generator.save(), caller: caller.save(), crews: crews.save(), fireground: fireground.save(), traffic: traffic.save() }),
+    dispose() { generator.dispose(); caller.dispose(); crews.dispose(); fireground.dispose(); traffic.dispose(); },
   };
 }
