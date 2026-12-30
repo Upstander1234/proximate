@@ -8,6 +8,7 @@ import { attachCaller } from "./caller/index.js";
 import { attachCrews } from "./radio/index.js";
 import { attachFireground } from "./fireground/index.js";
 import { attachTrafficControl } from "./police/traffic.js";
+import { attachMci } from "../mci/controller.js";
 
 export const SHIFT_VERSION = 1;
 
@@ -20,8 +21,10 @@ export function createDispatchSession({ map = gameMap(), rng = Math.random, save
   const crews = attachCrews(dispatch, { rng, saved: saved?.crews });
   const fireground = attachFireground(dispatch, { saved: saved?.fireground });
   const traffic = attachTrafficControl(dispatch, { rng, saved: saved?.traffic });
+  // Major incidents (mci/controller.js): state lives in the shared incident domains, so save() needs no change.
+  const mci = attachMci(dispatch);
   return {
-    dispatch, generator, caller, crews, fireground, traffic,
+    dispatch, generator, caller, crews, fireground, traffic, mci,
     step(t) { dispatch.step(t); generator.step(t); caller.step(t); crews.step(t); fireground.step(t); traffic.step(t); },
     save: () => ({ version: SHIFT_VERSION, core: dispatch.save(), generator: generator.save(), caller: caller.save(), crews: crews.save(), fireground: fireground.save(), traffic: traffic.save() }),
     dispose() { generator.dispose(); caller.dispose(); crews.dispose(); fireground.dispose(); traffic.dispose(); },
