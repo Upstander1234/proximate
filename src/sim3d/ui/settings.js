@@ -20,6 +20,8 @@ export const SPEC = {
   callSpeed: { group: "game", label: "Call speed", min: 0.5, max: 4, step: 0.5, def: 1, unit: "x" },
   // render/weatherTable.js: how it looks and sounds, and how much the road grips.
   weather: { group: "game", label: "Weather", choices: ["clear", "rain", "fog", "snow", "heat"], def: "clear" },
+  // render/weatherCycle.js: the weather moves on through a shift from the chosen weather.
+  changingWeather: { group: "game", label: "Weather changes during a shift", toggle: true, def: true },
   // Lighting cost (render/photoreal.js QUALITY): shadows, ambient occlusion, antialiasing, bloom.
   graphicsQuality: { group: "graphics", label: "Graphics quality", choices: ["low", "medium", "high"], def: "medium" },
   fieldOfView: { group: "graphics", label: "Field of view", min: 50, max: 85, step: 5, def: 60, unit: "deg" },

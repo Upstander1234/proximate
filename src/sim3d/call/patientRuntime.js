@@ -14,6 +14,7 @@ import { lateralOf, relievesVenaCava, positionForPosture, TILT_AT } from "../../
 import { PROCS } from "../../data/procedures.js";
 import { createRefusal } from "./refusal.js";
 import { createFamily } from "./family.js";
+import { callerRoleForCall } from "./callerRole.js";
 
 const STEP = 0.1;
 
@@ -31,7 +32,7 @@ const shared = (host) => new Proxy({}, {
  * the full controls) the state and the engine's steps belong to it: this reads the same patient, and
  * what the player's hands do is written into it.
  */
-export function createPatientRuntime(scenario = "od", { host = null, callerPast = null } = {}) {
+export function createPatientRuntime(scenario = "od", { host = null, callerPast = null, callerRole = null } = {}) {
   const sc = typeof scenario === "string" ? loadScenario(scenario) : scenario;
   const { S, pr, Subj, Poss } = sc;
   const s = host ? shared(host) : { scen: sc.custom ? "custom" : sc.key, customParams: sc.custom, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
@@ -51,7 +52,11 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   // A6. The patient's own position on going or staying, and the person who called it in. Both read
   // the engine (through patientSigns) and neither writes to it.
   const refusal = createRefusal();
-  const family = createFamily({ label: sc.staging.bystander.label, pr, fears: sc.staging.fears, past: callerPast });
+  // Who called 911 beyond their label (call/callerRole.js): drawn from the scenario key and how
+  // often this caller has been met, unless a role is passed in. Mostly laypeople, sometimes first
+  // aid trained, a nurse or an off-duty medic.
+  const family = createFamily({ label: sc.staging.bystander.label, pr, fears: sc.staging.fears, past: callerPast,
+    role: callerRole ?? callerRoleForCall(sc.key ?? "call", callerPast?.met ?? 0) });
   // What the scene has not been told yet: vomiting, waking, going back under, refusing.
   const changes = [];
   let seenVomits = 0, wasAwake = null, refusalState = "quiet";
