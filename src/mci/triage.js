@@ -27,7 +27,7 @@ export const TAGS = {
     meaning: "Serious, but treatment and transport can wait" },
   minor: { key: "minor", label: "Minor", color: "green", colorName: "Green", letter: "G", rank: 3, transportable: true,
     meaning: "Walking wounded" },
-  expectant: { key: "expectant", label: "Expectant", color: "black", colorName: "Black", letter: "B", rank: 4, transportable: true,
+  expectant: { key: "expectant", label: "Expectant", color: "black", colorName: "Black", letter: "B", rank: 4, transportable: false,
     meaning: "Deceased or expected not to survive with the resources at hand" },
 };
 export const TAG_KEYS = ["immediate", "delayed", "minor", "expectant"];
