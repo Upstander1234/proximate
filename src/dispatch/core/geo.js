@@ -77,8 +77,23 @@ export function createGeo(map, { closed = () => null, slow = () => 1 } = {}) {
     return path;
   }
 
-  /** A building as a place: { id, name, type, x, y, node, bay: {x, y} }. null if there is none. */
+  // Where the highways leave the map: what comes from out of town drives in by one of these.
+  const COUNTY = "county:";
+  const onHighway = new Set();
+  for (const e of map.edges) if (e.type === "highway" || e.type === "freeway") { onHighway.add(e.from); onHighway.add(e.to); }
+  const ends = onRoad.filter((n) => onHighway.has(n.id));
+  const furthest = (by) => ends.reduce((a, n) => (by(n) > by(a) ? n : a), ends[0]);
+  const countyLines = ends.length
+    ? [...new Set([furthest((n) => n.x), furthest((n) => -n.x), furthest((n) => n.y), furthest((n) => -n.y)])].map((n) => COUNTY + n.id)
+    : [];
+  const countyLine = (id) => {
+    const n = nodes.get(id.slice(COUNTY.length));
+    return n ? { id, name: "the county line", type: "countyLine", x: n.x, y: n.y, node: n.id, bay: { x: n.x, y: n.y } } : null;
+  };
+
+  /** A building (or a county line) as a place: { id, name, type, x, y, node, bay: {x, y} }. null if there is none. */
   function placeOf(id) {
+    if (typeof id === "string" && id.startsWith(COUNTY)) return countyLine(id);
     const b = buildings.get(id);
     if (!b) return null;
     const n = nodes.get(b.node);
@@ -115,5 +130,5 @@ export function createGeo(map, { closed = () => null, slow = () => 1 } = {}) {
       .sort((a, b) => a.name.length - b.name.length).slice(0, limit).map((b) => placeOf(b.id));
   }
 
-  return { map, placeOf, plan, findAddress, nearestNode };
+  return { map, placeOf, plan, findAddress, nearestNode, countyLines };
 }

@@ -259,7 +259,7 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
         {plan.short.length ? (
           <div className="dx-line" style={{ marginTop: 6 }}>
             <span className="dx-hot">Not enough free: {plan.short.map((n) => NEED_LABELS[n].toLowerCase()).join(", ")}</span>
-            {(plan.mutualAid ?? []).map((m) => <button type="button" key={m.need} className="dx-btn" onClick={() => act(() => dispatch.mutualAid(m.kind))}>Mutual aid: {NEED_LABELS[m.need].toLowerCase()}</button>)}
+            {(plan.mutualAid ?? []).map((m) => <button type="button" key={m.need} className="dx-btn" onClick={() => act(() => dispatch.mutualAid(m.kind, undefined, inc.address))}>Mutual aid: {NEED_LABELS[m.need].toLowerCase()}</button>)}
           </div>
         ) : null}
         {inc.open ? <AnyUnit view={view} onAssign={assign} /> : null}

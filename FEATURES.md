@@ -333,6 +333,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Click a unit on the roster to take it out of service or put it back. A unit on a call stays in service until it is taken off; one on its way home finishes the drive and is not sent anywhere until it is put back.
 - AI crews for every unit (`src/dispatch/radio/`): they copy the page, turn out, drive the roads, report what they find, ask for help or a destination, transport and return, and answer the dispatcher on the radio. Test: `src/scripts/verifyDispatchRadio.mjs`.
 - Dispatch radio on a 3D call (X, or "Radio dispatch" on your own ring): the page is spoken, you send status, typed or held-to-talk reports and police requests, and all of it is filed with the incident. Browser check: `tools/browser/verifyDispatchRadio3d.mjs`.
+- Mutual aid units drive in from the county line nearest the incident and go back there.
 
 ## Repo
 
