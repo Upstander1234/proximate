@@ -21,7 +21,7 @@ for (const type of POLICE_TYPES) {
   const def = INCIDENT_TYPES[type];
   check(`INCIDENT_TYPES has ${type}`, !!def);
   check(`${type} needs police units only`, !!def && Object.keys(def.needs).every((k) => k === "police") && def.needs.police >= 1);
-  check(`POLICE_CALLS has ${type}`.replace("POLICE_CALLS", "PATROL_CALLS"), !!PATROL_CALLS[type]);
+  check(`PATROL_CALLS has ${type}`, !!PATROL_CALLS[type]);
   check(`${type} is a police-only type`, isPoliceOnly(type));
 }
 for (const other of ["cardiac", "mvc", "fire", "other", "abdominal"]) check(`${other} is not a police type`, !isPoliceOnly(other));
