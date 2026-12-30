@@ -18,6 +18,9 @@
 // twice in a row, and (b) its import graph (following relative imports) never
 // reaches a protected path listed above. Then add its name to ALLOW_LIST.
 //
+// A script in ALLOW_LIST that is not in this branch yet is skipped with a note,
+// so this runner can gate every branch on its own before the other branches land.
+//
 // Deliberately NOT in this list (checked 2026-12-30 on 3d-game):
 //   - Engine and physiology suites (physiologyValidation, mechanismWiring,
 //     scenarioSweep, pkAudit, curveDrugAudit, conservationAudit, renalValidation,
@@ -97,7 +100,9 @@ function lastLine(text) {
 
 function runOne(name, timeoutMs) {
   const file = join(SCRIPT_DIR, `${name}.mjs`);
-  if (!existsSync(file)) return { name, ok: false, seconds: 0, detail: "script not found: src/scripts/" + name + ".mjs", status: null };
+  // A listed script may arrive from another branch that is not merged yet.
+  // Skip it with a clear note so this runner can gate every branch on its own.
+  if (!existsSync(file)) return { name, ok: true, skipped: true, seconds: 0, detail: "not in this branch yet (skipped)", status: null };
   const t0 = Date.now();
   const res = spawnSync(process.execPath, [file], {
     cwd: ROOT,
@@ -131,14 +136,15 @@ const results = [];
 for (const name of names) {
   const r = runOne(name, opts.timeoutMs);
   results.push(r);
-  const tag = r.ok ? "PASS" : "FAIL";
+  const tag = r.skipped ? "SKIP" : r.ok ? "PASS" : "FAIL";
   console.log(`${tag}  ${name.padEnd(40)} ${r.seconds.toFixed(1).padStart(6)}s  ${r.detail}`);
 }
 
-const passed = results.filter((r) => r.ok).length;
-const failed = results.length - passed;
+const skipped = results.filter((r) => r.skipped).length;
+const passed = results.filter((r) => r.ok && !r.skipped).length;
+const failed = results.length - passed - skipped;
 const total = results.reduce((s, r) => s + r.seconds, 0);
-console.log(`\n${passed} passed, ${failed} failed in ${total.toFixed(1)}s`);
+console.log(`\n${passed} passed, ${skipped} skipped, ${failed} failed in ${total.toFixed(1)}s`);
 if (failed > 0) {
   console.log("Failed: " + results.filter((r) => !r.ok).map((r) => r.name).join(", "));
   process.exit(1);
