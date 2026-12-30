@@ -101,6 +101,10 @@ export const ALLOW_LIST = [
   "verifyHydrantSupply",         // kerb hydrants (sim3d/world/hydrants.js) and fireground supply from them
   "verifyRoadBlocks",            // barricades on closed roads, fire closures, roadBlockView on NullEngine
   "verifyReadiness",             // station readiness board text and wall board (W168)
+  "verifyVehicle",               // 3D ambulance raycast vehicle (Havok): rest, braking, turning, reverse
+  "verifyVehicleDynamics",       // vehicle grip by weather (ice, snow, rain), load, skids, braking (Havok)
+  "verifyVehicleCondition",      // kerb damage, repair and fuel for the vehicle (Havok)
+  "verifyVehicleReadiness",      // before-shift ambulance walk-around, pure rules
 ];
 
 function parseArgs(argv) {

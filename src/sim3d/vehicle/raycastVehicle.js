@@ -21,6 +21,10 @@
 // marked [E] evidence-based, [A] approximation, or [G] gameplay abstraction.
 
 import { Vector3, Quaternion, PhysicsBody, PhysicsMotionType, PhysicsShapeBox, PhysicsRaycastResult } from "@babylonjs/core";
+import { createTireSkid, stepTireSkid } from "./skid.js";
+import { loadedMassProperties, boxLoad } from "./load.js";
+import { createWheelDamage, applyKerbStrike, KERB, wheelGripFactor, rollingResistanceFactor, pullFactor, repairWheel } from "./damage.js";
+import { createFuel, burnFuel, refuel as addFuel, fuelIsEmpty } from "./fuel.js";
 
 // Type III ambulance on a Ford E-450 cutaway chassis (the most common US
 // Type III platform). Babylon axes: +x right, +y up, +z forward.
@@ -60,8 +64,11 @@ export const AMBULANCE_TYPE_III = {
   // 4-6 deg at 0.4 g, a typical figure for heavy vans.
   antiRollFront: 160000,
   antiRollRear: 120000,
-  // [A] Peak friction on dry asphalt for truck tires ~0.8.
+  // [A] Peak friction on dry asphalt for truck tires ~0.8. `mu` is the road's friction
+  // now (call3d.js scales it by the settled weather grip); `muDry` is dry asphalt's, so
+  // the tire's cornering stiffness can fall with the grip without touching its peak angle.
   mu: 0.8,
+  muDry: 0.8,
   // [A] Cornering stiffness per unit load (1/rad); truck tires ~8-12.
   corneringStiffness: 10,
   // [E] Max front wheel angle from the curb-to-curb turning circle: the
@@ -173,19 +180,18 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
   shape.filterCollideMask = opts.collideWith ?? 0xffffffff;
   body.shape = shape;
   // Box center height above ground at rest = wheelRadius + restLength - static
-  // compression + he.y. Center of mass offset puts it at comHeight.
+  // compression + he.y. Center of mass offset puts it at comHeight. The mass
+  // properties are load.js's: the solid box alone (an approximation [A]) or the
+  // box plus the load aboard (a patient and cot in the box, an attendant with them).
   const centerY = p.wheelRadius + p.restLength + he.y;
-  const comLocal = new Vector3(0, p.comHeight - centerY, 0);
-  // Inertia of a solid box about its own center (approximation [A]). Havok's
-  // `inertia` is per unit mass (IPhysicsEnginePlugin.d.ts), so no factor m.
-  const m = p.mass, w = he.x * 2, h = he.y * 2, l = he.z * 2;
-  body.setMassProperties({
-    mass: m,
-    centerOfMass: comLocal,
-    inertia: new Vector3((h * h + l * l) / 12, (w * w + l * l) / 12, (w * w + h * h) / 12),
-    inertiaOrientation: Quaternion.Identity(),
-  });
-  const iRollPerKg = (h * h + w * w) / 12; // about the long axis, per kg (same box model)
+  const comOf = (c) => new Vector3(c.x, c.y, c.z);
+  const inertiaOf = (q) => new Vector3(q.x, q.y, q.z);
+  const props = loadedMassProperties(p, opts.load ?? null);
+  let m = props.mass; // total mass; setLoad changes it
+  let comLocal = comOf(props.centerOfMass);
+  // Havok's `inertia` is per unit mass (IPhysicsEnginePlugin.d.ts), so no factor m.
+  body.setMassProperties({ mass: props.mass, centerOfMass: comLocal, inertia: inertiaOf(props.inertia), inertiaOrientation: Quaternion.Identity() });
+  let iRollPerKg = props.inertia.z; // about the long axis, per kg
   body.setLinearDamping(0);
   body.setAngularDamping(0.05);
 
@@ -197,10 +203,14 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
     { name: "FR", local: new Vector3(p.track / 2, mountY, frontZ), front: true },
     { name: "RL", local: new Vector3(-p.track / 2, mountY, rearZ), front: false },
     { name: "RR", local: new Vector3(p.track / 2, mountY, rearZ), front: false },
-  ].map((wh) => ({ ...wh, contact: false, compression: 0, fz: 0, slip: 0 }));
+  ].map((wh) => ({ ...wh, contact: false, compression: 0, fz: 0, slip: 0, skidding: false,
+    damage: createWheelDamage(), skid: createTireSkid(), prevCompression: null }));
 
   const input = { throttle: 0, brake: 0, steer: 0, reverse: false, analogSteer: false };
-  const state = { steerAngle: 0, accel: new Vector3(), lastVel: new Vector3(), wheels };
+  const state = { steerAngle: 0, accel: new Vector3(), lastVel: new Vector3(), wheels, skidding: false, skidWheels: 0,
+    loadKg: props.mass - p.mass, mass: props.mass, kerbStrikes: 0,
+    fuel: opts.fuel && typeof opts.fuel === "object" ? opts.fuel : createFuel({ frac: Number.isFinite(opts.fuel) ? opts.fuel : 1 }) };
+  const events = []; // kerb strikes, drained by takeEvents()
 
   const wm = () => { mesh.computeWorldMatrix(true); return mesh.getWorldMatrix(); };
 
@@ -222,9 +232,10 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
     const rate = input.analogSteer ? 1.2 : 0.6;
     state.steerAngle += Math.max(-rate * dt, Math.min(rate * dt, target - state.steerAngle));
 
-    // Drive force for the whole axle: power-limited, capped at low speed.
+    // Drive force for the whole axle: power-limited, capped at low speed. An empty
+    // tank drives nothing (fuel.js).
     const dir = input.reverse ? -1 : 1;
-    const driveTotal = input.throttle * Math.min(p.maxDriveForce, p.wheelPower / Math.max(1, Math.abs(speedFwd)));
+    const driveTotal = fuelIsEmpty(state.fuel) ? 0 : input.throttle * Math.min(p.maxDriveForce, p.wheelPower / Math.max(1, Math.abs(speedFwd)));
 
     const pe = scene.getPhysicsEngine();
     const reach = p.restLength + p.wheelRadius;
@@ -236,16 +247,31 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
       pe.raycastToRef(from, from.subtract(up.scale(reach)), tmp.r, { collideWith: groundMask });
       wh.pre = tmp.r.hasHit ? Math.max(0, reach - Vector3.Distance(from, tmp.r.hitPointWorld)) : 0;
     }
+    let skidWheels = 0;
     for (const wh of wheels) {
       const from = Vector3.TransformCoordinates(wh.local, M);
       const to = from.subtract(up.scale(reach));
       pe.raycastToRef(from, to, tmp.r, { collideWith: groundMask });
-      if (!tmp.r.hasHit) { wh.contact = false; wh.compression = 0; wh.fz = 0; continue; }
+      if (!tmp.r.hasHit) { wh.contact = false; wh.compression = 0; wh.fz = 0; wh.skidding = false; wh.prevCompression = null; continue; }
       contacts++;
       const hit = tmp.r.hitPointWorld.clone();
       const n = tmp.r.hitNormalWorld.clone().normalize();
       const dist = Vector3.Distance(from, hit);
       const compression = Math.max(0, reach - dist);
+      // Kerb strike: the ground contact jumps up under a rolling wheel by more than a
+      // bump (damage.js). The impact speed follows from the height of the step climbed.
+      if (wh.prevCompression != null) {
+        const step = compression - wh.prevCompression;
+        const roadSpeed = Math.hypot(v.x, v.z);
+        if (step > KERB.stepM && roadSpeed > KERB.minSpeed) {
+          const struck = applyKerbStrike(wh.damage, { speedMps: roadSpeed, stepM: step, wheelRadius: p.wheelRadius });
+          if (struck.damage > 0) {
+            state.kerbStrikes++;
+            events.push({ type: "kerbStrike", wheel: wh.name, speed: roadSpeed, step, impact: struck.impact, damage: struck.damage, tire: wh.damage.tire, suspension: wh.damage.suspension });
+          }
+        }
+      }
+      wh.prevCompression = compression;
       const rArm = hit.subtract(comWorld);
       const vp = v.add(Vector3.Cross(omega, rArm));
       const compVel = -Vector3.Dot(vp, up); // + when the corner moves toward the ground
@@ -265,10 +291,29 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
       const vLong = Vector3.Dot(vp, fw);
       const vLat = Vector3.Dot(vp, side);
 
+      // This wheel's road: the vehicle's friction, less what damage has taken (damage.js).
+      // The linear cornering stiffness falls with the grip (a tire on ice builds side
+      // force slowly), so the peak slip angle stays the same and the force falls off past it.
+      const muWheel = p.mu * wheelGripFactor(wh.damage);
+      const absEff = input.brake > 0 ? p.absEfficiency : 1;
+      const stiffness = p.corneringStiffness * Math.min(1, muWheel / p.muDry);
+
       // Lateral: slip angle with a low-speed floor so parking speeds stay stable.
+      // Past the peak slip angle the tire breaks loose and slides (skid.js): the side
+      // force falls to its sliding value and stays there until the slip angle comes
+      // back down, so easing off the brake and unwinding the wheel recovers it.
       const alpha = Math.atan2(vLat, Math.max(Math.abs(vLong), 1.0));
       wh.slip = alpha;
-      let fLat = -p.corneringStiffness * alpha * fz;
+      const capGrip = muWheel * fz * absEff;
+      const skid = stepTireSkid(wh.skid, { alpha, mu: muWheel, stiffness, speed: Math.abs(vLong), effective: absEff });
+      wh.skidding = skid.sliding;
+      if (skid.sliding) skidWheels++;
+      let fLat = -stiffness * alpha * fz;
+      const sideMax = capGrip * skid.factor;
+      if (Math.abs(fLat) > sideMax) fLat = Math.sign(fLat) * sideMax;
+      // Hurt suspension pulls its own way (damage.js); left wheels sit at -x.
+      const pull = pullFactor(wh.damage);
+      if (pull > 0) fLat += (wh.local.x < 0 ? -1 : 1) * pull * fz;
       // Near standstill the slip model is a stiff damper (force per m/s of side
       // slip = stiffness * fz) and an explicit 60 Hz step overshoots it: the force
       // flipped sign every step and the residue walked the parked vehicle sideways
@@ -292,17 +337,23 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
         fLong -= Math.sign(vLong) * brake * Math.min(1, Math.abs(vLong) / 0.3);
         if (Math.abs(vLong) < 0.3) fLong -= vLong * m / 4 / Math.max(dt, 1e-3) * input.brake * 0.5;
       }
-      fLong -= Math.sign(vLong) * p.rollingResistance * fz * Math.min(1, Math.abs(vLong) / 0.3);
+      // Rolling resistance climbs on a hurt or flat tire and on bent suspension (damage.js).
+      fLong -= Math.sign(vLong) * p.rollingResistance * rollingResistanceFactor(wh.damage) * fz * Math.min(1, Math.abs(vLong) / 0.3);
 
       // Friction circle. Under braking the usable peak is reduced by brake
-      // balance and ABS cycling [A] (absEfficiency).
-      const cap = p.mu * fz * (input.brake > 0 ? p.absEfficiency : 1);
+      // balance and ABS cycling [A] (absEfficiency); a sliding tire has only its
+      // sliding friction left (skid.js).
+      const cap = capGrip * skid.capFactor;
       const mag = Math.hypot(fLong, fLat);
       if (mag > cap && mag > 0) { fLong *= cap / mag; fLat *= cap / mag; }
 
       const F = n.scale(fz).add(fw.scale(fLong)).add(side.scale(fLat));
       body.applyForce(F, hit);
     }
+    state.skidWheels = skidWheels;
+    state.skidding = skidWheels > 0;
+    // Fuel: the work put down at the wheels this step, plus idle (fuel.js).
+    if (dt > 0) burnFuel(state.fuel, dt, driveTotal * Math.abs(speedFwd));
 
     // Aerodynamic drag at the center of mass.
     const vMag = v.length();
@@ -326,6 +377,26 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
     speed: () => body.getLinearVelocity().length(),
     forwardSpeed: () => Vector3.Dot(body.getLinearVelocity(), Vector3.TransformNormal(new Vector3(0, 0, 1), wm()).normalize()),
     restHeight: centerY,
+    /**
+     * Change what the truck carries: { cot, patient, attendant, bags } flags, a ready
+     * { kg, at } load (load.js), or null to empty it. Rebuilds the body's mass
+     * properties: the truck accelerates slower and rolls and turns differently loaded.
+     */
+    setLoad(load) {
+      const next = load && typeof load.kg === "number" ? load : boxLoad(p, load ?? {});
+      const q = loadedMassProperties(p, next);
+      m = q.mass; iRollPerKg = q.inertia.z;
+      comLocal = comOf(q.centerOfMass);
+      body.setMassProperties({ mass: q.mass, centerOfMass: comLocal, inertia: inertiaOf(q.inertia), inertiaOrientation: Quaternion.Identity() });
+      state.mass = q.mass; state.loadKg = q.mass - p.mass;
+      return q;
+    },
+    /** Refuel: liters to add (default fills the tank). Returns liters in the tank. */
+    refuel(litres) { return addFuel(state.fuel, litres); },
+    /** Repair tire and suspension damage on one wheel by name, or all four (null). */
+    repair(wheel = null) { for (const wh of wheels) if (!wheel || wh.name === wheel) repairWheel(wh.damage); },
+    /** Kerb strikes since the last call: { type, wheel, speed, step, impact, damage, tire, suspension }. */
+    takeEvents() { return events.splice(0, events.length); },
     dispose: () => { body.dispose(); shape.dispose(); },
   };
 }
