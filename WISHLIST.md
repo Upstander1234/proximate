@@ -124,6 +124,13 @@ in this order:
 
 ### Procedures not in 3D yet
 - Drugs by hand still to do (aspirin, nitroglycerin spray, the epinephrine auto-injector and intranasal naloxone are done): drawn-up epinephrine, albuterol nebulizer, oral glucose, then draw up and give, and fluids.
+- Oral glucose by hand, on hold until choking is modeled. The plan: interaction circles, any order, no prompts.
+  - Cap: twist it off or back on. Capped, nothing comes out.
+  - Tube: squeeze it from the bottom, a little or all of it.
+  - Mouth: put it in the cheek or on the tongue, or miss.
+  - Patient: alert, they swallow it. Unresponsive, it sits there with no dose.
+  - A second tube is ready if their sugar stays low.
+  - One 15 g tube, only for someone who can swallow. Without engine work only a whole tube can count.
 - A pacer rate you can set (the engine only paces at 70).
 - 12-lead follow-ups: a chest for women and children.
 - Trauma: needle decompression.
