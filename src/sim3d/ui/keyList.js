@@ -12,6 +12,7 @@ export const KEY_LIST = [
     ["C", "Change view"],
     ["N", "Your notes. Enter starts a new timed line"],
     ["Z", "Hide or show everything on screen, for a clean picture"],
+    ["P", "Skip the wait for the call to come in"],
     ["Space", "Push down, while you are doing chest compressions"],
   ] },
   { title: "Driving", rows: [

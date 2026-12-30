@@ -73,7 +73,7 @@
   --color-red-500: #FF4D5A; /* C.red -- reuses the Simulator's own critical/danger red */
   --color-red-400: #FF7D87; /* deliberate lighter tint of C.red at the same hue, for text-on-dark accents */
   /* red-600/700/800/300/200/950 left alone: darker solid/washes and lighter
-     text accents that already read unambiguously as "error" in context. */
+     text accents that still read unambiguously as "error" in context. */
 
   /* amber = warning / WIP / needs-attention (confirmed: WIP badges, report
      flags, caution banners) */
@@ -154,3 +154,15 @@ body { font-family: var(--font-sans); background: #0E100E; }
 }
 .px-home-link:hover { border-bottom-color: #D4EE3C; }
 .px-home-card { background: #151815; border: 1px solid #30352F; border-radius: 3px; }
+
+/* Loading screens (sim3d/ui/LoadingScreen.jsx): a named stage and a bar that moves with time
+   toward a ceiling, never claiming to be finished. */
+.px-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px 24px; box-sizing: border-box; text-align: center; background: #0E100E; color: #E8E6DD; }
+.px-loading-fixed { position: fixed; inset: 0; z-index: 5; }
+.px-loading-label { font: 700 26px/1.15 var(--font-label); color: #E8E6DD; max-width: 32rem; }
+.px-load-bar { width: min(360px, 72vw); height: 6px; border-radius: 3px; background: #30352F; overflow: hidden; }
+.px-load-fill { height: 100%; background: #D4EE3C; transition: width .2s linear; }
+.px-contrast .px-loading-label, .px-contrast .px-loading .px-tag { color: #fff; }
+.px-contrast .px-load-bar { background: #000; border: 1px solid #fff; box-sizing: border-box; height: 8px; }
+.px-contrast .px-load-fill { background: #fff; }
+@media (prefers-reduced-motion: reduce) { .px-load-fill { transition: none; } }
