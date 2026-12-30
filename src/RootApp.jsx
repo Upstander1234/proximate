@@ -1,6 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import App from "./App.jsx";
-import EducationApp from "./education/EducationApp.jsx";
 import { subscribeAuth, signOutUser } from "./education/auth.js";
 import { firebaseConfigured } from "./education/firebase.js";
 import AuthScreen from "./education/AuthScreen.jsx";
@@ -8,6 +6,9 @@ import AuthScreen from "./education/AuthScreen.jsx";
 // The front door of the site. It loads Babylon, Havok and the world models only when a
 // shift or a story starts, so opening the menu downloads none of them.
 const StartMenu3d = lazy(() => import("./sim3d/StartMenu3d.jsx"));
+// The 2D call screens and the question bank are megabytes the menu has no use for.
+const App = lazy(() => import("./App.jsx"));
+const EducationApp = lazy(() => import("./education/EducationApp.jsx"));
 
 // ?embed=call: the 2D game's call screens inside a frame over the 3D view (sim3d/overlay/).
 const embedRequest = () => {
@@ -17,7 +18,7 @@ const embedRequest = () => {
 const EMBED = embedRequest();
 
 export default function RootApp() {
-  return EMBED ? <App call3d={EMBED} /> : <Root />;
+  return EMBED ? <Suspense fallback={null}><App call3d={EMBED} /></Suspense> : <Root />;
 }
 
 function Root() {
@@ -34,15 +35,19 @@ function Root() {
   }, []);
 
   const leave3d = (next) => { setOnScene(false); setMode(next); };
-  if (mode === "education") return <EducationApp onExit={() => setMode("3d")} />;
+  if (mode === "education") return <Suspense fallback={<Loading />}><EducationApp onExit={() => setMode("3d")} /></Suspense>;
   if (showAuth) return <SignIn onDone={() => setShowAuth(false)} />;
   return (
-    <Suspense fallback={<div className="px-home min-h-screen p-8"><p className="px-tag">Loading...</p></div>}>
+    <Suspense fallback={<Loading />}>
       <StartMenu3d startShift={onScene}
         account={<AccountBar user={user} onShowAuth={() => setShowAuth(true)} />}
         onStudy={() => leave3d("education")} />
     </Suspense>
   );
+}
+
+function Loading() {
+  return <div className="px-home min-h-screen p-8"><p className="px-tag">Loading...</p></div>;
 }
 
 function SignIn({ onDone }) {

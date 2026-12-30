@@ -244,6 +244,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The road, fall, water and beach calls now happen outside. On a city street: the three crashes with cars, a motorcycle or a bicycle stopped in the parking lane, the two assaults, the pedestrian struck while pregnant, and the fall from a roof with its ladder still up. In a yard with a pool: the drowning and the diving injury. On a sand lot near the coast: the jellyfish sting.
 - Larkspur Grill, a one-story restaurant in the city (dining room with tables, booths and a bar, host stand, kitchen at the back). Three calls happen there: the two choking calls (a diner on the floor beside a chair she knocked over, or still clutching her throat at her table) and the man who passed out at the bar, on a barstool with the bartender behind him.
 - Tidewater Insurance, a one-story office in the city (reception, desk clusters, a break room with a kitchenette and vending machine, a meeting room). Three calls happen there, each with a coworker: the man vomiting blood on a break room chair with a basin at his feet, and the week-long cough and the jerking hand at their desks.
+- The start menu loads only the code it needs: the older 2D call screens and the question bank download when they are opened.
 
 ## Phone and iPad
 
