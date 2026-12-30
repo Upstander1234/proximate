@@ -3,6 +3,7 @@
 // Crews come from the same generator the rest of the game uses (fleet.js).
 import { KINDS, MODES } from "../../fleet.js";
 import { UNIT_KINDS } from "./types.js";
+import { assignRoles } from "./crewRoles.js";
 
 /** The stations round the old core. They are booked first, so their unit numbers never move: saved
  * shifts and the 3D call's Medic 1 go by them. */
@@ -19,8 +20,9 @@ export function crewFor(kind) {
 }
 
 export function unitRecord(kind, number, home) {
-  const k = UNIT_KINDS[kind];
-  return { id: `${k.name}${number}`.replaceAll(" ", "").toLowerCase(), callsign: `${k.name} ${number}`, agency: k.agency, kind, level: k.level, home, personnel: crewFor(kind), equipment: k.equipment };
+  const k = UNIT_KINDS[kind], personnel = crewFor(kind);
+  return { id: `${k.name}${number}`.replaceAll(" ", "").toLowerCase(), callsign: `${k.name} ${number}`, agency: k.agency, kind, level: k.level, home,
+    personnel, roles: assignRoles(personnel), equipment: k.equipment };
 }
 
 /** stations: building ids, or "all". Medic 1 (the first ALS rig at EMS 1) is the player's in the field. */
