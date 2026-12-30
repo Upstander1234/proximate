@@ -111,10 +111,13 @@ import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
 import { freeHands, freeHandsText, radioHandsBusy } from "../call/freeHands.js";
 import { createCrewNotice } from "../call/crewNotice.js";
+import { createRideWatch } from "../call/roughRide.js";
+import { playHand } from "../audio/handSounds.js";
 import { voiceFor, spokenPart } from "../../dialogue/voice/lines.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createMic } from "../../dialogue/voice/mic.js";
 import { createTalkBox } from "../ui/talkBox.js";
+import { createJotPad } from "../ui/jotPad.js";
 import { createVoiceCommands, createListener, answerTo } from "../call/voiceCommands.js";
 import { PI } from "../../gear.js";
 import { registerPatientSource } from "../../debug/physioDebug.js";
@@ -1852,6 +1855,21 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     pulse: () => sceneUi.events.findLast((e) => e.kind === "finding" && e.what === "pulse"), seated: () => mover?.mode === "seat", away: () => partnerAway(), cotEnd: (want) => cotEnd(want),
     can: (id) => !sceneJobRefusal(id),
     order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
+  // Rough driving with the patient aboard, while you are the one at the wheel (call/roughRide.js).
+  const ride = createRideWatch();
+  const EASY = [`Easy up there. I've got ${sc.pr.obj} back here.`, "Smoother, please. I can't work like this.", "Hey! Watch it."];
+  let rides = 0, rideSaidAt = -Infinity;
+  function feelRide(dt) {
+    if (!transport?.state.patientAboard || partnerDriver || foot.active) { ride.reset(); return; }
+    const felt = ride.step(dt, veh.state.accel, veh.state.lastVel);
+    if (felt.growl) playHand("growl");
+    if (!felt.hard) return;
+    callEvents.push({ t: clock.simTime, kind: "ride", id: felt.hard });
+    if (partner && !coop && !PATROL && clock.simTime - rideSaidAt > 15) {
+      rideSaidAt = clock.simTime;
+      partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "${EASY[rides++ % EASY.length]}"`, kind: "warn" }]);
+    }
+  }
   function partnerSpeaks(lines) {
     for (const l of lines) {
       partnerSays(l);
@@ -2144,7 +2162,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return ctx.distance > 3 ? [{ id: "partner_far", label: "Partner", disabled: true, reason: "Get closer to talk." }] : partnerEntries();
   });
   // At the bay: the report, then the call's own record.
+  // Your own notes: N, or "Notes" on your own ring. The screens you report from show them.
+  const jot = sceneUi ? createJotPad({ canvas, time: () => clockHM(CALL_HOUR, clock.simTime) }) : null;
+  ac.signal.addEventListener("abort", () => jot?.dispose());
+  on("keydown", (e) => { if (e.code !== "KeyN" || e.repeat || pause.open || talk?.open || transportUi?.screen || voiceCmd?.pending) return; e.preventDefault(); jot?.toggle(); });
+  menu.addProvider((ctx) => (jot && ctx.self ? [{ id: "notes", label: "Notes", run: () => jot.show() }] : []));
   const transportUi = transport && sceneUi ? createTransportUi({
+    notes: () => { jot?.close(); return jot?.notes ?? ""; },
     transport, observed: sceneUi.observed, events: callEvents, now: () => clock.simTime,
     // In a room of its own the report is given at the bedside, once the patient is across.
     ready: () => !cotView || !erRoom() || !transport.state.patientAboard,
@@ -2506,6 +2530,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           rail ? [...(traffic?.cars ?? []), ...rail.blockers(chassis.position.x, chassis.position.z, f.x, f.z, veh.forwardSpeed(), clock.simTime)] : traffic?.cars);
       }
       veh.step(1 / 60); pe._step(1 / 60);
+      feelRide(1 / 60);
     }
     if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
     third.update(n / 60);

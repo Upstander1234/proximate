@@ -80,9 +80,8 @@ in this order:
 ## 1. Quick wins
 
 - CPR readout on the monitor once the pads are on, as on a real defibrillator: depth and rate, an optional metronome, and the time your hands were off the chest in the call review.
-- Rough driving with a patient aboard: a warning growl in the cab, like real ambulance driver monitors, your partner speaks up, the monitor trace shakes and a blood pressure reading can fail. The review counts the hard moments.
+- Rough driving with a patient aboard, what is left: the monitor trace shakes and a blood pressure reading can fail.
 - Key times in the call review (first breath, naloxone, first shock, 12-lead, scene time), each beside a target from the Northwood protocol file.
-- A jot pad during a call: note times and vitals yourself, then use it for the report.
 - Optional extras on a call that the review notices, like soft objectives in Ready or Not: bringing the medicine bottles, locking up, finding someone to look after a child or a pet.
 
 ## 2. Looks
@@ -358,7 +357,6 @@ Your dispatch roadmap, in your priority order. Only what is not built is listed;
 Stations (checked Dec 29):
 - No station needs vehicles added for coverage: from a sample of homes, the nearest ambulance is at most about 4 minutes' drive in clear afternoon traffic, the nearest engine about 5. The fire training academy has none, and Fire Stations 51 and 60 have no engine.
 - Not dispatchable yet: the air ambulance, the lifeguard rescue boat and the two campus carts (units only drive roads), so the air base and the college first aid post are not on the board.
-- Mutual aid units start at EMS Station 4, inside town; they should come from outside.
 - With every unit shown, labels overlap on the zoomed-out map.
 
 - Play a desk call in 3D: the dispatcher's crews are all AI, and a 3D call makes its own incident (paged and worked over the radio there). `crews.claim` is the hook; nothing connects the desk to the 3D scene yet.

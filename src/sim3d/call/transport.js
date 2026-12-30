@@ -339,6 +339,8 @@ export function buildDebrief({ events = [], times = {}, handoff = null, pr, also
       x.washedAt == null ? "Not washed" : `Washed ${durationText(x.washedAt - x.at)} later`}. ${
       x.reportedAt == null ? "Not reported" : `Reported ${durationText(x.reportedAt - x.at)} later`}.`);
   }
+  const rough = events.filter((e) => e.kind === "ride").length; // the drive (call/roughRide.js)
+  if (rough) after.push(`Hard moments on the drive with the patient aboard: ${rough}.`);
   after.push(handoff ? "Handoff given." : "No handoff recorded.");
   lines.push(...after);
   return { lines, text: lines.join("\n"), counts };

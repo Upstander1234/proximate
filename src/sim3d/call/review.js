@@ -142,6 +142,7 @@ function sentence(e, pr) {
       if (e.id === "standing") return `Medical control said ${e.what} was already on your standing orders.`;
       if (e.id === "scope") return `You asked medical control for ${e.what}, which is above your certification.`;
       return `Medical control turned down ${e.what}.`;
+    case "ride": return e.id === "hit" ? "You hit something with the patient aboard." : e.id === "corner" ? "You cornered hard with the patient aboard." : "You braked hard with the patient aboard.";
     case "backup": return e.id === "ambulance" ? "You asked dispatch for another ambulance." : "You asked dispatch for an engine.";
     case "police": return e.id === "requested" ? "You asked dispatch for police." : "Police took charge of the scene.";
     case "wash": return e.id === "eyes" ? "You rinsed your eyes under the tap." : "You washed your hands with soap and water.";
