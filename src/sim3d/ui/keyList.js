@@ -10,6 +10,7 @@ export const KEY_LIST = [
     ["E", "Take hold of the cot, or let go"],
     ["F", "Open or close a door, or get in the driver's seat"],
     ["C", "Change view"],
+    ["Z", "Hide or show everything on screen, for a clean picture"],
     ["Space", "Push down, while you are doing chest compressions"],
   ] },
   { title: "Driving", rows: [
