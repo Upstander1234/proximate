@@ -50,6 +50,9 @@ export async function buildBoard(stage) {
 
   /** Pin up a sheet per card; the board is cut to fit them. */
   function hang(list) {
+    // Each sheet has its own picture texture and material, and the stage's paints are shared, so free
+    // only the old sheets' materials (with their textures) before the group drops their meshes.
+    for (const card of cards) card.sheet.mesh.material?.dispose(false, true);
     made?.dispose();
     made = group("board");
     const grid = boardGrid(list.length, SHEET.w, SHEET.h, GAP), pad = 0.08;
