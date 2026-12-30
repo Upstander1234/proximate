@@ -111,6 +111,8 @@ import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
 import { freeHands, freeHandsText, radioHandsBusy } from "../call/freeHands.js";
 import { createCrewNotice } from "../call/crewNotice.js";
+import { createRideWatch } from "../call/roughRide.js";
+import { playHand } from "../audio/handSounds.js";
 import { voiceFor, spokenPart } from "../../dialogue/voice/lines.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createMic } from "../../dialogue/voice/mic.js";
@@ -1850,6 +1852,21 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     pulse: () => sceneUi.events.findLast((e) => e.kind === "finding" && e.what === "pulse"), seated: () => mover?.mode === "seat", away: () => partnerAway(), cotEnd: (want) => cotEnd(want),
     can: (id) => !sceneJobRefusal(id),
     order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
+  // Rough driving with the patient aboard, while you are the one at the wheel (call/roughRide.js).
+  const ride = createRideWatch();
+  const EASY = [`Easy up there. I've got ${sc.pr.obj} back here.`, "Smoother, please. I can't work like this.", "Hey! Watch it."];
+  let rides = 0, rideSaidAt = -Infinity;
+  function feelRide(dt) {
+    if (!transport?.state.patientAboard || partnerDriver || foot.active) { ride.reset(); return; }
+    const felt = ride.step(dt, veh.state.accel, veh.state.lastVel);
+    if (felt.growl) playHand("growl");
+    if (!felt.hard) return;
+    callEvents.push({ t: clock.simTime, kind: "ride", id: felt.hard });
+    if (partner && !coop && !PATROL && clock.simTime - rideSaidAt > 15) {
+      rideSaidAt = clock.simTime;
+      partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "${EASY[rides++ % EASY.length]}"`, kind: "warn" }]);
+    }
+  }
   function partnerSpeaks(lines) {
     for (const l of lines) {
       partnerSays(l);
@@ -2510,6 +2527,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           rail ? [...(traffic?.cars ?? []), ...rail.blockers(chassis.position.x, chassis.position.z, f.x, f.z, veh.forwardSpeed(), clock.simTime)] : traffic?.cars);
       }
       veh.step(1 / 60); pe._step(1 / 60);
+      feelRide(1 / 60);
     }
     if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
     third.update(n / 60);

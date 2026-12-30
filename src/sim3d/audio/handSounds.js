@@ -17,6 +17,8 @@ export const HAND_SOUNDS = {
   wipe: [["n", 0, 0.14, 0.08, 3600]],
   squish: [["n", 0, 0.12, 0.22, 500], ["n", 0.03, 0.08, 0.1, 900]],
   press: [["n", 0, 0.1, 0.12, 400]],
+  // The cab driver monitor's warning (call/roughRide.js), not a hand sound, played the same way.
+  growl: [["t", 0, 0.4, 0.16, 95, 80], ["t", 0, 0.4, 0.07, 143, 120]],
   stick: [["n", 0, 0.05, 0.18, 900], ["n", 0.05, 0.03, 0.08, 2000]],
   peel: [["n", 0, 0.18, 0.14, 2800]],
   vent: [["n", 0, 0.08, 0.12, 1100], ["n", 0.14, 0.08, 0.1, 1100], ["n", 0.28, 0.08, 0.07, 1100]],
@@ -29,7 +31,7 @@ export const HAND_SOUNDS = {
   crunch: [["n", 0, 0.05, 0.2, 2100], ["n", 0.22, 0.05, 0.17, 1800], ["n", 0.47, 0.05, 0.14, 2000], ["n", 0.75, 0.04, 0.1, 1700]],
 };
 // The same sound is not started again sooner than this, so a steady pull is not a buzz.
-const GAP_S = { strap: 0.14, ratchet: 0.07, snip: 0.16, wipe: 0.18, default: 0.05 };
+const GAP_S = { growl: 0.45, strap: 0.14, ratchet: 0.07, snip: 0.16, wipe: 0.18, default: 0.05 };
 
 let stage = null, own = null, noise = null;
 const last = new Map();
