@@ -70,7 +70,7 @@ function sentence(e, pr) {
       if (e.sprayed) {
         // Nitroglycerin spray by hand (interact/nitroSession.js).
         const bp = e.sbp == null ? " You had no blood pressure reading." : ` The last systolic pressure you had was ${e.sbp}.`;
-        const ed = e.askedEdDrugs ? "" : " You had not asked about erectile dysfunction drugs.";
+        const ed = e.askedEdDrugs ? "" : " You had asked about erectile dysfunction drugs.";
         const part = e.part ? " Only part of a dose came out." : "";
         const shook = e.shaken ? " You had shaken the canister." : "";
         return `You sprayed nitroglycerin under ${poss} tongue.${part}${shook}${bp}${ed}`;
@@ -214,6 +214,8 @@ export function timeSentences(times = {}) {
   if (times["team waiting"]) say("team waiting", (d) => `The receiving team needed another ${d} to gather.`);
   say("atBay", (d) => `You gave your report ${d} after arriving.`);
   say("bay to bed", (d) => `The patient was on the hospital bed ${d} after you arrived.`);
+  if (times["offload wait"]) say("offload wait", (d) => `A bed took ${d} to free up after you arrived.`);
+  say("turnover", (d) => `You were clear of the hospital ${d} after arriving.`);
   say("total", (d) => `From loading to clearing the hospital was ${d}.`);
   return out;
 }
