@@ -45,7 +45,7 @@ function speechRecognizer() {
   } catch { return null; }
 }
 
-export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body, ready = () => true,
+export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body, ready = () => true, notes = () => "",
   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
   cad = () => ({}), partnerName = null }) {
@@ -139,7 +139,12 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   scrub.oninput = () => { stopReplay(); seek(Number(scrub.value)); };
   replayBar.append(back, play, ahead, scrub);
   const formHost = document.createElement("div");
-  panel.append(title, tabs, body, replayBar, formHost, entry, pick, talk, act, shut);
+  // The player's own jot pad (../ui/jotPad.js), beside whatever they are writing from it.
+  const jotted = document.createElement("pre");
+  jotted.dataset.transportNotes = "";
+  jotted.style.cssText = `display:none;margin:0 0 12px;font:13px/1.6 ${FONT.mono};color:${INK.text};white-space:pre-wrap;max-height:22vh;overflow:auto;`
+    + `border-left:3px solid ${INK.rule};padding:2px 0 2px 12px`;
+  panel.append(title, tabs, body, replayBar, jotted, formHost, entry, pick, talk, act, shut);
   mount.append(panel);
 
   let screen = null;   // null | "radio" | "handoff" | "bay" | "debrief" | "chart" | "chartReview"
@@ -172,6 +177,9 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const typing = which === "handoff" || which === "radio" || which === "chart" || which === "bay";
     body.style.display = which === "handoff" || which === "chart" || form ? "none" : "block";
     entry.style.display = typing ? "block" : "none";
+    const own = typing ? notes() : "";
+    jotted.textContent = own ? `Your notes\n${own}` : "";
+    jotted.style.display = own ? "block" : "none";
     pick.style.display = (which === "handoff" || which === "refusal" || which === "death") && impressions.length ? "block" : "none";
     talk.style.display = which === "radio" && speechRecognizer() ? "inline-block" : "none";
     entry.rows = which === "bay" ? 3 : 8;
