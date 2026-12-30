@@ -1,19 +1,24 @@
-// freeHands.js: who has a hand free while somebody is being moved or examined. It reads what each
-// pair of hands is already doing and says so; it gates nothing and changes nothing. Pure, so node
-// can run it (src/scripts/verifyFreeHands.mjs).
+// freeHands.js: who has a hand free while somebody is being moved or examined, or while your AI
+// partner is working a crew task (vitals, a cuff, compressions, the cot). It reads what each pair
+// of hands is already doing and says so; it gates nothing and changes nothing. Pure, so node can
+// run it (src/scripts/verifyFreeHands.mjs).
 
-/** The rows to show, or null when nobody is being moved or examined. */
+/** The rows to show, or null when nobody is being moved, examined or working a task. */
 export function freeHands({ partnerName, pr = { obj: "him" }, hands = {}, examining = false, dragging = false,
   sliding = false, job = null, away = false }) {
   const carrying = dragging || sliding;
-  if (!carrying && !hands.rolling && !hands.steth && !hands.cuff && !examining) return null;
+  const mineBusy = carrying || hands.rolling || hands.steth || hands.cuff || examining;
+  // A partner on a crew task is shown even when your own hands are free, so their job reads on the
+  // HUD. `away` alone is not a task: it only says where the partner is while you work.
+  if (!mineBusy && !job) return null;
   const mine = carrying ? `moving ${pr.obj}`
     : hands.rolling ? `rolling ${pr.obj}`
     : hands.steth ? "on the stethoscope"
     : hands.cuff ? "on the cuff"
     : hands.squeezing ? "on the bag"
     : hands.airway ? "holding the head"
-    : "examining";
+    : examining ? "examining"
+    : null;
   const theirs = carrying ? `moving ${pr.obj}`
     : hands.bagHelper ? "squeezing the bag"
     : job ? job[0].toLowerCase() + job.slice(1)
