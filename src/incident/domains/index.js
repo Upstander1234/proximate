@@ -5,5 +5,6 @@ import { casualties } from "./casualties.js";
 import { fires } from "./fires.js";
 import { people } from "./people.js";
 import { dispatch } from "./dispatch.js";
+import { mci } from "./mci.js";
 
-export const DOMAINS = [roads, units, casualties, fires, people, dispatch];
+export const DOMAINS = [roads, units, casualties, fires, people, dispatch, mci];
