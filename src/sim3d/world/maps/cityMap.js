@@ -388,7 +388,7 @@ const USES = {
 
 // What people live in, by how well-off the block is.
 const HOUSING = {
-  house: [["shack", 1.6, 0], ["bungalow", 2, 1], ["single family home", 1, 2.5], ["large home", 0.1, 2]],
+  house: [["shack", 1.6, 0], ["bungalow", 2, 1], ["single family home", 1, 2.5], ["two-story home", 0.1, 2]],
   apartment: [["single room occupancy", 2, 0], ["fourplex", 1.8, 0.6], ["courtyard apartments", 1, 1.6],
     ["apartment block", 1, 1.6], ["luxury apartments", 0.05, 1.8]],
   condo: [["condo block", 1.4, 1.4], ["condo tower", 0.3, 1.6]],
