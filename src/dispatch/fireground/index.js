@@ -37,6 +37,19 @@ import {
   airOff as workAirOff, enterHazmat as workEnterHazmat, leaveHazmat as workLeaveHazmat,
 } from "./work.js";
 import { evaluateInspection, evaluatePumpTest, apparatusReadiness } from "./inspections.js";
+import {
+  DEFAULT_TIMERS, ZONES, SECTOR_STATUS_LABELS, JOBS, MAYDAY_TYPES, durText,
+  createCommandState, markZone, addSector, setSectorLeader, setSectorStatus,
+  stageCrew, checkIn as commandCheckInPure, checkOutCrew, assignCrew as commandAssignCrewPure, crewDoTask,
+  requestPar as commandRequestParPure, parBack as commandParBackPure,
+  signalEvacuation as commandSignalEvacuationPure, withdrawCrew as commandWithdrawCrewPure,
+  raiseMayday as commandRaiseMaydayPure, assignRit as commandAssignRitPure, sendRit as commandSendRitPure, clearMayday as commandClearMaydayPure,
+  establishRehab as commandEstablishRehabPure, sendToRehab as commandSendToRehabPure, releaseRehab as commandReleaseRehabPure,
+  setSafetyOfficer as commandSetSafetyOfficerPure, flagHazard as commandFlagHazardPure, clearHazard as commandClearHazardPure,
+  stopWork as commandStopWorkPure, resumeWork as commandResumeWorkPure,
+  takeCommand as commandTakeCommandPure, transferCommand as commandTransferCommandPure,
+  stepCommand, commandBoard, afterAction,
+} from "./command.js";
 
 const FIRST_LINE_S = 30; // stretch and charge the first attack line after arrival
 const SECOND_LINE_S = 20; // open the larger line once the supply is charged, if it is still burning
@@ -59,12 +72,14 @@ function waterOf(u, t) {
   return first + second;
 }
 
-export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = null } = {}) {
+export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = null, commandTimers = {} } = {}) {
   const commits = new Map(); // unit id -> what that apparatus is doing at the fire
   const waterOn = new Map(); // incident id -> when water first went on the fire
   const works = new Map(); // unit id -> { incident, work, lastT } for special apparatus on scene
   const checks = new Map(); // unit id -> { inspection, pumpTest } recorded at the station
   const outByCheck = new Set(); // units kept out of service by a failed check
+  const commands = new Map(); // incident id -> fireground command state (command.js)
+  const timers = { ...DEFAULT_TIMERS, ...commandTimers };
   let now = saved?.now ?? dispatch.time;
   // The map's hydrants, made the first time an apparatus needs one.
   let supply = hydrants;
@@ -105,6 +120,50 @@ export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = 
     if (!view || view.agency !== "fire" || !view.incident) return;
     if (hasRole(view.kind) && !works.has(view.id)) {
       works.set(view.id, { incident: view.incident, work: createWork(view.kind), lastT: e.t });
+    }
+  });
+
+  // Fireground command (command.js): arriving fire crews report to staging, and leaving crews are
+  // taken off the command board. The board and its actions are exposed on the controller below.
+  const sayAt = (from, incident, text, kind = "status") => dispatch.radio({ from, to: from === "dispatch" ? "all" : "dispatch", kind, incident, text }, now);
+  function ensureCommand(incidentId, t = now) {
+    const inc = dispatch.incidentById(incidentId);
+    if (!inc) return null;
+    let st = commands.get(incidentId);
+    if (!st) {
+      const fires = inc.address ? firesAt(inc.address) : [];
+      const place = inc.address ? dispatch.placeOf(inc.address) : null;
+      const floors = Math.max(1, ...fires.map((f) => f.floors ?? 1), place?.floors ?? 1);
+      st = createCommandState(incidentId, { t, floors, timers });
+      commands.set(incidentId, st);
+    }
+    return st;
+  }
+  const offCommand = dispatch.on("unit.status", (e) => {
+    const { id, status } = e.fact;
+    const view = dispatch.unit(id);
+    if (!view || view.agency !== "fire") return;
+    if (status === "onscene") {
+      const incidentId = view.incident;
+      if (!incidentId) return;
+      const inc = dispatch.incidentById(incidentId);
+      if (!inc) return;
+      const isFire = inc.type === "fire" || (inc.address && firesAt(inc.address).length > 0);
+      if (!isFire && !commands.has(incidentId)) return;
+      const st = ensureCommand(incidentId, e.t);
+      if (!st) return;
+      if (!st.crews[id] || st.crews[id].leftAt) {
+        stageCrew(st, { unit: id, callsign: view.callsign, names: (view.personnel ?? []).map((p) => p.name) }, e.t);
+        dispatch.radio({ from: id, to: "dispatch", kind: "status", incident: incidentId, text: `${view.callsign} on scene, reporting to staging.` }, e.t);
+      }
+      return;
+    }
+    if (status === "clear" || status === "available" || status === "unavailable") {
+      for (const [incidentId, st] of commands) {
+        if (!st.crews[id] || st.crews[id].leftAt) continue;
+        if (view.incident && view.incident !== incidentId) continue;
+        checkOutCrew(st, id, e.t);
+      }
     }
   });
 
@@ -185,6 +244,21 @@ export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = 
 
   function step(t) {
     now = Math.max(now, t);
+    // Fireground command timers: PAR on its timer, PAR overdue, rehab rotation, RIT rescue.
+    for (const [incidentId, st] of commands) {
+      for (const ev of stepCommand(st, now)) {
+        if (ev.type === "parRequested") {
+          sayAt(st.commander?.unit ?? "dispatch", incidentId, ev.auto ? "Scheduled PAR requested. All crews report." : "PAR requested. All crews report.");
+        } else if (ev.type === "parOverdue") {
+          sayAt(st.commander?.unit ?? "dispatch", incidentId, `PAR overdue. Not accounted for: ${ev.callsigns.join(", ")}.`);
+        } else if (ev.type === "rehabReady") {
+          sayAt(ev.unit, incidentId, `${ev.callsign} is ready to leave rehab.`);
+        } else if (ev.type === "maydayRescued") {
+          sayAt(st.mayday.rit ?? "dispatch", incidentId, `Mayday: ${ev.callsign} rescued by rapid intervention crew. Time to rescue ${durText(ev.rescueS)}.`, "mayday");
+          if (ev.evacuationComplete) sayAt("dispatch", incidentId, "Evacuation complete. All personnel accounted for.");
+        }
+      }
+    }
     // A unit that is no longer on its incident takes its water with it.
     for (const [id, u] of commits) if (dispatch.unit(id)?.incident !== u.incident) commits.delete(id);
     stepWork(now);
@@ -253,6 +327,224 @@ export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = 
       apparatus,
     };
   }
+
+  // ---- Fireground command ----
+  const commandBoardFor = (incidentId) => {
+    const st = ensureCommand(incidentId, now);
+    return st ? commandBoard(st, now) : null;
+  };
+  const commandIncidents = () => [...commands.keys()];
+  function commandZone(incidentId, zoneKey, marked = true) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = markZone(st, zoneKey, marked, now);
+    if (r.ok) sayAt("dispatch", incidentId, marked ? `${ZONES[zoneKey].label} marked.` : `${ZONES[zoneKey].label} unmarked.`);
+    return r;
+  }
+  function commandAddSector(incidentId, data = {}) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = addSector(st, data, now);
+    if (r.ok) sayAt("dispatch", incidentId, `${r.sector.name} added.`);
+    return r;
+  }
+  function commandSectorLeader(incidentId, sectorId, unit = null) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    let crew = null;
+    if (unit) {
+      crew = st.crews[unit];
+      if (!crew || crew.leftAt) return no("That crew is not on the incident.");
+      if (crew.checkIn !== "checked-in") return no("Check the crew in before making it a sector leader.");
+    }
+    const r = setSectorLeader(st, sectorId, crew ? { unit: crew.unit, callsign: crew.callsign } : null, now);
+    if (r.ok) sayAt("dispatch", incidentId, crew ? `${crew.callsign} is ${r.sector.name} leader.` : `${r.sector.name} has no leader.`);
+    return r;
+  }
+  function commandSectorStatus(incidentId, sectorId, status) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = setSectorStatus(st, sectorId, status, now);
+    if (r.ok) sayAt("dispatch", incidentId, `${r.sector.name}: ${SECTOR_STATUS_LABELS[status]}.`);
+    return r;
+  }
+  function commandCheckIn(incidentId, unit) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandCheckInPure(st, unit, now);
+    if (!r.ok) return r;
+    sayAt(unit, incidentId, `${r.crew.callsign} checked in.`);
+    if (r.tookCommand) sayAt("dispatch", incidentId, `${r.commander.callsign} is incident commander.`);
+    return r;
+  }
+  function commandAssignCrew(incidentId, unit, job, sectorId = null) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandAssignCrewPure(st, unit, job, sectorId, now);
+    if (!r.ok) return r;
+    const sector = r.crew.sector ? st.sectors.find((s) => s.id === r.crew.sector) : null;
+    sayAt("dispatch", incidentId, r.job ? `${r.crew.callsign} assigned to ${JOBS[r.job].label}${sector ? ` at ${sector.name}` : ""}.` : `${r.crew.callsign} is available for assignment.`);
+    return r;
+  }
+  function commandTask(incidentId, unit, task) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    return crewDoTask(st, unit, task, now);
+  }
+  function commandRequestPar(incidentId, { by = null } = {}) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandRequestParPure(st, { by: by ?? st.commander?.callsign ?? null, auto: false }, now);
+    if (r.ok) sayAt(st.commander?.unit ?? "dispatch", incidentId, "PAR requested. All crews report.");
+    return r;
+  }
+  function commandParBack(incidentId, unit) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandParBackPure(st, unit, now);
+    if (!r.ok) return r;
+    sayAt(unit, incidentId, `PAR: ${r.crew.callsign} accounted for.`);
+    if (r.completed) sayAt(st.commander?.unit ?? "dispatch", incidentId, "PAR complete. All personnel accounted for.");
+    if (r.evacuationComplete) sayAt("dispatch", incidentId, "Evacuation complete. All personnel accounted for.");
+    return r;
+  }
+  function commandSignalEvacuation(incidentId) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandSignalEvacuationPure(st, now);
+    if (r.ok) sayAt("dispatch", incidentId, "Evacuation signal. All crews withdraw from the zones and PAR.", "evacuation");
+    return r;
+  }
+  function commandWithdrawCrew(incidentId, unit) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandWithdrawCrewPure(st, unit, now);
+    if (!r.ok) return r;
+    sayAt(unit, incidentId, `${r.crew.callsign} withdrawing from the zone.`);
+    if (r.allWithdrawn) sayAt("dispatch", incidentId, "All crews withdrawn. PAR.");
+    if (r.evacuationComplete) sayAt("dispatch", incidentId, "Evacuation complete. All personnel accounted for.");
+    return r;
+  }
+  function commandRaiseMayday(incidentId, unit, { location = "", type = MAYDAY_TYPES[0] } = {}) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandRaiseMaydayPure(st, { unit, location, type }, now);
+    if (r.ok) sayAt(unit, incidentId, `Mayday, Mayday, Mayday. ${st.crews[unit].callsign}, ${st.mayday.location}. ${st.mayday.type}.`, "mayday");
+    return r;
+  }
+  function commandAssignRit(incidentId, unit) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandAssignRitPure(st, unit, now);
+    if (r.ok) sayAt("dispatch", incidentId, `${r.crew.callsign} assigned as rapid intervention crew.`, "mayday");
+    return r;
+  }
+  function commandSendRit(incidentId) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandSendRitPure(st, now);
+    if (!r.ok) return r;
+    const rit = st.mayday.rit;
+    if (rit) sayAt(rit, incidentId, `${st.mayday.ritCallsign} responding to the Mayday.`, "mayday");
+    else sayAt("dispatch", incidentId, "Rapid intervention crew deployed.", "mayday");
+    return r;
+  }
+  function commandClearMayday(incidentId) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandClearMaydayPure(st, now);
+    if (!r.ok) return r;
+    sayAt(st.commander?.unit ?? "dispatch", incidentId, `Mayday cleared. ${st.mayday.resolution}. Time to rescue ${durText(st.mayday.rescueS)}.`, "mayday");
+    return r;
+  }
+  function commandEstablishRehab(incidentId) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandEstablishRehabPure(st, now);
+    if (r.ok) sayAt("dispatch", incidentId, "Rehab sector open.");
+    return r;
+  }
+  function commandSendToRehab(incidentId, unit) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandSendToRehabPure(st, unit, now);
+    if (r.ok) sayAt(unit, incidentId, `${r.crew.callsign} entering rehab.`);
+    return r;
+  }
+  function commandReleaseRehab(incidentId, unit) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandReleaseRehabPure(st, unit, now);
+    if (r.ok) sayAt(unit, incidentId, `${r.crew.callsign} released from rehab.`);
+    return r;
+  }
+  function commandSetSafetyOfficer(incidentId, unit = null) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const crew = unit ? st.crews[unit] : null;
+    if (unit && !crew) return no("That crew is not on the incident.");
+    const r = commandSetSafetyOfficerPure(st, crew, now);
+    if (r.ok) sayAt(crew?.unit ?? "dispatch", incidentId, crew ? `${crew.callsign} is safety officer.` : "Safety officer cleared.");
+    return r;
+  }
+  function commandFlagHazard(incidentId, text, { sector = null } = {}) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandFlagHazardPure(st, text, now, { sector });
+    if (r.ok) sayAt(st.safety.officer?.unit ?? "dispatch", incidentId, `Safety hazard: ${r.hazard.text}.`);
+    return r;
+  }
+  function commandClearHazard(incidentId, id) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandClearHazardPure(st, id, now);
+    if (r.ok) sayAt(st.safety.officer?.unit ?? "dispatch", incidentId, `Hazard ${id} cleared.`);
+    return r;
+  }
+  function commandStopWork(incidentId, reason) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandStopWorkPure(st, reason, now);
+    if (r.ok) sayAt(st.safety.officer?.unit ?? "dispatch", incidentId, `Stop work: ${r.stopWork.reason}.`, "safety");
+    return r;
+  }
+  function commandResumeWork(incidentId) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const r = commandResumeWorkPure(st, now);
+    if (r.ok) sayAt(st.safety.officer?.unit ?? "dispatch", incidentId, "Work resumed.");
+    return r;
+  }
+  function commandTakeCommand(incidentId, unit) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const crew = st.crews[unit];
+    if (!crew) return no("That crew is not on the incident.");
+    const r = commandTakeCommandPure(st, crew, now);
+    if (r.ok) sayAt(unit, incidentId, `${crew.callsign} is assuming command.`, "command");
+    return r;
+  }
+  function commandTransferCommand(incidentId, unit) {
+    const st = ensureCommand(incidentId, now);
+    if (!st) return no("No such incident.");
+    const crew = st.crews[unit];
+    if (!crew) return no("That crew is not on the incident.");
+    const r = commandTransferCommandPure(st, crew, now);
+    if (r.ok) sayAt(r.from.unit, incidentId, r.text, "command");
+    return r;
+  }
+  const commandReport = (incidentId) => {
+    const st = ensureCommand(incidentId, now);
+    return st ? afterAction(st, now) : null;
+  };
+  const fireAlarm = () => {
+    for (const st of commands.values()) {
+      if (st.mayday.active) {
+        return { incidentId: st.incidentId, unit: st.mayday.unit, callsign: st.mayday.callsign, location: st.mayday.location, type: st.mayday.type, at: st.mayday.at };
+      }
+    }
+    return null;
+  };
 
   // ---- Inspections and pump tests at the station ----
   const atStation = (unit) => {
@@ -323,11 +615,16 @@ export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = 
     for (const e of saved.works ?? []) works.set(e.unit, structuredClone({ incident: e.incident, work: e.work, lastT: e.lastT ?? saved.now ?? 0 }));
     for (const [k, v] of saved.checks ?? []) checks.set(k, structuredClone(v));
     for (const id of saved.outByCheck ?? []) outByCheck.add(id);
+    for (const [id, st] of saved.command ?? []) {
+      const copy = structuredClone(st);
+      copy.timers = { ...DEFAULT_TIMERS, ...(copy.timers ?? {}) };
+      commands.set(id, copy);
+    }
   }
   const save = () => structuredClone({
     now, commits: [...commits.values()], waterOn: [...waterOn],
     works: [...works.entries()].map(([unit, e]) => ({ unit, incident: e.incident, work: e.work, lastT: e.lastT })),
-    checks: [...checks.entries()], outByCheck: [...outByCheck],
+    checks: [...checks.entries()], outByCheck: [...outByCheck], command: [...commands.entries()],
   });
 
   return {
@@ -335,6 +632,20 @@ export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = 
     apparatus, inspect, pumpTest,
     engagePump, disengagePump, deployHose, openLine, closeLine, connectSupply,
     raiseLadder, lowerLadder, donSuit, airOn, airOff, enterHazmat, leaveHazmat,
-    dispose() { off(); offWork(); commits.clear(); waterOn.clear(); works.clear(); checks.clear(); outByCheck.clear(); },
+    // Fireground command board and actions (command.js).
+    command: commandBoardFor, commandIncidents, commandReport, fireAlarm,
+    zone: commandZone, addSector: commandAddSector, sectorLeader: commandSectorLeader, sectorStatus: commandSectorStatus,
+    checkIn: commandCheckIn, assignCrew: commandAssignCrew, crewTask: commandTask,
+    requestPar: commandRequestPar, parBack: commandParBack,
+    signalEvacuation: commandSignalEvacuation, withdrawCrew: commandWithdrawCrew,
+    raiseMayday: commandRaiseMayday, assignRit: commandAssignRit, sendRit: commandSendRit, clearMayday: commandClearMayday,
+    establishRehab: commandEstablishRehab, sendToRehab: commandSendToRehab, releaseRehab: commandReleaseRehab,
+    setSafetyOfficer: commandSetSafetyOfficer, flagHazard: commandFlagHazard, clearHazard: commandClearHazard,
+    stopWork: commandStopWork, resumeWork: commandResumeWork,
+    takeCommand: commandTakeCommand, transferCommand: commandTransferCommand,
+    dispose() {
+      off(); offWork(); offCommand();
+      commits.clear(); waterOn.clear(); works.clear(); checks.clear(); outByCheck.clear(); commands.clear();
+    },
   };
 }

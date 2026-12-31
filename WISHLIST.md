@@ -321,7 +321,6 @@ Rough names only; check the code before building, since some have shipped.
 - Search-and-rescue mechanics, including room searches, victim location, evacuation and carrying patients.
 - Vehicle extrication with doors, windows, roofs and vehicle structures that can be cut or moved. Includes patients pinned or trapped. Includes stabilizing, chocks and cribbing, spreaders, cutters, rams and battery tools, glass, dash and pedals, rollovers, several trapped, electric and hybrid hazards, fuel leaks and fire, packaging, buses and trucks.
 - Technical rescue incidents involving ropes, confined spaces, heights, machinery and unstable structures. Also water rescue, hazards, fire standby and mass casualty. Kinds: high and low angle, trench, collapse, machinery, elevator, escalator, tower, crane, mine, tunnel, cave, ice, flood, swiftwater, boat, shore, cliff, mountain and wilderness search with dogs. Gear: tripod, winches, rope and haul systems, harnesses, baskets, gas monitors, listening devices and search cameras, air supply, shoring and struts, lifting bags.
-- Fireground command, staging areas, accountability and crew assignments. Includes hot, warm and cold zones, sectors, attack, search, vent, exposure and water supply crews, check-ins, evacuation and withdrawal signals, Mayday and rapid intervention, rehab, safety officer, command transfer and status boards.
 
 ### People and AI
 - NPCs other than the caller remember previous interactions with the player too (partners, ED staff, patients seen again, neighbors).

@@ -152,6 +152,7 @@ export const ALLOW_LIST = [
   "verifyTestimony",               // witness and caller retelling rules, comparison and refusals (W237)
   "verifyTestimonyPanel",          // testimony panel, review sentence and call3d wiring patch (W237)
   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
+  "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer
 ];
 
 function parseArgs(argv) {
