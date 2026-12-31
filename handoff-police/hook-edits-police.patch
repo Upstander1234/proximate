@@ -1,0 +1,76 @@
+--- a/src/sim3d/game/call3d.js
++++ b/src/sim3d/game/call3d.js
+@@ -142,6 +142,8 @@
+ import { createTestimonyPanel } from "../../incident/testimony/panel.js";
+ import { createRiskPanel } from "../../weather/riskPanel.js";
+ import { weatherReviewLine } from "../../weather/hazards.js";
++import { createPatrolActions } from "../../dispatch/police/patrolActions.js";
++import { createPatrolActionsPanel } from "../call/patrolPanel.js";
+ import { createCardiac } from "../call/cardiac.js";
+ import { createPatientRuntime } from "../call/patientRuntime.js";
+ import { createSceneUi } from "../call/sceneUi.js";
+@@ -802,7 +804,7 @@
+     if (touch || e.pointerType === "touch" || foot.active) return;
+     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
+   }, { signal: ac.signal });
+-  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!board?.open });
++  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open });
+   // Mouse deltas: movementX/Y under pointer lock; otherwise the change in cursor
+   // position (movementX is zero for some synthetic and unlocked events).
+   let lastMX = null, lastMY = null;
+@@ -1369,6 +1371,19 @@
+     if (ctx.self) return [{ id: "testimony_panel", label: "What people said", run: () => testimonyPanel?.show() }];
+     return [];
+   });
++  // Police actions (W191): approach, question, warn, cite, arrest, release on a police contact.
++  const patrolActions = model && sceneUi ? createPatrolActions({
++    rng: mulberry32(SEED + 240), record: (kind, extra) => sceneUi.record(kind, extra),
++    note: (t) => say(t), now: () => clock.simTime,
++  }) : null;
++  const patrolActionsPanel = patrolActions ? createPatrolActionsPanel({
++    actions: patrolActions, signal: ac.signal, mount: document.body,
++  }) : null;
++  // Police actions: open the panel from the self ring.
++  if (patrolActions) menu.addProvider((ctx) => {
++    if (ctx.self) return [{ id: "police_actions_panel", label: "Police actions", run: () => patrolActionsPanel?.show() }];
++    return [];
++  });
+   // Scene risk: open the live weather hazard panel from the self ring.
+   if (riskPanel) menu.addProvider((ctx) => {
+     if (ctx.self) return [{ id: "weather_risk_panel", label: "Scene risk", run: () => riskPanel?.show() }];
+@@ -2569,7 +2584,7 @@
+     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
+     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
+     onDistance: () => { streamAcc = 1; } });
+-  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!board?.open;
++  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open;
+   const minimap = world ? createMinimap(world.roads) : null;
+   // The first-call tutorial card (../ui/tutorial.js): keyboard only, and not for a volunteer's walk-in.
+   const tutorial = call && !PATROL && !touch && !GUEST ? createTutorial({ settings }) : null;
+@@ -2586,7 +2601,7 @@
+   const inputContext = () => {
+     const h = sceneUi?.hands;
+     return {
+-      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
++      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
+       ring: menu.isOpen,
+       session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
+       onFoot: foot.active,
+@@ -3034,7 +3049,7 @@
+   });
+   on("resize", () => engine.resize());
+   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
+-  if (devBridge) window.__proximate3d = { spent, fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
++  if (devBridge) window.__proximate3d = { spent, fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
+   if (devBridge) window.__proximate3d.rail = rail;
+ 
+@@ -3051,7 +3066,7 @@
+     try { rail?.dispose(); } catch { /* already gone */ }
+     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
+       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
+-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(),
++      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
+       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
+       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
+       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
