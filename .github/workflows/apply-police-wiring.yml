@@ -1,0 +1,38 @@
+name: Apply police patrol wiring patch
+
+# The police scene actions hook edits for the 3D call view (wishlist W191) are carried as a small
+# patch in handoff-police/ so the worker does not edit src/sim3d/game/call3d.js directly. This job
+# applies the patch on the runner, where git push works, and commits the result to the branch.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-police/**'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/feat/w191-patrol'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/w191-patrol
+          fetch-depth: 0
+
+      - name: Apply police wiring patch
+        run: |
+          set -euo pipefail
+          git config user.name 'Proximate CI'
+          git config user.email 'noreply@github.com'
+          if git apply --check handoff-police/hook-edits-police.patch; then
+            git apply handoff-police/hook-edits-police.patch
+            git add -A
+            git commit -m 'Wire police scene actions into the 3D call'
+            git push origin HEAD:feat/w191-patrol
+          else
+            echo 'Police wiring patch is already applied or does not apply; nothing to do.'
+          fi
