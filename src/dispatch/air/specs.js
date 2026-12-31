@@ -26,18 +26,33 @@ export const WEATHER_LIMITS = {
   maxWindKt: 25,
 };
 
-// [G] The sim's four weather kinds (sim3d/render/weatherTable.js) as flight conditions.
+// [G] The sim's weather kinds (sim3d/render/weatherTable.js) as flight conditions.
 // Ceiling and visibility follow the usual weather categories; wind is a surface estimate.
 export const FLIGHT_WEATHER = {
   clear: { ceilingFt: 15000, visibilityMi: 10, windKt: 5 },
   rain: { ceilingFt: 2000, visibilityMi: 4, windKt: 18 },
   fog: { ceilingFt: 200, visibilityMi: 0.5, windKt: 3 },
   snow: { ceilingFt: 900, visibilityMi: 1.5, windKt: 20 },
+  heat: { ceilingFt: 12000, visibilityMi: 8, windKt: 8 },
+  ice: { ceilingFt: 900, visibilityMi: 2, windKt: 12 },
+  flood: { ceilingFt: 800, visibilityMi: 1.5, windKt: 30 },
+  wind: { ceilingFt: 5000, visibilityMi: 8, windKt: 38 },
+  cold: { ceilingFt: 800, visibilityMi: 2, windKt: 12 },
+  lightning: { ceilingFt: 900, visibilityMi: 3, windKt: 30 },
+  dust: { ceilingFt: 800, visibilityMi: 0.4, windKt: 22 },
 };
 
 /** Can a helicopter fly in this weather? Returns { ok, reasons, conditions, limits }. */
 export function weatherFlight(weather = "clear") {
-  const conditions = FLIGHT_WEATHER[weather] ?? FLIGHT_WEATHER.clear;
+  // A live state object { kind, intensity } is accepted too, without touching the flight code.
+  const kind = typeof weather === "string" ? weather : weather?.kind ?? "clear";
+  const intensity = typeof weather === "object" && Number.isFinite(weather?.intensity) ? Math.max(0, Math.min(1, weather.intensity)) : 1;
+  const base = FLIGHT_WEATHER[kind] ?? FLIGHT_WEATHER.clear;
+  const conditions = typeof weather === "string" ? base : {
+    ceilingFt: Math.round(base.ceilingFt * (0.7 + 0.3 * intensity)),
+    visibilityMi: Number((base.visibilityMi * (0.5 + 0.5 * intensity)).toFixed(2)),
+    windKt: Math.round(base.windKt * (0.6 + 0.4 * intensity)),
+  };
   const reasons = [];
   if (conditions.ceilingFt < WEATHER_LIMITS.minCeilingFt) reasons.push(`ceiling ${conditions.ceilingFt} ft below ${WEATHER_LIMITS.minCeilingFt} ft`);
   if (conditions.visibilityMi < WEATHER_LIMITS.minVisibilityMi) reasons.push(`visibility ${conditions.visibilityMi} mi below ${WEATHER_LIMITS.minVisibilityMi} mi`);

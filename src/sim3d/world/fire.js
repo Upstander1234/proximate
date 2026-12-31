@@ -9,6 +9,8 @@ import { ParticleSystem, DynamicTexture, Color3, Color4, Vector3, Mesh, VertexDa
 import { FLOOR_H } from "./interiors.js";
 import { SIDES, sideOf, outward, wallWindows, WIN_W, SILL, HEAD, OUT } from "./facades.js";
 import { FIRE_LOAD, fireAt, smokeAt, stepFires, pickFireSite } from "../../incident/domains/fires.js";
+import { ambientConditions } from "./ambientConditions.js";
+import { hazardWind, fireWeather } from "../../weather/hazards.js";
 
 // [G] Breeze that carries the smoke, m/s toward +x (east) and +z (north): a light onshore wind.
 export const WIND = { x: 2.2, z: 0.8 };
@@ -88,7 +90,9 @@ function panels(scene, name, windows, floor, out, material) {
  * createFireView(scene, world, incident, { lite, range }) -> { start, update, freeze, dispose }.
  * lite: fewer particles (phones and tablets). range(): how far fires are drawn, m.
  */
-export function createFireView(scene, world, incident, { lite = false, range = () => 300, wind = WIND } = {}) {
+export function createFireView(scene, world, incident, { lite = false, range = () => 300, wind = null } = {}) {
+  // Without an explicit wind, the smoke leans with the live weather (ambientConditions.js).
+  const liveWind = () => wind ?? hazardWind(ambientConditions());
   let made = null; // built on the first fire, so a call without one costs nothing
   const views = new Map(); // fire id -> { f, windows, rooms, floors: Map, outAt }
   let flamePoints = [], smokePoints = [], scanAt = -Infinity, inside = null, steaming = false;
@@ -105,11 +109,12 @@ export function createFireView(scene, world, incident, { lite = false, range = (
       return p;
     };
 
+    const w = liveWind();
     const flames = system("fire_flames", lite ? 350 : 1100);
     flames.blendMode = ParticleSystem.BLENDMODE_ADD;
     flames.minLifeTime = 0.35; flames.maxLifeTime = 0.9;
     flames.minEmitPower = 0.8; flames.maxEmitPower = 1.6;
-    flames.gravity = new Vector3(wind.x * 0.4, 3, wind.z * 0.4);
+    flames.gravity = new Vector3(w.x * 0.4, 3, w.z * 0.4);
     flames.addSizeGradient(0, 0.55, 0.9); flames.addSizeGradient(0.5, 0.8, 1.3); flames.addSizeGradient(1, 0.15, 0.35);
     flames.addColorGradient(0, new Color4(1, 0.85, 0.45, 0.75));
     flames.addColorGradient(0.45, new Color4(1, 0.42, 0.06, 0.6));
@@ -131,7 +136,7 @@ export function createFireView(scene, world, incident, { lite = false, range = (
     smoke.minLifeTime = 9; smoke.maxLifeTime = 15;
     smoke.minEmitPower = 0.9; smoke.maxEmitPower = 1.6;
     // Buoyancy, and a drift that leans the column further the higher it gets.
-    smoke.gravity = new Vector3(wind.x * 0.18, 0.12, wind.z * 0.18);
+    smoke.gravity = new Vector3(w.x * 0.18, 0.12, w.z * 0.18);
     smoke.addSizeGradient(0, 1, 1.8); smoke.addSizeGradient(0.4, 4, 6); smoke.addSizeGradient(1, 9, 14);
     smoke.minAngularSpeed = -0.25; smoke.maxAngularSpeed = 0.25;
     tone(smoke, false);
@@ -143,7 +148,8 @@ export function createFireView(scene, world, incident, { lite = false, range = (
       pos.set(from.x + from.tx * across + from.nx * from.out, from.y + Math.random() * 0.4, from.z + from.tz * across + from.nz * from.out);
     };
     smoke.startDirectionFunction = (_m, dir) => {
-      dir.set((from?.nx ?? 0) * 0.7 + wind.x * 0.2, 1.4 + Math.random() * 0.8, (from?.nz ?? 0) * 0.7 + wind.z * 0.2);
+      const wv = liveWind();
+      dir.set((from?.nx ?? 0) * 0.7 + wv.x * 0.2, 1.4 + Math.random() * 0.8, (from?.nz ?? 0) * 0.7 + wv.z * 0.2);
     };
     flames.start(); smoke.start();
 
@@ -280,9 +286,12 @@ export function createFireView(scene, world, incident, { lite = false, range = (
       if (!made) build();
       const eye = scene.activeCamera?.globalPosition;
       made.flames.updateSpeed = made.smoke.updateSpeed = dt > 0 ? 1 / 60 : 0;
+      const w = liveWind();
+      made.flames.gravity.set(w.x * 0.4, 3, w.z * 0.4);
+      made.smoke.gravity.set(w.x * 0.18, 0.12, w.z * 0.18);
       if (t - scanAt >= 0.5 || t < scanAt) {
         scanAt = t;
-        stepFires(incident, t);
+        stepFires(incident, t, fireWeather(ambientConditions()));
         scan(t, eye);
       }
       const flicker = 0.82 + 0.12 * Math.sin(t * 13) + 0.06 * Math.sin(t * 31);

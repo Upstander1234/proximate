@@ -78,9 +78,10 @@ function need(s, id) {
 export const peakKw = (f) => Math.min(VENT_KW * f.ventM, KW_PER_M2 * f.areaM2);
 
 /** When each phase of one floor ends, in seconds after that floor caught. */
-function phases(f) {
+function phases(f, wx = null) {
   const peak = peakKw(f), load = f.loadMJm2 * f.areaM2 * 1000; // kJ
-  const grow = T_FAST_S * Math.sqrt(peak / Q_REF_KW);
+  // Weather grows a fire faster in wind, heat and drought (src/weather/hazards.js).
+  const grow = T_FAST_S * Math.sqrt(peak / Q_REF_KW) / (wx?.growX ?? 1);
   const grown = (peak * grow) / 3; // the area under a t-squared rise
   const steady = Math.max(0, DECAY_FROM * load - grown) / peak;
   const decay = (2 * (1 - DECAY_FROM) * load) / peak; // a straight fall to nothing
@@ -90,15 +91,15 @@ function phases(f) {
 /** When a floor catches: the start floor at t0, each one above after the one below is involved. */
 const ignitionAt = (f, floor, p) => f.t0 + (floor - f.floor) * (p.grow + SPREAD_LAG_S);
 
-const waterKw = (f, t) => (f.water && t > f.water.t ? f.water.lps * WATER_KW_PER_LPS * Math.min(1, (t - f.water.t) / WATER_RAMP_S) : 0);
+const waterKw = (f, t, wx = null) => (f.water && t > f.water.t ? f.water.lps * WATER_KW_PER_LPS * (wx?.waterX ?? 1) * Math.min(1, (t - f.water.t) / WATER_RAMP_S) : 0);
 
 /** Has water been enough, early enough, that this floor never catches? */
-const held = (f, floor, p) => floor > f.floor && f.water && f.water.t < ignitionAt(f, floor, p) && f.water.lps * WATER_KW_PER_LPS >= p.peak;
+const held = (f, floor, p, wx = null) => floor > f.floor && f.water && f.water.t < ignitionAt(f, floor, p) && f.water.lps * WATER_KW_PER_LPS * (wx?.waterX ?? 1) >= p.peak;
 
 /** Unfought heat release of one floor at t, kW. */
-function burnKw(f, floor, t, p) {
+function burnKw(f, floor, t, p, wx = null) {
   const u = t - ignitionAt(f, floor, p);
-  if (u <= 0 || u >= p.endAt || held(f, floor, p)) return 0;
+  if (u <= 0 || u >= p.endAt || held(f, floor, p, wx)) return 0;
   if (u < p.grow) return Q_REF_KW * (u / T_FAST_S) ** 2;
   return u < p.decayAt ? p.peak : p.peak * (p.endAt - u) / (p.endAt - p.decayAt);
 }
@@ -108,15 +109,15 @@ function burnKw(f, floor, t, p) {
  * listing only those alight, share being 0..1 of a floor's peak. Water is split over them.
  * stage: "growth" | "developed" | "decay" | "out".
  */
-export function fireAt(f, t) {
-  const p = phases(f);
+export function fireAt(f, t, wx = null) {
+  const p = phases(f, wx);
   if (f.out) return { hrrKw: 0, waterKw: 0, stage: "out", floors: [] };
   const alight = [];
   for (let floor = f.floor; floor < f.floors; floor++) {
-    const kw = burnKw(f, floor, t, p);
+    const kw = burnKw(f, floor, t, p, wx);
     if (kw > 0) alight.push({ floor, hrrKw: kw });
   }
-  const water = waterKw(f, t), total = alight.reduce((a, x) => a + x.hrrKw, 0);
+  const water = waterKw(f, t, wx), total = alight.reduce((a, x) => a + x.hrrKw, 0);
   const left = total > 0 ? Math.max(0, 1 - water / total) : 0;
   const floors = left > 0 ? alight.map((x) => ({ floor: x.floor, hrrKw: x.hrrKw * left, share: (x.hrrKw * left) / p.peak })) : [];
   const age = t - f.t0;
@@ -159,10 +160,10 @@ export const visibilityM = (k) => (k > 0 ? VISIBILITY_C / k : Infinity);
  * State what has happened by time t: floors newly reached and fires gone out. Call it as often as
  * liked; a fact already known changes nothing.
  */
-export function stepFires(incident, t) {
+export function stepFires(incident, t, wx = null) {
   for (const f of Object.values(incident.read("fire").byId)) {
     if (f.out) continue;
-    const now = fireAt(f, t);
+    const now = fireAt(f, t, wx);
     for (const { floor } of now.floors) incident.post("fire.spread", { id: f.id, floor }, t);
     if (t > f.t0 + 1 && !now.floors.length) incident.post("fire.out", { id: f.id }, t);
   }
