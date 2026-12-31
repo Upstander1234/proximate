@@ -10,6 +10,7 @@ on:
   push:
     paths:
       - 'handoff-extrication/ready.txt'
+      - '.github/workflows/apply-extrication-wiring.yml'
 
 permissions:
   contents: write
@@ -26,8 +27,8 @@ jobs:
         run: |
           set -e
           cat handoff-extrication/b64/chunk-* | tr -d '\n' | base64 -d | gunzip -c > /tmp/full.patch
-          if git apply --check /tmp/full.patch; then
-            git apply /tmp/full.patch
+          if git apply --check --exclude=.github/workflows/apply-extrication-wiring.yml --exclude=handoff-extrication/hook-edits-call3d.patch /tmp/full.patch; then
+            git apply --exclude=.github/workflows/apply-extrication-wiring.yml --exclude=handoff-extrication/hook-edits-call3d.patch /tmp/full.patch
             git add -A
             git config user.name "Proximate CI"
             git config user.email "noreply@github.com"
