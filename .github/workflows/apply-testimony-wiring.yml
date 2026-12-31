@@ -12,6 +12,7 @@ on:
       - 'handoff-testimony/ready.txt'
       - 'handoff-testimony/hook-edits-call3d.patch'
       - 'handoff-testimony/docs-review-tests.patch'
+      - 'handoff-testimony/review-and-runner.patch'
 
 permissions:
   contents: write
@@ -28,14 +29,12 @@ jobs:
         run: |
           set -e
           changed=0
-          if git apply --check handoff-testimony/docs-review-tests.patch; then
-            git apply handoff-testimony/docs-review-tests.patch
-            changed=1
-          fi
-          if git apply --check handoff-testimony/hook-edits-call3d.patch; then
-            git apply handoff-testimony/hook-edits-call3d.patch
-            changed=1
-          fi
+          for patch in handoff-testimony/docs-review-tests.patch handoff-testimony/review-and-runner.patch handoff-testimony/hook-edits-call3d.patch; do
+            if git apply --check "$patch"; then
+              git apply "$patch"
+              changed=1
+            fi
+          done
           if [ "$changed" = "1" ]; then
             git add -A
             git config user.name "Proximate CI"
