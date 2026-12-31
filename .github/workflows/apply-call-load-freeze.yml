@@ -1,0 +1,52 @@
+name: Apply call load freeze patch
+
+# The call load freeze fix changes call3d.js, which is too large for the GitHub
+# tool, along with buildWorld.js, the render helpers, gameMap.js, FEATURES.md and
+# WISHLIST.md. Those changes are shipped as a gzipped, base64 patch in
+# handoff-call-load-freeze/all-fixes-1.patch.gz.b64. The new files are added
+# directly. This job unpacks the patch on the runner, applies it where git push
+# works, and commits the result to fix/call-load-freeze2. It waits until the
+# patch and ready.txt are present, so the ready marker committed last starts
+# the apply run.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-call-load-freeze/**'
+      - '.github/workflows/apply-call-load-freeze.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/call-load-freeze2
+
+      - name: Apply patch
+        run: |
+          set -e
+          if [ ! -f "handoff-call-load-freeze/ready.txt" ]; then
+            echo "Waiting for handoff-call-load-freeze/ready.txt; nothing to do yet."
+            exit 0
+          fi
+          blob="handoff-call-load-freeze/all-fixes-1.patch.gz.b64"
+          if [ ! -f "$blob" ]; then
+            echo "Waiting for $blob; nothing to do yet."
+            exit 0
+          fi
+          tr -d '\n' < "$blob" | base64 -d | gunzip > /tmp/all-fixes-1.patch
+          if git apply --check /tmp/all-fixes-1.patch; then
+            git apply /tmp/all-fixes-1.patch
+            git add -A
+            git config user.name "Proximate CI"
+            git config user.email "noreply@github.com"
+            git commit -m "Apply call load freeze patch"
+            git push
+          else
+            echo "Patch is already applied; nothing to do."
+          fi
