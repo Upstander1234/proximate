@@ -2,9 +2,10 @@
 // patient runtime (vitals, breath), where the crew are and who is speaking, and writes only
 // joint angles and the bystander's place on the floor.
 import { WALK_CYCLE_M } from "./clipPose.js";
-import { Vector3, Matrix, Ray } from "@babylonjs/core";
+import { Vector3, Matrix, Ray, Quaternion } from "@babylonjs/core";
 import { bodyState, patientPose, bystanderPose, basePose } from "./pose.js";
 import { positionForPosture } from "../../call/position.js";
+import { ROLL_RAD, approach, bodyRollQuat } from "./rollPose.js";
 import { showArms } from "./showPose.js";
 
 const PERSONAL_M = 0.95;    // closer than this and the bystander gives way
@@ -19,14 +20,9 @@ const PACE_STOP_M = 2.4;    // the crew this close: a pacing patient stops and t
 // [A] Head-tilt extension at the head joint, about 20 degrees: the sniffing-to-extended range for an
 // adult; no measured anchor for the model's neck split between joints.
 const HEAD_TILT_RAD = -0.35;
-// [A] A quarter turn is "on their side". The patient is staged lying down by rotating the standing
-// model a quarter turn about x (call/callStage.js), which leaves the body's own head-to-toe axis
-// along z and `rotation.y` as the roll: y is applied before x, so it spins the figure about its own
-// spine and the tip then lays it down facing whichever way y left it. Positive y therefore rolls
-// one way and negative the other. WHICH way round is NOT confirmed: nothing in this container can
-// open a browser, so the sign below is reasoned, not seen, and it is listed in WISHLIST.md
-// as one of the things to look at on a real screen.
-const ROLL_RAD = Math.PI / 2;
+// A quarter turn is "on their side". The root is laid down by a pitch, and the roll is a turn
+// about the body's own long axis applied BEFORE that pitch (rollPose.js, the same order as
+// placeScene.layDown and the cot). Left is positive, right is negative.
 
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -52,7 +48,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
   // How far over the body is, smoothed. The scene decides the target (call/sceneUi.js posture.lean);
   // this only keeps the body from snapping when a roll finishes.
   // A patient staged on a side is already over: starting from 0 would show them rolling at the first frame.
-  const roll = { k: { left: 1, right: -1 }[positionForPosture(posture0)] ?? 0, base: null, hostRolls: false };
+  const roll = { k: { left: 1, right: -1 }[positionForPosture(posture0)] ?? 0, baseQ: null, hostRolls: false };
   // A6: where the bystander wants to stand, in metres from the patient. Null until the runtime
   // publishes one, which is when the scene starts; until then they keep their staged spot.
   let wantDistance = null;
@@ -199,10 +195,16 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     // Only lying patients roll; someone sitting up is laid down first and arrives here supine.
     const post = ui?.posture;
     if (post && ["supine", "left", "right"].includes(positionForPosture(posture))) {   // a patient staged on a side starts rolled: post.lean is 1
-      if (roll.base == null) roll.base = patient.root.rotation.y;
+      if (roll.baseQ == null) {
+        const r = patient.root;
+        roll.baseQ = (r.rotationQuaternion ?? Quaternion.FromEulerAngles(r.rotation.x, r.rotation.y, r.rotation.z)).clone();
+      }
       const want = post.lean * (post.side === "left" ? 1 : -1);
-      roll.k += (want - roll.k) * ease(6, dt);
-      if (!roll.hostRolls) patient.root.rotation.y = roll.base + roll.k * ROLL_RAD;
+      roll.k = approach(roll.k, want, 6, dt);
+      if (!roll.hostRolls) {
+        const q = bodyRollQuat(roll.k * ROLL_RAD);
+        patient.root.rotationQuaternion = roll.baseQ.multiply(new Quaternion(q[0], q[1], q[2], q[3]));
+      }
     }
 
     const crew = [eye, partnerAt].filter(Boolean);

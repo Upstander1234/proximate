@@ -797,12 +797,16 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       const position = runtime.position;
       const from = sideOf(position) ? 1 : 0;
       const to = roll ? (sideOf(roll.target) ? 1 : 0) : from;
+      const examSide = exam.rolled ? exam.rollSide : null;
+      const lean = roll ? from + (to - from) * roll.done : (examSide ? 1 : from);
+      const side = (roll ? sideOf(roll.target) : null) ?? sideOf(position) ?? examSide;
       return {
         position, rolling: roll && roll.target, done: roll ? roll.done : 0,
         // 0 flat on the back, 1 fully over. Rolling away from a side counts down, toward one counts up.
-        lean: roll ? from + (to - from) * roll.done : from,
-        // Which side is involved: the one being rolled onto, or the one already down.
-        side: (roll ? sideOf(roll.target) : null) ?? sideOf(position),
+        lean,
+        // Which side is involved: the one being rolled onto, the one already down, or the
+        // side the exam's two-rescuer logroll is holding them on.
+        side,
       };
     },
     rollTick,

@@ -191,6 +191,10 @@ export const ALLOW_LIST = [
   "verifyDoorWedge",               // trauma bag door wedge: hold a door open, refuse closing while wedged, free it again
   "verifyGraphicContent",          // Graphic content setting: full or reduced look, saved, live, wired to drawn blood
   "verifyPrivacySheet",            // privacy sheet on public place calls: raise, screen, put away, trauma bag gate
+  // Airway labels/grip, visible rolling and patient exposure (W040, W077, W065):
+  "verifyAirwayLabelsGrip",        // airway labels upright and not mirrored; BVM grip ribs irregular and deterministic
+  "verifyPatientRoll",             // lying patient rolls about the spine, smoothly, left/right as decided, logroll visible
+  "verifyCallExposure",            // shoes off, clothes cut or removed in 3D, cut refused over a treated wound
 ];
 
 function parseArgs(argv) {

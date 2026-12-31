@@ -70,7 +70,6 @@ in this order:
 - Photoreal lighting and materials, next: check the porcelain and car paint gloss on a real screen; measure the new contact shading's frame cost on a real graphics card; in a software test browser the road drew as grass from a low camera behind the ambulance, check that on a real screen.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
-- Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 
 ## 3. Playable for a friend
 
@@ -110,7 +109,6 @@ in this order:
 - Trauma: needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
-- Exposure: removing clothes and shoes, and cutting clothes anywhere but over a wound.
 - Child bodies.
 - Crew orders and rank as in 2D, and scope of practice for your own hands.
 - The scope editor from the 2D settings.
@@ -129,7 +127,6 @@ in this order:
 
 ### Scene safety and the crew
 - Jolts that restart bleeding or dislodge a tube. Nothing in the game produces a jolt yet.
-- Which way a patient visibly rolls is reasoned in the code, not yet seen on screen.
 
 ### Airway follow-ups
 - A real suction recording and a gag sound.

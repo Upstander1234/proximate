@@ -15,6 +15,8 @@ import {
   Mesh, VertexData, TransformNode, Color3, Vector3, Matrix, Quaternion, VertexBuffer, PBRMaterial,
   RawCubeTexture, DynamicTexture, Constants, Material, Texture, CubeMapToSphericalPolynomialTools,
 } from "@babylonjs/core";
+import { needsUFlip, textFrame } from "./labelFrame.js";
+import { bagGripOffset, bagSeamOffset, collarRidge } from "./bagGrip.js";
 
 export const NPA_SIZES = { 28: { fr: 28, id: 6.0, od: 0.0093, len: 0.13 }, 30: { fr: 30, id: 7.0, od: 0.01, len: 0.14 }, 32: { fr: 32, id: 8.0, od: 0.0107, len: 0.15 } };
 export const OPA_SIZES = { 3: { len: 0.09, color: "#E6C229" }, 4: { len: 0.1, color: "#C4281C" }, 5: { len: 0.11, color: "#E8761E" } };
@@ -244,8 +246,10 @@ class Builder {
 
   /**
    * Print on a surface. at(u, v) returns a point for u, v in meters from the
-   * text center; out is a rough outward direction, used only so text never reads
-   * mirrored. h is the letter height in meters. BAR prints a solid mark.
+   * text center; out is a rough outward direction. If the surface's U and V
+   * axes face the wrong way round, U is flipped so the text reads the right way
+   * round and stays upright (V is never flipped). h is the letter height in
+   * meters. BAR prints a solid mark.
    */
   print(text, at, out, h, color = "#14181C") {
     let row = this.texts.indexOf(text);
@@ -253,12 +257,13 @@ class Builder {
     const em = ROW * 0.72, pxPerM = (em * 0.72) / h;
     const wpx = text === BAR ? ROW : Math.min(ATLAS_W, Math.ceil(text.length * em * 0.62 + 8));
     const w = wpx / pxPerM, tall = ROW / pxPerM;
-    const mirror = Vector3.Dot(Vector3.Cross(at(h, 0).subtract(at(0, 0)), at(0, h).subtract(at(0, 0))), out) > 0 ? -1 : 1;
+    const p0 = at(0, 0), du = at(h, 0).subtract(p0), dv = at(0, h).subtract(p0);
+    const flipU = needsUFlip([du.x, du.y, du.z], [dv.x, dv.y, dv.z], [out.x, out.y, out.z]) ? -1 : 1;
     const s = { c: rgb(color), a: 1 }, b = this.bucket("print");
     const nx = 24, ny = 6, base = b.pos.length / 3;
     const v0 = 1 - ((row + 1) * ROW) / ATLAS_H;
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
-      const u = (i / nx - 0.5) * w, v = (j / ny - 0.5) * tall * mirror;
+      const u = (i / nx - 0.5) * w * flipU, v = (j / ny - 0.5) * tall;
       this.vert(b, at(u, v), out.normalizeToNew(), s, (i / nx) * (wpx / ATLAS_W), v0 + (j / ny) * (ROW / ATLAS_H));
     }
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
@@ -375,10 +380,20 @@ function sagittal(out, segments, { step = 0.0015, droop = 0 } = {}) {
   const slice = (d0, d1) => [at(d0).p, ...pts.filter((_, i) => lens[i] > d0 + 3e-4 && lens[i] < d1 - 3e-4), at(d1).p];
   /** Point on an elliptical surface around the path: d from the tip, angle a, radii rx, ry. */
   const skin = (d, a, rx, ry = rx) => { const f = at(d); return f.p.add(f.side.scale(Math.cos(a) * rx)).add(f.up.scale(Math.sin(a) * ry)); };
-  /** Print reading along the path, centered d from the tip at angle a. */
+  /** Print reading along the path, centered d from the tip at angle a, top toward the crown. */
   const label = (b, text, d, a, r, h, color, ry = r) => {
-    const f = at(d), out = f.side.scale(Math.cos(a) / r).add(f.up.scale(Math.sin(a) / ry)).normalize();
-    b.print(text, (u, v) => skin(d + u, a + v / ((r + ry) / 2), r + 6e-5, ry + 6e-5), out, h, color);
+    const f = at(d), cx = Math.cos(a), sn = Math.sin(a);
+    const out = f.side.scale(cx / r).add(f.up.scale(sn / ry)).normalize();
+    const C = f.side.scale(-sn * r).add(f.up.scale(cx * ry));
+    const frame = textFrame([out.x, out.y, out.z], [0, 1, 0], [f.tan.x, f.tan.y, f.tan.z]);
+    const R = frame.right, U = frame.up, T = f.tan, c2 = C.lengthSquared();
+    const atText = (u, v) => {
+      const ox = R[0] * u + U[0] * v, oy = R[1] * u + U[1] * v, oz = R[2] * u + U[2] * v;
+      const dd = ox * T.x + oy * T.y + oz * T.z;
+      const da = (ox * C.x + oy * C.y + oz * C.z) / c2;
+      return skin(d + dd, a + da, r + 6e-5, ry + 6e-5);
+    };
+    b.print(text, atText, out, h, color);
   };
   return { pts, total, at, slice, skin, label, tip: pts[0] };
 }
@@ -558,7 +573,7 @@ export function createEtTube(scene, { size = 7.5, depthAtTeeth = 22, cuffInflate
   const bal = (t) => [0.001 + 0.0058 * sinb(t, 0.5), 0.0006 + 0.0036 * sinb(t, 0.8) * fat];
   b.sweep(line(d, d.add(V(0, -0.023, 0)), 30), (t, q) => { const [w, h] = bal(t); return [w * Math.cos(q), h * Math.sin(q)]; }, S("#D7E9F0", 0.08, 0.45), { segs: 48 });
   b.print(`${size.toFixed(1)}`, (u, v) => {
-    const t = 0.5 + v / 0.023, [w, h] = bal(t), q = Math.PI / 2 - u / w;
+    const t = 0.5 - v / 0.023, [w, h] = bal(t), q = Math.PI / 2 - u / w;
     return d.add(V(w * Math.cos(q), -0.023 * t, (h + 8e-5) * Math.sin(q)));
   }, V(0, 0, 1), 0.0034);
   b.lathe(d.add(V(0, -0.022, 0)), V(0, -1, 0), [[0, 0.0016], [0.001, 0.003], [0.007, 0.003], [0.0072, 0.0042], [0.0088, 0.0042], [0.009, 0.0031], [0.0135, 0.0029], [0.0135, 0.0019], [0.003, 0.0017]], blue);
@@ -668,11 +683,11 @@ export function createBvm(scene, { mask = true, side = 1 } = {}) {
       b.tube([at(0.0185, 0.052), at(0.0225, 0.0522), at(0.0248, 0.0535), at(0.0262, 0.056), at(0.0262, 0.059), at(0.0252, 0.0612)], 0.0019, blue);
     }
     b.lathe(V(0, 0, 0.05), Z, [[0, 0.0105], [0, 0.0128], [0.013, 0.0126], [0.0135, 0.0105], [0, 0.0105]], S("#E6F2F5", 0.05, 0.4));
-    b.print("5", (u, v) => dome(0.36 - v / 0.06, Math.PI * 1.5 + u / 0.033).add(V(0, -0.0002, 0.0002)), V(0, -0.6, 0.8), 0.006, "#1D4E86");
+    b.print("5", (u, v) => dome(0.36 + v / 0.06, Math.PI * 1.5 + u / 0.033).add(V(0, -0.0002, 0.0002)), V(0, -0.6, 0.8), 0.006, "#1D4E86");
     z = 0.062;
   }
   // Swivel collar with grip ribs, clear valve housing with its leaflet inside, expiratory port.
-  b.lathe(V(0, 0, z), Z, [[0, 0.0122], [0, 0.0152], [0.001, 0.0158], [0.011, 0.0158], [0.012, 0.0152], [0.012, 0.012]], blue, { segs: 120, ridge: (a) => 1 + 0.025 * Math.max(-0.4, Math.min(0.4, 3 * Math.sin(30 * a))) });
+  b.lathe(V(0, 0, z), Z, [[0, 0.0122], [0, 0.0152], [0.001, 0.0158], [0.011, 0.0158], [0.012, 0.0152], [0.012, 0.012]], blue, { segs: 120, ridge: collarRidge });
   b.lathe(V(0, 0, z), Z, [[0.012, 0.016], [0.012, 0.0215], [0.015, 0.0228], [0.04, 0.0228], [0.043, 0.0215], [0.043, 0.012]], S("#DCEFF4", 0.04, 0.22));
   b.lathe(V(0, 0, z), Z, [[0.013, 0.012], [0.015, 0.019], [0.017, 0.019], [0.018, 0.012]], white);
   b.lathe(V(0, 0, z), Z, [[0.018, 0.0135], [0.024, 0.0115], [0.034, 0.004], [0.0355, 0.0006]], S("#E4573D", 0.35, 0.85));
@@ -683,12 +698,7 @@ export function createBvm(scene, { mask = true, side = 1 } = {}) {
   b.lathe(along(0), X, [[0.02, 0.015], [0.025, 0.0165], [0.04, 0.0165], [0.042, 0.019], [0.048, 0.019], [0.05, 0.0165]], white);
   // Self-inflating bag, about 12.5 cm across and 21 cm long: ribbed grip around the middle, seams along it.
   const b0 = 0.05, b1 = 0.265;
-  const bagR = (t, a) => {
-    let q = 0.022 + 0.041 * sinb(t, 0.55);
-    const grip = smooth(Math.min(1, Math.max(0, (t - 0.2) / 0.06))) * smooth(Math.min(1, Math.max(0, (0.8 - t) / 0.06)));
-    q += 0.0009 * grip * (Math.pow(Math.abs(Math.sin(t * Math.PI * 26)), 0.6) - 0.6);
-    return q - 0.0007 * Math.max(0, Math.cos(4 * a) ** 40) * sinb(t, 0.3);
-  };
+  const bagR = (t, a) => 0.022 + 0.041 * sinb(t, 0.55) + bagGripOffset(t, a) - bagSeamOffset(t, a);
   b.sweep(line(along(b0), along(b1), 200), (t, a) => { const q = bagR(t, a); return [q * Math.cos(a), q * Math.sin(a)]; }, bagS, { segs: 96 });
   for (const [d0, d1] of [[b0 - 0.004, b0 + 0.012], [b1 - 0.012, b1 + 0.012]]) {
     b.lathe(along(d0), X, [[0, 0.022], [0, 0.027], [0.0015, 0.0285], [d1 - d0 - 0.0015, 0.0285], [d1 - d0, 0.027], [d1 - d0, 0.022]], white);
