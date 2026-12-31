@@ -6,6 +6,7 @@
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { rateCall, shiftScore, shiftScoreLines } from "./shiftScore.js";
 import { reviewLines, shiftLearningLines } from "../../education/learningPoints.js";
+import { dailySummary, dailyTimeText } from "../call/dailyCall.js";
 
 export function createShiftPanel({ mount = document.body } = {}) {
   ensureLook();
@@ -54,6 +55,60 @@ export function createShiftPanel({ mount = document.body } = {}) {
       // A multi-patient scene brings its triage tags and transport order (mci/scene.js).
       if (result.mci?.lines?.length) lines.push("", "Triage and transport order at the scene:", ...result.mci.lines);
       open(`Call ${n} done`, lines, [["Next call", onNext, true, "next"], ["End shift", onEnd, false, "end"]]);
+    },
+    /** The daily call's result (W046): grade, score, the three key times and shareable text. */
+    daily(result, { date = "", onDone } = {}) {
+      const summary = dailySummary(result, { date });
+      const lines = [
+        [result.title, result.complaint].filter(Boolean).join(", ") || "Daily call",
+        "",
+        `Grade ${summary.rating.grade} (${summary.rating.overall} of 100): stable ${summary.rating.stab}, care ${summary.rating.practice}.`,
+        summary.rating.line,
+        "",
+        "Key times",
+        ...summary.keyTimes.map((row) => `${row.name}: ${dailyTimeText(row.seconds)}`),
+      ];
+      panel.replaceChildren(el("div", "px-head", `Daily call ${date}`));
+      const body = el("pre");
+      body.style.cssText = `margin:6px 0 12px;white-space:pre-wrap;font:14px/1.55 ${FONT.body};color:${INK.text}`;
+      body.textContent = lines.join("\n");
+      const share = el("textarea");
+      share.readOnly = true;
+      share.value = summary.text;
+      share.rows = 5;
+      share.dataset.dailyShare = "1";
+      share.style.cssText = `box-sizing:border-box;width:100%;resize:vertical;margin:0 0 12px;padding:8px 9px;font:13px/1.45 ${FONT.mono};color:${INK.text};background:#0E1416;border:1px solid #2C444E;border-radius:4px`;
+      panel.append(body, share);
+      const row = el("div");
+      row.style.cssText = "display:flex;flex-direction:column;gap:8px";
+      const copy = el("button", "px-btn px-go", "Copy grade and key times");
+      copy.dataset.dailyAction = "copy";
+      copy.onclick = async () => {
+        try {
+          if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(summary.text);
+          else throw new Error("no clipboard");
+        } catch {
+          share.focus(); share.select();
+          try { document.execCommand("copy"); } catch { /* selectable text stays on screen */ }
+        }
+        copy.textContent = "Copied";
+        setTimeout(() => { copy.textContent = "Copy grade and key times"; }, 1800);
+      };
+      row.append(copy);
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        const send = el("button", "px-btn", "Share grade and key times");
+        send.dataset.dailyAction = "share";
+        send.onclick = () => { navigator.share({ title: "Proximate daily call", text: summary.text }).catch(() => {}); };
+        row.append(send);
+      }
+      const back = el("button", "px-btn", "Back to the menu");
+      back.dataset.dailyAction = "done";
+      back.onclick = () => { close(); onDone?.(); };
+      row.append(back);
+      panel.append(row);
+      scrim.dataset.dailyPanel = "1";
+      scrim.style.display = "flex";
+      if (document.pointerLockElement) document.exitPointerLock();
     },
     /** The end of the shift: its score over every call run. */
     summary(results, { onDone }) {

@@ -3,7 +3,7 @@
 // (shift/shiftScore.js). Leaving a call from the pause menu ends the shift there. Everything heavy (Babylon, Havok,
 // the world, the models) is behind this file's own import, so it only downloads
 // when the player opens 3D (RootApp loads it with React.lazy).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { startCall3d } from "./game/call3d.js";
 import { PLAYABLE } from "./call/scenario3d.js";
 import { drawCase } from "./call/customCase.js";
@@ -23,12 +23,14 @@ import { showAchievements } from "./ui/achievementToast.js";
 import LoadingScreen from "./ui/LoadingScreen.jsx";
 import { LOAD_LABELS } from "./ui/loadProgress.js";
 import { loadCallSave, dropCallSave } from "./call/callSave.js";
+import { dailyCall } from "./call/dailyCall.js";
 
 // One character screen at a time, however often the effect below runs (React runs it twice in development).
 let customizing = null;
 const ensureLook = () => (savedLook() ? Promise.resolve() : (customizing ??= openCustomizer().finally(() => { customizing = null; })));
 
-export default function Sim3dMode({ onExit, scen: picked = null, level = "paramedic" }) {
+export default function Sim3dMode({ onExit, scen: picked = null, level = "paramedic", daily = false }) {
+  const dailyInfo = useMemo(() => (daily ? dailyCall() : null), [daily]);
   const canvasRef = useRef(null);
   const hudRef = useRef(null);
   const [error, setError] = useState(null);
@@ -48,7 +50,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
   // picked there, or { key: null } back in the station waiting for the next one.
   const [board, setBoard] = useState(null);
   // A saved call from before a reload: offer to resume it instead of drawing a new one.
-  const resumeBlocked = !!picked || !!board || !!caseFromUrl(location.search) || !!onSceneRequest(location.search, PLAYABLE);
+  const resumeBlocked = daily || !!picked || !!board || !!caseFromUrl(location.search) || !!onSceneRequest(location.search, PLAYABLE);
   const [saved] = useState(() => (resumeBlocked ? null : loadCallSave()));
   const [savedChoice, setSavedChoice] = useState(() => (saved ? null : "new"));
 
@@ -64,14 +66,14 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     // ?onscene: the test shortcut plays the call it names, already on scene (call/onScene.js).
     // A case picked in Medical Education Mode wins over it.
     // A case picked on the menu or at the board; without one, the call is drawn when it is needed.
-    const chosen = board ? board.key : picked;
+    const chosen = daily ? dailyInfo.scen : board ? board.key : picked;
     // ?case=CODE (scenarios/variation.js): that scenario, with the same variation every time.
     // loadScenario reads the same code from the address, so the two always agree.
     const recase = chosen || board ? null : caseFromUrl(location.search);
     const onScene = chosen || board ? null : onSceneRequest(location.search, PLAYABLE);
     const scen = chosen ?? recase?.scen ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
     const resume = savedChoice === "resume" && saved && !picked && !board ? saved : null;
-    const params = resume ? { ...resume.params } : onScene ? { scen, onscene: "1" } : { scen };
+    const params = resume ? { ...resume.params } : daily ? { scen, case: dailyInfo.code } : onScene ? { scen, onscene: "1" } : { scen };
     // ?fire: a building fire near where the call starts (world/fire.js), to see and try it.
     const query = new URLSearchParams(location.search);
     const fire = query.get("fire");
@@ -101,11 +103,12 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       const h = handle; handle = null; setReady(false);
       setTimeout(() => { h?.dispose(); controls?.dispose(); }, 0);
       if (result) dropCallSave(); // the call is finished, not resumable
-      if (!result) { finish(); return; }
+      if (!result) { if (daily) { leave.current?.(); return; } finish(); return; }
       // A multi-patient scene carries its triage tags and transport order into the shift screens (mci/scene.js).
       const shown = withSceneBoard(result, SCEN[result.scen]);
       s.results.push(shown);
       count(shown);
+      if (daily) { s.results.pop(); s.panel.daily(shown, { date: dailyInfo.date, onDone: () => leave.current?.() }); return; }
       if (picked && !board) { finish(); return; } // one picked case: its score, then back to the case list
       s.panel.between(shown, s.results.length, { onNext: () => { setBoard((b) => b && { key: null }); setRound((n) => n + 1); }, onEnd: finish });
     };
@@ -124,7 +127,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
         if (!disposed) { setStage(LOAD_LABELS.scene); setLoadProgress(null); }
         const callParams = resume ? { ...resume.params } : { ...params, partner: savedPartnerId(), crewRole: savedCrewSeat() };
         return startCall3d({ params: callParams, canvas: canvasRef.current, hud: hudRef.current, onLeave, onBoard, patientHost: c?.bridge ?? null,
-          saveCall: !picked, savedCall: resume,
+          saveCall: !picked && !daily, savedCall: resume,
           shiftSetup: createShiftSetup(), onLoad: (p) => { if (!disposed) { setStage(p.label); setLoadProgress(p.fraction); } } });
       })
       .then((h) => {
@@ -135,7 +138,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       })
       .catch((e) => { if (!disposed) setError(e.message ?? String(e)); });
     return () => { disposed = true; handle?.dispose(); controls?.dispose(); };
-  }, [round, picked, level, board, savedChoice, saved]);
+  }, [round, picked, level, board, savedChoice, saved, daily, dailyInfo]);
   useEffect(() => () => { shift.current.panel?.dispose(); }, []);
   useEffect(() => startPadMenus(), []); // a controller on the screens between calls
 

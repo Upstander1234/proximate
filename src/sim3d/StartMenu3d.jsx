@@ -28,6 +28,7 @@ const CoopMode = lazy(() => import("./coop/CoopMode.jsx"));
 const StoryPick = lazy(() => import("./menu/StoryPick.jsx"));
 const ScopePage = lazy(() => import("./menu/ScopePage.jsx"));
 const CareerScreen = lazy(() => import("./menu/CareerScreen.jsx"));
+const SkillsRoom3d = lazy(() => import("./SkillsRoom3d.jsx"));
 
 const HOW = [
   ["The clock never stops", "You have one pair of hands. While they are busy, the illness keeps going. The patient's clock starts when you reach them, not at the tones."],
@@ -139,6 +140,8 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
   if (screen === "storyPick") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.storyPick} />}><StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} /></Suspense>;
   if (screen === "meded") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.meded} />}><MedEd3d level={level} onLevel={pickLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
   if (screen === "shift") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.shift} />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
+  if (screen === "daily") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.shift} />}><Sim3dMode daily onExit={title} /></Suspense>;
+  if (screen === "skills") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.scene} />}><SkillsRoom3d onExit={title} /></Suspense>;
   if (screen === "coop") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.coop} />}><CoopMode onBack={title} /></Suspense>;
   if (screen === "story" && story) return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.story} />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
 
@@ -160,9 +163,14 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
             <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero<span className="px-cta-badge">{WIP_LABEL}</span></button>
             <button className="px-cta" onClick={() => setScreen("dispatch")}>Dispatch Center<span className="px-cta-badge">{WIP_LABEL}</span></button>
             <button className="px-cta" onClick={() => setScreen("coop")}>Co-op: two players<span className="px-cta-badge">{WIP_LABEL}</span></button>
+            <button className="px-cta" onClick={() => setScreen("daily")}>Daily call</button>
+            <button className="px-cta" onClick={() => setScreen("skills")}>Skills room</button>
           </div>
           <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
             Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.
+          </p>
+          <p className="mt-2 text-[14px] text-[#9C9E93] max-w-xl">
+            Daily call: one call a day, the same for everyone, with a grade and key times to send a friend. Skills room: practise one hands-on procedure in a quiet room.
           </p>
           <PartnerPick />
           <div className="mt-10 flex flex-wrap gap-6">
