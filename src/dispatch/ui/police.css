@@ -1,0 +1,35 @@
+/* police.css: the police status board over the dispatch console (PoliceBoard.jsx). */
+.dx-pb-overlay { position: absolute; inset: 0; z-index: 30; display: flex; justify-content: center; padding: 12px 14px; background: #05070ae6; box-sizing: border-box; }
+.dx-pb-card { display: flex; flex-direction: column; width: min(1180px, 100%); min-height: 0; background: #0E100E; border: 1px solid #30352F; border-radius: 3px; box-shadow: 0 10px 40px #000a; }
+.dx-pb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; background: #151815; border-bottom: 1px solid #30352F; }
+.dx-pb-clock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14px; color: #D4EE3C; }
+.dx-pb-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.dx-pb-status { margin: 0; min-height: 18px; font: 600 13px/1.3 var(--font-sans); }
+.dx-pb-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.dx-pb-sec { padding: 8px 10px; background: #121512; border: 1px solid #262A25; border-radius: 2px; }
+.dx-pb-sec h3 { margin: 0 0 6px; font: 700 12px/1.2 var(--font-label); letter-spacing: .06em; text-transform: uppercase; color: #D4EE3C; }
+.dx-pb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.dx-pb-row { padding: 6px 0; border-top: 1px solid #1F231F; }
+.dx-pb-row:first-of-type { border-top: 0; }
+.dx-pb-note { margin-top: 6px; font-size: 13px; color: #C9CCC2; }
+.dx-pb-list { margin: 4px 0 0; padding-left: 20px; }
+.dx-pb-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1; min-width: 180px; }
+.dx-pb-inline .dx-field { flex: 1; min-width: 120px; width: auto; }
+.dx-pb-actions .dx-btn { min-height: 32px; }
+.dx-pb-checks { gap: 4px 8px; }
+.dx-pb-checks label { display: inline-flex; align-items: center; gap: 3px; min-height: 28px; font-size: 13px; }
+.dx-pb-prompt { margin: 4px 0; font-size: 13px; color: #E8E6DD; }
+.dx-pb-link { display: block; padding: 0; color: inherit; background: none; border: 0; text-align: left; font-size: 14px; cursor: pointer; }
+.dx-pb-link:hover { color: #D4EE3C; }
+.dx-pb-pick { width: auto; max-width: 210px; }
+.dx-pb-log { padding: 2px 0; font-size: 13px; color: #C9CCC2; }
+@media (max-width: 760px) {
+  .dx-pb-overlay { padding: 0; }
+  .dx-pb-card { width: 100%; border-radius: 0; border-left: 0; border-right: 0; }
+  .dx-pb-grid { grid-template-columns: minmax(0, 1fr); }
+  .dx-pb-body { padding: 8px; }
+  .dx-pb-actions .dx-btn, .dx-pb-sec .dx-btn { min-height: 44px; padding: 8px 10px; font-size: 14px; }
+  .dx-pb-pick { max-width: 100%; flex: 1; min-width: 140px; }
+  .dx-pb-checks label { min-height: 36px; font-size: 14px; }
+  .dx-pb-note, .dx-pb-log, .dx-pb-prompt { font-size: 14px; }
+}

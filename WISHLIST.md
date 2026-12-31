@@ -437,7 +437,6 @@ From your longer list. Only what is not built and not already on a line above (a
 - Apparatus you work: the engine, ladder, rescue, brush, tender, hazmat and airport roles, pump, hose, hydrant, aerial ladder and hazmat entry controls and station inspections and pump tests are built in the dispatch workstation. What is left: tank and hose stock, staffing and driver qualifications, outriggers, ground ladders, parking for access and fire conditions (the rescue boat and campus carts have no role).
 
 ### Police
-- Patrol: districts and shift changes, vehicle checks, crashes and community policing are still to do. Dispatch patrol call types (welfare checks, suspicious activity, noise, domestic, missing person, alarm, theft, public assistance, crowds), traffic and pedestrian stops and the pursuit policy are built as modules; starting a stop and supervisor pursuit decisions have no UI buttons yet.
 - Scene work: traffic diversion and roadblocks now close the block automatically in a dispatch shift at collisions, fires and reported road hazards. Still to do: perimeters, crowd and bystander control, witnesses, evidence, evacuation and shelter orders, ambulance escorts, access routes and reopening.
 - Specialists: K9, traffic, motorcycle, air, marine, transit and airport units, search teams, crisis negotiation, tactical medical standby, bomb squad, custody transfers, hospital security, events.
 - Gear: car computer, radios, body and dash cameras, cones, flares, barricades, signs, evidence kits, first aid and AEDs, scene lights.

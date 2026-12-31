@@ -189,6 +189,23 @@ function AnyUnit({ view, onAssign }) {
 
 const CLOSE_AS = ["Completed", "Cancelled by caller", "Duplicate", "No patient found", "Patient refused"];
 
+/** Supervisor decisions for a pursuit: approve, deny or terminate. */
+function PursuitControls({ incidentId, pursuits, act }) {
+  const st = pursuits.status(incidentId);
+  if (!st || st.endedAt != null) return <p className="dx-pad dx-dim" style={{ margin: 0 }}>Pursuit ended: {st?.policyReview ?? "closed"}.</p>;
+  const run = (fn) => act(() => { if (!fn(incidentId, undefined)) throw new Error("That pursuit decision is no longer open."); });
+  return (
+    <div className="dx-pad" style={{ borderTop: "1px solid #263244" }}>
+      <div className="dx-dim">Pursuit: {st.policyReview}, {st.speedMph} mph, {st.distanceM} m.</div>
+      <div className="dx-line" style={{ flexWrap: "wrap", marginTop: 4 }}>
+        {!st.approved ? <button type="button" className="dx-btn dx-go" onClick={() => run(pursuits.approve)}>Approve pursuit</button> : null}
+        {!st.approved ? <button type="button" className="dx-btn" onClick={() => run(pursuits.deny)}>Deny</button> : null}
+        <button type="button" className="dx-btn" onClick={() => run(pursuits.terminate)}>Terminate</button>
+      </div>
+    </div>
+  );
+}
+
 /** Landing zone work for an air medical call: pick, prepare, light, secure, talk down. */
 function AirLz({ incidentId, air, act }) {
   const lz = air.lzFor(incidentId);
@@ -296,7 +313,7 @@ function ApparatusCheck({ unit, fireground, act }) {
   );
 }
 
-export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack, air = null, fireground = null }) {
+export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack, air = null, fireground = null, pursuits = null }) {
   const [note, setNote] = useState("");
   const inc = incident;
   const unit = (id) => view.units.find((u) => u.id === id);
@@ -342,6 +359,7 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
         </div>
         {air && inc.open && assigned.some((u) => u.kind === "helicopter") ? <AirLz incidentId={inc.id} air={air} act={act} /> : null}
         {fireground && inc.open ? <ApparatusOps incident={inc} fireground={fireground} act={act} /> : null}
+        {pursuits && inc.open && inc.type === "pursuit" ? <PursuitControls incidentId={inc.id} pursuits={pursuits} act={act} /> : null}
         {plan.reasons?.length ? <p className="dx-dim" style={{ margin: "6px 0 0" }}>{plan.reasons.join(". ")}.</p> : null}
         {plan.priority && plan.priority < inc.priority ? (
           <div className="dx-line" style={{ marginTop: 6 }}>
@@ -428,7 +446,7 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
   );
 }
 
-export function UnitRoster({ view, selected, onSelect, dispatch, act, fireground = null }) {
+export function UnitRoster({ view, selected, onSelect, dispatch, act, fireground = null, stops = null }) {
   const free = view.units.filter((u) => u.status === "available" && !u.incident).length;
   return (
     <Section title="Units" right={`${free} of ${view.units.length} free`} grow={3}>
@@ -455,6 +473,12 @@ export function UnitRoster({ view, selected, onSelect, dispatch, act, fireground
           {on ? (
             <div className="dx-pad dx-sel">
               <button type="button" className="dx-btn" disabled={!!u.incident} title={u.incident ? "This unit is on a call" : undefined} onClick={toggle}>{out ? "Put back in service" : "Take out of service"}</button>
+              {stops && u.agency === "police" && !u.incident && (u.status === "available" || u.status === "clear") ? (
+                <>
+                  <button type="button" className="dx-btn" onClick={() => act(() => { if (!stops.start(u.id, dispatch.time, { kind: "vehicle" })) throw new Error("That patrol unit cannot start a stop now."); })}>Start traffic stop</button>
+                  <button type="button" className="dx-btn" onClick={() => act(() => { if (!stops.start(u.id, dispatch.time, { kind: "pedestrian" })) throw new Error("That patrol unit cannot start a stop now."); })}>Start pedestrian stop</button>
+                </>
+              ) : null}
               {u.air ? <button type="button" className="dx-btn" disabled={!!u.incident} onClick={() => act(() => { if (!dispatch.refuel(u.id)) throw new Error(`${u.callsign} can only refuel at the air base.`); })}>Refuel</button> : null}
               {u.air ? <button type="button" className="dx-btn" disabled={!!u.incident} onClick={() => act(() => { if (!dispatch.service(u.id)) throw new Error(`${u.callsign} can only be serviced at the air base.`); })}>Service</button> : null}
               {fireground?.apparatus(u.id) ? <ApparatusCheck unit={u} fireground={fireground} act={act} /> : null}

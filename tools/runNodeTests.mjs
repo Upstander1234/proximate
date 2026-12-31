@@ -131,6 +131,8 @@ export const ALLOW_LIST = [
   "verifyMissingPerson",         // police: missing-person search area and sector sweeps
   "verifyCrowdLine",             // police: crowd growth, police line, hostile turn
   "verifyPursuitPolicy",         // police: pursuit policy limits, approval, terminations
+  "verifyPolicePatrolW191",       // police patrol W191: beats, shifts, vehicle checks, community, flows, crowd order, 3D actions
+
   // Mass casualty and major incidents (wishlist W197):
   "verifyMciTriage",              // mass casualty: START triage rules (pure)
   "verifyMciOrder",               // mass casualty: loading order, hospital spread, scene boards (pure)

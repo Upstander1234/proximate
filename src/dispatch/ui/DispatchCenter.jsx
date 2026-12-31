@@ -13,6 +13,7 @@ import { createRinger } from "./ringer.js";
 import { CallQueue, CallTalk, IncidentList, IncidentRecord, UnitRoster, RadioPanel } from "./panels.jsx";
 import MciPanel from "./MciPanel.jsx";
 import FireCommandPanel from "./FireCommandPanel.jsx";
+import PoliceBoard from "./PoliceBoard.jsx";
 
 const SPEEDS = [0, 1, 4];
 const KEEP_EVERY_MS = 5000; // how often a running shift is saved
@@ -45,10 +46,16 @@ export default function DispatchCenter({ onExit }) {
   const mciOpenRef = useRef(false); // read by the key handler below
   const [cmdOpen, setCmdOpen] = useState(false); // the fireground command board (FireCommandPanel.jsx) is up
   const cmdOpenRef = useRef(false);
+  const [policeOpen, setPoliceOpen] = useState(false); // the police status board (PoliceBoard.jsx) is up
+  const policeOpenRef = useRef(false);
   const showMci = (open) => { mciOpenRef.current = open; setMciOpen(open); };
   const showCmd = (open) => {
     cmdOpenRef.current = open; setCmdOpen(open);
-    if (open) { mciOpenRef.current = false; setMciOpen(false); }
+    if (open) { mciOpenRef.current = false; setMciOpen(false); policeOpenRef.current = false; setPoliceOpen(false); }
+  };
+  const showPolice = (open) => {
+    policeOpenRef.current = open; setPoliceOpen(open);
+    if (open) { mciOpenRef.current = false; setMciOpen(false); cmdOpenRef.current = false; setCmdOpen(false); }
   };
   const [roomError, setRoomError] = useState("");
 
@@ -219,7 +226,7 @@ export default function DispatchCenter({ onExit }) {
   };
 
   const keys = useRef({});
-  useEffect(() => { keys.current = { call, incident, answer, act, showMci, showCmd }; });
+  useEffect(() => { keys.current = { call, incident, answer, act, showMci, showCmd, showPolice }; });
   useEffect(() => {
     if (!shift) return;
     const down = (e) => {
@@ -232,6 +239,10 @@ export default function DispatchCenter({ onExit }) {
       }
       if (cmdOpenRef.current) {
         if (e.code === "Escape") { k.showCmd(false); e.preventDefault(); }
+        return;
+      }
+      if (policeOpenRef.current) {
+        if (e.code === "Escape") { k.showPolice(false); e.preventDefault(); }
         return;
       }
       if (e.code === "F2") {
@@ -299,6 +310,7 @@ export default function DispatchCenter({ onExit }) {
               {SPEEDS.map((v) => <button type="button" key={v} className={`dx-btn ${speed === v ? "dx-on" : ""}`} aria-pressed={speed === v} onClick={() => setSpeed(v)}>{v === 0 ? "Pause" : `${v}x`}</button>)}
             </span>
             <button type="button" className="dx-btn" onClick={() => showCmd(true)}>Fire command</button>
+            <button type="button" className="dx-btn" onClick={() => showPolice(true)}>Police status</button>
             <button type="button" className="dx-btn" onClick={() => showMci(true)}>Major incident</button>
             {!roomError ? <button type="button" className="dx-btn" onClick={() => setSeated(false)}>Look around<kbd>Esc</kbd></button> : null}
             <button type="button" className="dx-btn" onClick={onExit}>Leave</button>
@@ -310,6 +322,10 @@ export default function DispatchCenter({ onExit }) {
           {cmdOpen ? (
             <FireCommandPanel key={incident?.id ?? "none"} view={view} fireground={shift.fireground} incidentId={incident?.id ?? null}
               onPick={(id) => setSelected({ kind: "incident", id })} refresh={() => read(shift.dispatch)} onClose={() => showCmd(false)} />
+          ) : null}
+          {policeOpen ? (
+            <PoliceBoard view={view} shift={shift} refresh={() => read(shift.dispatch)}
+              onPick={(id) => setSelected({ kind: "incident", id })} onClose={() => showPolice(false)} />
           ) : null}
           <div className="dx-grid">
             <div className="dx-col">
@@ -327,8 +343,8 @@ export default function DispatchCenter({ onExit }) {
             </div>
             <div className="dx-col">
               <IncidentList view={view} incident={incident} onSelect={select} />
-              <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} onCallBack={callBack} air={shift.air} fireground={shift.fireground} />
-              <UnitRoster view={view} selected={picked} onSelect={select} dispatch={shift.dispatch} act={act} fireground={shift.fireground} />
+              <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} onCallBack={callBack} air={shift.air} fireground={shift.fireground} pursuits={shift.pursuits} />
+              <UnitRoster view={view} selected={picked} onSelect={select} dispatch={shift.dispatch} act={act} fireground={shift.fireground} stops={shift.stops} />
             </div>
           </div>
         </div>

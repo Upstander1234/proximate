@@ -196,6 +196,7 @@ function sentence(e, pr) {
     case "testimony":
       if (e.action === "first") return `You heard the first account from ${e.who} at ${clockText(e.t ?? 0)}.`;
       return `You asked ${e.who} to tell it again. ${e.summary ?? "The second telling was recorded."}${e.note ? ` ${e.note}` : ""}`;
+    case "patrol": return e.text ?? "";
     default: return "";
   }
 }
