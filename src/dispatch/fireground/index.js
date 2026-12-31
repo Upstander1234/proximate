@@ -1,15 +1,27 @@
-// fireground/index.js: what fire apparatus does at a structure fire. Every engine, truck, brush
-// truck or crash truck that goes on scene at an address with a recorded fire (incident/domains/
-// fires.js) stretches a handline, fights it from its own tank, charges a hydrant supply, and opens
-// its second line if the fire is still burning. Water goes into the shared incident state as
-// fire.water facts; the fire itself, its growth and what water does to it stay in fires.js.
+// fireground/index.js: what fire apparatus does at a structure fire, and the work a player can do
+// with special apparatus. Every engine, truck, brush truck or crash truck that goes on scene at an
+// address with a recorded fire (incident/domains/fires.js) stretches a handline, fights it from its
+// own tank, charges a hydrant supply, and opens its second line if the fire is still burning. Water
+// goes into the shared incident state as fire.water facts; the fire itself, its growth and what
+// water does to it stay in fires.js.
 // Works alongside the AI crews (../radio/), which stay on scene until the fire is out.
 //
 // The hydrant is a real one on the kerb: the nearest of the map's hydrants (sim3d/world/hydrants.js)
 // within hose reach of the fire (HYDRANT_REACH_M). With none in reach the apparatus fights from its
 // tank only, runs dry, and says so on the radio.
 //
-// attachFireground(dispatch, { pace, saved, hydrants }) -> { step(t), status(incidentId), save(), dispose() }
+// Special apparatus (roles.js, work.js, inspections.js):
+//   - On scene, any fire apparatus with a role gets a work state: pump engage and discharge, tank
+//     water, hose deployment and hydrant supply, aerial ladder raise, and hazmat entry with a suit
+//     and air supply. Manual actions on a pumping unit take over from the automatic fire attack.
+//   - At the station before the shift, inspections and pump tests are recorded per apparatus. A
+//     failed result puts the apparatus out of service; a later pass puts it back.
+//
+// attachFireground(dispatch, { pace, saved, hydrants }) -> { step(t), status(incidentId), save(),
+//   apparatus(unit), inspect(unit, checks, t), pumpTest(unit, reading, t), engagePump(unit),
+//   disengagePump(unit), deployHose(unit, line), openLine(unit, line), closeLine(unit, line),
+//   connectSupply(unit), raiseLadder(unit), lowerLadder(unit), donSuit(unit), airOn(unit), airOff(unit),
+//   enterHazmat(unit), leaveHazmat(unit), dispose() }
 //   pace multiplies every delay (below 1 hurries them), like the crews' pace.
 //   hydrants: a hydrant list to use instead of the map's own (checks pass their own).
 //
@@ -17,17 +29,27 @@
 import { APPARATUS, GPM_TO_LPS } from "./apparatus.js";
 import { fireAt, stepFires } from "../../incident/domains/fires.js";
 import { hydrantIndex, nearestHydrant, HYDRANT_REACH_M } from "../../sim3d/world/hydrants.js";
+import { roleForKind, hasRole, resolveKind, isPumpingKind } from "./roles.js";
+import {
+  createWork, tickWork, workFlow, workView, engagePump as workEngagePump, disengagePump as workDisengagePump,
+  deployHose as workDeployHose, openLine as workOpenLine, closeLine as workCloseLine, connectSupply as workConnectSupply,
+  raiseLadder as workRaiseLadder, lowerLadder as workLowerLadder, donSuit as workDonSuit, airOn as workAirOn,
+  airOff as workAirOff, enterHazmat as workEnterHazmat, leaveHazmat as workLeaveHazmat,
+} from "./work.js";
+import { evaluateInspection, evaluatePumpTest, apparatusReadiness } from "./inspections.js";
 
 const FIRST_LINE_S = 30; // stretch and charge the first attack line after arrival
 const SECOND_LINE_S = 20; // open the larger line once the supply is charged, if it is still burning
 
 const lpsOf = (gpm) => gpm * GPM_TO_LPS;
+const no = (reason) => ({ ok: false, reason });
 
 /** [G] When the tank runs dry if no supply is charged: the first line's flow times its size. */
 const tankDryAt = (u) => u.firstAt + u.tankL / lpsOf(APPARATUS[u.kind].lines[0].gpm);
 
 /** One apparatus's water on the fire at t, L/s. Tank water first, hydrant water after supplyAt. */
 function waterOf(u, t) {
+  if (u.manual) return 0; // a player is working this pump by hand (work state below)
   if (t < u.firstAt) return 0;
   const a = APPARATUS[u.kind], first = lpsOf(a.lines[0].gpm);
   // supplyAt is null (or missing in an old save) when there is no hydrant in reach: tank only.
@@ -40,8 +62,11 @@ function waterOf(u, t) {
 export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = null } = {}) {
   const commits = new Map(); // unit id -> what that apparatus is doing at the fire
   const waterOn = new Map(); // incident id -> when water first went on the fire
+  const works = new Map(); // unit id -> { incident, work, lastT } for special apparatus on scene
+  const checks = new Map(); // unit id -> { inspection, pumpTest } recorded at the station
+  const outByCheck = new Set(); // units kept out of service by a failed check
   let now = saved?.now ?? dispatch.time;
-  // The map's hydrants, made the first time an apparatus is committed.
+  // The map's hydrants, made the first time an apparatus needs one.
   let supply = hydrants;
   const hydrantList = () => (supply ??= hydrantIndex(dispatch.map));
 
@@ -67,19 +92,107 @@ export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = 
   const off = dispatch.on("unit.status", (e) => {
     if (e.fact.status !== "onscene") return;
     const view = dispatch.unit(e.fact.id);
-    if (!view || view.agency !== "fire" || !view.incident || !APPARATUS[view.kind] || commits.has(view.id)) return;
-    const call = dispatch.incidentById(view.incident);
-    if (!call?.address || !firesAt(call.address).length) return;
-    commit(view.id, view.kind, call.id, call.address, e.t);
+    if (!view || view.agency !== "fire" || !view.incident) return;
+    if (APPARATUS[view.kind] && !commits.has(view.id)) {
+      const call = dispatch.incidentById(view.incident);
+      if (call?.address && firesAt(call.address).length) commit(view.id, view.kind, call.id, call.address, e.t);
+    }
   });
+  // Every fire apparatus with a role gets a work state for the player's manual actions.
+  const offWork = dispatch.on("unit.status", (e) => {
+    if (e.fact.status !== "onscene") return;
+    const view = dispatch.unit(e.fact.id);
+    if (!view || view.agency !== "fire" || !view.incident) return;
+    if (hasRole(view.kind) && !works.has(view.id)) {
+      works.set(view.id, { incident: view.incident, work: createWork(view.kind), lastT: e.t });
+    }
+  });
+
+  // ---- Work on scene ----
+  const say = (unit, incident, kind, text) => dispatch.radio({ from: unit, kind, incident, text }, now);
+  const onScene = (unit) => {
+    const e = works.get(unit);
+    const v = dispatch.unit(unit);
+    if (!e || !v || v.status !== "onscene" || v.incident !== e.incident) return null;
+    return e;
+  };
+  // A manual action on a pumping unit takes over its water from the automatic attack.
+  const takeOver = (unit) => { const c = commits.get(unit); if (c) c.manual = true; };
+
+  function actOn(unit, fn, message) {
+    const e = onScene(unit);
+    if (!e) return no("That apparatus is not on scene.");
+    const r = fn(e.work);
+    if (!r.ok) return r;
+    if (message) say(unit, e.incident, "status", typeof message === "function" ? message(r) : message);
+    return r;
+  }
+
+  const engagePump = (unit) => { takeOver(unit); return actOn(unit, workEngagePump, "Pump engaged."); };
+  const disengagePump = (unit) => { takeOver(unit); return actOn(unit, workDisengagePump, "Pump disengaged."); };
+  const deployHose = (unit, index = 0) => { takeOver(unit); return actOn(unit, (w) => workDeployHose(w, index), (r) => `${r.line.name}: stretching.`); };
+  const openLine = (unit, index = 0) => { takeOver(unit); return actOn(unit, (w) => workOpenLine(w, index), (r) => `${r.line.name} open.`); };
+  const closeLine = (unit, index = 0) => { takeOver(unit); return actOn(unit, (w) => workCloseLine(w, index), (r) => `${r.line.name} shut down.`); };
+  const raiseLadder = (unit) => actOn(unit, workRaiseLadder, "Raising the aerial.");
+  const lowerLadder = (unit) => actOn(unit, workLowerLadder, "Aerial coming down.");
+  const donSuit = (unit) => actOn(unit, workDonSuit, "Donning a chemical suit.");
+  const airOn = (unit) => actOn(unit, workAirOn, "Air supply on.");
+  const airOff = (unit) => actOn(unit, workAirOff, "Air supply off.");
+  const enterHazmat = (unit) => actOn(unit, workEnterHazmat, "Entering the hot zone in suit and air.");
+  const leaveHazmat = (unit) => actOn(unit, workLeaveHazmat, "Out of the hot zone.");
+
+  /** Connect this apparatus to the nearest hydrant in reach of the incident address. */
+  function connectSupply(unit) {
+    const e = onScene(unit);
+    if (!e) return no("That apparatus is not on scene.");
+    const call = dispatch.incidentById(e.incident);
+    const place = call?.address != null ? dispatch.placeOf(call.address) : null;
+    const found = place ? nearestHydrant(hydrantList(), place, HYDRANT_REACH_M) : null;
+    if (!found) return no("No hydrant is in hose reach of this scene.");
+    const r = workConnectSupply(e.work);
+    if (!r.ok) return r;
+    takeOver(unit);
+    const c = commits.get(unit);
+    if (c && !c.hydrant) c.hydrant = { x: found.hydrant.x, y: found.hydrant.y, distM: Math.round(found.distM * 10) / 10, road: found.hydrant.road };
+    e.work.supply.said = false;
+    say(unit, e.incident, "status", `Connecting to the hydrant at ${found.hydrant.road}.`);
+    return r;
+  }
+
+  function stepWork(t) {
+    for (const [id, e] of works) {
+      if (dispatch.unit(id)?.incident !== e.incident) { works.delete(id); continue; }
+      const dt = Math.max(0, t - (e.lastT ?? t));
+      e.lastT = t;
+      const w = e.work;
+      const wasAirOn = w.hazmat.airOn;
+      tickWork(w, dt);
+      if (w.supply.charged && !w.supply.said) { w.supply.said = true; say(id, e.incident, "status", "Hydrant supply charged."); }
+      if (w.ladder.raised && !w.ladder.said) { w.ladder.said = true; say(id, e.incident, "status", `Aerial ladder at working angle, ${Math.round(w.ladder.angleDeg)} degrees.`); }
+      if (wasAirOn && !w.hazmat.airOn && w.hazmat.airFraction <= 0) say(id, e.incident, "status", "Air supply is out. The crew is coming out.");
+    }
+  }
+
+  const manualLps = (incident) => {
+    let lps = 0;
+    for (const [id, e] of works) if (e.incident === incident && dispatch.unit(id)?.incident === incident) lps += workFlow(e.work);
+    return lps;
+  };
+  const manualUnit = (incident) => {
+    for (const [id, e] of works) if (e.incident === incident && workFlow(e.work) > 0) return id;
+    return null;
+  };
 
   function step(t) {
     now = Math.max(now, t);
     // A unit that is no longer on its incident takes its water with it.
     for (const [id, u] of commits) if (dispatch.unit(id)?.incident !== u.incident) commits.delete(id);
+    stepWork(now);
 
     const byIncident = new Map();
     for (const u of commits.values()) (byIncident.get(u.incident) ?? byIncident.set(u.incident, []).get(u.incident)).push(u);
+    // An incident can have manual apparatus water with no automatic commit (for example a tender).
+    for (const e of works.values()) if (!byIncident.has(e.incident) && manualLps(e.incident) > 0) byIncident.set(e.incident, []);
     // A fire we had water on that now has no apparatus left on scene: the line is shut down.
     for (const id of waterOn.keys()) {
       if (byIncident.has(id)) continue;
@@ -97,18 +210,21 @@ export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = 
         // Without a hydrant supply (supplyAt null) there is no water for a second line either.
         if (!u.second && APPARATUS[u.kind].lines[1] && u.supplyAt != null && now >= u.secondAt && burning) u.second = true;
       }
-      const lps = list.reduce((s, u) => s + waterOf(u, now), 0);
+      const auto = list.reduce((s, u) => s + waterOf(u, now), 0);
+      const hand = manualLps(id);
+      const lps = auto + hand;
       for (const f of fires) dispatch.incident.post("fire.water", { id: f.id, lps, t: now }, now);
       // No hydrant in reach: an engine that has pumped its tank dry says so, once.
       for (const u of list) {
-        if (u.supplyAt != null || u.drySaid || now < tankDryAt(u)) continue;
+        if (u.manual || u.supplyAt != null || u.drySaid || now < tankDryAt(u)) continue;
         u.drySaid = true;
         dispatch.radio({ from: u.unit, kind: "status", incident: id, text: "Tank is dry and no hydrant is in reach. We are out of water." }, now);
       }
       if (lps > 0 && !waterOn.has(id)) {
         waterOn.set(id, now);
         const first = list.slice().sort((a, b) => a.at - b.at || (a.unit < b.unit ? -1 : 1))[0];
-        dispatch.radio({ from: first.unit, kind: "status", incident: id, text: "Water on the fire." }, now);
+        const from = first?.unit ?? manualUnit(id);
+        if (from) dispatch.radio({ from, kind: "status", incident: id, text: "Water on the fire." }, now);
       }
     }
     // Fires grow, spread and go out by the clock even when nobody is on scene yet.
@@ -118,31 +234,107 @@ export function attachFireground(dispatch, { pace = 1, saved = null, hydrants = 
   /**
    * What the fireground is doing at an incident: total L/s, the units, when water went on, and for
    * each unit the hydrant it took (null when none was in reach) and when its supply is charged
-   * (null when it stays on the tank).
+   * (null when it stays on the tank). `apparatus` lists the manual work states on scene.
    */
   function status(incidentId) {
     const call = dispatch.incidentById(incidentId);
     const fires = call?.address ? firesAt(call.address) : [];
     const units = [...commits.values()].filter((u) => u.incident === incidentId).map((u) => ({
       unit: u.unit, kind: u.kind, at: u.at, lps: waterOf(u, now), hydrantAt: u.supplyAt, secondAt: u.second ? u.secondAt : null,
-      hydrant: u.hydrant ?? null,
+      hydrant: u.hydrant ?? null, manual: !!u.manual,
     }));
+    const apparatus = [...works.entries()].filter(([id, e]) => e.incident === incidentId && dispatch.unit(id)?.incident === incidentId)
+      .map(([id, e]) => ({ unit: id, kind: e.work.kind, role: roleForKind(e.work.kind)?.role ?? e.work.kind, ...workView(e.work) }));
     return {
-      lps: units.reduce((s, u) => s + u.lps, 0),
+      lps: units.reduce((s, u) => s + u.lps, 0) + manualLps(incidentId),
       waterOnAt: waterOn.get(incidentId) ?? null,
       burning: fires.some((f) => !f.out && fireAt(f, now).floors.length > 0),
       units,
+      apparatus,
+    };
+  }
+
+  // ---- Inspections and pump tests at the station ----
+  const atStation = (unit) => {
+    const u = dispatch.unit(unit);
+    return !!u && !u.incident && u.at === u.home;
+  };
+
+  /** Apply a recorded check result to the unit's service status and say so on the radio. */
+  function applyReadiness(unit, t, what) {
+    const u = dispatch.unit(unit);
+    const readiness = apparatusReadiness(u.kind, checks.get(unit) ?? null);
+    if (!readiness.ready) {
+      if (dispatch.outOfService(unit, t)) outByCheck.add(unit);
+    } else if (outByCheck.has(unit)) {
+      if (dispatch.inService(unit, t)) outByCheck.delete(unit);
+    }
+    const text = `${what} ${readiness.ready ? "Ready for service." : `Out of service. ${readiness.reasons.join(" ")}`}`;
+    dispatch.radio({ from: unit, kind: "status", text }, t);
+    return { ok: true, ...readiness, detail: what };
+  }
+
+  /** Record a station inspection. checks: { itemId: true | false }. */
+  function inspect(unit, checksIn = {}, t = now) {
+    const u = dispatch.unit(unit);
+    if (!u || !hasRole(u.kind)) return no("That unit is not a fire apparatus.");
+    if (!atStation(unit)) return no("Inspections are done at the station, before the shift.");
+    const result = evaluateInspection(u.kind, checksIn);
+    const rec = checks.get(unit) ?? {};
+    rec.inspection = { checks: { ...checksIn }, pass: result.pass, failed: result.failed, missing: result.missing, at: t };
+    checks.set(unit, rec);
+    const what = result.pass ? "Inspection passed." : `Inspection failed: ${result.failed.length ? result.failed.join(", ") : "items not checked"}.`;
+    return applyReadiness(unit, t, what);
+  }
+
+  /** Record a pump test reading: { pressurePsi, flowGpm, durationMin, leakMlMin }. */
+  function pumpTest(unit, reading = {}, t = now) {
+    const u = dispatch.unit(unit);
+    if (!u || !hasRole(u.kind)) return no("That unit is not a fire apparatus.");
+    if (!isPumpingKind(resolveKind(u.kind))) return no("That apparatus has no pump to test.");
+    if (!atStation(unit)) return no("Pump tests are done at the station, before the shift.");
+    const result = evaluatePumpTest(u.kind, reading);
+    const rec = checks.get(unit) ?? {};
+    rec.pumpTest = { reading: { ...reading }, pass: result.pass, reasons: result.reasons, at: t };
+    checks.set(unit, rec);
+    const what = result.pass ? "Pump test passed." : `Pump test failed: ${result.reasons.join(" ")}`;
+    return applyReadiness(unit, t, what);
+  }
+
+  /** Role, capacity, readiness and on-scene work for a fire apparatus, or null for another unit. */
+  function apparatus(unit) {
+    const u = dispatch.unit(unit);
+    const role = u ? roleForKind(u.kind) : null;
+    if (!role) return null;
+    const rec = checks.get(unit) ?? null;
+    const readiness = apparatusReadiness(u.kind, rec);
+    const e = works.get(unit);
+    return {
+      unit, kind: u.kind, role: role.role, short: role.short, seats: role.seats, capacity: role.capacity, jobs: role.jobs,
+      pumping: isPumpingKind(resolveKind(u.kind)),
+      readiness, inspection: rec?.inspection ?? null, pumpTest: rec?.pumpTest ?? null,
+      work: e ? { incident: e.incident, ...workView(e.work) } : null,
     };
   }
 
   if (saved) {
-    for (const u of saved.commits) commits.set(u.unit, structuredClone(u));
-    for (const [k, v] of saved.waterOn) waterOn.set(k, v);
+    for (const u of saved.commits ?? []) commits.set(u.unit, structuredClone(u));
+    for (const [k, v] of saved.waterOn ?? []) waterOn.set(k, v);
+    for (const e of saved.works ?? []) works.set(e.unit, structuredClone({ incident: e.incident, work: e.work, lastT: e.lastT ?? saved.now ?? 0 }));
+    for (const [k, v] of saved.checks ?? []) checks.set(k, structuredClone(v));
+    for (const id of saved.outByCheck ?? []) outByCheck.add(id);
   }
-  const save = () => structuredClone({ now, commits: [...commits.values()], waterOn: [...waterOn] });
+  const save = () => structuredClone({
+    now, commits: [...commits.values()], waterOn: [...waterOn],
+    works: [...works.entries()].map(([unit, e]) => ({ unit, incident: e.incident, work: e.work, lastT: e.lastT })),
+    checks: [...checks.entries()], outByCheck: [...outByCheck],
+  });
 
   return {
     step, status, save,
-    dispose() { off(); commits.clear(); waterOn.clear(); },
+    apparatus, inspect, pumpTest,
+    engagePump, disengagePump, deployHose, openLine, closeLine, connectSupply,
+    raiseLadder, lowerLadder, donSuit, airOn, airOff, enterHazmat, leaveHazmat,
+    dispose() { off(); offWork(); commits.clear(); waterOn.clear(); works.clear(); checks.clear(); outByCheck.clear(); },
   };
 }

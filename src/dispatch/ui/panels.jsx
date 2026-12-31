@@ -5,6 +5,7 @@ import { INCIDENT_TYPES, PRIORITIES, NEED_LABELS } from "../core/types.js";
 import { PRIORITY_COLORS, UNIT_COLORS } from "./mapView.js";
 import { describeStatus } from "../../hospital/status.js";
 import { busyFirst, clockText, elapsed, reportedText } from "./view.js";
+import { itemsFor } from "../fireground/inspections.js";
 
 const Section = ({ title, right, grow = 1, basis = 0, children }) => (
   <section className="dx-sec" style={{ flex: `${grow} ${grow ? 1 : 0} ${basis === 0 && !grow ? "auto" : basis}` }} aria-label={title}>
@@ -209,7 +210,93 @@ function AirLz({ incidentId, air, act }) {
   );
 }
 
-export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack, air = null }) {
+/** Manual apparatus work for the fire apparatus on scene at this incident. */
+function ApparatusOps({ incident, fireground, act }) {
+  const list = fireground?.status(incident.id).apparatus ?? [];
+  if (!list.length) return null;
+  const run = (unit, fn) => act(() => { const r = fn(unit); if (!r?.ok) throw new Error(r?.reason ?? "That apparatus action cannot be done now."); });
+  return (
+    <div className="dx-pad" style={{ borderTop: "1px solid #263244" }}>
+      <div className="dx-dim">Apparatus on scene</div>
+      {list.map((a) => {
+        const w = a;
+        return (
+          <div key={a.unit} className="dx-line" style={{ flexWrap: "wrap", alignItems: "center" }}>
+            <b className="dx-mono">{a.unit}</b><span className="dx-dim">{a.role}</span>
+            <span className="dx-dim">Tank {w.tankL} of {w.tankMaxL} L{w.lps ? `, ${w.lps} L/s` : ""}</span>
+            {w.lines.some((l) => l.gpm > 0) ? (
+              <>
+                {w.pumpOn
+                  ? <button type="button" className="dx-btn" onClick={() => run(a.unit, fireground.disengagePump)}>Pump off</button>
+                  : <button type="button" className="dx-btn" onClick={() => run(a.unit, fireground.engagePump)}>Engage pump</button>}
+                {w.lines.map((l, i) => (
+                  <Fragment key={l.name}>
+                    {!l.deployed && !l.deploying ? <button type="button" className="dx-btn" onClick={() => run(a.unit, (u) => fireground.deployHose(u, i))}>Stretch {l.name}</button> : null}
+                    {l.deploying ? <span className="dx-dim">{l.name} stretching</span> : null}
+                    {l.deployed && !l.open ? <button type="button" className="dx-btn" onClick={() => run(a.unit, (u) => fireground.openLine(u, i))}>Open {l.name}</button> : null}
+                    {l.open ? <button type="button" className="dx-btn dx-on" onClick={() => run(a.unit, (u) => fireground.closeLine(u, i))}>Shut {l.name}</button> : null}
+                  </Fragment>
+                ))}
+              </>
+            ) : null}
+            {w.supply.charged ? <span className="dx-lime">Supply charged</span>
+              : w.supply.charging ? <span className="dx-dim">Supply charging</span>
+              : <button type="button" className="dx-btn" onClick={() => run(a.unit, fireground.connectSupply)}>Connect hydrant</button>}
+            {w.ladder.available ? (w.ladder.raised ? <button type="button" className="dx-btn dx-on" onClick={() => run(a.unit, fireground.lowerLadder)}>Lower aerial</button>
+              : w.ladder.raising ? <span className="dx-dim">Aerial raising</span>
+              : <button type="button" className="dx-btn" onClick={() => run(a.unit, fireground.raiseLadder)}>Raise aerial</button>) : null}
+            {w.hazmat.available ? (
+              <>
+                {!w.hazmat.suitDone && !w.hazmat.donning ? <button type="button" className="dx-btn" onClick={() => run(a.unit, fireground.donSuit)}>Don suit</button> : null}
+                {w.hazmat.donning ? <span className="dx-dim">Donning suit</span> : null}
+                {w.hazmat.suitDone && !w.hazmat.airOn ? <button type="button" className="dx-btn" onClick={() => run(a.unit, fireground.airOn)}>Air on</button> : null}
+                {w.hazmat.airOn ? <span className="dx-dim">Air {w.hazmat.airMinutesLeft} min</span> : null}
+                {w.hazmat.entered ? <button type="button" className="dx-btn dx-on" onClick={() => run(a.unit, fireground.leaveHazmat)}>Leave hot zone</button>
+                  : <button type="button" className="dx-btn" onClick={() => run(a.unit, fireground.enterHazmat)}>Enter hazmat</button>}
+              </>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Station inspection checklist and pump test for one fire apparatus. */
+function ApparatusCheck({ unit, fireground, act }) {
+  const ap = fireground.apparatus(unit.id);
+  const [check, setCheck] = useState({});
+  const [reading, setReading] = useState(null);
+  if (!ap) return null;
+  const items = itemsFor(unit.kind);
+  const rec = (fn, arg) => act(() => { const r = fn(unit.id, arg); if (!r?.ok) throw new Error(r?.reason ?? "That check could not be recorded."); });
+  const standard = { pressurePsi: 150, flowGpm: ap.pumpTest?.reading?.flowGpm ?? 1000, durationMin: 10, leakMlMin: 0, ...(reading ?? {}) };
+  const field = (key, label) => (
+    <label className="dx-dim">{label} <input className="dx-field" style={{ width: 62 }} type="number" value={standard[key]}
+      onChange={(e) => setReading({ ...standard, [key]: Number(e.target.value) })} /></label>
+  );
+  return (
+    <div className="dx-pad" style={{ borderTop: "1px solid #263244" }}>
+      <div className="dx-dim">Station checks: {ap.readiness.state}.{ap.readiness.reasons.length ? ` ${ap.readiness.reasons.join(" ")}` : ""}</div>
+      <div className="dx-line" style={{ flexWrap: "wrap", marginTop: 4 }}>
+        {items.length ? items.map((it) => (
+          <label key={it.id} className="dx-dim"><input type="checkbox" checked={check[it.id] === true} onChange={(e) => setCheck((c) => ({ ...c, [it.id]: e.target.checked }))} /> {it.label}</label>
+        )) : null}
+        <button type="button" className="dx-btn" disabled={!!unit.incident} title={unit.incident ? "This unit is on a call" : undefined}
+          onClick={() => rec(fireground.inspect, items.reduce((o, it) => ({ ...o, [it.id]: true }), {}))}>Record inspection</button>
+        {ap.pumping ? (
+          <>
+            {field("pressurePsi", "psi")}{field("flowGpm", "gpm")}{field("durationMin", "min")}{field("leakMlMin", "ml/min")}
+            <button type="button" className="dx-btn" disabled={!!unit.incident} title={unit.incident ? "This unit is on a call" : undefined}
+              onClick={() => rec(fireground.pumpTest, standard)}>Record pump test</button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack, air = null, fireground = null }) {
   const [note, setNote] = useState("");
   const inc = incident;
   const unit = (id) => view.units.find((u) => u.id === id);
@@ -254,6 +341,7 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
           {unsent ? <button type="button" className="dx-btn dx-go" onClick={() => act(() => dispatch.send(inc.id))}>Send units<kbd>F9</kbd></button> : null}
         </div>
         {air && inc.open && assigned.some((u) => u.kind === "helicopter") ? <AirLz incidentId={inc.id} air={air} act={act} /> : null}
+        {fireground && inc.open ? <ApparatusOps incident={inc} fireground={fireground} act={act} /> : null}
         {plan.reasons?.length ? <p className="dx-dim" style={{ margin: "6px 0 0" }}>{plan.reasons.join(". ")}.</p> : null}
         {plan.priority && plan.priority < inc.priority ? (
           <div className="dx-line" style={{ marginTop: 6 }}>
@@ -340,7 +428,7 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
   );
 }
 
-export function UnitRoster({ view, selected, onSelect, dispatch, act }) {
+export function UnitRoster({ view, selected, onSelect, dispatch, act, fireground = null }) {
   const free = view.units.filter((u) => u.status === "available" && !u.incident).length;
   return (
     <Section title="Units" right={`${free} of ${view.units.length} free`} grow={3}>
@@ -360,6 +448,7 @@ export function UnitRoster({ view, selected, onSelect, dispatch, act }) {
                 {u.bound ? `Driving to ${u.bound}. ` : `At ${view.nameOf(u.at ?? u.home)}. `}Station: {view.nameOf(u.home)}.<br />
                 Crew: {u.personnel.map((p) => p.name).join(", ")}.{u.roles?.pilot ? ` Pilot: ${u.roles.pilot}.` : ""}<br />Carries: {u.equipment.join(", ")}.
                 {u.air ? <><br />Air: {u.air.state}. Fuel {Math.round(u.air.fuelFraction * 100)} percent, maintenance {u.air.maintenanceH} of {u.air.maintenanceLimitH} hours. Weather: {u.air.weatherOk ? "within limits" : u.air.reasons.join(", ")}.</> : null}
+                {fireground?.apparatus(u.id) ? <><br />Apparatus: {fireground.apparatus(u.id).role}, {fireground.apparatus(u.id).seats} seats. Jobs: {fireground.apparatus(u.id).jobs.join(", ")}.</> : null}
               </span>
             ) : null}
           </button>
@@ -368,6 +457,7 @@ export function UnitRoster({ view, selected, onSelect, dispatch, act }) {
               <button type="button" className="dx-btn" disabled={!!u.incident} title={u.incident ? "This unit is on a call" : undefined} onClick={toggle}>{out ? "Put back in service" : "Take out of service"}</button>
               {u.air ? <button type="button" className="dx-btn" disabled={!!u.incident} onClick={() => act(() => { if (!dispatch.refuel(u.id)) throw new Error(`${u.callsign} can only refuel at the air base.`); })}>Refuel</button> : null}
               {u.air ? <button type="button" className="dx-btn" disabled={!!u.incident} onClick={() => act(() => { if (!dispatch.service(u.id)) throw new Error(`${u.callsign} can only be serviced at the air base.`); })}>Service</button> : null}
+              {fireground?.apparatus(u.id) ? <ApparatusCheck unit={u} fireground={fireground} act={act} /> : null}
             </div>
           ) : null}
           </Fragment>

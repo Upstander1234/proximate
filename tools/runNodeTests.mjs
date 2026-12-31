@@ -133,6 +133,11 @@ export const ALLOW_LIST = [
   "verifyMciWiring",              // mass casualty: console desk, shift session and 3D scene boards
   // Air ambulance (wishlist W201 and W146):
   "verifyAirAmbulance",           // air unit roster, fuel, maintenance, weather limits, flight and landing zone
+  // Special apparatus and special units (wishlist W190):
+  "verifyApparatusRoles",         // apparatus roles: role, seats, capacity and jobs per kind
+  "verifyApparatusWork",          // apparatus work: pump, tank, hose, supply, ladder, hazmat entry
+  "verifyApparatusInspections",   // station inspections, pump tests and readiness
+  "verifyApparatusWiring",        // apparatus wired into fireground, session, radio and UI
 ];
 
 function parseArgs(argv) {
