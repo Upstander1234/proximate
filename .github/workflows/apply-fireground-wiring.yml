@@ -28,7 +28,7 @@ jobs:
           for part in $(cat handoff-fireground/parts.txt); do
             if [ ! -s "handoff-fireground/$part" ]; then echo "Missing $part"; exit 0; fi
           done
-          for part in $(cat handoff-fireground/parts.txt); do cat "handoff-fireground/$part"; done | base64 -d | gunzip > /tmp/fireground.patch
+          for part in $(cat handoff-fireground/parts.txt); do cat "handoff-fireground/$part"; done | gunzip > /tmp/fireground.patch
           if ! git apply --check /tmp/fireground.patch; then
             echo 'Patch already applied or cannot apply'
             exit 0
