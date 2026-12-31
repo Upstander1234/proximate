@@ -33,7 +33,7 @@ jobs:
             echo "Waiting for handoff-call-load-freeze/ready.txt; nothing to do yet."
             exit 0
           fi
-          if [ ! -f "handoff-call-load-freeze/parts/part-f" ]; then
+          if [ ! -f "handoff-call-load-freeze/parts/part-7" ]; then
             echo "Waiting for every part; nothing to do yet."
             exit 0
           fi
