@@ -133,6 +133,9 @@ import { createWorldPhysics } from "../world/physics.js";
 import { createSpentItems } from "../world/spentItems.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
 import { createMonitor } from "../equipment/monitor.js";
+import { createExtricationKit } from "../../ems/extrication/kit.js";
+import { createExtricationPanel } from "../../ems/extrication/panel.js";
+import { createExtricationViews } from "../equipment/extricationView.js";
 import { createCardiac } from "../call/cardiac.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
@@ -793,7 +796,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (touch || e.pointerType === "touch" || foot.active) return;
     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
   }, { signal: ac.signal });
-  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open || !!shelves?.open || !!bagPanel?.open || !!board?.open });
+  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!board?.open });
   // Mouse deltas: movementX/Y under pointer lock; otherwise the change in cursor
   // position (movementX is zero for some synthetic and unlocked events).
   let lastMX = null, lastMY = null;
@@ -1187,6 +1190,23 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // built here, only counted against the same two hands.
   const KIT_KINDS = ["trauma", "airway", "drug"];
   const kits = model ? new Map(KIT_KINDS.map((k) => [k, createKitBag(scene, model.host, k, { physics })])) : new Map();
+  // Extrication equipment (ems/extrication/kit.js): scoop, board, head blocks, straps, vacuum
+  // mattress and KED. The views show the kit's state; the panel is opened from the self ring.
+  const extrication = model ? createExtricationKit({
+    record: (kind, extra) => sceneUi?.record(kind, extra),
+    note: (t) => say(t),
+    now: () => clock.simTime,
+  }) : null;
+  const extricationViews = model && extrication ? createExtricationViews(scene, model.host, { physics }) : new Map();
+  const extricationPanel = extrication ? createExtricationPanel({ kit: extrication, signal: ac.signal }) : null;
+  const syncExtrication = () => {
+    if (!extrication) return;
+    const at = scenePeople.patient ? scenePeople.patient.root.getAbsolutePosition() : null;
+    for (const [id, view] of extricationViews) {
+      const on = extrication.onPatient(id) && id !== "headBlocks" && id !== "straps";
+      view.sync(extrication.state[id], on && at ? { x: at.x, y: at.y + 0.05, z: at.z, yaw: 0 } : null);
+    }
+  };
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   /** Standing at an open module door: the side door, or the rear doors. Not through a wall. */
   const throughOpenDoor = () => !!doors && foot.active
@@ -1266,6 +1286,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       id: `kit_up_${k}`, label: `Pick up the ${bagName(k).toLowerCase()}`,
       ...(canCarry(held, k) ? {} : { disabled: true, reason: "Your hands are full." }),
       run: () => kitAction(k) }]);
+  });
+
+  // Extrication equipment: carry it from the self ring, apply and remove it from the patient ring,
+  // or open the workstation panel for all of it.
+  if (extrication) menu.addProvider((ctx) => {
+    if (ctx.self) return [
+      { id: "extrication_panel", label: "Extrication equipment", run: () => extricationPanel?.show() },
+      ...extrication.carryActions().filter((a) => !a.disabled && a.id.startsWith("ext_down_"))
+        .map((a) => ({ ...a, run: () => { const r = a.run(); syncExtrication(); return r; } })),
+    ];
+    return [];
   });
 
   // The monitor/defibrillator: carried apart from the jump bag, set down at the patient's side,
@@ -1670,6 +1701,23 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The monitor's own sensors, once it is on the floor: each goes where it sticks on the body.
   const monitorSensors = () => (!monitor || monitor.where !== "down" ? [] : shift ? gateByScope(monitorEntries(), signedLevel()) : monitorEntries());
   const monitorGroup = () => (monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorSensors }] : []);
+  // Extrication devices on the patient, with plain labels and their live state.
+  const extricationGroup = () => (extrication && !PATROL && extrication.actions().length ? [{
+    id: "extrication", label: "Extrication devices",
+    children: () => extrication.actions().map((a) => ({ ...a, run: () => { const r = a.run(); syncExtrication(); return r; } })),
+  }] : []);
+  // A device on a patient blocks the moves that need the patient free (ems/extrication/kit.js).
+  function gateExtrication(list) {
+    if (!extrication || extrication.patientFree()) return list;
+    const why = extrication.blockedMoves()[0]?.why ?? "";
+    const blocked = new Set(["roll", "sit_forward", "lay_back", "logroll", "roll_back"]);
+    const wrap = (a) => (blocked.has(a.id) ? { ...a, children: undefined, disabled: true, reason: why }
+      : a.children ? { ...a, children: (...args) => {
+        const kids = typeof a.children === "function" ? a.children(...args) : a.children;
+        return kids.map(wrap);
+      } } : a);
+    return list.map(wrap);
+  }
   // Where each body part is on screen, for the dot the ring puts on it. A joint and a point in
   // its own frame (x to the patient's left, z out of the front), meters. [A]
   const AREA_POINTS = {
@@ -1700,7 +1748,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const talk = talkEntries({ id: "patient", name: "the patient" }, ctx.distance);
     // The attendant leans over the cot, so the whole of them is in reach from that seat.
     if (ctx.distance > sceneUi.reach && !seated) return [{ id: "reach", label: `${Subj} ${be} out of reach`, disabled: true, reason: `Step up to ${pr.obj} first.` }, ...talk];
-    const own = [...patientOwn(), ...monitorSensors()];
+    const own = [...gateExtrication(patientOwn()), ...monitorSensors(), ...extricationGroup()];
     // The form is only there while they are actually refusing, and nobody has driven off.
     // The death record needs a pulse check that found none.
     const open = transportUi && !transportUi.disposition && (transport.state.phase === "scene" || transport.state.phase === "loading");
@@ -1931,7 +1979,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         partnerSpeaks([partner.stopBagging()]); return true;
       },
     }),
-    actions: () => [...patientOwn(), ...monitorGroup()],
+    actions: () => [...gateExtrication(patientOwn()), ...monitorGroup(), ...extricationGroup()],
     // The same things that keep the ring from reaching the patient.
     blocked: () => {
       const at = patientSpine(), p = foot.position;
@@ -2128,6 +2176,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         onSpent, gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });
     }
     trauma?.update(dt);
+    syncExtrication();
     ecg12?.update(dt);
     if (!vascular && scenePeople.handsOn && sceneUi) {
       vascular = createVascularKit({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, onSpent });
@@ -2417,7 +2466,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });
-  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!board?.open;
+  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!board?.open;
   const minimap = world ? createMinimap(world.roads) : null;
   // The first-call tutorial card (../ui/tutorial.js): keyboard only, and not for a volunteer's walk-in.
   const tutorial = call && !PATROL && !touch && !GUEST ? createTutorial({ settings }) : null;
@@ -2434,7 +2483,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const inputContext = () => {
     const h = sceneUi?.hands;
     return {
-      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
+      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
       ring: menu.isOpen,
       session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
       onFoot: foot.active,
@@ -2879,7 +2928,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { spent, fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { spent, fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
 
@@ -2896,7 +2945,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(),
+      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

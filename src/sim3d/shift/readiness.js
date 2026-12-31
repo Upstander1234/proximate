@@ -18,7 +18,7 @@ export const ROW_STATES = ["ok", "low", "out", "off"];
  * Returns { title, sub, rows: [{ label, value, state }], footer: { text, state }, ready, short }.
  * ready is true when nothing is short in the bags; short lists what to top up or restock.
  */
-export function readinessReport({ station = "", levelName = "", rigName = "", department = "", limited = false, items = [] } = {}) {
+export function readinessReport({ station = "", levelName = "", rigName = "", department = "", limited = false, items = [], equipment = [] } = {}) {
   const rows = [
     { label: "Certification", value: levelName, state: "ok" },
     { label: "Unit", value: rigName, state: "ok" },
@@ -37,6 +37,10 @@ export function readinessReport({ station = "", levelName = "", rigName = "", de
       rows.push({ label: it.name, value, state });
       if (state !== "ok") short.push(it.name);
     }
+  }
+  // The ambulance's extrication equipment (ems/extrication/devices.js) is listed when supplied.
+  if (equipment.length) {
+    rows.push({ label: "Extrication equipment", value: equipment.map((e) => e.name ?? e).join(", "), state: "ok" });
   }
   const out = rows.some((r) => r.state === "out"), low = rows.some((r) => r.state === "low");
   const footer = out ? { text: "NOT READY: restock at the supply shelves", state: "out" }

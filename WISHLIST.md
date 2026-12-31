@@ -527,7 +527,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Flush an eye with saline through tubing while the lids are held open.
 - Cool and dress a burn, remove rings and watches before swelling.
 - Traction splint for a broken thigh, pelvic binder at the right height.
-- Scoop stretcher, long board, head blocks, straps, vacuum mattress and vest-style extrication device.
 - Sling and swathe, roll bandage, and a pressure dressing over a packed wound.
 - Steady an object stuck in a wound without pulling it out.
 - Wrap, bag and cool a severed part and label it with the time.

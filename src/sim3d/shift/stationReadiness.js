@@ -4,6 +4,7 @@
 import { LEVELS } from "../../scope.js";
 import { SHELF_ITEMS, itemName, capacity, stockFor, rigName, departmentOf, normalizeSetup } from "./shiftSetup.js";
 import { readinessReport } from "./readiness.js";
+import { truckEquipment } from "../../ems/extrication/devices.js";
 
 /**
  * The readiness board's content for a shift setup. A null setup (nothing signed on yet) reads as
@@ -16,7 +17,7 @@ export function stationReadiness(setup, { station = "" } = {}) {
   return {
     ...readinessReport({
       station, levelName: LEVELS[s.level]?.name ?? s.level, rigName: rigName(s.rig), department: departmentOf(s.rig),
-      limited: !!s.limited, items,
+      limited: !!s.limited, items, equipment: truckEquipment(),
     }),
     items,
   };

@@ -3,6 +3,7 @@
 // on, each supply has a count in the bags and a spare on the truck. The rules are ./shiftSetup.js.
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { SHELF_ITEMS, itemName, capacity, loadoutFor, stockFor, packItem } from "./shiftSetup.js";
+import { truckEquipment } from "../../ems/extrication/devices.js";
 
 export function createShelfPanel({ setup, signal, mount = document.body, onClose = () => {} }) {
   ensureLook();
@@ -56,6 +57,14 @@ export function createShelfPanel({ setup, signal, mount = document.body, onClose
       panel.append(button(short ? "Restock from the shelves" : "Fully stocked", () => setup.set({ stock: undefined }), { disabled: !short, id: "restock" }));
     }
     const done = button("Done", () => {}, { id: "done" });
+    // The ambulance's extrication equipment (ems/extrication/devices.js) is stocked on the truck.
+    const eqHead = el("div", "px-label", "Extrication equipment on the truck");
+    eqHead.style.margin = "12px 0 2px";
+    panel.append(eqHead);
+    const eqLine = el("div", null, truckEquipment().map((e) => `${e.name} (${e.kg} kg)`).join(", ") + ".");
+    eqLine.dataset.shelfEquipment = "";
+    eqLine.style.cssText = `margin-bottom:10px;color:${INK.dim}`;
+    panel.append(eqLine);
     done.classList.add("px-go");
     done.onclick = close;
     done.style.cssText = "margin-top:8px;justify-content:center";
