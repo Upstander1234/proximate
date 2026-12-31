@@ -109,6 +109,7 @@ import { attachBurns } from "../people/burns.js";
 import { spawnPlaceScene } from "../world/places/placeScene.js";
 import { PLACES, streetFrame } from "../world/places/registry.js";
 import { installPhotoreal } from "../render/photoreal.js";
+import { warmScene } from "../render/warmScene.js";
 import { createBodycam } from "../render/bodycam.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
@@ -2756,9 +2757,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // to draw. The call comes a few seconds from here, not after a fixed wait from page load.
   const STATION_READY_WAIT_S = 6;
   if (!PATROL && home && call && qs.get("dispatch") == null && !(onBoard && qs.get("board") === "wait")) call.setDispatchAt(clock.simTime + STATION_READY_WAIT_S);
-  // Every material and mesh is in place: let material changes mark their submeshes again from here on.
-  scene._blockMaterialDirtyMechanism = false;
-  let firstDraw = true;
+  // Draw the finished scene a group at a time while the loading screen is still up. Shader
+  // compilation and texture uploads then land in small tasks instead of one long first frame.
+  if (world) {
+    const p0 = foot.active ? foot.position : chassis.position;
+    await world.streamGeometryAsync(p0.x, p0.z, pause.distance);
+  }
+  // The chest camera builds its pass and its meter shader on the first update. Do that here
+  // while the loading label is still up, not inside the first rendered frame.
+  if (scene.activeCamera) {
+    bodycam.update(0, { camera: scene.activeCamera, mode: "cab", base: 1, x: 0, z: 0, yaw: 0, busy: false, vehicleMps: 0, seconds: CALL_HOUR * 3600 });
+  }
+  await warmScene(scene, { beforeFull: () => bodycam.off() });
   engine.runRenderLoop(() => {
     const now = performance.now();
     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
@@ -2858,8 +2868,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       streamAcc = 0;
       const p = foot.active ? foot.position : chassis.position;
       // On a call only the call address has an inside.
-      world.interiors.streamTo(p.x, p.z, { insides: !call || call.state.phase === "available", far: pause.farProps });
-      world.setVisible(p.x, p.z, pause.distance);
+      world.interiors.streamTo(p.x, p.z, { insides: !call || call.state.phase === "available", far: pause.farProps, deferGeometry: true });
+      world.setVisible(p.x, p.z, pause.distance, true);
       for (const c of scene.cameras) c.maxZ = pause.distance + 100;
     }
     if (traffic) {
@@ -3110,14 +3120,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const target = carrying() ? transport.hospital.bay : call && call.state.phase !== "available" ? call.target : null;
       minimap.draw(now, me, path.length > 1 ? [me, ...path] : [], target);
     }
-    if (firstDraw) {
-      // The first draw sets up the post pipelines and builds every effect. The dirty marks that
-      // setup raises have no earlier draw to update yet, and each one walks every mesh in the
-      // scene, so hold them back for this one frame; later material changes mark submeshes again.
-      firstDraw = false;
-      scene._blockMaterialDirtyMechanism = true;
-      try { scene.render(); } finally { scene._blockMaterialDirtyMechanism = false; }
-    } else scene.render();
+    scene.render();
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).

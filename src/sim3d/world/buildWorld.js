@@ -1491,8 +1491,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
    * Loads the city's chunks first: a building's shell and colliders come with its chunk.
    * far: reach further with signs, facade trim and street things (trees, lamps, parked cars).
    */
-  function streamTo(x, z, { radius = 60, drop = 95, insides = true, far = false } = {}) {
-    streamGeometry(x, z);
+  function streamTo(x, z, { radius = 60, drop = 95, insides = true, far = false, deferGeometry = false } = {}) {
+    streamGeometry(x, z, viewDist, false, deferGeometry);
     streamColliders(x, z);
     streamSigns(x, z, far ? SIGN_FAR : SIGN_ON);
     streamDetail(x, z, far ? DETAIL_FAR : DETAIL_ON);
@@ -1504,7 +1504,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
   /** The same as streamTo, in time-sliced steps, for the load before the first frame. */
   async function streamToAsync(x, z, { radius = 60, drop = 95, insides = true, far = false } = {}) {
-    streamGeometry(x, z);
+    await streamGeometryAsync(x, z, viewDist, true);
+    if (scene.isDisposed) return;
     await drainSteps(streamCollidersSteps(x, z));
     if (scene.isDisposed) return;
     streamSigns(x, z, far ? SIGN_FAR : SIGN_ON);
@@ -1804,13 +1805,46 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
    * Build the chunks within the view distance of (x, z) and drop those well past it. Those
    * inside the collider ring are built now; the rest a few per pass, nearest first. all: no limit.
    */
-  function streamGeometry(x, z, dist = viewDist, all = false) {
+  // Chunks wanted by the running game are built in the background, one piece at a time, so a
+  // new square at the edge of the view never lands as one long task in a rendered frame.
+  const chunkQueue = [];
+  let pumpingChunks = false;
+  async function pumpChunks() {
+    if (pumpingChunks) return;
+    pumpingChunks = true;
+    try {
+      while (chunkQueue.length && !scene.isDisposed) {
+        const c = chunkQueue.shift();
+        if (!c.tiles) await drainSteps(buildChunkSteps(c));
+        await nextTurn();
+      }
+    } finally { pumpingChunks = false; }
+  }
+  function queueChunk(c) {
+    if (!c.tiles && !chunkQueue.includes(c)) chunkQueue.push(c);
+    pumpChunks();
+  }
+  function streamGeometry(x, z, dist = viewDist, all = false, defer = false) {
     viewDist = dist;
     for (const c of [...live]) if (edgeDist(c, x, z) > dist + GEO_DROP) dropChunk(c);
     let spare = GEO_PER_PASS;
     for (const [d, c] of wanted(x, z, dist)) {
-      if (all || d < COL_OFF) buildChunk(c);
-      else if (spare-- > 0) buildChunk(c);
+      const take = all || d < COL_OFF || spare-- > 0;
+      if (!take) continue;
+      if (defer && !all) queueChunk(c);
+      else buildChunk(c);
+    }
+  }
+  async function streamGeometryAsync(x, z, dist = viewDist, all = true) {
+    viewDist = dist;
+    for (const c of [...live]) if (edgeDist(c, x, z) > dist + GEO_DROP) dropChunk(c);
+    let spare = GEO_PER_PASS;
+    for (const [d, c] of wanted(x, z, dist)) {
+      const take = all || d < COL_OFF || spare-- > 0;
+      if (!take) continue;
+      if (!c.tiles) await drainSteps(buildChunkSteps(c));
+      if (scene.isDisposed) return;
+      await nextTurn();
     }
   }
 
@@ -1818,8 +1852,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
    * Draw the tiles within `dist` of (x, z), and load and drop chunks. Distance is the only
    * test: hiding what was off a call's route made blocks blink in and out as it was driven.
    */
-  function setVisible(x, z, dist) {
-    streamGeometry(x, z, dist);
+  function setVisible(x, z, dist, defer = false) {
+    streamGeometry(x, z, dist, false, defer);
     for (const c of live) for (const t of c.tiles) t.mesh.setEnabled(Math.hypot(t.x - x, t.z - z) - t.r < dist);
     // The live lenses are outside the tiles, so they are hidden with them by distance.
     for (const s of signals) {
@@ -1946,6 +1980,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       cars: () => [...scells.values()].flatMap((c) => c.cars),
       load: (x, z, dist = STREET_ON) => streamStreet(x, z, dist, true),
     },
+    streamGeometryAsync,
     interiors: {
       ensure: (id) => fitOut(id),
       ensureAsync: async (id) => { await drainSteps(fitOutSteps(id)); },
