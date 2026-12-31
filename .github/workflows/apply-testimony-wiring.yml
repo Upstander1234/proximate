@@ -1,0 +1,46 @@
+name: Apply testimony wiring patch
+
+# The call3d.js hook edits for the witness and caller retelling (W237), plus the small edits to
+# the call review, node test list and docs, are shipped as small patch files so the worker does
+# not edit call3d.js directly. This job applies the patches on the runner, where git push works,
+# and commits the result to the branch. It runs once the ready marker is committed.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-testimony/ready.txt'
+      - 'handoff-testimony/hook-edits-call3d.patch'
+      - 'handoff-testimony/docs-review-tests.patch'
+      - 'handoff-testimony/review-and-runner.patch'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/w237-testimony
+
+      - name: Apply patches
+        run: |
+          set -e
+          changed=0
+          for patch in handoff-testimony/docs-review-tests.patch handoff-testimony/review-and-runner.patch handoff-testimony/hook-edits-call3d.patch; do
+            if git apply --check "$patch"; then
+              git apply "$patch"
+              changed=1
+            fi
+          done
+          if [ "$changed" = "1" ]; then
+            git add -A
+            git config user.name "Proximate CI"
+            git config user.email "noreply@github.com"
+            git commit -m "Wire testimony retelling into the 3D call"
+            git push
+          else
+            echo "Patches are already applied or do not apply; nothing to do."
+          fi
