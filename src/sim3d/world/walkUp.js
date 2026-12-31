@@ -15,6 +15,7 @@
 // on-foot camera's ellipsoid on every nosing.
 import { inDoorway } from "./doorway.js";
 import { leverHandles } from "./doorLeaves.js";
+import { createDoorWedges } from "./doorWedge.js";
 import { MeshBuilder, Mesh, TransformNode } from "@babylonjs/core";
 import {
   RISE, RUN, RISERS_PER_FLIGHT, FLOOR_TO_FLOOR, CEILING, SLAB_T, SOFFIT_T, FLIGHT_RUN,
@@ -206,6 +207,7 @@ export function buildWalkUp(ctx, plan) {
   // The leaf pivots on its hinge, so a door standing open really does take up the floor its swing
   // covers. `leafProps` in the plan is the same rectangle, which is how the check measures it.
   const leaves = new Map();
+  const wedges = createDoorWedges();
   for (const d of plan.doors) {
     // The street door is one of the shell's doorways, and buildWorld hangs those itself.
     if (d.kind === "street") continue;
@@ -223,11 +225,16 @@ export function buildWalkUp(ctx, plan) {
     m.isPickable = true;
     m.metadata = { ...m.metadata, door: d.id, locked: !!d.locked };
     keep.push(m);
+    // A small wood wedge under the open leaf, hidden until the crew drives it in.
+    const wedgeMesh = MeshBuilder.CreateBox(`door_wedge_${d.id}`, { width: alongZ ? 0.09 : 0.22, height: 0.035, depth: alongZ ? 0.22 : 0.09 }, scene);
+    wedgeMesh.position.set(mid.x, y + 0.02, mid.y); wedgeMesh.rotation.y = rotY;
+    wedgeMesh.material = material("door_wedge", "#A97B48"); wedgeMesh.parent = node; wedgeMesh.isPickable = false; wedgeMesh.setEnabled(false);
+    keep.push(wedgeMesh);
     keep.push(leverHandles(scene, `leaf_${d.id}`, { pivot, alongZ, dir: -d.hinge, w: d.w, thick: 0.05, material: material("door_hardware", "#B8B5AC") }));
     const mid = toW(alongZ ? d.fixed : d.at, alongZ ? d.at : d.fixed);
     const blockW = alongZ ? 0.08 : d.w, blockD = alongZ ? d.w : 0.08;
     const leaf = {
-      id: d.id, def: d, pivot, mesh: m, angle: 0,
+      id: d.id, def: d, pivot, mesh: m, wedgeMesh, angle: 0,
       // Which way the pivot turns to swing the leaf out of its doorway.
       turn: d.swing * d.hinge * (alongZ ? 1 : -1) * (Math.PI / 2),
       col: null,
@@ -269,14 +276,30 @@ export function buildWalkUp(ctx, plan) {
   function setDoor(id, open, at = null) {
     const leaf = leaves.get(id);
     if (!leaf || leaf.def.locked) return false;
+    if (!open && !wedges.canClose(id)) return false;
     if (!open && inDoorway(leaf.box, at)) return false;
     leaf.want = open ? 1 : 0;
     if (open && leaf.col) { leaf.col.agg?.dispose(); leaf.col.mesh?.dispose(); leaf.col = null; }
     if (!open && !leaf.col) leaf.col = leaf.block();
     return true;
   }
-  const openIds = () => new Set([...leaves.values()].filter((l) => (l.want ?? 0) > 0.5).map((l) => l.id));
+  const openIds = () => new Set([...leaves.values()].filter((l) => wedges.has(l.id) || (l.want ?? 0) > 0.5).map((l) => l.id));
   const openFrac = (id) => leaves.get(id)?.angle ?? 0;
+
+  /** Drive the wedge under an unlocked leaf and leave the door standing open. */
+  function wedgeDoor(id) {
+    const leaf = leaves.get(id);
+    if (!leaf || leaf.def.locked || !wedges.wedge(id)) return false;
+    leaf.wedgeMesh?.setEnabled(true);
+    return setDoor(id, true);
+  }
+  /** Pull the wedge free. The door stays open until someone shuts it. */
+  function freeWedge(id) {
+    if (!wedges.has(id)) return false;
+    wedges.free(id);
+    leaves.get(id)?.wedgeMesh?.setEnabled(false);
+    return true;
+  }
 
   /** Move a piece of furniture to where the search layer now says it is. */
   function syncProp(q) {
@@ -295,7 +318,7 @@ export function buildWalkUp(ctx, plan) {
   /** Half a second a swing, the same rate the street doors already use. */
   function update(dt, props) {
     for (const l of leaves.values()) {
-      const want = l.want ?? 0;
+      const want = wedges.has(l.id) ? 1 : (l.want ?? 0);
       if (l.angle !== want) {
         l.angle += Math.max(-dt * 2, Math.min(dt * 2, want - l.angle));
         l.pivot.rotation.y = rotY + l.turn * l.angle;
@@ -311,9 +334,10 @@ export function buildWalkUp(ctx, plan) {
 
   return {
     node, plan, groundAt, setDoor, openIds, openFrac, update, dispose, propMeshes,
+    wedge: wedgeDoor, freeWedge, isWedged: (id) => wedges.has(id),
     /** The building's own turn in the world, which anything hung off its plan has to share. */
     rotY,
-    doors: () => [...leaves.values()].map((l) => ({ id: l.id, locked: !!l.def.locked, open: (l.want ?? 0) > 0.5 })),
+    doors: () => [...leaves.values()].map((l) => ({ id: l.id, locked: !!l.def.locked, open: (l.want ?? 0) > 0.5 || wedges.has(l.id), wedged: wedges.has(l.id) })),
     /** What a mesh in this building is, for the interaction ring and the look layer. */
     labelOf(mesh) {
       const md = mesh?.metadata;

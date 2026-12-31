@@ -81,12 +81,10 @@ in this order:
 - Save a 3D call in progress and resume it after a reload (dispatch shifts already do).
 - A skills room: practice one hands-on procedure outside a call.
 - A daily call that is the same for everyone, with a score to compare. Send a friend your grade and key times.
-- Prop or wedge doors so the cot gets through.
 
 ### Phone and iPad
 - Lighter models and faster loading. Models are compressed at build time; storing geometry as integers would roughly halve them again (144 MB in a trial) but changes node transforms and vertex types that the outfit, burn, hair and shears code rely on. WebP textures download smaller but use the same graphics memory.
 - Measure frame rate on a real phone and iPad.
-- A graphic content option in settings, once the game shows enough blood or vomit for it to change anything.
 
 ### Calls and places
 - Calls happen dynamically, and almost every one is unique.
@@ -556,7 +554,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Keeping yourself between the patient and the way out when a scene turns tense, and backing out to wait.
 - A loud television or music to turn off before you can hear breath sounds.
 - Getting the patient out of rain, off hot pavement or off a cold floor.
-- Holding up a sheet for privacy in public places.
 - Clutter to clear and furniture to shift so the cot or chair has a path.
 - A last look around for gear, sharps and the patient's keys, glasses and phone.
 

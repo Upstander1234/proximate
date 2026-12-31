@@ -8,6 +8,7 @@
 // a step. Sizes are in ../../world/gravity.js SPENT.
 import { Color3, MeshBuilder, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { SPENT, fallStep } from "../../world/gravity.js";
+import { testStripBloodHex, graphicMode } from "../render/graphicContent.js";
 
 /** Where each thing leaves the hands, meters ahead of and to the right of the player. */
 const FROM = { gloves: [0.18, -0.2], carton: [0.22, 0.02], sprayer: [0.18, 0.2], sharps: [0.1, 0.22],
@@ -25,15 +26,16 @@ const HEX = { gloves: "#6B54B4", board: "#F1F0EC", band: "#5A6E8C", plastic: "#E
  * where(): on foot, { eye, eyeM, forward }; in the ambulance, { host, spot: [x, floor, z] } in the
  * vehicle's own frame; null when there is nowhere for a thing to go.
  */
-export function createSpentItems({ scene, physics, where }) {
+export function createSpentItems({ scene, physics, where, graphicContent = "full" }) {
   const mats = new Map(), dropped = new Map(), later = [];
   const falling = new Set();
-  let box = null, used = 0, count = 0;
+  let box = null, used = 0, count = 0, graphic = graphicMode(graphicContent);
   const mat = (name, alpha = 1) => {
     let m = mats.get(name);
     if (!m) {
       m = new StandardMaterial(`spent_${name}`, scene);
-      m.diffuseColor = Color3.FromHexString(HEX[name]); m.specularColor = new Color3(0.15, 0.15, 0.15); m.alpha = alpha;
+      const hex = name === "blood" ? testStripBloodHex(graphic) : HEX[name];
+      m.diffuseColor = Color3.FromHexString(hex); m.specularColor = new Color3(0.15, 0.15, 0.15); m.alpha = alpha;
       mats.set(name, m);
     }
     return m;
@@ -152,6 +154,12 @@ export function createSpentItems({ scene, physics, where }) {
 
   return {
     drop,
+    /** Repaint the bloodied test strip for the chosen look (existing strips share its material). */
+    setGraphicContent(mode) {
+      graphic = graphicMode(mode);
+      const m = mats.get("blood");
+      if (m) m.diffuseColor = Color3.FromHexString(testStripBloodHex(graphic));
+    },
     /** drop, after the hands have had `seconds` to finish with it. */
     dropAfter(kind, seconds) { later.push({ kind, left: seconds }); },
     update(dt) {

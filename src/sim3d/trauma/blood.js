@@ -4,18 +4,30 @@
 import { Vector3, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
 import { woundSite, faceAlong } from "./sites.js";
 import { LIMBS } from "./rules.js";
+import { bloodLook, graphicMode } from "../render/graphicContent.js";
 
 // Below this the engine's bleed rate is nothing to see.
 const WELLING = 0.005;
 // Seconds of bleeding for the stain and the pool to reach full size. A look setting. [G]
 const STAIN_S = 90, POOL_S = 240;
 
-export function createBlood({ scene, patient, wounds }) {
+export function createBlood({ scene, patient, wounds, graphicContent = "full" }) {
+  let look = bloodLook(graphicContent);
   const mat = (name, hex, alpha, shine) => {
     const m = new StandardMaterial(name, scene); m.diffuseColor = Color3.FromHexString(hex);
     m.specularColor = new Color3(shine, shine, shine); m.emissiveColor = m.diffuseColor.scale(0.12); m.alpha = alpha; return m;
   };
-  const soaked = mat("tr_soaked", "#300609", 0.9, 0.08), wet = mat("tr_wet", "#56090F", 1, 0.5);
+  const soaked = mat("tr_soaked", look.stain, look.stainAlpha, 0.08), wet = mat("tr_wet", look.wet, 1, 0.5);
+  /** Repaint the two blood materials for the chosen look (full or reduced). */
+  function applyGraphic(mode) {
+    look = bloodLook(mode);
+    soaked.diffuseColor = Color3.FromHexString(look.stain); soaked.emissiveColor = soaked.diffuseColor.scale(0.12); soaked.alpha = look.stainAlpha;
+    wet.diffuseColor = Color3.FromHexString(look.wet); wet.emissiveColor = wet.diffuseColor.scale(0.12);
+    for (const d of drawn) {
+      if (!look.bead) d.bead.setEnabled(false);
+      if (!look.pool && d.pool) d.pool.setEnabled(false);
+    }
+  }
   const disc = (name, d, material) => {
     const m = MeshBuilder.CreateCylinder(name, { height: 0.0016, diameter: d, tessellation: 18 }, scene);
     m.material = material; m.isPickable = false; return m;
@@ -38,7 +50,7 @@ export function createBlood({ scene, patient, wounds }) {
       if (!site) continue;
       const flowing = bleeding > WELLING && !d.covered && !d.stopped;
       if (flowing) {
-        d.spread = Math.min(1, d.spread + dt / STAIN_S);
+        d.spread = Math.min(look.growth, d.spread + dt / STAIN_S);
         d.pooled = Math.min(1, d.pooled + dt / POOL_S);
       }
       const side = Vector3.Cross(site.n, site.along).normalize();
@@ -52,20 +64,22 @@ export function createBlood({ scene, patient, wounds }) {
       const beat = flowing ? 1 + 0.35 * Math.max(0, Math.sin(t * 11)) ** 6 : 0.45;
       d.bead.position.copyFrom(site.at.add(site.n.scale(0.003)));
       faceAlong(d.bead, site.n, site.along); d.bead.scaling.set(beat, 0.45 * beat, beat);
-      d.bead.setEnabled(!d.covered);
+      d.bead.setEnabled(look.bead && !d.covered);
       if (d.pool) {
         // Out from under the limb on the rescuer's side, on whatever they are lying on.
         const out = site.core.add(site.side.scale(site.radius + 0.05));
         d.pool.position.set(out.x, site.core.y - site.radius + 0.004, out.z);
         const r = 0.25 + 1.4 * d.pooled;
         d.pool.scaling.set(r, 1, r * 0.75);
-        d.pool.setEnabled(d.pooled > 0.01);
+        d.pool.setEnabled(look.pool && d.pooled > 0.01);
       }
     }
   }
 
   return {
     update,
+    /** Switch between the full and reduced blood looks without rebuilding the scene. */
+    setGraphicContent(mode) { applyGraphic(graphicMode(mode)); },
     /** A dressing is on this wound: nothing wells from under it. */
     cover(loc) { const d = drawn.find((x) => x.w.loc === loc); if (d) d.covered = true; },
     /** Something is holding the blood back for now (a tourniquet being wound). */

@@ -26,6 +26,8 @@ export const SPEC = {
   changingWeather: { group: "game", label: "Weather changes during a shift", toggle: true, def: true },
   // Lighting cost (render/photoreal.js QUALITY): shadows, ambient occlusion, antialiasing, bloom.
   graphicsQuality: { group: "graphics", label: "Graphics quality", choices: ["low", "medium", "high"], def: "medium" },
+  // render/graphicContent.js: blood and wound detail in the 3D scene. Full is the game's existing look.
+  graphicContent: { group: "graphics", label: "Graphic content", choices: ["full", "reduced"], def: "full", labels: { reduced: "Reduced" } },
   // render/photoreal.js: step the picture down when the frame rate stays low (render/qualityGovernor.js).
   autoLowerGraphics: { group: "graphics", label: "Lower graphics when the frame rate is low", toggle: true, def: true },
   fieldOfView: { group: "graphics", label: "Field of view", min: 50, max: 85, step: 5, def: 60, unit: "deg" },
