@@ -22,7 +22,9 @@ function nearestNode(map, x, y) {
  * audio: returns the AudioContext once the player has unlocked audio (or null).
  * radio: returns the radio's sound (audio/radio.js) on that context, or null.
  * closed: returns the edge ids nobody can drive (incident/domains/roads.js), or null.
- * Returns { state, update(dt, t, amb), dispatchNow(), log }.
+ * Returns { state, update(dt, t, amb), dispatchNow(), setDispatchAt(t), log }.
+ * setDispatchAt(t): when the call comes, in the same seconds as t (update's clock). The station
+ * sets it once it is ready instead of a fixed wait from page load; Infinity waits for P or the board.
  */
 export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null, startHour = 14 }) {
   const g = buildRoadGraph(map);
@@ -30,7 +32,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
   const node = map.nodes.find((n) => n.id === bld.node);
   const target = { x: node.x + (bld.offset?.dx ?? 0), y: node.y - (bld.offset?.dy ?? 0) };
   const log = [];
-  const state = { phase: "available", t: 0, dispatchedAt: null, arrivedAt: null, routeNodes: null, etaS: null, distM: null };
+  const state = { phase: "available", t: 0, dispatchedAt: null, arrivedAt: null, routeNodes: null, etaS: null, distM: null, dispatchAt: Number.isFinite(dispatchAt) ? dispatchAt : Infinity };
   const note = (t, text) => log.push({ t, text });
 
   // MDT screen: a canvas texture on the screen mesh, emissive so it reads in the cab.
@@ -86,6 +88,11 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     tones();
   }
 
+  /** Move the dispatch time; NaN and null mean no timer (wait for P or the call board). */
+  function setDispatchAt(t) {
+    state.dispatchAt = Number.isFinite(t) ? t : Infinity;
+  }
+
   function arriveNow(t = state.t) {
     if (state.phase !== "enroute") return;
     state.phase = "onScene"; state.arrivedAt = t;
@@ -96,7 +103,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
   let lastDraw = -1, lastRoute = -1;
   function update(dt, t, amb) {
     state.t = t;
-    if (state.phase === "available" && t >= dispatchAt) dispatchNow(t);
+    if (state.phase === "available" && t >= state.dispatchAt) dispatchNow(t);
     if (state.phase === "enroute" || state.phase === "onScene") {
       // Re-route every 2 s from the node nearest the ambulance.
       if (t - lastRoute > 2) {
@@ -118,6 +125,24 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     if (tex && t - lastDraw > 0.25) { lastDraw = t; drawMdt(amb); }
   }
 
+  // The MDT map panel is the whole city's street graph, which never changes, so it is drawn once
+  // into its own canvas and copied in on each redraw; only the route, target and ambulance move.
+  const PANEL_X = 250, PANEL_Y = 36, PANEL_W = 255, PANEL_H = 278;
+  let panel = null, panelScale = 1;
+  const panelPoint = (x, y) => [PANEL_X + 10 + x * panelScale, PANEL_Y + PANEL_H - 10 - y * panelScale];
+  function roadPanel() {
+    if (panel) return panel;
+    panel = document.createElement("canvas"); panel.width = 512; panel.height = 320;
+    const pc = panel.getContext("2d");
+    panelScale = Math.min(PANEL_W / map.bounds.width, PANEL_H / map.bounds.height) * 0.92;
+    pc.fillStyle = "#101E24"; pc.fillRect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
+    pc.save(); pc.beginPath(); pc.rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H); pc.clip();
+    pc.lineWidth = 3; pc.strokeStyle = "#4A5A60"; pc.beginPath();
+    for (const e of map.edges) { const a = g.nodeById.get(e.from), b = g.nodeById.get(e.to); pc.moveTo(...panelPoint(a.x, a.y)); pc.lineTo(...panelPoint(b.x, b.y)); }
+    pc.stroke(); pc.restore();
+    return panel;
+  }
+
   // The MDT: status bar, call card, and a north-up map with the route.
   function drawMdt(amb) {
     const c = tex.getContext(), W = 512, H = 320;
@@ -129,6 +154,8 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     c.fillText(clockHM(startHour, state.t), W - 70, 20);
     if (state.phase === "available") {
       c.font = "18px sans-serif"; c.fillStyle = "#7FA8B4"; c.fillText("No active call", 20, 70);
+      const next = nextCallText(state.t, state.dispatchAt);
+      if (next) { c.font = "15px sans-serif"; c.fillStyle = "#9CC3CF"; c.fillText(next, 20, 98); }
     } else {
       c.font = "bold 22px sans-serif"; c.fillStyle = "#FFD27A"; c.fillText(bld.name.toUpperCase(), 12, 58);
       c.font = "15px sans-serif"; c.fillStyle = "#E4EEF1";
@@ -139,14 +166,10 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
         c.fillText(`ETA ${fmt(state.etaS)}`, 12, 190);
       } else if (state.phase === "enroute" && state.routeNodes) c.fillText("No open route", 12, 170);
       c.fillText(`Code 3`, 12, 210);
-      // Map panel.
-      const mx = 250, my = 36, mw = 255, mh = 278;
-      c.fillStyle = "#101E24"; c.fillRect(mx, my, mw, mh);
-      c.save(); c.beginPath(); c.rect(mx, my, mw, mh); c.clip(); // roads past the old core run off the panel
-      const B = map.bounds, sc = Math.min(mw / B.width, mh / B.height) * 0.92;
-      const P = (x, y) => [mx + 10 + x * sc, my + mh - 10 - y * sc];
-      c.lineWidth = 3; c.strokeStyle = "#4A5A60";
-      for (const e of map.edges) { const a = g.nodeById.get(e.from), b = g.nodeById.get(e.to); c.beginPath(); c.moveTo(...P(a.x, a.y)); c.lineTo(...P(b.x, b.y)); c.stroke(); }
+      // Map panel: the cached roads, then the route, target and ambulance on top.
+      c.drawImage(roadPanel(), 0, 0);
+      c.save(); c.beginPath(); c.rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H); c.clip(); // roads past the old core run off the panel
+      const P = panelPoint;
       if (state.routeNodes?.length > 1 && state.phase === "enroute") {
         c.strokeStyle = "#3DA5FF"; c.lineWidth = 4; c.beginPath();
         state.routeNodes.forEach((id, i) => { const n = g.nodeById.get(id); i ? c.lineTo(...P(n.x, n.y)) : c.moveTo(...P(n.x, n.y)); });
@@ -163,7 +186,14 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     tex.update();
   }
 
-  return { state, update, dispatchNow, arriveNow, log, target };
+  return { state, update, dispatchNow, arriveNow, setDispatchAt, log, target };
+}
+
+/** MDT line under "No active call": the wait shown until the call comes, or "" when no timer runs. */
+export function nextCallText(t, dispatchAt) {
+  if (!Number.isFinite(dispatchAt)) return "";
+  const s = Math.max(0, Math.ceil(dispatchAt - t));
+  return s > 0 ? `Next call in ${s} s` : "Dispatch incoming";
 }
 
 const fmt = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };

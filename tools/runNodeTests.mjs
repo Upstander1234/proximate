@@ -156,6 +156,7 @@ export const ALLOW_LIST = [
   "verifySmallFixes",              // small first-call fixes: speed readout, home address, partner drive (W007, W018, W019)
   "verifySmallFixes2",             // small first-call fixes: menu close, mouse recapture, patient aim, bins, floor (W005, W004, W003, W015, W016)
   "verifySmallFixes3",             // small first-call fixes: stutter, kit bags, first-call hints (W006, W017, W008)
+  "verifySmallFixes4",             // small first-call fixes: station dispatch wait, unused files, station frame rate (W011, W096, W014)
   "verifyWalkUpProps",             // walk-up furniture models measured against the plan, including the hall bins
   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer

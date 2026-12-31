@@ -1,0 +1,38 @@
+diff --git a/src/sim3d/game/call3d.js b/src/sim3d/game/call3d.js
+index 418e60b9..cc27ff90 100644
+--- a/src/sim3d/game/call3d.js
++++ b/src/sim3d/game/call3d.js
+@@ -387,7 +387,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+   const rail = world ? createRail3d(scene, { map: MAP, hour: CALL_HOUR, seed: SEED }) : null;
+   traffic?.setCrossingClosed(rail?.closed);
+   // The call, loaded as data above (?scen=, default `od`), at the map's call address: dispatched 15 s in, or
+-  // after 90 s in quarters so there is time to look round the station (?dispatch=, or press P).
++  // from quarters a few seconds after the station is ready, so there is time to look round (?dispatch=, or press P).
+   const { pr, Subj, Poss, staging } = sc;
+   const be = pr.plural ? "are" : "is";
+   // What this incident's world, medical and agency sides all know (src/incident/).
+@@ -400,9 +400,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+     startHour: CALL_HOUR,
+     map: MAP, scenario: sc.S, address: MAP.callAddress,
+     mdtMesh: model ? scene.meshes.find((m) => /Int_Screen/.test(m.material?.name ?? "")) ?? null : null,
+-    // From the station the player gets time to look round before the tones drop [G]. With nothing
+-    // up on the call board yet (?board=wait), they wait until it is used.
+-    dispatchAt: PATROL ? 0 : Number(qs.get("dispatch") ?? (home ? (onBoard && qs.get("board") === "wait" ? Infinity : 90) : 15)), audio: () => controls?.audioCtx ?? null, radio: () => senses.radio, roadLine: qs.get("gpsline") === "1", closed: () => closedEdges(incident),
++    // From the station the player gets time to look round before the tones drop [G], timed from
++    // when the station is ready (below), not from page load. With nothing up on the call board
++    // yet (?board=wait), they wait until it is used, and ?dispatch= sets the time by hand.
++    dispatchAt: PATROL ? 0 : Number(qs.get("dispatch") ?? (home ? Infinity : 15)), audio: () => controls?.audioCtx ?? null, radio: () => senses.radio, roadLine: qs.get("gpsline") === "1", closed: () => closedEdges(incident),
+   }) : null;
+   on("keydown", (e) => { if (e.code === "KeyP") call?.dispatchNow(); });
+   // The call address: furnished, with the patient and whoever is with them where the scenario puts them.
+@@ -2734,6 +2735,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+   if (board && qs.get("board") === "wait") say("No call yet. The next one goes up on the call board.");
+   // Reused each fixed step of the partner's steering, so driving does not allocate per step.
+   const partnerAxis = new Vector3(0, 0, 1), partnerDir = new Vector3();
++  // The station is ready now: its models, rooms and people are all in and the first frame is about
++  // to draw. The call comes a few seconds from here, not after a fixed wait from page load.
++  const STATION_READY_WAIT_S = 6;
++  if (!PATROL && home && call && qs.get("dispatch") == null && !(onBoard && qs.get("board") === "wait")) call.setDispatchAt(clock.simTime + STATION_READY_WAIT_S);
+   engine.runRenderLoop(() => {
+     const now = performance.now();
+     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not

@@ -32,10 +32,7 @@ been rechecked since.
 Controls:
 
 Menus:
-- Loading takes about 40 seconds, and dispatch waits another 90.
-
-Looks:
-- About 36 frames per second at the station.
+- Loading takes about 40 seconds.
 
 ## First: finish the move to 3D
 
@@ -166,7 +163,6 @@ in this order:
 - Remove the third person view (later, when there is a chance).
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
 - The walk-up and the generic call house work out the same body placement twice.
-- Unused files to check and remove.
 - Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 
 ### Still borrowed from the 2D game (needed before 2D can be deleted)
