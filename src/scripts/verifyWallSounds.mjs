@@ -1,8 +1,8 @@
 // verifyWallSounds.mjs: muffled sounds from the next room through walls (W343).
 // Pure wall and door rules over the existing walk-up plan, the synthesized sounds, the room tone
-// wiring and the small call3d patch that passes the listener's place and floor.
+// wiring and the call3d code that passes the listener's place and floor.
 //   node src/scripts/verifyWallSounds.mjs
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { walkUpPlan } from "../sim3d/world/walkUpPlan.js";
@@ -93,17 +93,9 @@ function stubCtx() {
   check("the room tone creates the wall sounds", /createWallSounds/.test(tone) && /wallSpot/.test(tone));
   check("the room tone update takes the listener's local point, plan and floor", /local = null, plan = null, floor = 0/.test(tone));
   check("the room tone passes the wall spot and its own volume to the wall sounds", /walls\.update\(dt, spot, paused \? 0 : vol \* inside\)/.test(tone));
-  const patch = join(ROOT, "handoff-map-sound/call3d-wall.patch");
-  const flow = join(ROOT, ".github/workflows/apply-map-sound-wiring.yml");
-  check("the call3d patch and its workflow are shipped", existsSync(patch) && existsSync(flow));
-  if (existsSync(patch)) {
-    const p = readFileSync(patch, "utf8");
-    check("the patch passes the local point, the plan and the active foot's floor", /local: l, plan: walkUp\?\.plan, floor/.test(p) && /switchFloorOfY\(foot\.position\.y - foot\.eyeM\)/.test(p));
-  }
-  if (existsSync(flow)) {
-    const f = readFileSync(flow, "utf8");
-    check("the workflow applies the patch on this branch and commits it", /fix\/map-and-sound-details/.test(f) && /handoff-map-sound\/call3d-wall\.patch/.test(f) && /git apply/.test(f) && /git push/.test(f));
-  }
+  const call3d = src("src/sim3d/game/call3d.js");
+  check("call3d takes the floor from the active foot's eye position", /const floor = foot\.active \? switchFloorOfY\(foot\.position\.y - foot\.eyeM\) : 0;/.test(call3d));
+  check("call3d passes the local point, the plan and the floor into the room tone", /roomTone\.update\(dtS, \{ kitchen: kit, local: l, plan: walkUp\?\.plan, floor \}\);/.test(call3d));
   check("the new audio module never imports the protected engine", (() => {
     const t = src("src/sim3d/audio/wallSounds.js").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
     return !/physiology|physio\/|ecg\.js|twelveLead|data\/drugs|data\/procedures/.test(t);
