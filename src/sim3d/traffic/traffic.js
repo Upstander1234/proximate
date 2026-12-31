@@ -126,18 +126,28 @@ export function tripPolyline(g, path, lane) {
 }
 
 export function sampleAt(poly, s) {
+  return sampleAtInto(poly, s, { x: 0, y: 0, ux: 0, uy: 0 });
+}
+/**
+ * The same sample, written into `out` instead of a new object: the traffic step samples each car
+ * 30 times per fixed step and looks a car up every step, so one object per sample was tens of
+ * thousands of short-lived allocations a second and the garbage collector hitched the frame.
+ */
+export function sampleAtInto(poly, s, out) {
   const P = poly.pts;
-  if (s <= 0) return segDir(P, 0, 0);
+  if (s <= 0) return segDirInto(P, 0, 0, out);
   let lo = 0, hi = P.length - 1;
-  if (s >= P[hi].s) return segDir(P, hi - 1, 1);
+  if (s >= P[hi].s) return segDirInto(P, hi - 1, 1, out);
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].s <= s) lo = m; else hi = m; }
   const t = (s - P[lo].s) / Math.max(1e-6, P[hi].s - P[lo].s);
-  return segDir(P, lo, t);
+  return segDirInto(P, lo, t, out);
 }
-function segDir(P, i, t) {
+function segDirInto(P, i, t, out) {
   const a = P[i], b = P[i + 1] ?? P[i];
   const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, ux: (b.x - a.x) / L, uy: (b.y - a.y) / L };
+  out.x = a.x + (b.x - a.x) * t; out.y = a.y + (b.y - a.y) * t;
+  out.ux = (b.x - a.x) / L; out.uy = (b.y - a.y) / L;
+  return out;
 }
 
 /**
@@ -215,7 +225,7 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
   }
 
   function place(car) {
-    const q = sampleAt(car.poly, car.s);
+    const q = sampleAtInto(car.poly, car.s, car.pos ?? (car.pos = { x: 0, y: 0, ux: 0, uy: 0 }));
     car.hx = q.ux; car.hy = q.uy;
     // Lateral: right normal (uy, -ux); positive lat toward the curb.
     car.x = q.x + q.uy * (car.lat + car.pull);
@@ -282,16 +292,20 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
   /** Would the car, stopping within `room` m from now, come to rest on the tracks? */
   const restsOnTracks = (car, room) => car.poly.rails.some(({ c, s }) => car.s + car.len / 2 + room > s - c.foul - 1 && car.s - car.len / 2 < s + c.foul + 1);
 
-  /** Nearest obstacle ahead: { gap, vLead }. */
-  function obstacle(car, t, amb, all, dt) {
+  /**
+   * Nearest obstacle ahead, written into `out` as { gap, vLead }. `others` is the cars plus the
+   * ambulance, built once per step; `all` is the cars alone, which is what junction boxes look at.
+   */
+  function obstacle(car, t, all, others, dt, out) {
     let gap = Infinity, vLead = 0;
-    // Other cars and the ambulance: anything ahead within a lane-width corridor.
-    const others = amb ? [...all, { x: amb.x, y: amb.y, v: Math.hypot(amb.vx, amb.vy), hx: amb.vx, hy: amb.vy, len: amb.len ?? 7, isAmb: true }] : all;
     // Look ahead along our own lane path (so leaders on a curve are found), sampling
-    // every 2 m up to 60 m; anything within 1.7 m of a sample is in our way.
+    // every 2 m up to 60 m; anything within 1.7 m of a sample is in our way. The samples are
+    // written into the same 30 points every step.
     const ahead = car.look ?? (car.look = []);
-    ahead.length = 0;
-    for (let d = 1; d <= 60; d += 2) ahead.push(sampleAt(car.poly, car.s + d));
+    for (let k = 0; k < 30; k++) {
+      const q = ahead[k] ?? (ahead[k] = { x: 0, y: 0, ux: 0, uy: 0 });
+      sampleAtInto(car.poly, car.s + 1 + 2 * k, q);
+    }
     for (const o of others) {
       if (o === car) continue;
       // Inside a junction box, the entry gate already resolved crossing movements;
@@ -349,11 +363,16 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
       }
       // Commit only as the head of the queue (no car between us and the line).
       if (!hold && gap > dist && dist < 8 + (car.v * car.v) / (2 * 3)) { c.committed = true; car.box = c; }
-      if (hold) { car.held = dist < 10; if (dist < gap) { gap = Math.max(0.05, dist); vLead = 0; } return { gap, vLead }; }
+      if (hold) { car.held = dist < 10; if (dist < gap) { gap = Math.max(0.05, dist); vLead = 0; } out.gap = gap; out.vLead = vLead; return out; }
     }
     car.held = false;
-    return { gap, vLead };
+    out.gap = gap; out.vLead = vLead;
+    return out;
   }
+
+  // Reused every step: the cars plus the ambulance as an obstacle, and one obstacle result per car.
+  const others = [];
+  const ambOther = { x: 0, y: 0, v: 0, hx: 0, hy: 0, len: 7, isAmb: true };
 
   function step(dt, t, amb) {
     // Weather this step: the driver's model is rebuilt when it changes, so a shower that starts
@@ -367,6 +386,13 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
         car.wKey = wKey;
         car.p = driverParams(car.d, (car.edge ?? car.path[0]).speed, w);
       }
+    }
+    others.length = 0;
+    for (const car of cars) others.push(car);
+    if (amb) {
+      ambOther.x = amb.x; ambOther.y = amb.y; ambOther.v = Math.hypot(amb.vx, amb.vy);
+      ambOther.hx = amb.vx; ambOther.hy = amb.vy; ambOther.len = amb.len ?? 7;
+      others.push(ambOther);
     }
     for (const car of cars) {
       // Siren notice and reaction.
@@ -387,13 +413,21 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
       }
 
       // Perception with reaction delay and lapses.
-      const now = obstacle(car, t, amb, cars, dt);
-      car.hist.push({ t, ...now });
-      while (car.hist.length > 2 && car.hist[1].t <= t - car.p.reaction) car.hist.shift();
+      const now = obstacle(car, t, cars, others, dt, car.obs ?? (car.obs = { gap: 0, vLead: 0 }));
+      // The history keeps two snapshots in reused slots, and what was perceived is copied into its
+      // own object so a slot that falls off the front can be used again without changing it.
+      const slot = car.histFree?.pop() ?? {};
+      slot.t = t; slot.gap = now.gap; slot.vLead = now.vLead;
+      car.hist.push(slot);
+      while (car.hist.length > 2 && car.hist[1].t <= t - car.p.reaction) {
+        (car.histFree ?? (car.histFree = [])).push(car.hist.shift());
+      }
       if (car.lapse > 0) car.lapse -= dt;
       else {
         if (rng() < (car.p.lapsePerMin / 60) * dt) car.lapse = 1 + rng() * 1.5;
-        car.perceived = car.hist[0];
+        const first = car.hist[0];
+        const seen = car.perceived ?? (car.perceived = { t: 0, gap: 0, vLead: 0 });
+        seen.t = first.t; seen.gap = first.gap; seen.vLead = first.vLead;
       }
       // Stop lines and very close leaders are never ignored entirely: a lapsing driver
       // still reacts once the hazard is under 4 m (startle). No anchor.

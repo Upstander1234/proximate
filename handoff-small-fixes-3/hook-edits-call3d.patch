@@ -1,0 +1,58 @@
+--- a/src/sim3d/game/call3d.js
++++ b/src/sim3d/game/call3d.js
+@@ -38,6 +38,7 @@
+ import { bindCleanView } from "../ui/cleanView.js";
+ import { buildBugReport, recentLines } from "../ui/bugReport.js";
+ import { createTutorial } from "../ui/tutorial.js";
++import { createFirstHints } from "../ui/firstHints.js";
+ import { createMinimap } from "../ui/minimap.js";
+ import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
+ import { partnerStats } from "../../call/partnerTraits.js";
+@@ -2619,6 +2620,9 @@
+   const minimap = world ? createMinimap(world.roads) : null;
+   // The first-call tutorial card (../ui/tutorial.js): keyboard only, and not for a volunteer's walk-in.
+   const tutorial = call && !PATROL && !touch && !GUEST ? createTutorial({ settings }) : null;
++  // Hints for a new player on the first call (../ui/firstHints.js): click the view to look around,
++  // and P to answer the call. Each goes away once used and neither takes the pointer.
++  const firstHints = createFirstHints({ canvas });
+   // Phones and tablets (../ui/touchControls.js). The buttons send the keys above; only the
+   // stick, the look drag and the menu are wired here.
+   const HANDS = { naloxone: () => nasal, bvm: () => mask, adjunct: () => adjunct, suction: () => suction, oxygen: () => oxygen, fingerstick: () => stick, aspirin: () => pills, nitro: () => nitro, epi: () => epi, trauma: () => trauma, ecg12: () => ecg12?.hands, vascular: () => vascular };
+@@ -2728,6 +2732,8 @@
+   coopSeat?.attach({ veh, chassis, foot, eyeM: foot.eyeM, partnerPerson, seatPartner, doors, walkUp, apartment, world, call, patientRt });
+   ac.signal.addEventListener("abort", () => coopSeat?.dispose());
+   if (board && qs.get("board") === "wait") say("No call yet. The next one goes up on the call board.");
++  // Reused each fixed step of the partner's steering, so driving does not allocate per step.
++  const partnerAxis = new Vector3(0, 0, 1), partnerDir = new Vector3();
+   engine.runRenderLoop(() => {
+     const now = performance.now();
+     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
+@@ -2765,7 +2771,7 @@
+     if (partnerDriver) wheel.reset();
+     for (let i = 0; i < n; i++) {
+       if (partnerDriver) {
+-        const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.computeWorldMatrix(true));
++        const f = Vector3.TransformNormalToRef(partnerAxis, chassis.computeWorldMatrix(true), partnerDir);
+         partnerDriver.update(1 / 60, { x: chassis.position.x, z: chassis.position.z, yaw: Math.atan2(f.x, f.z) },
+           rail ? [...(traffic?.cars ?? []), ...rail.blockers(chassis.position.x, chassis.position.z, f.x, f.z, veh.forwardSpeed(), clock.simTime)] : traffic?.cars);
+       }
+@@ -3068,6 +3074,10 @@
+       beside: foot.active && !!scenePeople.patient && foot.position.y > scenePeople.patient.root.getAbsolutePosition().y && Vector3.Distance(foot.position, scenePeople.patient.root.getAbsolutePosition()) < 3,
+       busy: menu.isOpen || !!talk?.open || !!transportUi?.screen || fineWork(),
+     });
++    firstHints.update({
++      touch: !!touch, answered: !call || call.state.phase !== "available",
++      busy: pause.open || !!board?.open || menu.isOpen || !!talk?.open || !!transportUi?.screen || fineWork(),
++    });
+     if (minimap) {
+       const p = foot.active ? foot.position : chassis.position, f = scene.activeCamera.getForwardRay(1).direction;
+       const me = { x: p.x, y: p.z, heading: Math.atan2(f.x, f.z) };
+@@ -3096,7 +3106,7 @@
+     try { rail?.dispose(); } catch { /* already gone */ }
+     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
+       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
+-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
++      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
+       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
+       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
+       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
