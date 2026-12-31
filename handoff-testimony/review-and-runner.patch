@@ -1,0 +1,53 @@
+diff --git a/WISHLIST.md b/WISHLIST.md
+index b6d7b662..f5b668ce 100644
+--- a/WISHLIST.md
++++ b/WISHLIST.md
+@@ -512,7 +512,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
+ - Repeating the same question after a head injury.
+ - Pulling at the mask or wires, trying to stand, wandering off the cot.
+ - Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
+-- A story that changes on the second telling.
+ - Wanting to be covered when clothes are opened, and asking for a blanket or water.
+ - Refusing one treatment while accepting the rest.
+ - Sleepy patients who need waking again and again on the way in.
+diff --git a/src/sim3d/call/review.js b/src/sim3d/call/review.js
+index 940a08ca..37b977f5 100644
+--- a/src/sim3d/call/review.js
++++ b/src/sim3d/call/review.js
+@@ -192,6 +192,9 @@ function sentence(e, pr) {
+     case "casualty": return e.id === "look" ? `You looked ${e.who} over.` : e.id === "history" ? `You asked ${e.who} about allergies and medicines.` : `You spoke to ${e.who}.`;
+     case "disposition": return e.id === "refused" ? "You filed the refusal of care." : e.id === "deceased" ? `You recorded ${poss} death.` : "";
+     case "refusal": return /agrees/.test(e.id ?? "") ? `${subj} agreed to go.` : `${subj} refused care.`;
++    case "testimony":
++      if (e.action === "first") return `You heard the first account from ${e.who} at ${clockText(e.t ?? 0)}.`;
++      return `You asked ${e.who} to tell it again. ${e.summary ?? "The second telling was recorded."}${e.note ? ` ${e.note}` : ""}`;
+     default: return "";
+   }
+ }
+diff --git a/tools/runNodeTests.mjs b/tools/runNodeTests.mjs
+index 29e37ea4..b78778e5 100644
+--- a/tools/runNodeTests.mjs
++++ b/tools/runNodeTests.mjs
+@@ -65,6 +65,13 @@
+ //     speed with 150 casualties over the dispatch core and city map.
+ //   - verifyMciWiring: MCI modules, desk and 3D scene boards stay wired and
+ //     free of protected imports (source text plus the pure scene board).
++//
++// Added for the witness and caller retelling (wishlist W237):
++//   - verifyTestimony: first telling, same/new/changed/dropped/order comparison,
++//     every retelling variation, plain refusals and plain recorded notes in
++//     src/incident/testimony/story.js (pure).
++//   - verifyTestimonyPanel: the "What people said" panel driven with a fake DOM,
++//     plus the call review sentence and the call3d wiring patch and workflow.
+ 
+ import { spawnSync } from "node:child_process";
+ import { existsSync } from "node:fs";
+@@ -142,6 +149,8 @@ export const ALLOW_LIST = [
+   "verifyExtricationPanel",       // extrication panel, review sentence and call3d wiring patch
+   "verifyFluids",                 // IV fluid bags, tubing, priming, drip, pressure bag and reset rules
+   "verifyFluidsPanel",            // IV fluid panel, review sentence and call3d wiring patch
++  "verifyTestimony",               // witness and caller retelling rules, comparison and refusals (W237)
++  "verifyTestimonyPanel",          // testimony panel, review sentence and call3d wiring patch (W237)
+ ];
+ 
+ function parseArgs(argv) {
