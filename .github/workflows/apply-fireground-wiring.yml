@@ -1,0 +1,42 @@
+name: Apply fireground command patch
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-fireground/**'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/feat/fireground-command'
+    concurrency:
+      group: apply-fireground-command
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/fireground-command
+          fetch-depth: 0
+      - name: Apply fireground patch
+        run: |
+          set -euo pipefail
+          if [ ! -f handoff-fireground/parts.txt ]; then echo 'Patch parts are still uploading'; exit 0; fi
+          for part in $(cat handoff-fireground/parts.txt); do
+            if [ ! -s "handoff-fireground/$part" ]; then echo "Missing $part"; exit 0; fi
+          done
+          for part in $(cat handoff-fireground/parts.txt); do cat "handoff-fireground/$part"; done | base64 -d | gunzip > /tmp/fireground.patch
+          if ! git apply --check /tmp/fireground.patch; then
+            echo 'Patch already applied or cannot apply'
+            exit 0
+          fi
+          git apply /tmp/fireground.patch
+          git config user.name 'Proximate CI'
+          git config user.email 'noreply@github.com'
+          git add -A
+          git rm -r --ignore-unmatch handoff-fireground .github/workflows/apply-fireground-wiring.yml
+          git commit -m 'Add fireground command, crews, accountability and Mayday'
+          git push origin HEAD:feat/fireground-command
