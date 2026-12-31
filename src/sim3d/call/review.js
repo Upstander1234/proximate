@@ -20,6 +20,9 @@ export function durationText(sec) {
 }
 
 import { SITE_NAME } from "../trauma/rules.js";
+import { deviceName, STRAP_NAME } from "../../ems/extrication/devices.js";
+const extDev = (id) => deviceName(id).toLowerCase().replace("ked vest", "KED");
+const extStrap = (part) => (part === "all" ? "all the straps" : `the ${STRAP_NAME[part] ?? part} strap`);
 const DEVICE_NAMES = {
   pulseox: "the pulse oximeter", bpcuff: "the blood pressure cuff", capno: "the capnography line",
   artline: "the arterial line", thermometer: "the thermometer", leads: "the monitor leads", pads: "the defib pads",
@@ -133,6 +136,27 @@ function sentence(e, pr) {
       if (e.how === "rollBack") return `You rolled ${obj} back.`;
       return "";
     case "safety": return `A ${e.id}.`;
+    case "extrication": {
+      const dev = extDev(e.device);
+      switch (e.action) {
+        case "apply": return `You applied ${dev} to ${obj}.`;
+        case "remove": return `You removed ${dev} from ${obj}.`;
+        case "split": return "You split the scoop stretcher into two halves.";
+        case "slide": return `You slid the scoop halves under ${obj}.`;
+        case "latch": return `You latched the scoop stretcher around ${obj}.`;
+        case "unlatch": return "You unlatched the scoop stretcher.";
+        case "close": return "You closed the scoop stretcher.";
+        case "draw": return `You drew the air out of the vacuum mattress; it set rigid around ${obj}.`;
+        case "open": return "You opened the vacuum valve and the vacuum mattress went soft.";
+        case "strap": return `You fastened ${extStrap(e.part)} on ${dev}.`;
+        case "unstrap": return `You undid ${extStrap(e.part)} on ${dev}.`;
+        case "collar": return e.on ? "You fitted the KED collar." : "You took the KED collar off.";
+        case "lift": return `You took the weight of ${dev} with ${e.people ?? 2} rescuers${e.headEnd ? ", a partner at the head end" : ""}.`;
+        case "pickUp": return `You picked up ${dev}.`;
+        case "setDown": return `You set ${dev} down.`;
+        default: return "";
+      }
+    }
     case "ppe": return e.on ? "You put gloves on." : "You took your gloves off.";
     case "hazard": return e.what === "needlestick" ? e.text ?? "You were stuck by a needle."
       : e.what === "cut" || e.what === "splash" || e.what === "scene" ? e.text ?? "" : "";

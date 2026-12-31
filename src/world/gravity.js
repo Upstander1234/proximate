@@ -18,6 +18,13 @@ export const LOOSE = {
   airwayBag: { w: 0.52, h: 0.28, d: 0.28, mass: 9 }, // with its oxygen cylinder
   drugBox: { w: 0.45, h: 0.26, d: 0.28, mass: 6 },
   monitor: { w: 0.44, h: 0.3, d: 0.25, mass: 7 },
+  // Extrication equipment (ems/extrication/devices.js): sizes match sim3d/equipment/extricationView.js.
+  scoopStretcher: { w: 0.45, h: 0.16, d: 2.0, mass: 9 },
+  longBoard: { w: 0.45, h: 0.07, d: 1.85, mass: 8 },
+  vacuumMattress: { w: 0.55, h: 0.14, d: 1.95, mass: 12 },
+  ked: { w: 0.42, h: 0.6, d: 0.16, mass: 7 },
+  headBlocks: { w: 0.36, h: 0.16, d: 0.2, mass: 1.5 },
+  strapsPouch: { w: 0.26, h: 0.14, d: 0.18, mass: 2.5 },
 };
 
 /** What the hands are finished with, at real size (world/spentItems.js). [A] */

@@ -138,6 +138,8 @@ export const ALLOW_LIST = [
   "verifyApparatusWork",          // apparatus work: pump, tank, hose, supply, ladder, hazmat entry
   "verifyApparatusInspections",   // station inspections, pump tests and readiness
   "verifyApparatusWiring",        // apparatus wired into fireground, session, radio and UI
+  "verifyExtrication",            // scoop, board, head blocks, straps, vacuum mattress and KED rules
+  "verifyExtricationPanel",       // extrication panel, review sentence and call3d wiring patch
 ];
 
 function parseArgs(argv) {

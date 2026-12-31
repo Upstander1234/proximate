@@ -45,6 +45,11 @@ export function createBagPanel({ setup, signal, mount = document.body, onClose =
     const gear = el("div", null, `Gear: ${m.gear.join(", ")}.`);
     gear.style.cssText = `margin:8px 0 12px;color:${INK.dim}`;
     panel.append(gear);
+    // The ambulance's extrication equipment (ems/extrication/devices.js) rides beside the bags.
+    const equip = el("div", null, `Equipment on the truck: ${m.equipment.map((e) => `${e.name} (${e.kg} kg)`).join(", ")}.`);
+    equip.dataset.bagEquipment = "";
+    equip.style.cssText = `margin:0 0 12px;color:${INK.dim}`;
+    panel.append(equip);
     const head = el("div", "px-label", "Supplies");
     head.style.margin = "0 0 2px";
     panel.append(head);

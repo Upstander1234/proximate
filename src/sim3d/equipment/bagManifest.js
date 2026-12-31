@@ -9,6 +9,7 @@
 // Pure: no Babylon, no DOM. bagPanel.js draws it; src/scripts/verifyBagManifest.mjs checks it.
 import { BAGS } from "../../gear.js";
 import { SHELF_ITEMS, stockFor, itemName, capacity } from "../shift/shiftSetup.js";
+import { truckEquipment } from "../../ems/extrication/devices.js";
 
 /**
  * Which bag each counted supply travels in. Read off call/loadCarry.js's BAG_FOR_ACTION: a
@@ -58,5 +59,6 @@ export function bagManifest(kind, setup = null) {
     const n = counted ? stock.bags[id] : null, spare = counted ? stock.truck[id] : null;
     return { id, name: itemName(id), allowed, counted, inBag: n, spare, out: counted && n === 0 };
   });
-  return { kind, name: bag?.name ?? kind, carry: bag?.carry ?? null, gear: bagGear(kind), supplies, limited };
+  return { kind, name: bag?.name ?? kind, carry: bag?.carry ?? null, gear: bagGear(kind), supplies, limited,
+    equipment: truckEquipment() };
 }
