@@ -135,6 +135,11 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The speed readout shows 0 mph, never "-0 mph" (W018).
 - Home addresses use a natural home description, such as "two-story home", instead of "(large home)" (W019).
 - "Have your partner drive to the hospital" is offered only when a patient is in the ambulance or loaded on the cot, or when the partner already has the wheel (W007).
+- Letting go of the interaction menu key with nothing under the mouse closes the menu (W005).
+- Closing the interaction menu takes the mouse back for looking around (W004).
+- Aiming slightly off the patient still opens the patient's interaction menu, not only the bags (W003).
+- The two trash bins in the walk-up's front hall scale evenly and are tinted dark gray, so they look like bins rather than white pillars (W015).
+- The walk-up's floor finishes cover their whole plan rectangles, so no ground shows through the front hall floor (W016).
 - Loading screens name the stage (study platform, Dispatch Center, building the call, preparing your character), show a bar that moves with time to 99% and never claims to be finished, the seconds waited, and after 15 seconds a note that the first load is longest. Screen readers hear only the stage and the slow note, with high-contrast and reduced-motion styles. Not browser-viewed.
 - Story Mode saves and Scope of practice are their own lazy pages, so the start menu does not load the campaign, drug or scope lists until one is opened.
 - Graphics quality lowers itself when the frame rate stays under 28 fps for two 3-second windows in a row (high to medium to low). It never raises, waits 8 seconds between steps, ignores frames longer than 250 ms, and a new choice in settings starts it over and stays the ceiling. The rule is unit-tested; the one rebuild hitch is not measured on a GPU.

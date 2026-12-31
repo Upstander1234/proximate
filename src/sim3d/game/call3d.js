@@ -87,6 +87,7 @@ import { createPlacePeople } from "../people/placePeople.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { speedMphText } from "../call/hudText.js";
 import { partnerDriveOffered } from "../call/partnerDrive.js";
+import { rayBoxT, pointOnRay, PATIENT_AIM_MARGIN, PATIENT_AIM_RANGE } from "../call/aimAssist.js";
 import { linkCall } from "../call/incidentLink.js";
 import { createCallRadio } from "../../dispatch/radio/callRadio.js";
 import { createRadioPanel } from "../../dispatch/radio/radioPanel.js";
@@ -775,7 +776,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let lookYaw = 0, lookPitch = 0, freeLook = false, selected = "", hover = null;
   let lookView = view;
   const SEAT_DOWN = -0.6, rideAlong = createRideAlong();
-  const menu = createInteraction({ signal: ac.signal, list: touch });
+  let lockedBeforeMenu = false;
+  const panelOpen = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open;
+  function recaptureMouse() {
+    if (!lockedBeforeMenu) return;
+    if (touch || document.pointerLockElement === canvas || panelOpen() || fineWork() || talk?.open || transportUi?.screen || fieldPanel?.open) return;
+    lockedBeforeMenu = false;
+    canvas.requestPointerLock?.()?.catch?.(() => {});
+  }
+  const menu = createInteraction({ signal: ac.signal, list: touch, onClosed: () => recaptureMouse() });
   coopSeat?.limitMenu(menu);
   let board = null; // the station's call board (../ui/caseBoard.js), hung once the crew are in quarters
   let nasal = null; // naloxone in the player's hands
@@ -806,7 +815,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (touch || e.pointerType === "touch" || foot.active) return;
     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
   }, { signal: ac.signal });
-  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open });
+  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: panelOpen });
   // Mouse deltas: movementX/Y under pointer lock; otherwise the change in cursor
   // position (movementX is zero for some synthetic and unlocked events).
   let lastMX = null, lastMY = null;
@@ -997,15 +1006,33 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   function interactionCtx(self) {
     const hit = self ? null : pickCenter();
-    const point = hit?.pickedPoint ?? null;
+    let mesh = hit?.pickedMesh ?? null;
+    let point = hit?.pickedPoint ?? null;
+    // Aiming slightly off the patient still offers the patient's own actions: the aim ray is
+    // tested against the patient's bounding box grown by a small margin (call/aimAssist.js).
+    if (!self && scenePeople.patient && !(mesh && isUnder(mesh, scenePeople.patient.root))) {
+      const ray = scene.activeCamera?.getForwardRay(1);
+      if (ray) {
+        const b = scenePeople.patient.root.getHierarchyBoundingVectors(true);
+        const t = rayBoxT(ray.origin, ray.direction, b.min, b.max, PATIENT_AIM_MARGIN);
+        const pickedAt = hit && point ? Vector3.Distance(point, ray.origin) : Infinity;
+        if (t !== null && t <= PATIENT_AIM_RANGE && t <= pickedAt) {
+          const meshes = scenePeople.patient.root.getChildMeshes?.(false) ?? [];
+          mesh = meshes.find((m) => m.isPickable) ?? meshes[0] ?? scenePeople.patient.root;
+          const at = pointOnRay(ray.origin, ray.direction, t);
+          point = new Vector3(at.x, at.y, at.z);
+        }
+      }
+    }
     // Where the player's hands are: their own shoulders on foot, the seat they
     // are sitting in otherwise.
     // Shoulder height above the floor the player stands on (foot.position is the eye), so a patient upstairs is in reach.
     const hands = foot.active ? new Vector3(foot.position.x, foot.position.y - foot.eyeM + 1.4, foot.position.z) : cam.position;
-    return { self: !!self, mesh: hit?.pickedMesh ?? null, point, onFoot: foot.active, view,
+    return { self: !!self, mesh, point, onFoot: foot.active, view,
       distance: point ? Vector3.Distance(point, hands) : Infinity };
   }
   function openInteraction(self, opts) {
+    if (!menu.isOpen) lockedBeforeMenu = document.pointerLockElement === canvas;
     const ctx = interactionCtx(self);
     selected = ctx.self ? "self" : (ctx.mesh ? (controlNameOf(ctx.mesh) ?? ctx.mesh.name) : "nothing");
     return menu.open(ctx, ctx.self ? "Yourself" : (signOn?.labelFor(ctx) ?? labelOfMesh(ctx.mesh)), opts);
