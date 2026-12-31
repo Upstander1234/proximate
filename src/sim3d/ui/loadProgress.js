@@ -49,6 +49,7 @@ export const LOAD_LABELS = {
   character: "Preparing your character",
   scene: "Building the call: the city",
   scope: "Loading the scope of practice",
+  scopeEditor: "Loading the scope editor",
   storyPick: "Loading Story Mode saves",
   career: "Loading your career and roster",
 };

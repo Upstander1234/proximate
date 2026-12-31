@@ -23,6 +23,8 @@
 // A game controller works all of it (ui/gamepad.js): right trigger throttle, left trigger
 // brake then reverse, left stick steers or walks, right stick looks.
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText, applyViewSettings } from "../ui/settings.js";
+import { createScopeChoice } from "../scope/scopeChoice.js";
+import { getScope } from "../../scopes/index.js";
 import { createCallLoadProgress } from "../ui/loadStages.js";
 import { sirenEchoPlan } from "../audio/sirenEcho.js";
 import { WALK_CYCLE_M } from "../people/clipPose.js";
@@ -230,6 +232,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // A phone or tablet: on-screen controls, a list for the menu, and a lighter street.
   const touch = isTouchDevice();
   const settings = createSettings();
+  const scopeChoice = createScopeChoice();
   const ai = createAiConfig();
   // Every listener carries this signal, so dispose() takes them all off at once.
   const ac = new AbortController();
@@ -549,6 +552,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       { station: MAP.buildings?.find((b) => b.id === MAP.homeStation)?.name ?? "EMS Station 1" }) });
   const storyLevel = LEVELS[params.level] ? params.level : null;
   const signedLevel = () => shift?.get().level ?? storyLevel;
+  const activeScope = () => {
+    const choice = scopeChoice.get();
+    return { ...getScope(choice.profile), off: choice.off, override: choice.override };
+  };
   // The shared call under the full controls grades and stocks at the same certification.
   if (signedLevel() && patientRt) patientRt.state.level = signedLevel();
   // An assessment takes the time it takes (../call/examTime.js). On the sim clock, so it is priced
@@ -1815,7 +1822,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       ...(cardiac?.keyEntries() ?? []),
       ...(ecg12?.entries() ?? []),
     ];
-    return shift ? gateByScope(keys, signedLevel()) : keys;
+    return shift ? gateByScope(keys, signedLevel(), activeScope()) : keys;
   });
 
   // Pushing the cot: it goes where you walk, ahead of your hands (equipment/cotPush.js).
@@ -2101,10 +2108,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }), ...(!PATROL && trauma ? trauma.actions() : [])];
     // What is above the certification signed on with, or used up, stays on the ring, greyed out.
     // The trauma bag's own list is in here too, so its seal, collar and splint run out like the rest.
-    return shift ? gateByStock(gateByScope(own, signedLevel()), shift.get()) : own;
+    return shift ? gateByStock(gateByScope(own, signedLevel(), activeScope()), shift.get()) : own;
   }
   // The monitor's own sensors, once it is on the floor: each goes where it sticks on the body.
-  const monitorSensors = () => (!monitor || monitor.where !== "down" ? [] : shift ? gateByScope(monitorEntries(), signedLevel()) : monitorEntries());
+  const monitorSensors = () => (!monitor || monitor.where !== "down" ? [] : shift ? gateByScope(monitorEntries(), signedLevel(), activeScope()) : monitorEntries());
   const monitorGroup = () => (monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorSensors }] : []);
   // Extrication devices on the patient, with plain labels and their live state.
   const extricationGroup = () => (extrication && !PATROL && extrication.actions().length ? [{
@@ -2853,7 +2860,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Medical control on the same radio (../call/medicalControl.js): the case's base hospital order,
   // and requests the Northwood protocol and scope files judge.
   const medcon = sceneUi ? createMedicalControl({
-    level: () => LEVELS[signedLevel() ?? "paramedic"].n, order: patientRt.baseOrder,
+    level: () => LEVELS[signedLevel() ?? "paramedic"].n, scope: activeScope, order: patientRt.baseOrder,
     context: () => knownContext({ state: patientRt.state, observed: sceneUi.observed(), now: clock.simTime,
       signs: patientRt.state.onSceneAt == null ? null : signsInLight(patientRt.pres.signs, seesColor()),
       pulse: sceneUi.events.findLast((e) => e.kind === "finding" && e.what === "pulse") }),

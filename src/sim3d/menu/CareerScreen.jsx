@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import MenuPage from "./MenuPage.jsx";
 import { careerSlots } from "./careerData.js";
 import { PARTNERS } from "../../call/partnerRoster.js";
+import { STATION_PEOPLE, STATION_LORE } from "../../call/stationLore.js";
 
 function Heading({ children }) {
   return <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2 mt-8">{children}</h2>;
@@ -191,6 +192,27 @@ export default function CareerScreen({ onBack }) {
       <Heading>Partner roster</Heading>
       <Roster />
       <p className="px-tag mt-3">Pick who rides with you on the start menu. Their experience, pace and how early they speak up move each call they work.</p>
+
+      <Heading>Station people</Heading>
+      <div className="flex flex-col gap-2">
+        {STATION_PEOPLE.map((p) => (
+          <div key={p.id} className="px-home-card p-3">
+            <div className="font-semibold text-[#E8E6DD]">{p.name}</div>
+            <div className="text-[13px] text-[#9C9E93]">{p.role}</div>
+            <div className="mt-1 text-[14px] text-[#A9AB9F]">{p.story}</div>
+          </div>
+        ))}
+      </div>
+
+      <Heading>Station lore</Heading>
+      <div className="flex flex-col gap-2">
+        {STATION_LORE.map((l) => (
+          <div key={l.id} className="px-home-card p-3">
+            <div className="font-semibold text-[#E8E6DD]">{l.title}</div>
+            <div className="mt-1 text-[14px] text-[#A9AB9F]">{l.text}</div>
+          </div>
+        ))}
+      </div>
     </MenuPage>
   );
 }
