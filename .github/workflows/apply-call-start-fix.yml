@@ -1,0 +1,61 @@
+name: Apply call start fix patches
+
+# The 3D call start crash: buildCall3d called logWeather() during setup, and
+# logWeather read clock.simTime before `const clock` was declared later in the
+# same function (a temporal dead zone error). call3d.js is too large for the
+# GitHub tool, so its change is shipped as
+# handoff-call-start-fix/hook-edits-call3d.patch. The runner entry and
+# FEATURES.md are in all-fixes-1.patch; the two new check scripts are added
+# as files. This job applies the patches on the runner, where git push works,
+# and commits the result to fix/call-start-tdz. It waits until every patch
+# and ready.txt are present, so the ready marker committed last starts the
+# apply run.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-call-start-fix/**'
+      - '.github/workflows/apply-call-start-fix.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/call-start-tdz
+
+      - name: Apply patches
+        run: |
+          set -e
+          if [ ! -f "handoff-call-start-fix/ready.txt" ]; then
+            echo "Waiting for handoff-call-start-fix/ready.txt; nothing to do yet."
+            exit 0
+          fi
+          patches="handoff-call-start-fix/all-fixes-1.patch handoff-call-start-fix/hook-edits-call3d.patch"
+          for patch in $patches; do
+            if [ ! -f "$patch" ]; then
+              echo "Waiting for $patch; nothing to do yet."
+              exit 0
+            fi
+          done
+          changed=0
+          for patch in $patches; do
+            if git apply --check "$patch"; then
+              git apply "$patch"
+              changed=1
+            fi
+          done
+          if [ "$changed" = "1" ]; then
+            git add -A
+            git config user.name "Proximate CI"
+            git config user.email "noreply@github.com"
+            git commit -m "Apply call start fix"
+            git push
+          else
+            echo "Patches are already applied; nothing to do."
+          fi
