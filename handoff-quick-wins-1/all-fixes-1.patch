@@ -1,0 +1,42 @@
+diff --git a/FEATURES.md b/FEATURES.md
+index 6cc05e4c..3865ffa8 100644
+--- a/FEATURES.md
++++ b/FEATURES.md
+@@ -400,6 +400,10 @@ automated tests or still renders, not yet played in a browser or on a phone.
+ - Hospital status and diversion: each city hospital has a capability profile (trauma level, stroke tier, cath lab, burn, pediatric, NICU, psychiatric, obstetric, ICU/OR/CT/blood/lab/helipad), staffed ED capacity, hours, ambulance-door intercom hours and a diversion policy. The live board counts free beds, boarding, resus bays, nurses (night 18% leaner), psychiatric beds and outages, redrawn every 15 sim minutes with 90-minute outages, and gives offload wait against a 30-minute target. Only standard-policy EDs divert, when they have no beds or resus and load is at least 0.96. Acceptance derives need from call type, age, tags and reported fields, refuses the wrong specialty or a freestanding psychiatric hospital for medical need, and never refuses a life threat. Recommendations mark hospitals that cannot take the patient, and the incident panel shows diversion, high volume and offload; the receiving desk assigns the activated team, bay, nurse and crew release on arrival.
+ - Major incident desk (from the Dispatch Center header): declare a mass casualty incident, START-tag casualties (walking is Minor; not breathing opens the airway once, Immediate if breathing, Expectant if not; over 30 breaths, no radial pulse or refill over 2 seconds, or not following commands is Immediate; else Delayed), retag, place them in collection, treatment or transport areas, record missing people and reunification, assign the eight command roles (single or unified), stage ambulances, load by tag priority (Immediate, Delayed, Minor, Expectant; Expectant is held back) and spread patients across capable hospitals under a 4-patient capacity at the lowest load and shortest ETA, demobilize and read the after-action report. Objectives cover collection point within 10 minutes, triage, command, priority order, two hospitals from four casualties, all accounted for and missing-person reports. It saves and resumes with the shift, tested to 150 casualties. The desk uses direct tag buttons, not the START question flow, and field triage and automatic loading in the 3D scene are not built.
+ 
++- Key times in the call review (W032): first breath, naloxone given, first shock, 12-lead taken and scene time, each beside its target from the Northwood protocol file (`KEY_TIME_TARGETS` in `src/protocols/northwood.js`; the 12-lead target is the ecg12Cardiac rule's own within ten minutes). Each row shows the name, your time, the target and met or missed; a moment that did not happen reads "not done". The CPR hands-off total joins the rows when compressions ran with the pads on. Checked in Node (`verifyQuickWins1`); the review screen was not viewed in a browser.
++- Optional extras the review notices (W033): soft objectives tracked from state the call already has and listed as Met or Missed in the debrief. Bringing the medicine bottles applies when a bottle was found at the scene and the handoff report mentions it; locking up the ambulance applies on a 3D call with the truck and is met when every door is shut at the review; looking after a child or pet applies when the scene staging names one (`dependent` in `scenario3d.js`, the O.D. flat's pet) and is met when the bystander was reassured or asked to stand back. Checked in Node (`verifyQuickWins1`); not viewed in a browser.
++- CPR readout on the monitor (W030): once the pads are on and compressions are happening, the screen shows a CPR panel with compression depth (cm), rate a minute, the metronome state and the total time hands were off the chest. The CPR metronome is a monitor key that switches a click at 110 a minute on or off; the partner's steady compressions read as 5.5 cm at 110 a minute, and the player's read from the same depth and rate rules as the 2D compression score. The hands-off total also appears as a row in the call review. Checked in Node (`verifyQuickWins1`); the monitor panel and tone were not viewed or heard in a browser.
++
+ ## Repo
+ 
+ - `npm run build` compresses the models it copies into the build (`tools/compressModels.mjs`: meshopt geometry, WebP textures), 702 MB to about 300 MB. The files in `public/models` stay as authored. `PROXIMATE_RAW_MODELS=1` skips it.
+diff --git a/WISHLIST.md b/WISHLIST.md
+index 5344fc8d..32bc925b 100644
+--- a/WISHLIST.md
++++ b/WISHLIST.md
+@@ -61,10 +61,7 @@ in this order:
+ 
+ ## 1. Quick wins
+ 
+-- CPR readout on the monitor once the pads are on, as on a real defibrillator: depth and rate, an optional metronome, and the time your hands were off the chest in the call review.
+ - Rough driving with a patient aboard, what is left: the monitor trace shakes and a blood pressure reading can fail.
+-- Key times in the call review (first breath, naloxone, first shock, 12-lead, scene time), each beside a target from the Northwood protocol file.
+-- Optional extras on a call that the review notices, like soft objectives in Ready or Not: bringing the medicine bottles, locking up, finding someone to look after a child or a pet.
+ 
+ ## 2. Looks
+ 
+diff --git a/tools/runNodeTests.mjs b/tools/runNodeTests.mjs
+index d8ec370a..cd45ff64 100644
+--- a/tools/runNodeTests.mjs
++++ b/tools/runNodeTests.mjs
+@@ -157,6 +157,7 @@ export const ALLOW_LIST = [
+   "verifySmallFixes2",             // small first-call fixes: menu close, mouse recapture, patient aim, bins, floor (W005, W004, W003, W015, W016)
+   "verifySmallFixes3",             // small first-call fixes: stutter, kit bags, first-call hints (W006, W017, W008)
+   "verifySmallFixes4",             // small first-call fixes: station dispatch wait, unused files, station frame rate (W011, W096, W014)
++  "verifyQuickWins1",              // quick wins 1: key times, soft objectives, CPR readout on the monitor (W032, W033, W030)
+   "verifyWalkUpProps",             // walk-up furniture models measured against the plan, including the hall bins
+   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
+   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer
