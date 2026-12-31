@@ -22,6 +22,7 @@ import { recordCall, recordShift } from "./shift/achievements3d.js";
 import { showAchievements } from "./ui/achievementToast.js";
 import LoadingScreen from "./ui/LoadingScreen.jsx";
 import { LOAD_LABELS } from "./ui/loadProgress.js";
+import { loadCallSave, dropCallSave } from "./call/callSave.js";
 
 // One character screen at a time, however often the effect below runs (React runs it twice in development).
 let customizing = null;
@@ -46,8 +47,13 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
   // What the station's call board says (ui/caseBoard.js): null until it is used, then the case
   // picked there, or { key: null } back in the station waiting for the next one.
   const [board, setBoard] = useState(null);
+  // A saved call from before a reload: offer to resume it instead of drawing a new one.
+  const resumeBlocked = !!picked || !!board || !!caseFromUrl(location.search) || !!onSceneRequest(location.search, PLAYABLE);
+  const [saved] = useState(() => (resumeBlocked ? null : loadCallSave()));
+  const [savedChoice, setSavedChoice] = useState(() => (saved ? null : "new"));
 
   useEffect(() => {
+    if (!savedChoice) return;
     let disposed = false, handle = null, controls = null;
     const s = shift.current;
     s.panel ??= createShiftPanel();
@@ -64,7 +70,8 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     const recase = chosen || board ? null : caseFromUrl(location.search);
     const onScene = chosen || board ? null : onSceneRequest(location.search, PLAYABLE);
     const scen = chosen ?? recase?.scen ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
-    const params = onScene ? { scen, onscene: "1" } : { scen };
+    const resume = savedChoice === "resume" && saved && !picked && !board ? saved : null;
+    const params = resume ? { ...resume.params } : onScene ? { scen, onscene: "1" } : { scen };
     // ?fire: a building fire near where the call starts (world/fire.js), to see and try it.
     const query = new URLSearchParams(location.search);
     const fire = query.get("fire");
@@ -72,8 +79,8 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     // ?season=spring|summer|autumn|winter fixes the world's season for a call, as ?case fixes the call.
     const season = query.get("season");
     if (season !== null) params.season = season;
-    if (!chosen) params.board = "wait";
-    else if (board) Object.assign(params, { at: "board", dispatch: "8" }); // s from the pick to the tones [G]
+    if (!chosen && !resume) params.board = "wait";
+    else if (board && !resume) Object.assign(params, { at: "board", dispatch: "8" }); // s from the pick to the tones [G]
     // Picked at the board: the scene is built again around that call.
     const onBoard = (choice) => { setReady(false); setBoard({ key: choice.key ?? drawCase(choice.random, done) }); };
     // A call counts toward achievements once, whether it ends in the view or in the controls over it.
@@ -93,6 +100,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     const onLeave = (result) => {
       const h = handle; handle = null; setReady(false);
       setTimeout(() => { h?.dispose(); controls?.dispose(); }, 0);
+      if (result) dropCallSave(); // the call is finished, not resumable
       if (!result) { finish(); return; }
       // A multi-patient scene carries its triage tags and transport order into the shift screens (mci/scene.js).
       const shown = withSceneBoard(result, SCEN[result.scen]);
@@ -106,7 +114,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       : (!savedLook() ? Promise.resolve().then(() => { if (!disposed) setStage(LOAD_LABELS.character); }) : Promise.resolve()).then(() => ensureLook()))
       // A picked case carries the 2D controls over the view, on the same patient. Without them the
       // call still runs, on its own.
-      .then(() => (disposed || !chosen ? null : openSharedCall({ scen, level, onDebrief: count, onClose: () => canvasRef.current?.focus(),
+      .then(() => (disposed || !chosen || resume ? null : openSharedCall({ scen, level, onDebrief: count, onClose: () => canvasRef.current?.focus(),
         // Closing the controls' debrief: back to the case list, or to the board it came from.
         onDone: () => (board ? setBoard({ key: null }) : leave.current?.()) })
         .catch((e) => { console.warn(e.message); return null; })))
@@ -114,7 +122,9 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
         if (disposed) { c?.dispose(); return null; }
         controls = c;
         if (!disposed) { setStage(LOAD_LABELS.scene); setLoadProgress(null); }
-        return startCall3d({ params: { ...params, partner: savedPartnerId(), crewRole: savedCrewSeat() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, onBoard, patientHost: c?.bridge ?? null,
+        const callParams = resume ? { ...resume.params } : { ...params, partner: savedPartnerId(), crewRole: savedCrewSeat() };
+        return startCall3d({ params: callParams, canvas: canvasRef.current, hud: hudRef.current, onLeave, onBoard, patientHost: c?.bridge ?? null,
+          saveCall: !picked, savedCall: resume,
           shiftSetup: createShiftSetup(), onLoad: (p) => { if (!disposed) { setStage(p.label); setLoadProgress(p.fraction); } } });
       })
       .then((h) => {
@@ -125,7 +135,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       })
       .catch((e) => { if (!disposed) setError(e.message ?? String(e)); });
     return () => { disposed = true; handle?.dispose(); controls?.dispose(); };
-  }, [round, picked, level, board]);
+  }, [round, picked, level, board, savedChoice, saved]);
   useEffect(() => () => { shift.current.panel?.dispose(); }, []);
   useEffect(() => startPadMenus(), []); // a controller on the screens between calls
 
@@ -148,13 +158,31 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
         >
           {`3D failed to start: ${error}`}
         </div>
-      ) : !ready ? (
+      ) : !ready && savedChoice ? (
         <LoadingScreen fixed label={stage} expectedMs={9000} progress={loadProgress}
           hint="The first load takes the longest. Later loads come from this browser's cache." />
       ) : null}
       {ready ? (
         <div style={{ position: "fixed", left: "50%", top: "50%", width: 6, height: 6, margin: -3, borderRadius: 3,
           background: "#fffc", boxShadow: "0 0 0 1px #0008", pointerEvents: "none" }} />
+      ) : null}
+      {saved && !savedChoice ? (
+        <div style={{ position: "fixed", inset: 0, zIndex: 20, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "#0E100E" }}>
+          <div style={{ boxSizing: "border-box", width: "100%", maxWidth: 420, padding: "18px 20px", color: "#E8E6DD", background: "#151C1F", border: "1px solid #2C444E", borderRadius: 10, font: "15px/1.45 system-ui, sans-serif" }}>
+            <div style={{ marginBottom: 6, fontWeight: 600 }}>A call is saved</div>
+            <div style={{ marginBottom: 14, color: "#B7C8CF" }}>
+              {`The call in progress was saved at ${new Date(saved.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <button type="button" onClick={() => setSavedChoice("resume")}
+                style={{ padding: "9px 14px", font: "14px system-ui, sans-serif", color: "#0B1214", background: "#7FD0E8", border: 0, borderRadius: 6, cursor: "pointer" }}>Resume call</button>
+              <button type="button" onClick={() => { dropCallSave(); setSavedChoice("new"); }}
+                style={{ padding: "9px 14px", font: "14px system-ui, sans-serif", color: "#E8F2F5", background: "#1C2A33", border: "1px solid #3B5562", borderRadius: 6, cursor: "pointer" }}>Start new call</button>
+              <button type="button" onClick={() => leave.current?.()}
+                style={{ padding: "9px 14px", font: "14px system-ui, sans-serif", color: "#E8F2F5", background: "transparent", border: "1px solid #3B5562", borderRadius: 6, cursor: "pointer" }}>Leave</button>
+            </div>
+          </div>
+        </div>
       ) : null}
       {error ? (
         <button type="button" onClick={() => leave.current?.()}

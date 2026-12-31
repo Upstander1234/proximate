@@ -161,8 +161,8 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const spot = stage.patient, posture = sc.staging.posture ?? spot.posture, lying = LYING.has(posture);
   const female = sc.sex === "female", build = female ? "b" : "a";
   const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient", age: sc.age });
-  const child = pt.child, bodyHalf = child?.bodyHalf ?? BODY_HALF;
-  const halfStat = statureFor(1.75, child) / 2, hip = HIP[build] * (child?.heightScale ?? 1);
+  const child = pt.child, profile = pt.profile, bodyHalf = profile?.bodyHalf ?? child?.bodyHalf ?? BODY_HALF;
+  const halfStat = statureFor(1.75, profile) / 2, hip = HIP[build] * (profile?.heightScale ?? 1);
   pt.root.rotationQuaternion = null;
   // The rig faces its own -z at yaw 0. Lying (pitched 90 degrees) its head points to +z, and
   // `face` then says which way the head lies from the feet.

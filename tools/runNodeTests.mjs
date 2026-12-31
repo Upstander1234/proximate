@@ -203,6 +203,9 @@ export const ALLOW_LIST = [
   "verifyStairChairCall",           // stair chair call flow: seat, straps, tracks, carry down flights
   "verifyPileupPatients",           // pileup other two as full patients and the second ambulance taking them
   "verifyChildBody",                // child body size and proportions in 3D calls
+  // Elderly bodies and saving a 3D call (W070, W044):
+  "verifyElderlyBody",               // elderly body proportions, stoop, grey hair and skin in 3D calls
+  "verifyCallSave",                  // save and resume a 3D call in progress
 ];
 
 function parseArgs(argv) {

@@ -91,6 +91,8 @@ import { createRail3d } from "../rail/rail3d.js";
 import { createCrowd } from "../people/crowd.js";
 import { createPlacePeople } from "../people/placePeople.js";
 import { createSliceCall } from "../call/sliceCall.js";
+import { keepCallSave, dropCallSave, makeCallSave, validCallSave, snapshotPileup, restorePileup, restoreCallState, restoreCot, restoreStairChair, restoreKitState } from "../call/callSave.js";
+import { savePatientSession, restorePatientSession } from "../call/callPatientSession.js";
 import { speedMphText } from "../call/hudText.js";
 import { partnerDriveOffered } from "../call/partnerDrive.js";
 import { rayBoxT, pointOnRay, PATIENT_AIM_MARGIN, PATIENT_AIM_RANGE } from "../call/aimAssist.js";
@@ -222,7 +224,7 @@ export async function startCall3d(opts) {
   }
 }
 
-async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null, shiftSetup = null, coop = null, onBoard = null, onLoad = null }, started) {
+async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null, shiftSetup = null, coop = null, onBoard = null, onLoad = null, saveCall = false, savedCall = null }, started) {
 
   // A phone or tablet: on-screen controls, a list for the menu, and a lighter street.
   const touch = isTouchDevice();
@@ -281,7 +283,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // runs while the call is built), so reading it during setup never hits a dead zone.
   const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
   const SCEN_KEY = qs.get("scen") ?? (PLAYABLE.includes(qs.get("onscene")) ? qs.get("onscene") : "od");
-  const sc = loadScenario(SCEN_KEY, SCEN_KEY === "od" ? { varyApartment: true } : undefined);
+  const variantCode = savedCall?.variantCode ?? null;
+  const sc = variantCode
+    ? loadScenario(SCEN_KEY, { ...(SCEN_KEY === "od" ? { varyApartment: true } : {}), code: variantCode })
+    : loadScenario(SCEN_KEY, SCEN_KEY === "od" ? { varyApartment: true } : undefined);
   if (coop?.patientName) sc.name = coop.patientName; // a name drawn at random has to be the host's
   // The city is the default; ?map=slice is the small test map, ?world=lot the flat test lot.
   // A case staged somewhere other than the flat is called to that place (../world/places/).
@@ -677,10 +682,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const build = sc.sex === "female" ? "b" : "a";
     const at = bodyRoot(q, build);
     const w = walkUp.worldAt(at.x, at.z, q.floor);
-    const child = scenePeople.patient.child;
-    // A child is built smaller: keep the hips on the seat and the trunk on the floor rather than
-    // the adult offsets sinking through them.
-    const lift = child ? (q.lying ? child.bodyHalf - BODY_HALF : (q.up ? 0 : (build === "b" ? 0.849 : 0.9) * (1 - child.heightScale))) : 0;
+    const profile = scenePeople.patient.profile;
+    // A child or elderly patient is built to a different age profile: keep the hips on the seat
+    // and the trunk on the floor rather than the adult offsets sinking through them.
+    const lift = profile ? (q.lying ? profile.bodyHalf - BODY_HALF : (q.up ? 0 : (build === "b" ? 0.849 : 0.9) * (1 - profile.heightScale))) : 0;
     scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0) + lift, w.z);
     const anim = scenePeople.body?.anim;
     if (anim) anim.hostRolls = true;   // this places the root every frame, so the roll is added here and not written by the body
@@ -690,7 +695,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // Roll about the body's own long axis, before the lying pitch: head and limbs follow the root.
       const lq = lyingQuat(walkUp.rotY + at.yaw, rollAngle);
       root.rotationQuaternion = new Quaternion(lq[0], lq[1], lq[2], lq[3]);
-      root.position.y += rollLift(rollAngle, child?.bodyHalf ?? BODY_HALF, 0.2);
+      root.position.y += rollLift(rollAngle, profile?.bodyHalf ?? BODY_HALF, 0.2);
     } else {
       root.rotationQuaternion = null;
       root.rotation.set(0, walkUp.rotY + at.yaw, 0);
@@ -771,7 +776,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     pt.root.parent = stairChairView.host;
     pt.root.rotationQuaternion = null;
     pt.root.rotation.set(0, Math.PI, 0);
-    pt.root.position.set(0, 0.48 - 0.9 * (pt.child?.heightScale ?? 1), -0.06);
+    pt.root.position.set(0, 0.48 - 0.9 * (pt.profile?.heightScale ?? 1), -0.06);
     pt.setPose("sit");
     scenePeople.body?.anim?.setPosture("bedSit");
     say(`You seat the patient in the stair chair.`);
@@ -1215,7 +1220,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   /** Feet toward the foot end, head at +z (the model's head end), on whatever height the deck is at. */
   function setOnCot(pt) {
     const rollAngle = scenePeople.body?.anim?.rollAngle ?? 0;
-    const ch = pt.child, bh = ch?.bodyHalf ?? BODY_HALF;
+    const ch = pt.profile ?? pt.child, bh = ch?.bodyHalf ?? BODY_HALF;
     const stat = STATURE[sc.sex === "female" ? "b" : "a"] * (ch?.heightScale ?? 1);
     pt.root.position.set(0, cotDeckH + bh + rollLift(rollAngle, bh, 0.2), -stat / 2);
     // A turn onto a side is about the body's own long axis, so it goes on before the lying-down pitch.
@@ -3165,6 +3170,184 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const STATION_READY_WAIT_S = 6;
   if (!PATROL && home && call && qs.get("dispatch") == null && !(onBoard && qs.get("board") === "wait")) call.setDispatchAt(clock.simTime + STATION_READY_WAIT_S);
   progress.finish("first draw");
+  // ---- saving and resuming a call in progress (W044) -----------------------------------------
+  const SAVE_PARAMS = {};
+  for (const k of ["scen", "partner", "crewRole", "seed", "hour", "fire", "season", "map", "type", "start"]) {
+    const v = qs.get(k);
+    if (v != null && v !== "") SAVE_PARAMS[k] = v;
+  }
+  SAVE_PARAMS.scen = SCEN_KEY;
+  if (SAVE_PARAMS.start == null) SAVE_PARAMS.start = atStation ? "station" : "road";
+  function captureCallSave() {
+    if (!saveCall || devBridge || callOver || !call || call.state.phase === "available") return null;
+    const pt = scenePeople.patient;
+    const parentKind = pt && cotView && pt.root.parent === cotView.host ? "cot"
+      : pt && stairChairView && pt.root.parent === stairChairView.host ? "chair" : "scene";
+    const q = pt?.root.rotationQuaternion;
+    const bagStates = {};
+    for (const [kind, bag] of kits) {
+      const p = bag.root.position;
+      bagStates[kind] = { where: bag.where, x: p.x, y: p.y, z: p.z, yaw: bag.root.rotation.y };
+    }
+    return makeCallSave({
+      scen: SCEN_KEY, title: sc.name, variantCode: sc.variant?.code ?? null, params: SAVE_PARAMS,
+      clock: clock.simTime,
+      call: { state: JSON.parse(JSON.stringify(call.state)), log: JSON.parse(JSON.stringify(call.log)) },
+      patient: patientRt ? savePatientSession(patientRt.state) : null,
+      patientWorld: pt ? { parent: parentKind, x: pt.root.position.x, y: pt.root.position.y, z: pt.root.position.z,
+        q: q ? [q.x, q.y, q.z, q.w] : null, ry: pt.root.rotation.y, enabled: pt.root.isEnabled(),
+        posture: scenePeople.body?.anim?.posture ?? null } : null,
+      events: JSON.parse(JSON.stringify(callEvents)),
+      apartmentPatient: apartment ? JSON.parse(JSON.stringify(apartment.patient)) : null,
+      apartmentDoors: apartment ? [...apartment.openDoorIds()] : null,
+      pileup: snapshotPileup(pileup),
+      chair: stairChair ? { state: JSON.parse(JSON.stringify(stairChair.state)),
+        call: stairChairCall ? JSON.parse(JSON.stringify(stairChairCall.state)) : null, leg: chairLeg, floor: chairFloor } : null,
+      cot: cot ? JSON.parse(JSON.stringify(cot.state)) : null,
+      cotWorld: cotView && cot?.state.site === "ground" ? { x: cotView.host.position.x, y: cotView.host.position.y, z: cotView.host.position.z, ry: cotView.host.rotation.y } : null,
+      bags: bagStates,
+      monitor: monitor ? { where: monitor.where, x: monitor.root.position.x, y: monitor.root.position.y, z: monitor.root.position.z,
+        yaw: monitor.root.rotation.y, partner: partnerHasMonitor } : null,
+      extrication: extrication ? JSON.parse(JSON.stringify(extrication.state)) : null,
+      fluids: fluids ? JSON.parse(JSON.stringify(fluids.state)) : null,
+      transport: transport ? { state: JSON.parse(JSON.stringify(transport.state)), hospitalId: transport.hospital?.id ?? null,
+        radio: transport.radio ? JSON.parse(JSON.stringify(transport.radio)) : null, report: transport.report ? JSON.parse(JSON.stringify(transport.report)) : null } : null,
+      police: police ? JSON.parse(JSON.stringify(police.state)) : null,
+      backup: Object.fromEntries(Object.entries(backup).map(([k, b]) => [k, JSON.parse(JSON.stringify(b.state))])),
+      unit: { x: chassis.position.x, y: chassis.position.y, z: chassis.position.z,
+        q: chassis.rotationQuaternion ? [chassis.rotationQuaternion.x, chassis.rotationQuaternion.y, chassis.rotationQuaternion.z, chassis.rotationQuaternion.w] : null,
+        fuel: veh.state?.fuel ? { ...veh.state.fuel } : null,
+        wheels: (veh.state?.wheels ?? []).map((w) => ({ name: w.name, damage: JSON.parse(JSON.stringify(w.damage)) })),
+        steerAngle: veh.state?.steerAngle ?? 0, odometer, tripLog: JSON.parse(JSON.stringify(tripLog)), view,
+        foot: foot.active ? { x: foot.position.x, y: foot.position.y, z: foot.position.z, yaw: foot.yaw, pitch: foot.pitch } : null,
+        look: { lookYaw, lookPitch } },
+    });
+  }
+  function restoreCallSave(s) {
+    if (!s || !validCallSave(s)) return false;
+    const savedShape = savedCall; savedCall = null;
+    try {
+      if (patientRt?.state && s.patient && !restorePatientSession(patientRt.state, s.patient)) return false;
+      if (apartment && s.apartmentPatient) {
+        Object.assign(apartment.patient, s.apartmentPatient);
+        for (const id of s.apartmentDoors ?? []) { walkUp?.setDoor(id, true, null); apartment.setDoor?.(id, true); }
+      }
+      if (call && s.call) restoreCallState(call, s.call);
+      callEvents.splice(0, callEvents.length, ...JSON.parse(JSON.stringify(s.events ?? [])));
+      stockSeen = callEvents.length; fedLen = call?.log.length ?? 0;
+      if (cot && s.cot) {
+        restoreCot(cot, s.cot);
+        if (cot.state.site === "ground") {
+          cotView.unstow();
+          if (s.cotWorld) cotView.place(s.cotWorld.x, s.cotWorld.z, s.cotWorld.ry, s.cotWorld.y ?? 0);
+          else groundTheCot();
+        } else cotView.stow(model.host, COT_MOUNT);
+        cotDeckH = cotView.sync(cot.state).h;
+      }
+      if (stairChair && s.chair) {
+        restoreStairChair(stairChair, stairChairCall, { chair: s.chair.state, call: s.chair.call });
+        chairLeg = s.chair.leg ?? 0; chairFloor = s.chair.floor ?? chairFloor;
+        const f = chairFlight();
+        placeChairAt(chairLeg, f ? Math.min(1, stairChair.state.step / f.steps) : 0);
+        stairChairView?.sync(stairChair);
+      }
+      if (pileup && s.pileup) {
+        restorePileup(pileup, s.pileup);
+        for (const cas of pileupCas) {
+          const p = pileup.get(cas.id);
+          if (!p) continue;
+          if (p.status === "board" || p.status === "cot") placePileupCasualty(cas, p.status);
+          else if (p.status === "loaded") { cas.root.setEnabled(false); const sup = pileupSupports.get(cas.id); if (sup) sup.setEnabled(false); }
+        }
+        if (pileup.unit.phase === "leaving") pileupView?.depart?.();
+      }
+      if (transport && s.transport) transport.restore?.(s.transport);
+      for (const [kind, bag] of kits) {
+        const b = s.bags?.[kind];
+        if (!b) continue;
+        if (b.where === "carried") bag.carry();
+        else if (b.where === "down") { bag.setDown(b.x, b.z, b.y, b.yaw); bag.root.position.set(b.x, b.y, b.z); bag.root.rotation.y = b.yaw; }
+        else bag.stow();
+      }
+      if (monitor && s.monitor) {
+        const m = s.monitor;
+        if (m.where === "carried") {
+          if (m.partner && partnerPerson) { monitor.carryBy(partnerPerson.root); partnerHasMonitor = true; mover?.hold?.(() => monitor.handlePoint()); }
+          else monitor.carry();
+        } else if (m.where === "down") {
+          monitor.setDown(m.x, m.z, m.y); monitor.root.position.set(m.x, m.y, m.z); monitor.root.rotation.set(0, m.yaw, 0);
+        } else monitor.stow();
+      }
+      if (extrication && s.extrication) { restoreKitState(extrication, s.extrication); syncExtrication(); }
+      if (fluids && s.fluids) { restoreKitState(fluids, s.fluids); syncFluids(); }
+      if (police && s.police) Object.assign(police.state, s.police);
+      for (const [kind, b] of Object.entries(backup)) if (s.backup?.[kind]) Object.assign(b.state, s.backup[kind]);
+      const pt = scenePeople.patient, loc = s.patientWorld;
+      if (pt) {
+        if (loc?.parent === "cot" && cot?.state.patient && cotView) { pt.root.parent = cotView.host; setOnCot(pt); }
+        else if (loc?.parent === "chair" && stairChair?.state.patient && stairChairView) {
+          pt.root.parent = stairChairView.host; pt.root.rotationQuaternion = null; pt.root.rotation.set(0, Math.PI, 0);
+          pt.root.position.set(0, 0.48 - 0.9 * (pt.profile?.heightScale ?? 1), -0.06);
+          pt.setPose("sit"); scenePeople.body?.anim?.setPosture("bedSit");
+        } else if (apartment && walkUp) {
+          placePatient();
+          if (loc?.posture) scenePeople.body?.anim?.setPosture(loc.posture);
+        } else if (loc) {
+          pt.root.parent = null; pt.root.position.set(loc.x, loc.y, loc.z);
+          if (loc.q) pt.root.rotationQuaternion = new Quaternion(loc.q[0], loc.q[1], loc.q[2], loc.q[3]);
+          else { pt.root.rotationQuaternion = null; pt.root.rotation.set(0, loc.ry ?? 0, 0); }
+          if (loc.posture) scenePeople.body?.anim?.setPosture(loc.posture);
+        }
+        pt.root.setEnabled(loc?.enabled !== false);
+      }
+      const u = s.unit;
+      if (u) {
+        chassis.position.set(u.x, u.y, u.z);
+        const q = u.q ? new Quaternion(u.q[0], u.q[1], u.q[2], u.q[3]) : (chassis.rotationQuaternion ?? Quaternion.Identity());
+        chassis.rotationQuaternion = q;
+        chassis.computeWorldMatrix(true);
+        veh.body.setTargetTransform(chassis.position, q);
+        veh.body.setLinearVelocity(Vector3.Zero()); veh.body.setAngularVelocity(Vector3.Zero());
+        if (veh.state) {
+          veh.state.steerAngle = u.steerAngle ?? 0;
+          if (u.fuel && veh.state.fuel) Object.assign(veh.state.fuel, u.fuel);
+          for (const w of veh.state.wheels ?? []) {
+            const sw = u.wheels?.find((x) => x.name === w.name);
+            if (sw?.damage) Object.assign(w.damage, sw.damage);
+          }
+        }
+        odometer = u.odometer ?? odometer;
+        if (u.tripLog) { Object.assign(tripLog.times, u.tripLog.times ?? {}); Object.assign(tripLog.miles, u.tripLog.miles ?? {}); }
+        if (VIEWS.includes(u.view)) view = u.view;
+        if (u.foot) {
+          foot.enter({ x: u.foot.x, y: u.foot.y - foot.eyeM - 0.05, z: u.foot.z }, u.foot.yaw);
+          foot.pitch = u.foot.pitch ?? 0; foot.camera.position.set(u.foot.x, u.foot.y, u.foot.z); foot.aim();
+        } else if (foot.active) foot.exit({ keepLock: true });
+        if (u.look) { lookYaw = u.look.lookYaw ?? 0; lookPitch = u.look.lookPitch ?? 0; lookView = view; }
+      }
+      clock.setTime(s.clock);
+      last = performance.now();
+      return true;
+    } catch (e) {
+      console.warn("call save: could not resume", e);
+      savedCall = savedShape;
+      return false;
+    }
+  }
+  function saveCallNow() {
+    const save = captureCallSave();
+    if (save) keepCallSave(save);
+    return save;
+  }
+  let saveEvery = null;
+  if (saveCall && !devBridge) {
+    if (savedCall) {
+      if (restoreCallSave(savedCall)) savedCall = null;
+      else dropCallSave();
+    }
+    saveEvery = setInterval(saveCallNow, 5000);
+    on("pagehide", saveCallNow);
+  }
   engine.runRenderLoop(() => {
     const now = performance.now();
     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
@@ -3562,6 +3745,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (devBridge) window.__proximate3d.ch1Cards = ch1Cards;
 
   function dispose() {
+    if (saveCall && !devBridge) { try { saveCallNow(); } catch { /* the call is going away */ } }
+    clearInterval(saveEvery);
     ac.abort();
     engine.stopRenderLoop();
     // Leave the truck as the player left it: fuel and tire damage carry to the next call's
