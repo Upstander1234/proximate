@@ -113,6 +113,9 @@ export const ALLOW_LIST = [
   "verifyDispatchHospitalBoard", // dispatch: hospital status, diversion and destination advice
   "verifyQualityGovernor",       // adaptive graphics: frame-rate governor rule
   "verifyLoadProgress",          // loading bar numbers and labels
+  "verifyCallLoadStages",        // 3D call loading stages and real progress shares
+  "verifySirenEcho",             // siren echo rule between tall buildings
+  "verifyCrumple",               // vehicle crumple zone rule and limit
   "verifyCaseSearch",            // Medical Education Mode case search
   "verifyCaseBoardText",         // station call board text
   "verifyKeyList",               // pause menu key list data

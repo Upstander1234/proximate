@@ -35,7 +35,7 @@ export function createEmergencyControls(materials) {
     const k = /^Btn_([A-Z]+)/.exec(name);
     if (k) btn.set(k[1], { m, base: m.metadata?.base?.clone?.() ?? new Color3(0.2, 0.2, 0.2) });
   }
-  let ctx = null, siren = null;
+  let ctx = null, siren = null, echoPlan = null;
   // Loudness at the listener. A 100 W horn on the roof reads about 110 dB at
   // 3 m in front of the truck and the cab is behind the firewall and closed
   // windows, so standing outside is far louder than sitting in it. Neither
@@ -51,6 +51,12 @@ export function createEmergencyControls(materials) {
     siren?.setVolume(volumeNow());
   }
 
+  /** The building echo plan for the siren's current place (../audio/sirenEcho.js). */
+  function setEcho(plan) {
+    echoPlan = plan;
+    siren?.setEcho(plan);
+  }
+
   function audioStart() {
     if (ctx) return;
     try {
@@ -60,6 +66,7 @@ export function createEmergencyControls(materials) {
       ctx.resume?.();
       siren = createSiren(ctx);
       siren.setVolume(volumeNow()); // see VOLUME
+      if (echoPlan) siren.setEcho(echoPlan);
     } catch { ctx = null; }
   }
 
@@ -134,5 +141,5 @@ export function createEmergencyControls(materials) {
     siren?.update(dt, 1);
   }
 
-  return { state, isDown, press, release, blast, setListener, setVolume, update, audioStart, get audioCtx() { return ctx; } };
+  return { state, isDown, press, release, blast, setListener, setVolume, setEcho, update, audioStart, get audioCtx() { return ctx; } };
 }
