@@ -1,5 +1,8 @@
 name: apply-ankle-call
-on: workflow_dispatch
+on:
+  push:
+    branches: [fix/ankle-call]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
