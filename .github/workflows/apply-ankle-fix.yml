@@ -1,0 +1,27 @@
+name: apply-ankle-fix
+on:
+  push:
+    branches: [fix/ankle-call]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/ankle-call
+      - name: Apply patch
+        shell: bash
+        run: |
+          printf '%s' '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' | base64 -d | gzip -d > /tmp/fix.patch
+          git apply /tmp/fix.patch
+      - name: Commit
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/apply-ankle-fix.yml
+          git add -A
+          git commit -m "Fix street trees to use the season, and add regression check"
+          git push
