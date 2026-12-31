@@ -20,12 +20,15 @@
 export const MAX_DISTORTION = 0.25;
 
 /**
- * prop id -> [file, yaw in degrees, tiles along the box's width]. Yaw 90 turns the model so its own
+ * prop id -> [file, yaw in degrees, tiles along the box's width, options?]. Yaw 90 turns the model so its own
  * x runs along the plan's depth, for the pieces the kit draws lengthways; 180 turns it round. The percentage is the
- * measured distortion at that fit.
+ * measured distortion at that fit. Options: `uniform` scales every axis alike to fit inside the box
+ * (no stretch, for a piece whose box is bigger than the thing); `tint` sets the model's material color.
  */
 export const MODELS = {
-  binsHall: ["library/furniture/trashcan", 0, 2],                   // 24%  "Two trash bins inside the street door"
+  // Two bins in the hall: scaled evenly, not stretched to the box, and tinted dark gray so they
+  // read as bins rather than pale pillars.
+  binsHall: ["library/furniture/trashcan", 0, 2, { uniform: true, tint: "#4A5054" }], // 0%, "Two trash bins inside the street door"
   counter: ["library/furniture/kitchenSink", 90, 1],                // 22%  the tap end the look line stacks dishes at
   stove: ["library/furniture/kitchenStove", 90, 1],                 // 17%
   fridge: ["library/furniture/kitchenFridgeLarge", 0, 1],           // 18%
