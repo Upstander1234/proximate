@@ -71,7 +71,7 @@ export const dispatch = {
       s.incidents[id] = {
         id, status: "pending", priority: null, type: null, address: null, patients: null,
         calls: [], units: [], unitStatus: {}, reported: {}, notes: [], destination: null, disposition: null,
-        responseMode: null,
+        responseMode: null, timers: {},
         times: { created: t },
       };
       return true;
@@ -137,6 +137,15 @@ export const dispatch = {
       const next = mode === "auto" ? null : mode;
       if (inc.responseMode === next) return false;
       inc.responseMode = next;
+      return true;
+    },
+    /** A status timer flagged a unit on this incident: once per unit, status and start time. */
+    timer(s, { incident, unit, status, limitS, since }) {
+      const inc = need(s.incidents, incident, "incident");
+      inc.timers ??= {};
+      const key = `${unit}:${status}:${since}`;
+      if (inc.timers[key]) return false;
+      inc.timers[key] = { unit, status, limitS, since };
       return true;
     },
     /** The dispatcher ends an incident: a cancel, a refusal, a duplicate. */

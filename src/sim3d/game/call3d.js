@@ -246,7 +246,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // after the camera was placed: the eye trailed the cab by a frame at speed.
   scene.physicsEnabled = false;
 
-  const look = installPhotoreal(scene, { quality: settings.get().graphicsQuality });
+  const look = installPhotoreal(scene, { quality: settings.get().graphicsQuality, autoLower: settings.get().autoLowerGraphics });
   const mat = (r, g, b) => { const m = new StandardMaterial("m", scene); m.diffuseColor = new Color3(r, g, b); return m; };
 
   const qs = new Map(Object.entries(params));   // same .get() shape as the page query
@@ -2627,8 +2627,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (walkUp) { roomTone = createRoomTone(ctx, senses.ambientOut()[0] ?? ctx.destination); roomTone.setVolume(ambientGain(settings.get())); }
   }
   on("keydown", startSound, { once: true });
-  let quality = settings.get().graphicsQuality;
-  settings.subscribe((v) => { if (v.graphicsQuality !== quality) look.setQuality((quality = v.graphicsQuality)); });
+  let quality = settings.get().graphicsQuality, autoLower = settings.get().autoLowerGraphics;
+  settings.subscribe((v) => {
+    if (v.graphicsQuality !== quality) look.setQuality((quality = v.graphicsQuality));
+    if (v.autoLowerGraphics !== autoLower) look.setAutoLower((autoLower = v.autoLowerGraphics));
+  });
   // The weather's grip and the call speed (the look and sound of the weather are immersion.js's).
   settings.subscribe((v) => { patientRt?.setSpeed(v.callSpeed); });
   settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); rail?.setVolume(ambientGain(v)); roomTone?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });

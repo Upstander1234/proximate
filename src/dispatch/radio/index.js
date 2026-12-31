@@ -5,6 +5,7 @@
 //
 // attachCrews(dispatch, opts) -> {
 //   say(unitId | "all", text, t)   the dispatcher keys up; the crew answers if it is an AI one
+//   welfare(unitId, t)             the dispatcher checks on a quiet crew on a call; recorded on the radio
 //   claim(unitId), unclaim(unitId) a person plays this unit: it is paged and updated, never driven
 //   crew(unitId)                   that unit's radio and status keys (./field.js), for the person
 //   step(t), dispose()
@@ -23,6 +24,7 @@ import { rolesOf } from "../core/crewRoles.js";
 import { fireAt } from "../../incident/domains/fires.js";
 import { isPoliceOnly } from "../police/patrolTypes.js";
 import { responseModeOf } from "../core/response.js";
+import { welfareText } from "../core/timers.js";
 
 const ACK_S = [4, 10], TURNOUT_S = [20, 50], REPLY_S = [3, 6], ON_SCENE_S = [2, 4];
 const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
@@ -383,6 +385,15 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     if (c && !c.claimed) later(between(REPLY_S), "answer", unitId, words);
   }
 
+  /** Check on a quiet crew on a call: a recorded welfare radio call; an AI crew answers its status. */
+  function welfare(unitId, t = now) {
+    const view = dispatch.unit(unitId), c = unitId === "all" ? null : crewOf(unitId);
+    if (!view?.incident) return false;
+    dispatch.radio({ from: "dispatch", to: unitId, unit: c ? unitId : null, kind: "welfare", text: welfareText(view.callsign), incident: view.incident }, t);
+    if (c && !c.claimed) later(between(REPLY_S), "answer", unitId, "status");
+    return true;
+  }
+
   // ---- What is due ----
   /** At the hospital door: the patient, as the crew last found them, and who is handing over. */
   function handoff(c) {
@@ -448,7 +459,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   }
 
   return {
-    say, step, save,
+    say, welfare, step, save,
     claim(unitId) { const c = crewOf(unitId); c.claimed = true; c.gen++; c.incident = dispatch.unit(unitId).incident; dispatch.stop(unitId); },
     unclaim(unitId) { const c = crewOf(unitId); c.claimed = false; c.gen++; c.stage = "idle"; },
     crew: (unitId) => crewOf(unitId).radio,

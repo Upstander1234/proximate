@@ -7,6 +7,7 @@ import { HDRCubeTexture, HemisphericLight, DirectionalLight, Vector3, Color3, Ca
 import { cullShadowCasters } from "./shadowCull.js";
 import { createQualityGovernor, isQuality } from "./qualityGovernor.js";
 import { isTouchDevice } from "../ui/touchControls.js";
+import { showQualityNotice } from "../ui/qualityNotice.js";
 
 const SUN = new Vector3(-0.4, -1, 0.3);
 // With shadows on, the sun is stronger and the fill light outdoors weaker than the levels the
@@ -34,7 +35,7 @@ function rebuildQuietly(scene, pipeline) {
   }
 }
 
-export function installPhotoreal(scene, { quality = "medium" } = {}) {
+export function installPhotoreal(scene, { quality = "medium", autoLower = true } = {}) {
   const base = import.meta.env?.BASE_URL ?? "/";
   scene.materials.forEach((m) => { m.maxSimultaneousLights = MAX_LIGHTS; });
   scene.onNewMaterialAddedObservable.add((m) => { m.maxSimultaneousLights = MAX_LIGHTS; });
@@ -151,15 +152,17 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
   }
   // The quality setting is the ceiling. A governor watches the frame time and steps the picture
   // down when the frame rate stays low (render/qualityGovernor.js); it never raises the quality.
-  let requested = isQuality(quality) ? quality : "medium", applied = requested;
+  let requested = isQuality(quality) ? quality : "medium", applied = requested, auto = autoLower !== false;
   const governor = createQualityGovernor({ start: requested });
   set(applied);
   scene.onBeforeRenderObservable.add(() => {
+    if (!auto) return;
     const next = governor.sample(scene.getEngine().getDeltaTime());
     if (!next || next === applied) return;
     const from = applied;
     applied = next;
     set(next);
+    showQualityNotice(next);
     try { globalThis.dispatchEvent?.(new CustomEvent("px-quality-step", { detail: { from, to: next, why: "frame rate" } })); } catch { /* no DOM events here */ }
   });
   return { sun, bounce, sky: paint,
@@ -174,6 +177,14 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
       requested = lv;
       governor.request(lv);
       if (lv !== applied) { applied = lv; set(lv); }
+    },
+    /** Turn automatic lowering on or off. Turning it off restores the player's quality setting. */
+    setAutoLower(on) {
+      const want = on !== false;
+      if (want === auto) return;
+      auto = want;
+      governor.request(requested);
+      if (applied !== requested) { applied = requested; set(applied); }
     },
     setLevels(next) { levels = next; light(); },
     setWeather(next) { wx = next; light(); },

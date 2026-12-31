@@ -343,8 +343,8 @@ export default function DispatchCenter({ onExit }) {
             </div>
             <div className="dx-col">
               <IncidentList view={view} incident={incident} onSelect={select} />
-              <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} onCallBack={callBack} air={shift.air} fireground={shift.fireground} pursuits={shift.pursuits} />
-              <UnitRoster view={view} selected={picked} onSelect={select} dispatch={shift.dispatch} act={act} fireground={shift.fireground} stops={shift.stops} />
+              <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} onCallBack={callBack} air={shift.air} fireground={shift.fireground} pursuits={shift.pursuits} crews={shift.crews} />
+              <UnitRoster view={view} selected={picked} onSelect={select} dispatch={shift.dispatch} act={act} fireground={shift.fireground} stops={shift.stops} crews={shift.crews} />
             </div>
           </div>
         </div>

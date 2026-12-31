@@ -314,7 +314,7 @@ function ApparatusCheck({ unit, fireground, act }) {
   );
 }
 
-export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack, air = null, fireground = null, pursuits = null }) {
+export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack, air = null, fireground = null, pursuits = null, crews = null }) {
   const [note, setNote] = useState("");
   const inc = incident;
   const unit = (id) => view.units.find((u) => u.id === id);
@@ -354,6 +354,13 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
             </span>
           ))}
           {!assigned.length && inc.open ? <span className="dx-hot">No unit assigned</span> : null}
+          {assigned.filter((u) => u.timer).map((u) => (
+            <span key={`timer-${u.id}`} className="dx-hot" role="status">Flag: {u.callsign} {u.label.toLowerCase()} for {elapsed(u.timer.ageS)}</span>
+          ))}
+          {assigned.filter((u) => u.welfare?.due).map((u) => (
+            <button key={`welfare-${u.id}`} type="button" className="dx-btn" title={`${u.callsign} has been quiet for ${elapsed(u.welfare.quietS)}`}
+              onClick={() => act(() => { if (!crews?.welfare(u.id)) throw new Error(`${u.callsign} could not be raised.`); })}>Check on crew ({u.callsign})</button>
+          ))}
           {inc.open ? view.calls.filter((c) => inc.calls.includes(c.id) && c.state === "ended").slice(-1).map((c) => (
             <button type="button" key={c.id} className="dx-btn" onClick={() => onCallBack(c.id)}>Call back {c.phone}</button>
           )) : null}
@@ -458,7 +465,7 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
   );
 }
 
-export function UnitRoster({ view, selected, onSelect, dispatch, act, fireground = null, stops = null }) {
+export function UnitRoster({ view, selected, onSelect, dispatch, act, fireground = null, stops = null, crews = null }) {
   const free = view.units.filter((u) => u.status === "available" && !u.incident).length;
   return (
     <Section title="Units" right={`${free} of ${view.units.length} free`} grow={3}>
@@ -471,7 +478,7 @@ export function UnitRoster({ view, selected, onSelect, dispatch, act, fireground
           <button type="button" className={`dx-row ${on ? "dx-sel" : ""}`} style={{ gridTemplateColumns: "88px minmax(0,1fr) auto" }}
             onClick={() => onSelect({ kind: "unit", id: u.id })}>
             <b className="dx-mono">{u.callsign}</b>
-            <span style={{ color: UNIT_COLORS[u.status] }}>{u.label}{u.incident ? `, ${u.incident}` : ""}{u.etaS != null ? ` ${elapsed(u.etaS)}` : ""}</span>
+            <span style={{ color: UNIT_COLORS[u.status] }}>{u.label}{u.incident ? `, ${u.incident}` : ""}{u.etaS != null ? ` ${elapsed(u.etaS)}` : ""}{u.timer ? <b className="dx-hot"> Flag: {Math.round(u.timer.limitS / 60)} min+</b> : null}</span>
             <span className="dx-mono dx-dim">{u.level ?? u.agency.toUpperCase()}</span>
             {on ? (
               <span className="dx-dim" style={{ gridColumn: "1 / -1" }}>
@@ -485,6 +492,10 @@ export function UnitRoster({ view, selected, onSelect, dispatch, act, fireground
           {on ? (
             <div className="dx-pad dx-sel">
               <button type="button" className="dx-btn" disabled={!!u.incident} title={u.incident ? "This unit is on a call" : undefined} onClick={toggle}>{out ? "Put back in service" : "Take out of service"}</button>
+              {u.welfare?.due && crews ? (
+                <button type="button" className="dx-btn" onClick={() => act(() => { if (!crews.welfare(u.id)) throw new Error(`${u.callsign} could not be raised.`); })}>Check on crew</button>
+              ) : null}
+              {u.welfare && !u.welfare.due ? <span className="dx-dim">Crew quiet for {elapsed(u.welfare.quietS)}. Welfare check sent.</span> : null}
               {stops && u.agency === "police" && !u.incident && (u.status === "available" || u.status === "clear") ? (
                 <>
                   <button type="button" className="dx-btn" onClick={() => act(() => { if (!stops.start(u.id, dispatch.time, { kind: "vehicle" })) throw new Error("That patrol unit cannot start a stop now."); })}>Start traffic stop</button>
