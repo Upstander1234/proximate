@@ -15,6 +15,7 @@ import { PROCS } from "../../data/procedures.js";
 import { createRefusal } from "./refusal.js";
 import { createFamily } from "./family.js";
 import { callerRoleForCall } from "./callerRole.js";
+import { isLateNightHour, doorAnswerDelayS, nightDoorGreeting } from "./nightDoor.js";
 
 const STEP = 0.1;
 
@@ -32,7 +33,7 @@ const shared = (host) => new Proxy({}, {
  * the full controls) the state and the engine's steps belong to it: this reads the same patient, and
  * what the player's hands do is written into it.
  */
-export function createPatientRuntime(scenario = "od", { host = null, callerPast = null, callerRole = null } = {}) {
+export function createPatientRuntime(scenario = "od", { host = null, callerPast = null, callerRole = null, hour = 12 } = {}) {
   const sc = typeof scenario === "string" ? loadScenario(scenario) : scenario;
   const { S, pr, Subj, Poss } = sc;
   const s = host ? shared(host) : { scen: sc.custom ? "custom" : sc.key, customParams: sc.custom, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
@@ -66,6 +67,9 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   // Whether the crew are close enough to the caller to be asked something and answer it. The scene
   // knows; with no scene they are, once they have arrived.
   let crewNear = true;
+  // At the door late at night the person gets there and answers more slowly. This is greeting
+  // behaviour only: no patient state is read for it and none is written.
+  let doorAt = null, doorAnswered = false;
 
   // Call speed: how many seconds the patient lives for each second on the player's clock.
   // What is seen (breathing, retching) and the hands keep real time.
@@ -142,12 +146,23 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
       refusalState = r.state;
       if (r.state !== "quiet") changes.push({ kind: "refusal", state: r.state, capacity: r.capacity, drive: +r.drive.toFixed(2) });
     }
-    // The person who called it in, reacting to what they can see.
+    // The person who called it in, reacting to what they can see. Late at night they are asleep
+    // at the door: they take a few seconds to answer and do not react before they have.
+    const near = s.onSceneAt != null && crewNear;
+    if (!near) doorAt = null;
+    else if (doorAt == null) doorAt = s.t;
+    const late = isLateNightHour(hour);
+    const answering = late && !doorAnswered;
+    const waited = near ? s.t - doorAt : 0;
+    const answerNow = answering && near && waited >= doorAnswerDelayS(hour, () => 0.5);
     const f = family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld),
-      canHear: s.onSceneAt != null && crewNear, seizing: !!pat.seizing });
+      canHear: near && !(late && !doorAnswered), seizing: !!pat.seizing });
     pres.family = { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering };
     // The first time the crew are there to be told, what they missed; it stands in for any reaction.
-    const missed = s.onSceneAt != null && crewNear ? family.recap() : null;
+    const missed = near && (!answering || answerNow)
+      ? family.recap(answering ? { greeting: nightDoorGreeting(hour, (sc.key ?? "").length + family.label.length) } : {})
+      : null;
+    if (answerNow) doorAnswered = true;
     const say = missed ?? f.say;
     if (say) changes.push({ kind: "bystanderSays", say: `${family.label.toUpperCase()}: ${say}` });
   }
@@ -294,7 +309,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   const baseOrder = () => S.micn?.({ ...s, patient: activePatient(s) }, host ? latest() : physio(s)) ?? null;
 
   return {
-    scenario: sc, conclude, baseOrder,
+    scenario: sc, hour, conclude, baseOrder,
     /** The crew is at the patient's side: scripted events start their clocks. */
     arrive() {
       if (!host) { s.onSceneAt ??= s.t; return; }

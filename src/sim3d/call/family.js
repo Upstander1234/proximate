@@ -241,11 +241,11 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
    * recorded. Null if told already, or if nothing changed and hardly any time has passed (no drive
    * to speak of).
    */
-  function recap() {
+  function recap({ greeting = null } = {}) {
     const { first: a, last: b, stopped, woke, fit, blue } = state.watched;
     if (state.recapped || !a) return null;
     state.recapped = true;
-    const hello = past?.met ? GREETINGS[past.attitude] ?? GREETINGS.familiar : null;
+    const hello = greeting ?? (past?.met ? GREETINGS[past.attitude] ?? GREETINGS.familiar : null);
     const out = [];
     if (stopped) out.push(b.stopped ? `${Subj} stopped breathing.` : `${Subj} stopped breathing for a bit, then started again.`);
     else if (a.stopped && !b.stopped) out.push(`${Subj} started breathing again.`);
@@ -273,7 +273,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
 
     if (!out.length && b.t - a.t < RECAP_QUIET_S && !hello) return null;
     state.lastSpokeAt = b.t;
-    if (!out.length && b.t - a.t >= RECAP_QUIET_S) out.push("Nothing's really changed since I called, not that I can tell.");
+    if (!out.length && !hello && b.t - a.t >= RECAP_QUIET_S) out.push("Nothing's really changed since I called, not that I can tell.");
     return `"${[hello, ...out].filter(Boolean).join(" ")}"`;
   }
 

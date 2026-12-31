@@ -2,7 +2,7 @@
 // is pulled as tight as they pull it, the rod turns as far as they wind it, and it stays only if it
 // is let go lying in its clip. Nothing says where, how tight or how far: the wound stops welling
 // when the artery is closed. The 2D game's own procedure is given once it is clipped and working.
-import { Vector3, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
+import { Vector3, MeshBuilder, StandardMaterial, Color3, DynamicTexture } from "@babylonjs/core";
 import { woundSite, faceAlong } from "./sites.js";
 import { createTourniquet } from "./rules.js";
 import { playHand } from "../audio/handSounds.js";
@@ -22,8 +22,23 @@ export function createTourniquetTool({ scene, patient, handsOn, wound, onClip })
   const rod = piece(MeshBuilder.CreateCylinder("tq_rod", { height: 0.12, diameter: 0.014, tessellation: 12 }, scene), plastic);
   const clip = piece(MeshBuilder.CreateBox("tq_clip", { width: 0.022, height: 0.012, depth: 0.03 }, scene), red);
   const tail = piece(MeshBuilder.CreateBox("tq_tail", { width: 0.036, height: 0.003, depth: 1 }, scene), webbing);
+  // The marker time on a white tape label clipped beside the windlass, readable after the hands leave.
+  const labelTex = new DynamicTexture("tq_label_tex", { width: 256, height: 96 }, scene, true);
+  const labelMat = new StandardMaterial("tq_label_mat", scene);
+  labelMat.diffuseTexture = labelTex; labelMat.emissiveTexture = labelTex;
+  labelMat.specularColor = Color3.Black(); labelMat.backFaceCulling = false;
+  mats.push(labelMat);
+  const label = piece(MeshBuilder.CreatePlane("tq_label", { width: 0.052, height: 0.02 }, scene), labelMat);
 
-  let tq = createTourniquet(), x = -0.12, y = -0.04, holding = null, site = null;
+  let tq = createTourniquet(), x = -0.12, y = -0.04, holding = null, site = null, labelText = "";
+
+  function writeLabel(text) {
+    const ctx = labelTex.getContext();
+    ctx.fillStyle = "#f4f1e6"; ctx.fillRect(0, 0, 256, 96);
+    ctx.fillStyle = "#171717"; ctx.font = "bold 58px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, 128, 50);
+    labelTex.update();
+  }
 
   /** Where the band sits on the limb `d` meters above the wound. */
   const around = (s, d) => {
@@ -35,6 +50,7 @@ export function createTourniquetTool({ scene, patient, handsOn, wound, onClip })
   function draw(s, hands) {
     const on = tq.wrapped;
     for (const m of [band, rod, clip, tail]) m.setEnabled(on);
+    label.setEnabled(on && !!labelText);
     flat.setEnabled(!on && !!hands);
     if (!on) return null;
     const { center, top, girth } = around(s, tq.at);
@@ -46,6 +62,12 @@ export function createTourniquetTool({ scene, patient, handsOn, wound, onClip })
     const dir = s.along.scale(Math.cos(tq.angle)).add(across.scale(Math.sin(tq.angle)));
     rod.position.copyFrom(top.add(s.n.scale(0.012))); faceAlong(rod, dir, s.n);
     clip.position.copyFrom(top.add(s.along.scale(0.05)).add(s.n.scale(0.004))); faceAlong(clip, s.n, s.along);
+    if (labelText) {
+      label.position.copyFrom(top.add(s.along.scale(0.05)).add(s.n.scale(0.008)));
+      const z = s.n.normalizeToNew(), y = s.along.normalizeToNew(), x = Vector3.Cross(y, z).normalize();
+      label.rotationQuaternion = null;
+      label.rotation = Vector3.RotationFromAxis(x, y, z);
+    }
     // The loose end of the strap, toward the player, shorter as it is pulled through.
     const free = 0.14 - 0.08 * tq.tight;
     const from = center.add(s.side.scale(girth * 0.6)).add(s.n.scale(girth * 0.8));
@@ -113,11 +135,20 @@ export function createTourniquetTool({ scene, patient, handsOn, wound, onClip })
       handsOn.hold({ R, pose: holding ? "wrap" : "pinch", grip: holding ? 1 : 0.4,
         L: drawn.top.add(view.right.scale(-0.08)).add(view.n.scale(0.01)), poseL: "rest", gripL: 0.6, ...grips });
     },
+    /** Write the time on the clipped tourniquet. */
+    mark(clockText) {
+      labelText = String(clockText ?? "").trim();
+      if (labelText) writeLabel(labelText);
+      const s = tq.locked ? woundSite(patient, wound) : null;
+      if (s && patient.root.isEnabled()) draw(s, false);
+      else label.setEnabled(false);
+      return labelText;
+    },
     /** A clipped tourniquet stays on the limb after the hands leave it. */
     settle() {
       const s = tq.locked ? woundSite(patient, wound) : null;
       if (s && patient.root.isEnabled()) draw(s, false);
-      else for (const m of [band, flat, rod, clip, tail]) m.setEnabled(false);
+      else for (const m of [band, flat, rod, clip, tail, label]) m.setEnabled(false);
     },
     get occluding() { return tq.occluding; },
     /** For checks: the rules' own state and where the hand is along the limb. */
@@ -126,6 +157,6 @@ export function createTourniquetTool({ scene, patient, handsOn, wound, onClip })
     aim(nx, ny) { x = nx; y = ny; },
     /** For checks: where the hand has to be, in the player's own x and y, to be `d` up the limb. */
     reach(d, out = 0) { const t = site.along.scale(d).add(site.n.scale(out)); return { x: Vector3.Dot(t, site.right), y: Vector3.Dot(t, site.away) }; },
-    dispose() { for (const m of made) m.dispose(); for (const m of mats) m.dispose(); },
+    dispose() { for (const m of made) m.dispose(); for (const m of mats) m.dispose(); labelTex.dispose(); },
   };
 }

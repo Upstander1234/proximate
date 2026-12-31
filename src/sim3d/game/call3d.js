@@ -45,6 +45,7 @@ import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
 import { partnerStats } from "../../call/partnerTraits.js";
 import { partnerById } from "../../call/partnerRoster.js";
+import { startSeatPlan } from "../../call/crewRole.js";
 import { createPartnerMover } from "../people/partnerMover.js";
 import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
@@ -377,6 +378,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const interior = model && TYPE === "III" && qs.get("interior") !== "0"
     ? await attachVehicleInterior(scene, model.host, publicUrl("/models/ambulance_type3_interior.glb"), { lightDir: new Vector3(-0.4, -1, 0.3) })
     : null;
+  // The start menu's crew choice (call/crewRole.js): either the player drives or the partner does
+  // and the player rides in the patient compartment. Patrol, co-op, on-scene tests and story calls
+  // stay as they were. The partner's own driving rules are reused below, not rebuilt.
+  const seatPlan = startSeatPlan({ preference: qs.get("crewRole") ?? qs.get("seat"), interior: !!interior,
+    patrol: PATROL, onScene: ON_SCENE, bystander: BYSTANDER, coop: !!coop });
+  const START_BACK = seatPlan.partnerDrives;
   // Attendant's eye in chassis space: the CPR seat at the head of the cot, facing
   // the rear. Model frame x 0.15-0.75 and pan top 1.50 m (the asset spec), mapped
   // to Babylon (x negated, Blender y negated), plus a 0.75 m seated eye height
@@ -406,6 +413,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const SEED = Number(qs.get("seed") ?? 7);
   const rng = mulberry32(SEED);
   let partnerPerson = null, seatPartner = null;
+  let partnerAtWheel = START_BACK;
+  const partnerSeatX = () => (partnerAtWheel ? -0.46 : 0.46);
   // Who the player picked on the start menu (call/partnerRoster.js). Story and test calls pick
   // nobody, and get the partner drawn off the seed below.
   const crewmate = partnerById(qs.get("partner"));
@@ -415,13 +424,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Thigh underside rests on the cushion: the hip joint sits 0.849 m above the feet
     // for build b (0.90 * 1.65/1.75), minus the 0.085 m thigh radius: 0.76 m. Build a: 0.815 m.
     const seatDrop = partner.seatDrop ?? (crewmate?.look.build === "a" ? 0.815 : 0.76);
-    partner.root.position.set(0.46, SEAT.top - seatDrop, SEAT.back + 0.12);
+    partner.root.position.set(partnerSeatX(), SEAT.top - seatDrop, SEAT.back + 0.12);
     partner.setPose("sit");
     seatPartner = () => {
       partner.root.parent = model.host;
       partner.root.rotationQuaternion = null;
       partner.root.rotation.set(0, 0, 0);
-      partner.root.position.set(0.46, SEAT.top - seatDrop, SEAT.back + 0.12);
+      partner.root.position.set(partnerSeatX(), SEAT.top - seatDrop, SEAT.back + 0.12);
       partner.setPose("sit");
     };
     partnerPerson = partner;
@@ -483,7 +492,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   progress.begin("props");
   await new Promise((resolve) => setTimeout(resolve, 0));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
-  const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: peopleMemory?.about(`caller:${casualtyId}`) }) : null;
+  const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: peopleMemory?.about(`caller:${casualtyId}`), hour: CALL_HOUR }) : null;
   if (patientRt) patientRt.hour = CALL_HOUR; // what the patient says when asked the time
   // F12 console: proximate.help().
   if (patientRt) ac.signal.addEventListener("abort", registerPatientSource("3D", () => ({ patient: patientRt.patient })));
@@ -765,7 +774,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Views, cycled by C: the driver's seat (the default), the attendant seat in the
   // back when there is a compartment to sit in, then an outside chase view.
   const VIEWS = interior ? ["cab", "back", "chase"] : ["cab", "chase"];
-  let view = qs.get("cam") === "chase" ? "chase" : (qs.get("cam") === "back" && interior ? "back" : "cab");
+  let view = qs.get("cam") === "chase" ? "chase"
+    : (START_BACK || (qs.get("cam") === "back" && interior) ? "back" : "cab");
 
   const keys = new Set();
   // On foot: F gets out at the driver's door, and back in when standing at it.
@@ -920,7 +930,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const patientNeed = needFromCall({ age: sc.age, reported: { burnPercent } });
   const transport = world && !PATROL ? createTransport({ map: MAP, hospitalId: MAP.hospitalId, log: call?.log ?? [], now: () => clock.simTime,
     board: hospitalBoard, need: patientNeed, startHour: CALL_HOUR }) : null;
-  let partnerDriver = null, roadGraph = null;
+  let partnerDriver = null, partnerDest = null, roadGraph = null;
   /** The partner at the wheel, slower and gentler in the corners when the weather calls for it. */
   const createPartnerDriver = (poly) => {
     const w = senses.conditions();
@@ -950,23 +960,48 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return end ? extendToBay(poly, end.x, end.y, { stopShort: end.stopShort }) : poly;
   }
   function togglePartnerDriving() {
-    if (partnerDriver) { partnerDriver = null; return false; }
+    if (partnerDriver) {
+      partnerDriver = null; partnerDest = null;
+      partnerAtWheel = false;
+      if (mover?.mode === "seat") seatPartner();
+      return false;
+    }
     // Your partner drives with you aboard, not off and away while you stand in the street.
     if (foot.active) { say("You are not in the ambulance."); return false; }
     const poly = routeToHospital();
     if (!poly) return false;
     partnerDriver = createPartnerDriver(poly);
+    partnerDest = "hospital";
     if (transport?.state.phase === "scene" || transport?.state.phase === "loading") {
       // The patient leaves the scene on the cot, in the mount, or not at all.
       if (cot && !(cot.state.site === "mount" && cot.state.patient)) {
         say("The patient is not loaded yet.");
-        partnerDriver = null;
+        partnerDriver = null; partnerDest = null;
         return false;
       }
       if (!transport.state.patientAboard) transport.loadPatient(clock.simTime);
       transport.depart(clock.simTime);
     }
+    partnerAtWheel = true;
+    if (mover?.mode === "seat") seatPartner();
     doors?.set(["driver", "passenger", "rearDriver", "rearCurb", "side"], false); // nobody pulls away with a door swinging
+    return true;
+  }
+  /** The road from where the truck is to the curb at this call. */
+  function sceneRoutePoly() {
+    const stop = curbStop(MAP, MAP.callAddress);
+    const poly = routeTo(stop.node, null);
+    return poly ? endAtCurb(poly, stop) : null;
+  }
+  /** When the player chose to ride in the back, the partner drives to the call with the existing driver. */
+  function startPartnerToScene() {
+    if (partnerDriver || !START_BACK || foot.active || view !== "back") return false;
+    const poly = sceneRoutePoly();
+    if (!poly) return false;
+    partnerDriver = createPartnerDriver(poly);
+    partnerDest = "scene";
+    partnerAtWheel = true;
+    if (mover?.mode === "seat") seatPartner();
     return true;
   }
   // The cot's own steps, done on foot. Nothing here does a step for the player,
@@ -1163,14 +1198,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const out = [{ id: "watch", label: "Check your watch", run: () => say(`Your watch reads ${clockHM(CALL_HOUR, clock.simTime)}.`) }];
     if (ctx.onFoot) {
       const d = doorPoint(), p = foot.position;
-      if (!BYSTANDER) out.push({ id: "getin", label: `Get in the ${MY_DOOR}'s seat`,
+      if (!BYSTANDER) out.push({ id: "getin", label: START_BACK ? "Get in the ambulance" : `Get in the ${MY_DOOR}'s seat`,
         disabled: Math.hypot(p.x - d.x, p.z - d.z) > 2.0, reason: `You are not at the ${MY_DOOR}'s door.`,
         run: () => toggleFoot() });
     } else {
       out.push({ id: "getout", label: "Get out", disabled: veh.speed() > 1.0,
         reason: "Not while the ambulance is rolling.", run: () => toggleFoot() });
       if (interior && view === "cab") out.push({ id: "seatback", label: "Move to the attendant seat", run: () => { view = "back"; } });
-      if (interior && view === "back") out.push({ id: "seatcab", label: "Move to the driver's seat", run: () => { view = "cab"; } });
+      if (interior && view === "back") out.push({ id: "seatcab",
+        label: partnerDriver ? "Take the wheel from your partner" : "Move to the driver's seat",
+        run: () => { partnerDriver = null; partnerDest = null; partnerAtWheel = false; if (mover?.mode === "seat") seatPartner(); view = "cab"; } });
       if (transport && partnerDriveOffered({ partnerDriving: !!partnerDriver, patientAboard: transport.state.patientAboard,
         transportPhase: transport.state.phase, cotHasPatient: !!cot?.state.patient, cotSite: cot?.state.site ?? null }))
         out.push({ id: "partner", label: () => (partnerDriver ? "Take the wheel back" : "Have your partner drive to the hospital"),
@@ -2020,7 +2057,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const p = scenePeople[who];
     return p && scene.activeCamera ? Vector3.Distance(scene.activeCamera.globalPosition, p.root.getAbsolutePosition()) : Infinity;
   };
-  const voice = sceneUi ? createTalkVoice({ scenario: sc, runtime: patientRt, config: ai, distanceTo,
+  const voice = sceneUi ? createTalkVoice({ scenario: sc, runtime: patientRt, config: ai, distanceTo, hour: CALL_HOUR,
     output: senses.voiceOutput, onLine: senses.onLine, onSpeak: senses.onSpeak }) : null;
   if (voice) { sceneUi.setTalk(voice); voice.prefetch(); }
   const offAi = ai.subscribe((_, k) => { if (k === "provider" || k === "browserModel" || k === "backupModel" || k === "voice") voice?.prefetch(); });
@@ -2566,13 +2603,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (!poly) return;
       if (controls && !controls.state.lights) controls.press("LIGHTS");
       if (controls && controls.state.siren === "OFF") controls.press("WAIL");
-      partnerDriver = createPartnerDriver(poly);
+      partnerDriver = createPartnerDriver(poly); partnerDest = "scene";
     },
     arrived: () => {
       if (!partnerDriver) return false;
       const done = partnerDriver.isDone()
         || emsStuck(clock.simTime, veh.forwardSpeed(), Math.hypot(chassis.position.x - curb.x, chassis.position.z - curb.y));
-      if (done) { partnerDriver = null; if (controls && controls.state.siren !== "OFF") controls.press(controls.state.siren); }
+      if (done) { partnerDriver = null; partnerDest = null; if (controls && controls.state.siren !== "OFF") controls.press(controls.state.siren); }
       return done;
     },
   };
@@ -2784,7 +2821,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   incident.on("road", () => {
     toHospital = null; toHospitalAt = -Infinity;
     if (!partnerDriver || patrol) return;
-    const poly = routeToHospital();
+    const poly = partnerDest === "scene" ? sceneRoutePoly() : routeToHospital();
     if (poly) partnerDriver = createPartnerDriver(poly);
   });
   // Building fires (world/fire.js draws the incident's). ?fire starts one a short way off, already
@@ -2829,6 +2866,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const n = clock.advance(((now - last) / 1000) * TIME_SCALE); last = now;
     const dtS = n / 60;   // simulated seconds this frame, the same unit the cot and the peds take
     touchUi?.update();
+    // Riding in the patient compartment: once the call drops, the partner drives to the scene.
+    if (START_BACK && !patrol && call && call.state.phase === "enroute" && call.state.arrivedAt == null
+      && !partnerDriver && !foot.active && view === "back") startPartnerToScene();
+    if (!patrol && partnerDest === "scene" && partnerDriver) {
+      const stop = curbStop(MAP, MAP.callAddress);
+      const done = partnerDriver.isDone()
+        || emsStuck(clock.simTime, veh.forwardSpeed(), Math.hypot(chassis.position.x - stop.x, chassis.position.z - stop.y));
+      if (done) { partnerDriver = null; partnerDest = null; }
+    }
     veh.input.analogSteer = false;
     veh.input.steer = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
     // The mouse's wheel steers when neither key is down; a key takes over from straight.
@@ -2849,8 +2895,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (v > 0.5) veh.input.brake = back; else { veh.input.reverse = true; veh.input.throttle = 0.35 * back; }
     }
     if (foot.active) keys.clear();
-    // On foot, or climbing in or out while the door swings: the truck holds.
-    if (foot.active || throughDoor) { veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; wheel.reset(); }
+    // On foot, climbing in or out while the door swings, or riding in the back with the partner
+    // driving: the player's keys do not drive the truck.
+    if (foot.active || throughDoor || (START_BACK && view === "back")) { veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; wheel.reset(); }
     // The partner overwrites the inputs the keys just wrote, so the two can never
     // fight over the wheel. They look at the road again before every physics step: steering
     // once a frame from one old position drove the truck off the road on a slow device.
@@ -3195,7 +3242,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { spent, fieldRadio, playerLight, callNotesPanel, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
 

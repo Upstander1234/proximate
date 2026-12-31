@@ -8,6 +8,7 @@ import { startCall3d } from "./game/call3d.js";
 import { PLAYABLE } from "./call/scenario3d.js";
 import { drawCase } from "./call/customCase.js";
 import { savedPartnerId } from "../call/partnerRoster.js";
+import { savedCrewSeat } from "../call/crewRole.js";
 import { createShiftSetup } from "./shift/shiftSetup.js";
 import { openCustomizer, savedLook } from "./ui/customize.js";
 import { createShiftPanel } from "./shift/shiftPanel.js";
@@ -113,7 +114,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
         if (disposed) { c?.dispose(); return null; }
         controls = c;
         if (!disposed) { setStage(LOAD_LABELS.scene); setLoadProgress(null); }
-        return startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, onBoard, patientHost: c?.bridge ?? null,
+        return startCall3d({ params: { ...params, partner: savedPartnerId(), crewRole: savedCrewSeat() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, onBoard, patientHost: c?.bridge ?? null,
           shiftSetup: createShiftSetup(), onLoad: (p) => { if (!disposed) { setStage(p.label); setLoadProgress(p.fraction); } } });
       })
       .then((h) => {

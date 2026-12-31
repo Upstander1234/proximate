@@ -130,6 +130,9 @@ export const ALLOW_LIST = [
   "verifyCabNotes",              // caller notes on the cab MDT and the phone-width card
   "verifyFlashlight",            // player light cone, crew headlamp and key/touch wiring
   "verifyInjuryRepeat",          // awake head-injured patient repeats their own question
+  "verifyCallCrewSeat",          // who drives and who rides in the patient compartment
+  "verifyHalfAsleep",            // late-night door answer, slower speech and sleepy greeting
+  "verifyTourniquetTime",        // marker time on a tourniquet and elapsed-time readout
   "verifyUiWiring",              // UI wiring: loading screens, menu split, customizer, governor
   "verifyCareerRanks",           // career ladder: ranks, promotion, duties (careers content pack)
   "verifyCareerScreen",          // 3D career and roster screen data, and its start menu wiring
