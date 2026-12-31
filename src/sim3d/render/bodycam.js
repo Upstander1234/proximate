@@ -132,7 +132,7 @@ void main(void) {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export function createBodycam(scene, { settings, stampTop = 12, doc = globalThis.document } = {}) {
+export function createBodycam(scene, { settings, stampTop = 64, doc = globalThis.document } = {}) {
   const engine = scene.getEngine();
   Effect.ShadersStore.pxBodycamFragmentShader = PICTURE;
 

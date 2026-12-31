@@ -108,9 +108,9 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
   // The title and Start stay put at the top; the choices under them scroll in their own box.
   // Start used to sit at the very bottom, below the whole outfit list.
   const panel = el("div", `width:320px;display:flex;flex-direction:column;min-height:0;background:${INK.panel};border-left:1px solid ${INK.rule}`);
-  const top = el("div", `display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px 14px;border-bottom:1px solid ${INK.rule};flex:none`);
-  top.append(el("div", `font:700 30px/1 ${FONT.label}`, "Your character"));
-  const done = el("button", "justify-content:center;flex:none;padding:8px 16px", "Start");
+  const top = el("div", `display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px 14px;border-bottom:1px solid ${INK.rule};flex:none`);
+  top.append(el("div", `min-width:0;font:700 30px/1 ${FONT.label}`, "Your character"));
+  const done = el("button", "width:auto;flex:none;margin-left:auto;justify-content:center;padding:8px 16px", "Start");
   done.className = "px-btn px-go";
   top.append(done);
   const body = el("div", "flex:1;min-height:0;overflow-y:auto;padding:0 22px 24px");
