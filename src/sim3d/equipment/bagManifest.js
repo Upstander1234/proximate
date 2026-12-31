@@ -10,6 +10,7 @@
 import { BAGS } from "../../gear.js";
 import { SHELF_ITEMS, stockFor, itemName, capacity } from "../shift/shiftSetup.js";
 import { truckEquipment } from "../../ems/extrication/devices.js";
+import { truckFluids } from "../../ems/fluids/devices.js";
 
 /**
  * Which bag each counted supply travels in. Read off call/loadCarry.js's BAG_FOR_ACTION: a
@@ -60,5 +61,5 @@ export function bagManifest(kind, setup = null) {
     return { id, name: itemName(id), allowed, counted, inBag: n, spare, out: counted && n === 0 };
   });
   return { kind, name: bag?.name ?? kind, carry: bag?.carry ?? null, gear: bagGear(kind), supplies, limited,
-    equipment: truckEquipment() };
+    equipment: truckEquipment(), fluids: truckFluids() };
 }

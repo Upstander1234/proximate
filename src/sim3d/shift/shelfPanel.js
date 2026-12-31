@@ -4,6 +4,7 @@
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { SHELF_ITEMS, itemName, capacity, loadoutFor, stockFor, packItem } from "./shiftSetup.js";
 import { truckEquipment } from "../../ems/extrication/devices.js";
+import { truckFluids } from "../../ems/fluids/devices.js";
 
 export function createShelfPanel({ setup, signal, mount = document.body, onClose = () => {} }) {
   ensureLook();
@@ -65,6 +66,14 @@ export function createShelfPanel({ setup, signal, mount = document.body, onClose
     eqLine.dataset.shelfEquipment = "";
     eqLine.style.cssText = `margin-bottom:10px;color:${INK.dim}`;
     panel.append(eqLine);
+    // The IV fluid bags, tubing and pressure bag (ems/fluids/devices.js) are stocked on the truck.
+    const flHead = el("div", "px-label", "IV fluids on the truck");
+    flHead.style.margin = "12px 0 2px";
+    panel.append(flHead);
+    const flLine = el("div", null, truckFluids().map((f) => `${f.name} (${f.kg} kg)`).join(", ") + ".");
+    flLine.dataset.shelfFluids = "";
+    flLine.style.cssText = `margin-bottom:10px;color:${INK.dim}`;
+    panel.append(flLine);
     done.classList.add("px-go");
     done.onclick = close;
     done.style.cssText = "margin-top:8px;justify-content:center";

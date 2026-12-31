@@ -157,6 +157,20 @@ function sentence(e, pr) {
         default: return "";
       }
     }
+    case "fluids":
+      switch (e.action) {
+        case "spike": return `You spiked the ${e.name ?? "fluid"} bag.`;
+        case "chamber": return "You squeezed and released the drip chamber.";
+        case "prime": return "You primed the IV line.";
+        case "clear": return "You cleared the bubbles out of the IV line.";
+        case "hang": return `You hung the fluid bag at ${e.heightM} meters.`;
+        case "attach": return `You attached the IV line to ${obj}.`;
+        case "clamp": return e.open ? "You opened the roller clamp." : "You closed the roller clamp.";
+        case "drip": return `You set the drip at ${e.dropsPerMinute} drops a minute.`;
+        case "pressure": return e.on ? "You squeezed the pressure bag." : "You deflated the pressure bag.";
+        case "takeDown": return "You took the IV line down.";
+        default: return "";
+      }
     case "ppe": return e.on ? "You put gloves on." : "You took your gloves off.";
     case "hazard": return e.what === "needlestick" ? e.text ?? "You were stuck by a needle."
       : e.what === "cut" || e.what === "splash" || e.what === "scene" ? e.text ?? "" : "";

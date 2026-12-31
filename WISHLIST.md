@@ -519,7 +519,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### Hands and procedures
 
-- Spike a fluid bag, prime the line without bubbles, hang it, set the drip by watching drops, squeeze a pressure bag.
 - Draw blood from a new IV line into tubes and label them.
 - Intramuscular injection: pick needle length and site, pinch or stretch, push, dispose.
 - Put a nebulizer together from its parts and hold or fit it.
