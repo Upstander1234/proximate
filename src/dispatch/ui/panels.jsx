@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { INCIDENT_TYPES, PRIORITIES, NEED_LABELS } from "../core/types.js";
 import { PRIORITY_COLORS, UNIT_COLORS } from "./mapView.js";
+import { RESPONSE_LABELS, responseText } from "../core/response.js";
 import { describeStatus } from "../../hospital/status.js";
 import { busyFirst, clockText, elapsed, reportedText } from "./view.js";
 import { itemsFor } from "../fireground/inspections.js";
@@ -340,6 +341,7 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
   const assign = (id) => act(() => { if (!dispatch.assign(inc.id, id)) throw new Error("That unit is no longer free."); });
   const assigned = inc.units.map(unit).filter((u) => u?.incident === inc.id);
   const unsent = assigned.some((u) => inc.unitStatus[u.id] === "assigned");
+  const responding = assigned.some((u) => ["dispatched", "enroute"].includes(inc.unitStatus[u.id]));
   const timeline = dispatch.timeline(inc.id);
   return (
     <Section title={`${inc.id}, ${inc.statusLabel}`} grow={5} right={<span style={{ color: PRIORITY_COLORS[inc.priority] }}>{inc.priorityLabel}</span>}>
@@ -355,7 +357,17 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
           {inc.open ? view.calls.filter((c) => inc.calls.includes(c.id) && c.state === "ended").slice(-1).map((c) => (
             <button type="button" key={c.id} className="dx-btn" onClick={() => onCallBack(c.id)}>Call back {c.phone}</button>
           )) : null}
-          {unsent ? <button type="button" className="dx-btn dx-go" onClick={() => act(() => dispatch.send(inc.id))}>Send units<kbd>F9</kbd></button> : null}
+          {responding ? <span className="dx-dim">Response: {responseText(inc)}</span> : null}
+          {unsent ? (
+            <>
+              <label className="dx-dim" htmlFor={`dx-resp-${inc.id}`}>Response</label>
+              <select id={`dx-resp-${inc.id}`} className="dx-field" style={{ width: "auto" }} value={inc.responseMode ?? "auto"}
+                onChange={(e) => act(() => dispatch.response(inc.id, e.target.value))}>
+                {Object.entries(RESPONSE_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+              </select>
+              <button type="button" className="dx-btn dx-go" onClick={() => act(() => dispatch.send(inc.id))}>Send units<kbd>F9</kbd></button>
+            </>
+          ) : null}
         </div>
         {air && inc.open && assigned.some((u) => u.kind === "helicopter") ? <AirLz incidentId={inc.id} air={air} act={act} /> : null}
         {fireground && inc.open ? <ApparatusOps incident={inc} fireground={fireground} act={act} /> : null}

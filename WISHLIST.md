@@ -330,7 +330,6 @@ Your dispatch roadmap, in your priority order. Only what is not built is listed;
 Stations (checked Dec 29):
 - No station needs vehicles added for coverage: from a sample of homes, the nearest ambulance is at most about 4 minutes' drive in clear afternoon traffic, the nearest engine about 5. The fire training academy has none, and Fire Stations 51 and 60 have no engine.
 - Not dispatchable yet: the lifeguard rescue boat and the two campus carts (units only drive roads), so the college first aid post is not on the board. The air ambulance now flies point to point from the air base.
-- With every unit shown, labels overlap on the zoomed-out map.
 
 - Play a desk call in 3D: the dispatcher's crews are all AI, and a 3D call makes its own incident (paged and worked over the radio there). `crews.claim` is the hook; nothing connects the desk to the 3D scene yet.
 - Hear it: voiced callers and radio, and talking to the caller instead of typing.
@@ -581,7 +580,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Read the address back, ask for the cross street, apartment number and gate code, and catch mistakes.
 - Calls from medical alert pendants, alarm companies, care homes and clinics, each talking differently.
 - A caller who has to leave the patient to unlock the door or put the dog away.
-- Choose for each call whether units go with lights and siren.
 - A timer that flags a unit sitting too long in one status, and a welfare check for a quiet crew.
 - Radio habits that are scored: wait for the tone, say who you are calling, keep it short, read back orders.
 
@@ -630,7 +628,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Breathing you can hear across the room (wheeze, stridor, gurgling), matched to the case.
 - Voices that sound breathless, slurred, hoarse or faint.
 - Gear sounds: cot wheels and latches, bag zippers, torn packets, the monitor printer, compartment doors.
-- Neighbors, pipes and televisions heard through walls.
 - The radio in an earpiece or out loud, so the patient and family can hear it.
 
 ### What you see

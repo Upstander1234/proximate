@@ -118,6 +118,9 @@ export const ALLOW_LIST = [
   "verifyCrumple",               // vehicle crumple zone rule and limit
   "verifyAnkleCall",             // ankle call leg exam and ice pack rules
   "verifySeasons",               // world seasons: palette, bare trees, sidewalk dressing
+  "verifyMapLabels",             // map unit labels: overlap hiding on the zoomed-out map (W148)
+  "verifyWallSounds",            // muffled sounds through walls near walls, doors and pipes (W343)
+  "verifyResponseMode",          // per-call lights and siren or quiet response choice (W311)
   "verifyCaseSearch",            // Medical Education Mode case search
   "verifyCaseBoardText",         // station call board text
   "verifyKeyList",               // pause menu key list data
