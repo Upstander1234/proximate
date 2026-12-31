@@ -1,6 +1,7 @@
 // geo.js: where things are on the game's own map, and how units get between them on its roads.
 // Map coordinates are meters. No Babylon.
 import { buildRoadGraph } from "../../sim3d/traffic/traffic.js";
+import { HELICOPTER } from "../air/specs.js";
 
 // [G] Lights and siren against the posted limit, over a whole trip.
 const CODE3 = 1.2;
@@ -122,6 +123,21 @@ export function createGeo(map, { closed = () => null, slow = () => 1 } = {}) {
     return { legs, distM: legs.reduce((s, l) => s + l.len, 0), etaS: legs.reduce((s, l) => s + l.len / l.speed, 0) };
   }
 
+  /**
+   * The flight from a point to a building id or a point: one straight leg, climb and landing
+   * overhead included. No road, no road closure and no traffic. null when the place is unknown.
+   */
+  function planAir(from, to) {
+    const place = typeof to === "string" ? placeOf(to) : null;
+    const end = place ? (place.type === "hospital" ? place.bay : { x: place.x, y: place.y }) : to;
+    if (!end) throw new Error(`no such place: ${to}`);
+    const distM = Math.hypot(end.x - from.x, end.y - from.y);
+    if (distM < 0.01) return { legs: [], distM: 0, etaS: 0 };
+    const etaS = distM / HELICOPTER.cruiseMs + HELICOPTER.takeoffLandingS;
+    const speed = distM / etaS;
+    return { legs: [{ a: { x: from.x, y: from.y }, b: { x: end.x, y: end.y }, len: distM, speed }], distM, etaS };
+  }
+
   /** Buildings whose name holds every word of the query, shortest names first. */
   function findAddress(query, limit = 8) {
     const words = String(query).toLowerCase().split(/\s+/).filter(Boolean);
@@ -130,5 +146,5 @@ export function createGeo(map, { closed = () => null, slow = () => 1 } = {}) {
       .sort((a, b) => a.name.length - b.name.length).slice(0, limit).map((b) => placeOf(b.id));
   }
 
-  return { map, placeOf, plan, findAddress, nearestNode, countyLines };
+  return { map, placeOf, plan, planAir, findAddress, nearestNode, countyLines };
 }

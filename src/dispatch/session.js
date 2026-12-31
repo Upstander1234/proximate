@@ -17,6 +17,7 @@ import { attachMissing } from "./police/missing.js";
 import { attachCrowds } from "./police/crowd.js";
 import { attachPursuits } from "./police/pursuit.js";
 import { attachMci } from "../mci/controller.js";
+import { attachAir } from "./air/index.js";
 
 export const SHIFT_VERSION = 1;
 
@@ -44,20 +45,23 @@ export function createDispatchSession({ map = gameMap(), rng = Math.random, save
   });
   // Major incidents (mci/controller.js): state lives in the shared incident domains, so save() needs no change.
   const mci = attachMci(dispatch);
+  // Air ambulance landing zones (air/index.js): the helicopter's own fuel, maintenance and limits
+  // are in the dispatch core; the landing zone work per incident is saved here.
+  const air = attachAir(dispatch, { saved: saved?.air });
   return {
-    dispatch, generator, caller, crews, fireground, traffic, pursuits, patrol, missing, crowds, stops, mci,
+    dispatch, generator, caller, crews, fireground, traffic, pursuits, patrol, missing, crowds, stops, mci, air,
     step(t) {
       dispatch.step(t); generator.step(t); caller.step(t); crews.step(t); fireground.step(t); traffic.step(t);
-      patrol.step(t); missing.step(t); crowds.step(t); stops.step(t); pursuits.step(t);
+      patrol.step(t); missing.step(t); crowds.step(t); stops.step(t); pursuits.step(t); air.step(t);
     },
     save: () => ({
       version: SHIFT_VERSION, core: dispatch.save(), generator: generator.save(), caller: caller.save(),
       crews: crews.save(), fireground: fireground.save(), traffic: traffic.save(), patrol: patrol.save(),
-      missing: missing.save(), crowds: crowds.save(), stops: stops.save(), pursuits: pursuits.save(),
+      missing: missing.save(), crowds: crowds.save(), stops: stops.save(), pursuits: pursuits.save(), air: air.save(),
     }),
     dispose() {
       generator.dispose(); caller.dispose(); crews.dispose(); fireground.dispose(); traffic.dispose();
-      patrol.dispose(); missing.dispose(); crowds.dispose(); stops.dispose(); pursuits.dispose();
+      patrol.dispose(); missing.dispose(); crowds.dispose(); stops.dispose(); pursuits.dispose(); air.dispose();
     },
   };
 }

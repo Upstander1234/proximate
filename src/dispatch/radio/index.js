@@ -27,7 +27,7 @@ const ACK_S = [4, 10], TURNOUT_S = [20, 50], REPLY_S = [3, 6], ON_SCENE_S = [2, 
 const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
 const DEST_WAIT_S = 45, TURNOVER_S = [300, 480], EMPTY_S = [45, 90], SUPPORT_CLEAR_S = [90, 180], UPDATE_S = 4;
 
-const isAmbulance = (u) => u.kind === "ambALS" || u.kind === "ambBLS";
+const isAmbulance = (u) => u.kind === "ambALS" || u.kind === "ambBLS" || u.kind === "helicopter";
 const HAZARD_POLICE = /violen|weapon|assault|aggress|gun|knife|traffic/i;
 const HAZARD_FIRE = /fire|smoke|gas|wire|water|chemical|hazmat|fuel|entrap|extric/i;
 const FIRE_S = [600, 900];
@@ -95,7 +95,12 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     c.address = call.address;
     if (!c.address) { c.stage = "waiting"; own(c, () => c.radio.say("We need an address before we can roll.")); return; }
     const trip = dispatch.drive(c.id, c.address, { code3: call.priority <= 2 });
-    if (!trip) { c.stage = "waiting"; own(c, () => c.radio.say("The road is closed, we cannot get through.")); return; }
+    if (!trip) {
+      c.stage = "waiting";
+      const air = dispatch.unit(c.id).air;
+      own(c, () => c.radio.say(air ? `Unable to launch, ${air.reasons.join(", ")}.` : "The road is closed, we cannot get through."));
+      return;
+    }
     c.stage = "responding";
     own(c, () => c.radio.enroute(trip.etaS));
   }
