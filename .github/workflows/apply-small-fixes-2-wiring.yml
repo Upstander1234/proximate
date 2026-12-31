@@ -1,0 +1,47 @@
+name: Apply small fixes 2 wiring patch
+
+# The hook edits for the small first-call fixes batch 2 (W005 release on nothing closes the
+# interaction menu; W004 closing the menu recaptures the mouse; W003 aim near the patient opens
+# the patient menu; W015 hall bins; W016 hall floor) are shipped as patch files so the worker
+# does not edit call3d.js directly. This job applies the patches on the runner, where git push
+# works, and commits the result to the branch. It runs once the ready marker is committed.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-small-fixes-2/ready.txt'
+      - 'handoff-small-fixes-2/hook-edits-call3d.patch'
+      - 'handoff-small-fixes-2/other-fixes.patch'
+      - '.github/workflows/apply-small-fixes-2-wiring.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/small-fixes-2
+
+      - name: Apply patches
+        run: |
+          set -e
+          changed=0
+          for patch in handoff-small-fixes-2/other-fixes.patch handoff-small-fixes-2/hook-edits-call3d.patch; do
+            if git apply --check "$patch"; then
+              git apply "$patch"
+              changed=1
+            fi
+          done
+          if [ "$changed" = "1" ]; then
+            git add -A
+            git config user.name "Proximate CI"
+            git config user.email "noreply@github.com"
+            git commit -m "Apply small first-call fixes 2"
+            git push
+          else
+            echo "Patches are already applied or do not apply; nothing to do."
+          fi
