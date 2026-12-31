@@ -2,6 +2,19 @@
 const SIZE = 180;        // px on screen
 const SPAN_M = 320;      // meters across
 
+/** The roads whose stroke can touch the map window (me, spanM across), with room for the road's width.
+ *  The city has thousands of roads; stroking only these keeps the redraw small. */
+export function roadsInView(roads, me, spanM = SPAN_M) {
+  const half = spanM / 2, out = [];
+  for (const r of roads) {
+    const pad = r.width / 2 + 1, ax = r.a.x, ay = r.a.y, bx = r.b.x, by = r.b.y;
+    if (Math.min(ax, bx) - pad > me.x + half || Math.max(ax, bx) + pad < me.x - half) continue;
+    if (Math.min(ay, by) - pad > me.y + half || Math.max(ay, by) + pad < me.y - half) continue;
+    out.push(r);
+  }
+  return out;
+}
+
 export function createMinimap(roads, { parent = document.body } = {}) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE * 2;
@@ -20,7 +33,7 @@ export function createMinimap(roads, { parent = document.body } = {}) {
       c.clearRect(0, 0, SIZE * 2, SIZE * 2);
       c.lineCap = "round"; c.lineJoin = "round";
       c.strokeStyle = "#565B53";
-      for (const r of roads) { c.lineWidth = r.width * k; c.beginPath(); c.moveTo(...P(r.a.x, r.a.y)); c.lineTo(...P(r.b.x, r.b.y)); c.stroke(); }
+      for (const r of roadsInView(roads, me)) { c.lineWidth = r.width * k; c.beginPath(); c.moveTo(...P(r.a.x, r.a.y)); c.lineTo(...P(r.b.x, r.b.y)); c.stroke(); }
       if (route.length > 1) {
         c.strokeStyle = "#D4EE3C"; c.lineWidth = 7; c.beginPath();
         route.forEach((p, i) => (i ? c.lineTo(...P(p.x, p.y)) : c.moveTo(...P(p.x, p.y))));
