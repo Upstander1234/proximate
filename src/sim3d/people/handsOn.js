@@ -24,7 +24,12 @@ export function bodySites(patient) {
   const j = patient.joints, f = patient.face;
   const on = (node, x, y, z) => { node.computeWorldMatrix(true); return Vector3.TransformCoordinates(V(x, y, z), node.getWorldMatrix()); };
   const mid = (a, b) => Vector3.Center(j[a].getAbsolutePosition(), j[b].getAbsolutePosition());
+  const underL = on(j.Spine, 0.15, 0.18, 0), underR = on(j.Spine, -0.15, 0.18, 0);
   return {
+    // World-space hand offsets below scale with the patient's body height; joint offsets above are
+    // already in each joint's frame and follow the rig's own scaling.
+    scale: patient.profile?.heightScale ?? patient.child?.heightScale ?? 1,
+    underL, underR, kneeL: mid("Thigh_L", "Shin_L"), kneeR: mid("Thigh_R", "Shin_R"),
     mouth: on(j.Head, ...(f?.mouth ?? [0, 0, 0.1])), nose: on(j.Head, ...(f?.nose ?? [0, 0.034, 0.104])), // measured on the models
     eyeL: on(j.Head, ...(f?.eye ?? [0.035, 0.07, 0.095])), eyeR: on(j.Head, -(f?.eye[0] ?? 0.035), ...(f?.eye.slice(1) ?? [0.07, 0.095])),
     shoulderL: on(j.UpperArm_L, 0, -0.03, 0.05), shoulderR: on(j.UpperArm_R, 0, -0.03, 0.05),
@@ -43,7 +48,8 @@ export function bodySites(patient) {
 
 /** The two hand places of a partner task, p = fraction of the job done. */
 export function taskHands(id, s, t, p, squeeze) {
-  const near = (v, x, y, z) => v.add(V(x, y, z));
+  const k = s.scale ?? 1;
+  const near = (v, x, y, z) => v.add(V(x * k, y * k, z * k));
   const wrap = (c) => [near(c, 0.07 * Math.cos(t * 5), 0.05 + 0.04 * Math.sin(t * 5), 0), near(c, -0.07 * Math.cos(t * 5), 0.03, 0.04 * Math.sin(t * 5))];
   if (id === "vitals") id = p < 0.55 ? "attachBpCuff" : "attachPulseOx";
   if (id === "attachBpCuff") return { at: s.armL, hands: wrap(s.armL), key: "arm" };
@@ -66,7 +72,15 @@ export function taskHands(id, s, t, p, squeeze) {
   // Holding the head in line: from the top end, a hand over each ear, well clear of the neck.
   if (id === "cspine") return { at: s.crown, hands: [s.earL, s.earR], key: "head" };
   // Bag and mask: one hand seals the mask, the other works the bag above it.
-  return { at: s.mouth, hands: [near(s.mouth, 0, 0.07, 0), near(s.mouth, 0, 0.2 - 0.05 * squeeze, 0).addInPlace(s.chest.subtract(s.mouth).normalize().scale(-0.12))], key: "head", bag: true };
+  return { at: s.mouth, hands: [near(s.mouth, 0, 0.07, 0), near(s.mouth, 0, 0.2 - 0.05 * squeeze, 0).addInPlace(s.chest.subtract(s.mouth).normalize().scale(-0.12 * k))], key: "head", bag: true };
+}
+
+/**
+ * The two hand places for moving a patient by hand: under the arms, and at the knees when there
+ * are two rescuers. Built from bodySites so a child's smaller body puts the hands where it is.
+ */
+export function carryGripSites(s, two = true) {
+  return two ? { L: s.underL, R: s.kneeR } : { L: s.underL, R: s.underR };
 }
 
 /** How much longer the sleeve is when the whole arm shows, as in compressions. */
@@ -193,7 +207,7 @@ export function createHandsOn({ scene, patient, skin }) {
 
   /** Where the player's two hands are wanted now: { L, R, grip } or null for hands out of view. */
   function playerWants(ctx, s, near, eye, forward) {
-    const h = ctx.sceneUi.hands, plus = (v, x, y, z) => v.add(V(x, y, z));
+    const h = ctx.sceneUi.hands, k = s.scale ?? 1, plus = (v, x, y, z) => v.add(V(x * k, y * k, z * k));
     const a = act, u = a ? (t - a.t0) / a.dur : 0;
     // Gloves: one hand held out, fingers spread, the other pinching the cuff and drawing it up over
     // the wrist; then the other hand. Off: pinched at the wrist and peeled off over the fingers.
@@ -233,6 +247,11 @@ export function createHandsOn({ scene, patient, skin }) {
       return { L: at.subtract(half), R: at.add(half), grip: a.lifting ? (u > 0.25 ? 1 : 0.2) : (u < 0.75 ? 1 : 0.2) };
     }
     if (!near) return null;
+    // Moving the patient by hand: under the arms and, with a second rescuer, at the knees.
+    if (ctx.carryGrip) {
+      const g = carryGripSites(s, ctx.carryGrip.two);
+      return { L: g.L, R: g.R, grip: 1, pose: "wrap", poseL: "wrap" };
+    }
     // No answer to the shake: knuckles rubbed hard on the breastbone, the other hand steadying the shoulder.
     if (a?.name === "rouse" && a.deep && u > 0.45) {
       const w = (t - a.t0) * 16;
@@ -310,6 +329,9 @@ export function createHandsOn({ scene, patient, skin }) {
     if (!sceneUi || !rt) return null;
     const visible = patient.root.isEnabled();
     const s = bodySites(patient);
+    // Equipment held on or against the patient follows a child's smaller body too.
+    const k = s.scale ?? 1;
+    for (const n of [props.mask, props.bag, props.cuff, props.ox, props.steth, props.bulb]) n.scaling.setAll(k);
     const job = partner?.job ?? null;
     const partnerDid = /attach|vitals/.test(job?.task.id ?? lastTask ?? "");
     lastTask = job?.task.id ?? null;

@@ -9,6 +9,7 @@ import { attachPatientLook } from "../people/patientLook.js";
 import { createPeopleAnim } from "../people/peopleAnim.js";
 import { createHandsOn } from "../people/handsOn.js";
 import { savedLook, DEFAULT_LOOK } from "../ui/customize.js";
+import { hipHeightFor } from "../people/childBody.js";
 
 const BODY_HALF = 0.09;     // [A] half the depth of a supine trunk
 // Hip joint above the feet of a standing rig: 0.90 m for build a (1.75 m), 0.849 for b (1.65 m).
@@ -34,7 +35,10 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   const { posture } = sc.staging;
   const female = sc.sex === "female", build = female ? "b" : "a";
   const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient", age: sc.age });
-  const child = pt.child, profile = pt.profile, bodyHalf = profile?.bodyHalf ?? child?.bodyHalf ?? BODY_HALF, hip = HIP[build] * (profile?.heightScale ?? 1);
+  const child = pt.child, profile = pt.profile, bodyHalf = profile?.bodyHalf ?? child?.bodyHalf ?? BODY_HALF, hip = hipHeightFor(HIP[build], profile);
+  const heightScale = profile?.heightScale ?? 1, baseStature = female ? 1.65 : 1.75;
+  // A smaller body keeps its middle where the adult's was, so the feet move toward the head.
+  const shift = (baseStature - baseStature * heightScale) / 2;
   const look = attachPatientLook(pt); // while the head is still square to the body
   pt.root.rotationQuaternion = null;
   // With the quaternion cleared the model faces local -z at yaw 0.
@@ -43,19 +47,20 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   let facing = null, kneelOff;
   if (posture === "supine") {
     // Face up, head toward local +z: along the bathroom's long side, feet toward the door wall.
+    // A smaller body keeps its middle where the adult's was, so the feet move toward the head.
     pt.setPose("stand");
-    put(house.toW(bx - 0.75, bz + 0.35), FLOOR + bodyHalf, Math.PI / 2, house.rotY);
+    put(house.toW(bx - 0.75, bz + 0.35 + shift), FLOOR + bodyHalf, Math.PI / 2, house.rotY);
   } else if (posture === "bed" || posture === "bedProp" || posture === "bedLegUp" || posture === "bedLeft" || posture === "bedRight") {
     // The bed's long side runs along x with its head to the -x wall.
     pt.setPose("stand");
     const z = -Z + 1.2, top = surfaceAt(scene, furniture, "bedSingle", house.toW(-X + 1.1, z));
-    put(house.toW(-X + 1.98, z), top + bodyHalf, Math.PI / 2, house.rotY - Math.PI / 2);
+    put(house.toW(-X + 1.98 + shift, z), top + bodyHalf, Math.PI / 2, house.rotY - Math.PI / 2);
     kneelOff = 0.8;
   } else if (posture === "sofaLie") {
     // Lying along the sofa seat, head at its -x arm, feet at the other end (the sofa faces +z).
     pt.setPose("stand");
     const z = SOFA.z + SEAT_IN, top = surfaceAt(scene, furniture, "loungeSofa", house.toW(SOFA.x, z));
-    put(house.toW(SOFA.x + SOFA.half - 0.15, z), top + bodyHalf, Math.PI / 2, house.rotY - Math.PI / 2);
+    put(house.toW(SOFA.x + SOFA.half - 0.15 + shift, z), top + bodyHalf, Math.PI / 2, house.rotY - Math.PI / 2);
   } else {
     // Sitting: on the near edge of the bed, on the sofa or the armchair (both face +z), or on the
     // floor with their back to the front of the sofa. `at` is where the hips are.

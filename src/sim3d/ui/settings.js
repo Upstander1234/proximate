@@ -14,7 +14,7 @@ export const GROUPS = { game: "Game", graphics: "Graphics", audio: "Audio", cont
 // speech: only offered where the browser has speech recognition.
 export const SPEC = {
   // How a finished call is looked back over (call/review.js); the review screen can switch it too.
-  callReview: { group: "game", label: "Call review", choices: ["debrief", "replay", "story"], def: "debrief" },
+  callReview: { group: "game", label: "Call review", choices: ["debrief", "replay", "story", "compare"], def: "debrief" },
   // How fast the patient's body runs against the player's clock (the 2D game's call speed).
   // Walking and driving keep their own pace.
   callSpeed: { group: "game", label: "Call speed", min: 0.5, max: 4, step: 0.5, def: 1, unit: "x" },
