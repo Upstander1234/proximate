@@ -9,6 +9,7 @@ import { drawNameByGender } from "../../names.js";
 import { PLACE_STAGING } from "../world/places/registry.js";
 import { customParams, scenarioFor } from "./customCase.js";
 import { varyCall, applyVariant, caseFromUrl } from "../../scenarios/variation.js";
+import { pickApartmentPresent } from "./apartmentCall.js";
 
 /**
  * room: a room anchor of the residence plan. posture: supine (on the floor), floorSit (on the
@@ -126,8 +127,13 @@ export function loadScenario(key = "od", opts = {}) {
   const base = scenarioFor(key);
   if (!base) throw new Error(`no such scenario: ${key}`);
   const written = STAGING[key] ?? (custom ? customStaging(base) : generalStaging(base));
-  const variant = opts.fixed ? null
+  let variant = opts.fixed ? null
     : varyCall(key, { code: opts.code ?? caseFromUrl(globalThis.location?.search), seed: opts.seed });
+  // The first apartment call varies who is in the flat too. Old direct loads stay the written
+  // friend unless the caller asks for the variation, supplies a seed or uses a case code.
+  if (variant && key === "od" && (opts.varyApartment || opts.seed != null || opts.code != null || !!caseFromUrl(globalThis.location?.search))) {
+    variant = { ...variant, staging: { ...variant.staging, present: pickApartmentPresent(variant.seed).id } };
+  }
   const { S, staging } = variant ? applyVariant(written, base, variant) : { S: base, staging: written };
   const pr = pron(S);
   const sex = scenarioSex(S, S.patient);

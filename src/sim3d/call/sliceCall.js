@@ -30,8 +30,12 @@ function nearestNode(map, x, y) {
 export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null, startHour = 14, notes = null }) {
   const g = buildRoadGraph(map);
   const bld = map.buildings.find((b) => b.id === address);
-  const node = map.nodes.find((n) => n.id === bld.node);
-  const target = { x: node.x + (bld.offset?.dx ?? 0), y: node.y - (bld.offset?.dy ?? 0) };
+  const ground = !bld ? map.callGround ?? null : null;
+  const name = bld?.name ?? ground?.name ?? "the call";
+  const node = map.nodes.find((n) => n.id === (bld ? bld.node : ground?.node));
+  const target = ground ? { ...ground.center } : { x: node.x + (bld.offset?.dx ?? 0), y: node.y - (bld.offset?.dy ?? 0) };
+  // A ground place is reached at its roadhead; the patient is the walking distance beyond it.
+  const arriveAt = ground ? { ...ground.roadPoint } : target;
   const log = [];
   const state = { phase: "available", t: 0, dispatchedAt: null, arrivedAt: null, routeNodes: null, etaS: null, distM: null, dispatchAt: Number.isFinite(dispatchAt) ? dispatchAt : Infinity };
   const note = (t, text) => log.push({ t, text });
@@ -85,7 +89,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
   function dispatchNow(t = state.t) {
     if (state.phase !== "available") return;
     state.phase = "enroute"; state.dispatchedAt = t;
-    note(t, `Dispatched: ${bld.name}. ${scenario.dispatch.join(" ")}`);
+    note(t, `Dispatched: ${name}. ${scenario.dispatch.join(" ")}`);
     tones();
   }
 
@@ -97,7 +101,8 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
   function arriveNow(t = state.t) {
     if (state.phase !== "enroute") return;
     state.phase = "onScene"; state.arrivedAt = t;
-    note(t, `On scene at ${bld.name}. Response ${fmt(t - state.dispatchedAt)}.`);
+    const walk = ground ? ` The nearest road ends ${Math.round(ground.walkM)} m from the sand. Follow the sand access path on foot.` : "";
+    note(t, `On scene at ${name}.${walk} Response ${fmt(t - state.dispatchedAt)}.`);
     ribbon?.dispose(); ribbon = null;
   }
 
@@ -119,7 +124,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
         state.etaS = found ? eta + 20 : null;
         if (path.length) drawRoute(path); else { ribbon?.dispose(); ribbon = null; routeKey = ""; }
       }
-      const dTarget = Math.hypot(amb.x - target.x, amb.y - target.y);
+      const dTarget = Math.hypot(amb.x - arriveAt.x, amb.y - arriveAt.y);
       const speed = Math.hypot(amb.vx, amb.vy);
       if (state.phase === "enroute" && dTarget < 45 && speed < 0.5) arriveNow(t);
     }
@@ -160,7 +165,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
       const next = nextCallText(state.t, state.dispatchAt);
       if (next) { c.font = "15px sans-serif"; c.fillStyle = "#9CC3CF"; c.fillText(next, 20, 98); }
     } else {
-      c.font = "bold 20px sans-serif"; c.fillStyle = "#FFD27A"; c.fillText(bld.name.toUpperCase(), 12, 56);
+      c.font = "bold 20px sans-serif"; c.fillStyle = "#FFD27A"; c.fillText(bld ? bld.name.toUpperCase() : name.toUpperCase(), 12, 56);
       c.font = "600 15px sans-serif"; c.fillStyle = "#E4EEF1";
       drawNotes(c, notes ? notes() : (scenario.dispatch ?? []), 82);
       c.font = "15px sans-serif"; c.fillStyle = "#9CC3CF";
@@ -189,7 +194,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     tex.update();
   }
 
-  return { state, update, dispatchNow, arriveNow, setDispatchAt, log, target, address: bld.name, notes: () => (notes ? notes() : (scenario.dispatch ?? [])) };
+  return { state, update, dispatchNow, arriveNow, setDispatchAt, log, target, arriveAt, address: name, notes: () => (notes ? notes() : (scenario.dispatch ?? [])) };
 }
 
 /** MDT line under "No active call": the wait shown until the call comes, or "" when no timer runs. */

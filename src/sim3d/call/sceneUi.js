@@ -660,7 +660,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     // Nothing the patient themselves said (the script had no line for it): they answer the plain question.
     if (oriented.length && !heard.some((h) => h.say?.startsWith("PATIENT:"))) heard = oriented.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }));
     // A line that was not a history question gets taken in, not met with "I don't know".
-    if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${runtime.scenario.staging.bystander.label.toUpperCase()}: ${ack}` }];
+    if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${(runtime.scenario.staging.bystander?.label ?? "caller").toUpperCase()}: ${ack}` }];
     const deliver = (list) => {
       for (const h of list) {
         if (/allerg/i.test(`${h.say ?? ""} ${h.find ?? ""}`)) askedAllergies = true;

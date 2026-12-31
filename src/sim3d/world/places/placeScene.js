@@ -190,13 +190,17 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const face = attachPatientBody(pt, { limbs: false });
   if (spot.blanket) foilBlanket(scene, pt.joints.Spine);
 
-  const by = await spawnPerson(scene, { ...randomLook(rng), build: sc.staging.bystander?.build ?? "a" }, { name: "bystander" });
-  by.setPose("stand");
-  by.root.rotationQuaternion = null;
-  const b = at(stage.bystander);
-  by.root.position.set(b.x, b.y, b.z);
+  let by = null;
+  if (sc.staging.bystander) {
+    by = await spawnPerson(scene, { ...randomLook(rng), build: sc.staging.bystander?.build ?? "a" }, { name: "bystander" });
+    by.setPose("stand");
+    by.root.rotationQuaternion = null;
+    const b = at(stage.bystander);
+    by.root.position.set(b.x, b.y, b.z);
+    const ptAt0 = at(spot);
+    by.root.rotation.y = Math.atan2(ptAt0.x - b.x, ptAt0.z - b.z) + Math.PI;
+  }
   const ptAt = at(spot);
-  by.root.rotation.y = Math.atan2(ptAt.x - b.x, ptAt.z - b.z) + Math.PI;
 
   const anim = createPeopleAnim({ scene, patient: pt, posture: spot.pose ?? ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, holds: spot.holds ?? null,
     pace: spot.pace ? [at(spot), at(spot.pace)] : null });
@@ -207,7 +211,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     face.update(pres, dt); anim.update(pres, dt, ctx);
     casualties?.update(dt, ctx?.rt?.state._roster);
     if (lying && !pt.root.parent) layDown(anim.rollAngle);   // once on the cot, the cot carries them
-    if (raisedAt) { const q = by.root.position; q.y = standW(q.x, q.z); } // they step about, up and down with the floor
+    if (raisedAt && by) { const q = by.root.position; q.y = standW(q.x, q.z); } // they step about, up and down with the floor
   } };
   const handsOn = createHandsOn({ scene, patient: pt, skin: (savedLook() ?? DEFAULT_LOOK).skin });
 

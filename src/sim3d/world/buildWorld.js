@@ -884,6 +884,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     keepOut = [];
     const st = map.station ? nodeById.get(map.station) : null;
     if (st) keepOut.push({ x: st.x, y: st.y, r: 18, inner: 0 }); // the station's own corner
+    if (map.callGround) {
+      const g = map.callGround;
+      keepOut.push({ x: g.center.x, y: g.center.y, r: 75, inner: 0 });
+      keepOut.push({ x: g.roadPoint.x, y: g.roadPoint.y, r: 24, inner: 0 });
+    }
     for (const b of map.buildings ?? []) {
       const emergency = b.type === "hospital" || b.type === "emsStation" || b.type === "fireStation" || b.type === "policeStation";
       if (b.id !== map.callAddress && !emergency) continue;

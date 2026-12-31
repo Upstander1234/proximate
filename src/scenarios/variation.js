@@ -23,6 +23,7 @@
 // Pure: no DOM, no engine, no protected imports, so node can check it.
 import { SCEN } from "../data/scenarios.js";
 import { dynamicEvents, UPDATE_GAP_S, DEFAULT_UPDATE_AT } from "./dynamicEvents.js";
+import { apartmentProbes, apartmentStaging, pickApartmentPresent } from "../sim3d/call/apartmentCall.js";
 
 // Crockford-style alphabet: no I, L, O or U, so a code read aloud or typed back is not misread.
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -178,9 +179,10 @@ export const UPDATE_MIN_S = 40, UPDATE_MAX_S = 100;
  *   code  a case code (encodeCase) to reproduce that variation; ignored if it names another case
  *   seed  a number to pin the variation without a code
  *   rng   0..1 generator used when neither is given (defaults to Math.random)
- * Returns { scen, seed, code, id, label, staging: { bystanderRoom?, withhold? }, events: [ { id, at, fire } ] }.
+ *   varyApartment  vary who is in the flat and what they know on the first apartment call
+ * Returns { scen, seed, code, id, label, staging: { bystanderRoom?, withhold?, present? }, events: [ { id, at, fire } ] }.
  */
-export function varyCall(scenKey, { code, seed, rng } = {}) {
+export function varyCall(scenKey, { code, seed, rng, varyApartment = false } = {}) {
   const S = SCEN[scenKey];
   let decoded = code ? decodeCase(code) : null;
   if (decoded && decoded.scen !== scenKey) decoded = null;
@@ -192,9 +194,11 @@ export function varyCall(scenKey, { code, seed, rng } = {}) {
   const variant = pickWeighted(rand, VARIATIONS[scenKey] ?? [STANDARD]);
   const updateAt = UPDATE_MIN_S + Math.floor(rand() * (UPDATE_MAX_S - UPDATE_MIN_S + 1));
   const events = dynamicEvents(scenKey, S, { updateAt });
+  const staging = { ...(variant.staging ?? {}) };
+  if (scenKey === "od" && varyApartment) staging.present = pickApartmentPresent(rand).id;
   return {
     scen: scenKey, seed: sd, code: encodeCase(scenKey, sd), id: variant.id, label: variant.label,
-    staging: variant.staging ?? {}, events,
+    staging, events,
   };
 }
 
@@ -210,7 +214,14 @@ export function applyVariant(staging, S, variant) {
   if (room && next.bystander) next.bystander = { ...next.bystander, room };
   if (Array.isArray(variant.staging?.withhold)) next.withhold = [...variant.staging.withhold];
   const extra = variant.events ?? [];
-  return { staging: next, S: extra.length ? { ...S, events: [...(S.events ?? []), ...extra] } : S };
+  let nextS = extra.length ? { ...S, events: [...(S.events ?? []), ...extra] } : S;
+  const present = variant.staging?.present;
+  if (present && present !== "friend") {
+    const changed = apartmentStaging(next, present);
+    Object.assign(next, changed);
+    if (present !== "alone") nextS = { ...nextS, probes: apartmentProbes(present, nextS.probes) };
+  }
+  return { staging: next, S: nextS };
 }
 
 export { UPDATE_GAP_S, DEFAULT_UPDATE_AT };

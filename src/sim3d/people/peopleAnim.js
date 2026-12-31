@@ -54,8 +54,8 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
   let wantDistance = null;
   let t = 0, levels = null, sceneUi = null, talkUntil = 0, byUntil = 0, talker = "player";
   const look = { pt: [0, 0], by: [0, 0] };
-  const home = bystander.root.position.clone();
-  let stride = 0, walking = 0, yaw = bystander.root.rotation.y;
+  const home = bystander ? bystander.root.position.clone() : null;
+  let stride = 0, walking = 0, yaw = bystander?.root.rotation.y ?? 0;
 
   /** Hear who speaks: the player's questions, the answers, and the partner's lines. */
   function listen(ui) {
@@ -208,22 +208,24 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     }
 
     const crew = [eye, partnerAt].filter(Boolean);
-    const moved = moveBystander(dt, crew, ptHead);
-    walking += ((moved ? 1 : 0) - walking) * ease(10, dt);
-    // Turn to watch: the crew when one is close by, else the patient.
-    const watch = eye && Vector3.Distance(eye, bystander.root.position) < 4.5 ? eye : ptHead;
-    const dx = watch.x - bystander.root.position.x, dz = watch.z - bystander.root.position.z;
-    const off = wrap(Math.atan2(-dx, -dz) - yaw); // the unrotated model faces local -z
-    if (Math.abs(off) > 0.3) yaw += Math.sign(off) * Math.min(Math.abs(off) - 0.3, 1.8 * dt);
-    bystander.root.rotation.y = yaw;
-    const speaking = t < byUntil ? 1 : 0;
-    // A6: the bystander's own panic (family.js), which is derived from what they can see of the
-    // patient, rather than from the patient's own distress levels standing in for it.
-    const worry = pres.family ? clamp(pres.family.panic, 0, 1)
-      : now.awake ? 0.25 + 0.75 * Math.max(levels.panic, levels.dyspnea) : 1;
-    const bp = moved ? basePose("walk", stride % 1) : bystanderPose({ t, worry: speaking ? 0 : worry, speaking });
-    turnHead(bystander, bp, look.by, watch, 1, dt);
-    bystander.drive(bp, ease(moved || walking > 0.3 ? 18 : 6, dt));
+    if (bystander) {
+      const moved = moveBystander(dt, crew, ptHead);
+      walking += ((moved ? 1 : 0) - walking) * ease(10, dt);
+      // Turn to watch: the crew when one is close by, else the patient.
+      const watch = eye && Vector3.Distance(eye, bystander.root.position) < 4.5 ? eye : ptHead;
+      const dx = watch.x - bystander.root.position.x, dz = watch.z - bystander.root.position.z;
+      const off = wrap(Math.atan2(-dx, -dz) - yaw); // the unrotated model faces local -z
+      if (Math.abs(off) > 0.3) yaw += Math.sign(off) * Math.min(Math.abs(off) - 0.3, 1.8 * dt);
+      bystander.root.rotation.y = yaw;
+      const speaking = t < byUntil ? 1 : 0;
+      // A6: the bystander's own panic (family.js), which is derived from what they can see of the
+      // patient, rather than from the patient's own distress levels standing in for it.
+      const worry = pres.family ? clamp(pres.family.panic, 0, 1)
+        : now.awake ? 0.25 + 0.75 * Math.max(levels.panic, levels.dyspnea) : 1;
+      const bp = moved ? basePose("walk", stride % 1) : bystanderPose({ t, worry: speaking ? 0 : worry, speaking });
+      turnHead(bystander, bp, look.by, watch, 1, dt);
+      bystander.drive(bp, ease(moved || walking > 0.3 ? 18 : 6, dt));
+    }
   }
 
   return { update, get levels() { return levels; }, facing, get speaking() { return t < byUntil; },
