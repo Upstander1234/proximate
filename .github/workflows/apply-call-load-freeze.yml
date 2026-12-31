@@ -2,12 +2,11 @@ name: Apply call load freeze patch
 
 # The call load freeze fix changes call3d.js, which is too large for the GitHub
 # tool, along with buildWorld.js, the render helpers, gameMap.js, FEATURES.md and
-# WISHLIST.md. Those changes are shipped as a gzipped, base64 patch in
-# handoff-call-load-freeze/all-fixes-1.patch.gz.b64. The new files are added
-# directly. This job unpacks the patch on the runner, applies it where git push
-# works, and commits the result to fix/call-load-freeze2. It waits until the
-# patch and ready.txt are present, so the ready marker committed last starts
-# the apply run.
+# WISHLIST.md. Those changes are shipped as a gzipped, base64 patch split into
+# handoff-call-load-freeze/parts/part-*. This job joins the parts on the runner,
+# applies the patch where git push works, and commits the result to
+# fix/call-load-freeze2. It waits until every part and ready.txt are present, so
+# the ready marker committed last starts the apply run.
 
 on:
   workflow_dispatch:
@@ -34,12 +33,11 @@ jobs:
             echo "Waiting for handoff-call-load-freeze/ready.txt; nothing to do yet."
             exit 0
           fi
-          blob="handoff-call-load-freeze/all-fixes-1.patch.gz.b64"
-          if [ ! -f "$blob" ]; then
-            echo "Waiting for $blob; nothing to do yet."
+          if [ ! -f "handoff-call-load-freeze/parts/part-f" ]; then
+            echo "Waiting for every part; nothing to do yet."
             exit 0
           fi
-          tr -d '\n' < "$blob" | base64 -d | gunzip > /tmp/all-fixes-1.patch
+          cat handoff-call-load-freeze/parts/part-* | tr -d '\n' | base64 -d | gunzip > /tmp/all-fixes-1.patch
           if git apply --check /tmp/all-fixes-1.patch; then
             git apply /tmp/all-fixes-1.patch
             git add -A
