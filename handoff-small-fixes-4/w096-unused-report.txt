@@ -1,0 +1,53 @@
+W096 unused files: report (branch fix/small-fixes-4, base 3d-game at 3c8f8fba)
+
+How the list was made: an import-graph walk from the app entry (index.html -> src/main.jsx ->
+src/RootApp.jsx and its lazy imports), the import.meta.glob patterns in src/protocols, src/scopes,
+src/sim3d/story/scenes and src/avatar, package.json script paths, and every script in ALLOW_LIST of
+tools/runNodeTests.mjs, followed by relative imports, dynamic imports and globs. Each unreached
+file was then searched for by name across src/, tools/, docs/ and .github.
+
+REMOVED (17 files, sure dead: no import, no script, no reference outside the dead set, and
+src/education/EducationApp.jsx notes that Spaced Lab / Adaptive Test replaced the older MCQ, study
+and assessment screens):
+  src/education/analytics.js
+  src/education/ankiExport.js
+  src/education/AnkiExport.jsx
+  src/education/assessment.js
+  src/education/diagnosticStore.js
+  src/education/EducationDashboard.jsx
+  src/education/GlobalStatsTab.jsx
+  src/education/LecturesTab.jsx
+  src/education/MCQPracticeTab.jsx
+  src/education/ProviderAssessmentTab.jsx
+  src/education/QuestionSessionView.jsx
+  src/education/QuizRunner.jsx
+  src/education/quizSessions.js
+  src/education/recommendations.js
+  src/education/StatsTab.jsx
+  src/education/studyLog.js
+  src/education/StudyTab.jsx
+
+KEPT WITH A NOTE (not reachable from the app or the runner, but something still points at them or
+they are on purpose):
+  src/education/exampleItemTypeQuestions.js  imported by src/scripts/verifyItemTypes.mjs and named in
+      two browser checks; nothing in the app imports it
+  src/call/callRuntime.js  imported only by src/scripts/verifyCallRuntime.mjs (not in npm test);
+      the 3D call runs through src/sim3d/call/sliceCall.js
+  src/campaign/metro/services.js, src/campaign/metro/traffic.js  pure metro service models used only
+      by src/scripts/verifyMetroServices.mjs and verifyMetroRender.mjs; MetroMap.jsx does not import them
+  src/campaign/scenePatches.js  source data for tools/avatar/bakePatches.mjs (already baked into the art)
+  src/protocols/_template.js, src/scopes/_template.js  authoring templates, excluded from
+      import.meta.glob on purpose (see the comments in protocols/index.js and scopes/index.js)
+  src/sim3d/dev/gpuProbe.js  loaded by tools/browser/shot3d.mjs through an absolute path
+  src/sim3d/people/playerAvatar.js  imported only by src/scripts/verifyPlayerAvatar.mjs
+  tools/assetBudget.mjs  hand-run model budget check (usage in its header)
+  tools/bundleReport.mjs  hand-run dist size report
+  tools/avatar/applyQuarantine.mjs  hand-run art pipeline tool
+
+NOT TREATED AS DEAD (run by hand with node, not imported):
+  src/scripts/*.mjs  standalone scripts. 241 of them are not in ALLOW_LIST of tools/runNodeTests.mjs
+      and are not named anywhere else; 27 more are named only in the protected list or comments of
+      tools/runNodeTests.mjs. Helpers src/scripts/_*.mjs are loaded by node --import loaders.
+  tools/browser/*.mjs  163 browser check scripts run by hand against a dev server (tools/browser/README.md).
+
+The old 3D cel shader backup src/sim3d/render/toon.cel.js.bak is kept on purpose (CLAUDE.md).
