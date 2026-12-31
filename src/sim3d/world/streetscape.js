@@ -386,7 +386,8 @@ export function propBounds(p) {
 
 /** Pieces of one planned prop, in its local frame (x along the curb, +z toward the road). */
 export function propPieces(p, season = DEFAULT_SEASON) {
-  const s = seasonOf(season);
+  // Named so the street tree's own scale variable `s` cannot shadow the season.
+  const seasonName = seasonOf(season);
   const rnd = seeded(p.v * 7919 + 13), pick = (a) => a[Math.floor(rnd() * a.length)];
   switch (p.k) {
     case "lamp": {
@@ -403,11 +404,11 @@ export function propPieces(p, season = DEFAULT_SEASON) {
       // Its own stream for the shape, so the crown's scale and lean do not change the kind.
       const kind = p.sp ?? pick(STREET_TREES), s = p.s ?? 1;
       const lean = Math.min(p.dz ?? 0, Math.max(0, CROWN_MAX - CROWN_MAX * s)); // m toward the road
-      return [box(T, "#4A3B2C", -0.55, 0.55, 0, 0.015, -0.5, 0.5), ...treePieces(kind, rnd, { base: Y, s, lean, season: s })];
+      return [box(T, "#4A3B2C", -0.55, 0.55, 0, 0.015, -0.5, 0.5), ...treePieces(kind, rnd, { base: Y, s, lean, season: seasonName })];
     }
     case "yardTree": // Grows from the ground, not the sidewalk.
-      return treePieces(p.sp ?? pick(YARD_TREES), rnd, { s: (p.s ?? 1) * (0.75 + rnd() * 0.25), season: s });
-    case "shrub": return [-0.45, 0, 0.45].slice(0, 2 + (p.v % 2)).map((x) => shrubPieces(rnd, x, 0, 0, 0.3 + rnd() * 0.14, s));
+      return treePieces(p.sp ?? pick(YARD_TREES), rnd, { s: (p.s ?? 1) * (0.75 + rnd() * 0.25), season: seasonName });
+    case "shrub": return [-0.45, 0, 0.45].slice(0, 2 + (p.v % 2)).map((x) => shrubPieces(rnd, x, 0, 0, 0.3 + rnd() * 0.14, seasonName));
     case "shed": {
       const c = pick(["#8A6A48", "#9C988F", "#6F8791", "#8E3B36"]);
       return [{ k: T, c, b: [-1.2, 1.2, 0, 2.0, -0.95, 0.95] }, { k: M, c: "#5A5E63", b: [-1.35, 1.35, 2.0, 2.14, -1.1, 1.1] },
@@ -492,7 +493,7 @@ export function propPieces(p, season = DEFAULT_SEASON) {
       ]);
     }
     case "planter": return [box(T, "#9C988F", -0.6, 0.6, 0, 0.48, -0.25, 0.25), box(T, "#4A3B2C", -0.54, 0.54, 0.48, 0.5, -0.2, 0.2),
-      ...[-0.36, 0, 0.36].map((x) => shrubPieces(rnd, x, Y + 0.45, 0, 0.22, s))];
+      ...[-0.36, 0, 0.36].map((x) => shrubPieces(rnd, x, Y + 0.45, 0, 0.22, seasonName))];
     case "sign": return signPieces(p);
     case "cabinet": {
       // A curbside equipment cabinet on its concrete pad, with a door seam, vents and a handle.

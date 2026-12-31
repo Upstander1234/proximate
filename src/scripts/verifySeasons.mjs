@@ -2,6 +2,7 @@
 //   node src/scripts/verifySeasons.mjs
 import { DEFAULT_SEASON, SEASONS, bareInWinter, seasonLook, seasonOf, sidewalkDress } from "../sim3d/world/seasons.js";
 import { treePieces, shrubPieces } from "../sim3d/world/trees.js";
+import { propPieces } from "../sim3d/world/streetscape.js";
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok ? "" : "  " + detail}`); };
@@ -46,6 +47,15 @@ check("leaf tints differ in spring, summer and autumn", new Set([spring.leafTint
   check("a shrub is bare twigs in winter", shrubWinter.k === "fx_bark" && shrubWinter.mesh.i.length > 0);
   const treeDefault = treePieces("maple", seeded(7));
   check("a tree with no season still looks like summer", !!leaf(treeDefault));
+}
+
+// Street trees go through propPieces, where the tree's scale variable is also called `s`.
+{
+  const streetTree = (season) => propPieces({ k: "tree", sp: "maple", v: 5, s: 1 }, season);
+  const leaf = (pieces) => pieces.find((p) => p.k === "fx_leaf");
+  const winterStreet = streetTree("winter"), summerStreet = streetTree("summer");
+  check("a street tree has leaves in summer", !!leaf(summerStreet));
+  check("a street tree is bare in winter", !leaf(winterStreet) && !!winterStreet.find((p) => p.k === "fx_bark" && p.mesh.i.length > 0));
 }
 
 // Sidewalk dressing: leaves in autumn, snow in winter, nothing in spring or summer.
