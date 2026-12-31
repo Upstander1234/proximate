@@ -86,8 +86,8 @@ const parts = (text) => {
 };
 
 /** Where one item stands: "scope", "held", "standing", "approved" or "denied". */
-export function decide(item, { level, ctx, ordered = "" }) {
-  if (Math.min(...item.ids.map((id) => effectiveLvl(id, 5, scope))) > level) return "scope";
+export function decide(item, { level, ctx, ordered = "", scope: chosen = scope }) {
+  if (Math.min(...item.ids.map((id) => (chosen?.override?.[id] ? 0 : effectiveLvl(id, 5, chosen)))) > level) return "scope";
   const said = parts(ordered);
   if (item.re.test(said.held)) return "held";
   if (ctx && fires(ctx, item)) return "standing";
@@ -114,7 +114,7 @@ const REPLY = {
  * evidence() the findings the player has to refuse with, as strings
  * flag(name) marks the call for the case's own debrief: base, badOrder, refused
  */
-export function createMedicalControl({ level, order = () => null, context = () => null, evidence = () => [], flag = () => {}, record = () => {}, onLine = () => {}, callsign = "Medic 1" }) {
+export function createMedicalControl({ level, order = () => null, context = () => null, evidence = () => [], flag = () => {}, record = () => {}, onLine = () => {}, callsign = "Medic 1", scope: chosenScope = () => scope }) {
   const lines = [];
   let open = false, called = false, answered = false, given = null, refusedText = null;
   const me = (t, text) => lines.push({ t, who: callsign, text });
@@ -184,7 +184,7 @@ export function createMedicalControl({ level, order = () => null, context = () =
     const ordered = refusedText ?? (answered ? given?.order : "") ?? "";
     const ctx = context();
     base(t, items.map((item) => {
-      const verdict = decide(item, { level: level(), ctx, ordered });
+      const verdict = decide(item, { level: level(), ctx, ordered, scope: chosenScope() });
       record("medcontrol", { id: verdict, what: item.name });
       return REPLY[verdict](item.name);
     }).join(" "));

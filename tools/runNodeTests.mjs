@@ -209,6 +209,9 @@ export const ALLOW_LIST = [
   // Skills room and daily call:
   "verifySkillsRoom",                // quiet practice room: notes and shared hands-on interaction wiring
   "verifyDailyCall",                 // date-picked daily call, key times, share text and wiring
+  // Scope editor and station lore (W068, W111):
+  "verifyScopeEditor3d",             // 3D scope editor saved choices, pure scope gate and wiring
+  "verifyStationLore",               // recurring station people, station lore and career screen wiring
 ];
 
 function parseArgs(argv) {

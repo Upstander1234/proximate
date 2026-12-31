@@ -103,7 +103,6 @@ in this order:
 - Multiple patients, child patients.
 - Child bodies.
 - Crew orders and rank as in 2D, and scope of practice for your own hands.
-- The scope editor from the 2D settings.
 
 ### Radio, handoff and chart
 - Radio claims are still judged by keywords. No real local model has been tried on them.
@@ -165,7 +164,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Planned: next-day and same-day delivery, hospital gowns, head and neck clothing locks, footwear types.
 - Story ideas: a moral compass, secrets that can leak, callbacks to small early choices, several measures per relationship.
 - Relationships: on-shift moments, eight relationships not built, partner morale.
-- More lore and characters.
 - Northwood protocols: missing drugs.
 - Mass casualty with several transport units. Active shooter and rectal foreign body scenarios.
 - Co-op: merge changes made at the same time.

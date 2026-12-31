@@ -27,6 +27,7 @@ const DispatchCenter = lazy(() => import("../dispatch/ui/DispatchCenter.jsx"));
 const CoopMode = lazy(() => import("./coop/CoopMode.jsx"));
 const StoryPick = lazy(() => import("./menu/StoryPick.jsx"));
 const ScopePage = lazy(() => import("./menu/ScopePage.jsx"));
+const ScopeEditor3d = lazy(() => import("./menu/ScopeEditor3d.jsx"));
 const CareerScreen = lazy(() => import("./menu/CareerScreen.jsx"));
 const SkillsRoom3d = lazy(() => import("./SkillsRoom3d.jsx"));
 
@@ -62,7 +63,7 @@ function Disclaimer({ onDone }) {
   );
 }
 
-function Settings({ onBack }) {
+function Settings({ onBack, onScope }) {
   const host = useRef(null), reset = useRef(null);
   useEffect(() => {
     ensureLook();
@@ -75,7 +76,9 @@ function Settings({ onBack }) {
   return (
     <MenuPage title="Settings" onBack={onBack}>
       <div ref={host} className="px-home-card p-5 flex flex-col gap-3" />
+      <button className="px-home-link mt-4 mr-5" onClick={onScope}>Scope editor</button>
       <button className="px-home-link mt-4" onClick={() => reset.current?.()}>Reset to defaults</button>
+      <p className="px-tag mt-4">Scope editor: choose the scope of practice a 3D call uses, and which drugs or procedures it will never show.</p>
       <p className="px-tag mt-4">Render distance and the voice and AI talk options are in the pause menu during play.</p>
     </MenuPage>
   );
@@ -132,7 +135,8 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
   if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(first())} />;
   if (screen === "dispatch") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.dispatch} />}><DispatchCenter onExit={title} /></Suspense>;
   if (screen === "credits") return <CreditsScreen onDone={title} />;
-  if (screen === "settings") return <Settings onBack={title} />;
+  if (screen === "settings") return <Settings onBack={title} onScope={() => setScreen("scopeEditor")} />;
+  if (screen === "scopeEditor") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.scopeEditor} />}><ScopeEditor3d onBack={() => setScreen("settings")} /></Suspense>;
   if (screen === "how") return <How onBack={title} />;
   if (screen === "scope") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.scope} />}><ScopePage onBack={title} /></Suspense>;
   if (screen === "achievements") return <Achievements onBack={title} />;
