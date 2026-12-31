@@ -51,6 +51,8 @@ export function createShiftPanel({ mount = document.body } = {}) {
         // What the call asked of the crew, and what to take from it.
         lines.push("", ...reviewLines(result));
       }
+      // A multi-patient scene brings its triage tags and transport order (mci/scene.js).
+      if (result.mci?.lines?.length) lines.push("", "Triage and transport order at the scene:", ...result.mci.lines);
       open(`Call ${n} done`, lines, [["Next call", onNext, true, "next"], ["End shift", onEnd, false, "end"]]);
     },
     /** The end of the shift: its score over every call run. */
@@ -59,6 +61,12 @@ export function createShiftPanel({ mount = document.body } = {}) {
       const story = results.every((r) => r.review === "story");
       const lines = story ? results.map((r) => [r.title, r.complaint].filter(Boolean).join(", "))
         : [...shiftScoreLines(score), ...shiftLearningLines(results)];
+      // The triage board of every multi-patient scene run in this shift.
+      const scenes = results.filter((r) => r.mci?.lines?.length);
+      if (scenes.length) {
+        lines.push("", "Major incidents in this shift:");
+        for (const r of scenes) lines.push("", [r.title, r.complaint].filter(Boolean).join(", "), ...r.mci.lines);
+      }
       open("End of shift", lines, [["Back to the menu", onDone, true, "done"]]);
       return score;
     },

@@ -16,6 +16,7 @@ import { attachTrafficStops } from "./police/trafficStop.js";
 import { attachMissing } from "./police/missing.js";
 import { attachCrowds } from "./police/crowd.js";
 import { attachPursuits } from "./police/pursuit.js";
+import { attachMci } from "../mci/controller.js";
 
 export const SHIFT_VERSION = 1;
 
@@ -41,8 +42,10 @@ export function createDispatchSession({ map = gameMap(), rng = Math.random, save
       return r.started ? { taken: true } : { denialText: r.message };
     },
   });
+  // Major incidents (mci/controller.js): state lives in the shared incident domains, so save() needs no change.
+  const mci = attachMci(dispatch);
   return {
-    dispatch, generator, caller, crews, fireground, traffic, pursuits, patrol, missing, crowds, stops,
+    dispatch, generator, caller, crews, fireground, traffic, pursuits, patrol, missing, crowds, stops, mci,
     step(t) {
       dispatch.step(t); generator.step(t); caller.step(t); crews.step(t); fireground.step(t); traffic.step(t);
       patrol.step(t); missing.step(t); crowds.step(t); stops.step(t); pursuits.step(t);

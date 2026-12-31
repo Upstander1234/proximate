@@ -11,6 +11,7 @@ import { prepareMap } from "./mapView.js";
 import { viewOf, clockText } from "./view.js";
 import { createRinger } from "./ringer.js";
 import { CallQueue, CallTalk, IncidentList, IncidentRecord, UnitRoster, RadioPanel } from "./panels.jsx";
+import MciPanel from "./MciPanel.jsx";
 
 const SPEEDS = [0, 1, 4];
 const KEEP_EVERY_MS = 5000; // how often a running shift is saved
@@ -39,6 +40,9 @@ export default function DispatchCenter({ onExit }) {
   const [focus, setFocus] = useState(null);
   const [speed, setSpeed] = useState(1);
   const [note, setNote] = useState("");
+  const [mciOpen, setMciOpen] = useState(false); // the major incident desk (MciPanel.jsx) is up
+  const mciOpenRef = useRef(false); // read by the key handler below
+  const showMci = (open) => { mciOpenRef.current = open; setMciOpen(open); };
   const [roomError, setRoomError] = useState("");
 
   // One shift for as long as the screen is up. Building the city takes a moment, so it waits a tick.
@@ -182,12 +186,17 @@ export default function DispatchCenter({ onExit }) {
   };
 
   const keys = useRef({});
-  useEffect(() => { keys.current = { call, incident, answer, act }; });
+  useEffect(() => { keys.current = { call, incident, answer, act, showMci }; });
   useEffect(() => {
     if (!shift) return;
     const down = (e) => {
       const k = keys.current, v = viewRef.current;
       if (!v) return;
+      // The major incident desk has the keyboard while it is up; Esc closes it.
+      if (mciOpenRef.current) {
+        if (e.code === "Escape") { k.showMci(false); e.preventDefault(); }
+        return;
+      }
       if (e.code === "F2") {
         const next = v.live.filter((c) => c.state === "ringing").sort((a, b) => a.ringingAt - b.ringingAt)[0] ?? v.live.find((c) => c.state === "held");
         if (next) k.answer(next.id);
@@ -250,9 +259,14 @@ export default function DispatchCenter({ onExit }) {
             <span className="dx-line" role="group" aria-label="Time">
               {SPEEDS.map((v) => <button type="button" key={v} className={`dx-btn ${speed === v ? "dx-on" : ""}`} aria-pressed={speed === v} onClick={() => setSpeed(v)}>{v === 0 ? "Pause" : `${v}x`}</button>)}
             </span>
+            <button type="button" className="dx-btn" onClick={() => showMci(true)}>Major incident</button>
             {!roomError ? <button type="button" className="dx-btn" onClick={() => setSeated(false)}>Look around<kbd>Esc</kbd></button> : null}
             <button type="button" className="dx-btn" onClick={onExit}>Leave</button>
           </header>
+          {mciOpen ? (
+            <MciPanel key={incident?.id ?? "none"} view={view} mci={shift.mci} incidentId={incident?.id ?? null}
+              onPick={(id) => setSelected({ kind: "incident", id })} refresh={() => read(shift.dispatch)} onClose={() => showMci(false)} />
+          ) : null}
           <div className="dx-grid">
             <div className="dx-col">
               <CallQueue view={view} call={call} onSelect={select} act={act} dispatch={shift.dispatch} answer={answer} />
