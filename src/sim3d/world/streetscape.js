@@ -18,6 +18,7 @@ export const PARK_SPACE = 6.2;       // [A] parallel space
 const FLAT_TYPES = new Set(["arterial", "local", "lane", "shoppingStreet"]);
 
 import { treePieces, shrubPieces, meshPiece, limb, CROWN_MAX } from "./trees.js";
+import { DEFAULT_SEASON, seasonOf } from "./seasons.js";
 
 const hashSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const seeded = (seed) => { let rs = seed >>> 0; return () => { rs = (rs + 0x6d2b79f5) >>> 0; let t = rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -384,7 +385,8 @@ export function propBounds(p) {
 }
 
 /** Pieces of one planned prop, in its local frame (x along the curb, +z toward the road). */
-export function propPieces(p) {
+export function propPieces(p, season = DEFAULT_SEASON) {
+  const s = seasonOf(season);
   const rnd = seeded(p.v * 7919 + 13), pick = (a) => a[Math.floor(rnd() * a.length)];
   switch (p.k) {
     case "lamp": {
@@ -401,11 +403,11 @@ export function propPieces(p) {
       // Its own stream for the shape, so the crown's scale and lean do not change the kind.
       const kind = p.sp ?? pick(STREET_TREES), s = p.s ?? 1;
       const lean = Math.min(p.dz ?? 0, Math.max(0, CROWN_MAX - CROWN_MAX * s)); // m toward the road
-      return [box(T, "#4A3B2C", -0.55, 0.55, 0, 0.015, -0.5, 0.5), ...treePieces(kind, rnd, { base: Y, s, lean })];
+      return [box(T, "#4A3B2C", -0.55, 0.55, 0, 0.015, -0.5, 0.5), ...treePieces(kind, rnd, { base: Y, s, lean, season: s })];
     }
     case "yardTree": // Grows from the ground, not the sidewalk.
-      return treePieces(p.sp ?? pick(YARD_TREES), rnd, { s: (p.s ?? 1) * (0.75 + rnd() * 0.25) });
-    case "shrub": return [-0.45, 0, 0.45].slice(0, 2 + (p.v % 2)).map((x) => shrubPieces(rnd, x, 0, 0, 0.3 + rnd() * 0.14));
+      return treePieces(p.sp ?? pick(YARD_TREES), rnd, { s: (p.s ?? 1) * (0.75 + rnd() * 0.25), season: s });
+    case "shrub": return [-0.45, 0, 0.45].slice(0, 2 + (p.v % 2)).map((x) => shrubPieces(rnd, x, 0, 0, 0.3 + rnd() * 0.14, s));
     case "shed": {
       const c = pick(["#8A6A48", "#9C988F", "#6F8791", "#8E3B36"]);
       return [{ k: T, c, b: [-1.2, 1.2, 0, 2.0, -0.95, 0.95] }, { k: M, c: "#5A5E63", b: [-1.35, 1.35, 2.0, 2.14, -1.1, 1.1] },
@@ -490,7 +492,7 @@ export function propPieces(p) {
       ]);
     }
     case "planter": return [box(T, "#9C988F", -0.6, 0.6, 0, 0.48, -0.25, 0.25), box(T, "#4A3B2C", -0.54, 0.54, 0.48, 0.5, -0.2, 0.2),
-      ...[-0.36, 0, 0.36].map((x) => shrubPieces(rnd, x, Y + 0.45, 0, 0.22))];
+      ...[-0.36, 0, 0.36].map((x) => shrubPieces(rnd, x, Y + 0.45, 0, 0.22, s))];
     case "sign": return signPieces(p);
     case "cabinet": {
       // A curbside equipment cabinet on its concrete pad, with a door seam, vents and a handle.

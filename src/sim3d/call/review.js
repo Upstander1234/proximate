@@ -121,6 +121,7 @@ function sentence(e, pr) {
       if (e.id === "shears") return `You cut ${poss} clothing open over the ${e.site} wound.`;
       if (e.id === "chestSeal") return `You put a vented chest seal on the wound on ${poss} chest.`;
       if (e.id === "splint") return `You splinted ${poss} ${e.site ?? "limb"}.`;
+      if (e.id === "ice") return `You put a cold pack on ${poss} ${e.site ?? "ankle"}.`;
       if (e.id === "pack") return `You packed the wound on ${poss} ${SITE_NAME[e.site] ?? "body"} and held pressure on it.`;
       if (e.id === "gluc") return e.error ? "The sugar meter showed an error." : `You checked ${poss} blood sugar: ${e.mgdl} mg/dL.`;
       if (e.id === "headTilt") return `You tipped ${poss} head back and lifted the chin.`;

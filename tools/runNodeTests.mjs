@@ -116,6 +116,8 @@ export const ALLOW_LIST = [
   "verifyCallLoadStages",        // 3D call loading stages and real progress shares
   "verifySirenEcho",             // siren echo rule between tall buildings
   "verifyCrumple",               // vehicle crumple zone rule and limit
+  "verifyAnkleCall",             // ankle call leg exam and ice pack rules
+  "verifySeasons",               // world seasons: palette, bare trees, sidewalk dressing
   "verifyCaseSearch",            // Medical Education Mode case search
   "verifyCaseBoardText",         // station call board text
   "verifyKeyList",               // pause menu key list data
