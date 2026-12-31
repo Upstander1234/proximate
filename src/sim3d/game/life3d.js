@@ -113,8 +113,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const hk = await HavokPhysics({ locateFile: () => havokWasmUrl });
   scene.enablePhysics(new Vector3(0, -GRAVITY, 0), new HavokPlugin(false, hk));
   scene.physicsEnabled = false;   // nothing here is simulated; the colliders serve the walking camera
-  const look = installPhotoreal(scene, { quality: settings.get().graphicsQuality });
-  settings.subscribe((v) => look.setQuality(v.graphicsQuality));
+  const look = installPhotoreal(scene, { quality: settings.get().graphicsQuality, autoLower: settings.get().autoLowerGraphics });
+  settings.subscribe((v) => { look.setQuality(v.graphicsQuality); look.setAutoLower(v.autoLowerGraphics); });
   const world = buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true, defer: true });
   await world.prime();
   const parkedCars = await createParkedCars(scene, world);

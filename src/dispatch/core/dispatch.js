@@ -28,6 +28,7 @@ import { SIREN_TRAFFIC_SHARE } from "../generate/travel.js";
 import { INCIDENT_TYPES, PRIORITIES, UNIT_KINDS, UNIT_STATUS_LABELS } from "./types.js";
 import { responseModeOf, responseText, responseSetting } from "./response.js";
 import { HELICOPTER, airworthiness, airStateName } from "../air/specs.js";
+import { STATUS_TIMER_LIMIT_S, statusTimer, timerKey, timerText } from "./timers.js";
 
 const copy = (x) => (x === undefined ? undefined : structuredClone(x));
 // Reported fields whose key is not the word a person would use.
@@ -54,6 +55,13 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   const isAirKind = (u) => u?.kind === "helicopter";
   const freshAir = () => ({ fuelL: HELICOPTER.fuelCapacityL, maintenanceH: 0, out: null });
   let now = saved?.now ?? 0;
+  // Seconds since each unit entered its current status, and the status episodes already flagged.
+  // Built from the incident log so a restored shift keeps its timers.
+  const statusSince = new Map(), flaggedTimers = new Set();
+  for (const e of incident.log) {
+    if (e.type === "unit.status") statusSince.set(e.fact.id, e.t);
+    else if (e.type === "dispatch.timer") flaggedTimers.add(timerKey(e.fact.unit, e.fact.status, e.fact.since));
+  }
 
   const post = (fact, body, t = now) => incident.post(`dispatch.${fact}`, { ...body, t }, t);
   const need = (table, id, what) => { const x = table[id]; if (!x) throw new Error(`no such ${what}: ${id}`); return x; };
@@ -121,6 +129,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   // Whoever says a unit's status (this file, the 3D call's incidentLink.js, a crew), the incident
   // that unit is on hears it.
   incident.on("unit.status", (e) => {
+    statusSince.set(e.fact.id, e.t);
     const on = data().assigned[e.fact.id];
     if (on) post("unitStatus", { incident: on, unit: e.fact.id, status: e.fact.status }, e.t);
   });
@@ -288,6 +297,20 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     for (const l of trip.legs.slice(trip.i)) etaS += l.len / l.speed;
     return { to: trip.to, etaS: Math.max(0, etaS), points: [position(unit), ...trip.legs.slice(trip.i).map((l) => copy(l.b))] };
   }
+  /** Post one timeline flag when a unit passes the limit for its current status. */
+  function checkTimers(t) {
+    for (const u of Object.values(data().roster)) {
+      const s = unitState(u.id);
+      if (!s) continue;
+      const since = statusSince.get(u.id);
+      if (!statusTimer(s.status, since, t)) continue;
+      const key = timerKey(u.id, s.status, since);
+      if (flaggedTimers.has(key)) continue;
+      flaggedTimers.add(key);
+      const on = data().assigned[u.id];
+      if (on) post("timer", { incident: on, unit: u.id, status: s.status, limitS: STATUS_TIMER_LIMIT_S[s.status], since }, t);
+    }
+  }
   /** Move every driving unit up to time t. Returns the arrivals: [{ unit, to }]. */
   function step(t) {
     const dt = Math.max(0, t - now);
@@ -326,6 +349,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
       if (low) { st.out = low; if (data().assigned[a.unit] == null) setStatus(a.unit, "unavailable", { at: a.to, t }); }
     }
     for (const a of arrived) for (const fn of [...arriveListeners]) fn(a, t);
+    checkTimers(t);
     return arrived;
   }
   function onArrive(fn) { arriveListeners.add(fn); return () => arriveListeners.delete(fn); }
@@ -335,7 +359,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     const u = data().roster[id];
     if (!u) return null;
     const s = unitState(id);
-    return { ...copy(u), status: s.status, label: UNIT_STATUS_LABELS[s.status], at: s.at, incident: data().assigned[id] ?? null, pos: position(id), air: airView(id) };
+    return { ...copy(u), status: s.status, label: UNIT_STATUS_LABELS[s.status], at: s.at, since: statusSince.get(id) ?? null, incident: data().assigned[id] ?? null, pos: position(id), air: airView(id) };
   }
   const units = () => Object.keys(data().roster).map(unitView);
   const call = (id) => copy(data().calls[id] ?? null);
@@ -410,6 +434,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
       else if (type === "assign") add(e, "unit", `${sign(f.unit)} assigned`, f.unit);
       else if (type === "release") add(e, "unit", `${sign(f.unit)} taken off the call`, f.unit);
       else if (type === "unitStatus" && f.status !== "assigned") add(e, "unit", `${sign(f.unit)}: ${UNIT_STATUS_LABELS[f.status]}`, f.unit);
+      else if (type === "timer") add(e, "timer", timerText(sign(f.unit), UNIT_STATUS_LABELS[f.status], f.limitS), f.unit);
       else if (type === "radio") add(e, "radio", `${f.from === "dispatch" ? "Dispatch" : sign(f.from)}: ${f.text}`, f.unit);
       else if (type === "destination") add(e, "info", `Destination: ${where(f.hospital)}`);
       else if (type === "response") add(e, "info", `Response: ${f.mode === "auto" ? "automatic by priority" : responseText({ responseMode: f.mode })}`);

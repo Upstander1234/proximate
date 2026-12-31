@@ -18,6 +18,7 @@ import { readSetup, writeSetup } from "./shift/shiftSetup.js";
 import { ensureLook } from "./ui/look.js";
 import { startPadMenus } from "./ui/gamepad.js";
 import { achievementRows } from "./shift/achievements3d.js";
+import { FIRST_CALL_LABEL, FIRST_CALL_BADGE, WIP_LABEL } from "./menu/firstCall.js";
 
 const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
@@ -123,6 +124,7 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
   // The certification is the one signed on with at the station's lockers (shift/shiftSetup.js).
   const [level, setLevel] = useState(() => readSetup().level);
   const meded = () => { setLevel(readSetup().level); setScreen("meded"); };
+  const firstCall = () => { setLevel(readSetup().level); setScen(null); setScreen("shift"); };
   const pickLevel = (k) => setLevel(writeSetup({ level: k }).level);
   useEffect(() => startPadMenus(), []); // a controller on these screens (ui/gamepad.js)
 
@@ -153,10 +155,11 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
           </p>
           <p className="px-tag mt-4">Early build. Expect rough edges.</p>
           <div className="mt-9 flex flex-wrap items-stretch gap-3">
-            <button className="px-cta px-cta-go" onClick={meded}>Medical Education Mode</button>
-            <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero</button>
-            <button className="px-cta" onClick={() => setScreen("dispatch")}>Dispatch Center</button>
-            <button className="px-cta" onClick={() => setScreen("coop")}>Co-op: two players</button>
+            <button className="px-cta px-cta-go" onClick={firstCall}>{FIRST_CALL_LABEL}<span className="px-cta-badge">{FIRST_CALL_BADGE}</span></button>
+            <button className="px-cta" onClick={meded}>Medical Education Mode<span className="px-cta-badge">{WIP_LABEL}</span></button>
+            <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero<span className="px-cta-badge">{WIP_LABEL}</span></button>
+            <button className="px-cta" onClick={() => setScreen("dispatch")}>Dispatch Center<span className="px-cta-badge">{WIP_LABEL}</span></button>
+            <button className="px-cta" onClick={() => setScreen("coop")}>Co-op: two players<span className="px-cta-badge">{WIP_LABEL}</span></button>
           </div>
           <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
             Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.

@@ -3,6 +3,7 @@
 // No React, so a node check can run it.
 import { INCIDENT_TYPES, PRIORITIES, INCIDENT_STATUS_LABELS } from "../core/types.js";
 import { PATROL_FIELD_WORDS } from "../police/patrolTypes.js";
+import { statusTimer, welfareDue } from "../core/timers.js";
 
 export const clockText = (startHour, t, seconds = true) => {
   const s = Math.floor(startHour * 3600 + t) % 86400;
@@ -26,9 +27,17 @@ export const busyFirst = (units) => {
 export function viewOf(dispatch) {
   const t = dispatch.time;
   const name = (id) => (id ? dispatch.placeOf(id)?.name ?? id : "");
+  const radio = dispatch.radioLog();
+  const lastCrewRadio = new Map(), lastWelfare = new Map();
+  for (const r of radio) {
+    if (r.from !== "dispatch" && r.from !== "all") lastCrewRadio.set(r.from, Math.max(lastCrewRadio.get(r.from) ?? -Infinity, r.t));
+    if (r.from === "dispatch" && r.kind === "welfare" && r.to) lastWelfare.set(r.to, Math.max(lastWelfare.get(r.to) ?? -Infinity, r.t));
+  }
   const units = dispatch.units().map((u) => {
     const trip = dispatch.tripOf(u.id);
-    return { ...u, x: u.pos?.x, y: u.pos?.y, route: trip ? trip.points.slice(1) : null, etaS: trip?.etaS ?? null, bound: trip ? name(trip.to) : "" };
+    const timer = statusTimer(u.status, u.since, t);
+    const welfare = welfareDue({ status: u.status, incident: u.incident, since: u.since, lastRadioAt: lastCrewRadio.get(u.id), lastWelfareAt: lastWelfare.get(u.id) }, t);
+    return { ...u, x: u.pos?.x, y: u.pos?.y, route: trip ? trip.points.slice(1) : null, etaS: trip?.etaS ?? null, bound: trip ? name(trip.to) : "", timer, welfare };
   });
   const calls = dispatch.calls();
   const incidents = dispatch.incidents().map((i) => {
@@ -44,7 +53,7 @@ export function viewOf(dispatch) {
   // Open calls still on the phone: ringing first, longest wait first.
   const live = calls.filter((c) => c.state !== "ended");
   const phones = live.filter((c) => c.ali && !c.incident).map((c) => ({ ...c.ali, label: c.id }));
-  return { t, units, calls, live, phones, incidents, radio: dispatch.radioLog() };
+  return { t, units, calls, live, phones, incidents, radio };
 }
 
 const WORDS = {

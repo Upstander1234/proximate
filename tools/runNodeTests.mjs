@@ -112,6 +112,9 @@ export const ALLOW_LIST = [
   "verifyHospitalReceiving",     // receiving desk: activation, bay, nurse, offload, belongings, release
   "verifyDispatchHospitalBoard", // dispatch: hospital status, diversion and destination advice
   "verifyQualityGovernor",       // adaptive graphics: frame-rate governor rule
+  "verifyGraphicsAutoLower",     // adaptive graphics: notice and automatic-lowering off switch (W394)
+  "verifyDeskTimers",            // dispatch: status timers and quiet-crew welfare check (W312)
+  "verifyFirstCallMenu",         // start menu: direct first-call button and WIP labels (W001)
   "verifyLoadProgress",          // loading bar numbers and labels
   "verifyCallLoadStages",        // 3D call loading stages and real progress shares
   "verifySirenEcho",             // siren echo rule between tall buildings

@@ -26,7 +26,6 @@ Which list an item sits in is an estimate.
 Noted Dec 29 and not built or fixed. The problems below were reported on Dec 29 and have not
 been rechecked since.
 
-- A start menu button for the first call, so a player knows it is close to finished, with everything else labelled WIP.
 - A full replay of the first call through to the chart, noting every problem.
 
 Controls:
@@ -580,7 +579,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Read the address back, ask for the cross street, apartment number and gate code, and catch mistakes.
 - Calls from medical alert pendants, alarm companies, care homes and clinics, each talking differently.
 - A caller who has to leave the patient to unlock the door or put the dog away.
-- A timer that flags a unit sitting too long in one status, and a welfare check for a quiet crew.
 - Radio habits that are scored: wait for the tone, say who you are calling, keep it short, read back orders.
 
 ### Partners and other crews
