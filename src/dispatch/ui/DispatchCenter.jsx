@@ -12,6 +12,7 @@ import { viewOf, clockText } from "./view.js";
 import { createRinger } from "./ringer.js";
 import { CallQueue, CallTalk, IncidentList, IncidentRecord, UnitRoster, RadioPanel } from "./panels.jsx";
 import MciPanel from "./MciPanel.jsx";
+import FireCommandPanel from "./FireCommandPanel.jsx";
 
 const SPEEDS = [0, 1, 4];
 const KEEP_EVERY_MS = 5000; // how often a running shift is saved
@@ -42,7 +43,13 @@ export default function DispatchCenter({ onExit }) {
   const [note, setNote] = useState("");
   const [mciOpen, setMciOpen] = useState(false); // the major incident desk (MciPanel.jsx) is up
   const mciOpenRef = useRef(false); // read by the key handler below
+  const [cmdOpen, setCmdOpen] = useState(false); // the fireground command board (FireCommandPanel.jsx) is up
+  const cmdOpenRef = useRef(false);
   const showMci = (open) => { mciOpenRef.current = open; setMciOpen(open); };
+  const showCmd = (open) => {
+    cmdOpenRef.current = open; setCmdOpen(open);
+    if (open) { mciOpenRef.current = false; setMciOpen(false); }
+  };
   const [roomError, setRoomError] = useState("");
 
   // One shift for as long as the screen is up. Building the city takes a moment, so it waits a tick.
@@ -84,6 +91,31 @@ export default function DispatchCenter({ onExit }) {
   useEffect(() => {
     if (!shift) return;
     const ringer = createRinger(), settings = createSettings(), s = sim.current;
+    const alarm = { ctx: null, next: 0 };
+    const soundMayday = (fire, now) => {
+      if (!fire) { alarm.next = 0; return; }
+      if (!alarm.ctx) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) alarm.ctx = new AC();
+        } catch { alarm.ctx = null; }
+      }
+      if (!alarm.ctx || now < alarm.next) return;
+      alarm.next = now + 1100;
+      try {
+        if (alarm.ctx.state === "suspended") alarm.ctx.resume().catch(() => {});
+        const t0 = alarm.ctx.currentTime;
+        for (let i = 0; i < 2; i++) {
+          const o = alarm.ctx.createOscillator(), g = alarm.ctx.createGain();
+          o.type = "square"; o.frequency.value = i ? 620 : 880;
+          g.gain.setValueAtTime(0.0001, t0 + i * 0.4);
+          g.gain.exponentialRampToValueAtTime(0.08, t0 + i * 0.4 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.4 + 0.32);
+          o.connect(g); g.connect(alarm.ctx.destination);
+          o.start(t0 + i * 0.4); o.stop(t0 + i * 0.4 + 0.34);
+        }
+      } catch { /* audio is optional */ }
+    };
     s.last = performance.now();
     const tick = () => {
       const now = performance.now();
@@ -91,11 +123,12 @@ export default function DispatchCenter({ onExit }) {
       shift.step(s.t);
       const v = read(shift.dispatch);
       ringer.tick(s.speed > 0 && v.live.some((c) => c.state === "ringing"), settings.get().masterVolume);
+      soundMayday(shift.fireground?.fireAlarm?.(), now);
       if (!seatedRef.current && room.current && now - s.painted > 450) { s.painted = now; room.current.paint(painters.current.paint(v)); }
     };
     const id = setInterval(tick, 200);
     tick();
-    return () => { clearInterval(id); ringer.dispose(); };
+    return () => { clearInterval(id); ringer.dispose(); try { alarm.ctx?.close?.(); } catch { /* ignore */ } };
   }, [shift]);
 
   useEffect(() => { sim.current.speed = speed; }, [speed]);
@@ -186,7 +219,7 @@ export default function DispatchCenter({ onExit }) {
   };
 
   const keys = useRef({});
-  useEffect(() => { keys.current = { call, incident, answer, act, showMci }; });
+  useEffect(() => { keys.current = { call, incident, answer, act, showMci, showCmd }; });
   useEffect(() => {
     if (!shift) return;
     const down = (e) => {
@@ -195,6 +228,10 @@ export default function DispatchCenter({ onExit }) {
       // The major incident desk has the keyboard while it is up; Esc closes it.
       if (mciOpenRef.current) {
         if (e.code === "Escape") { k.showMci(false); e.preventDefault(); }
+        return;
+      }
+      if (cmdOpenRef.current) {
+        if (e.code === "Escape") { k.showCmd(false); e.preventDefault(); }
         return;
       }
       if (e.code === "F2") {
@@ -218,6 +255,7 @@ export default function DispatchCenter({ onExit }) {
 
   const ringing = view?.live.filter((c) => c.state === "ringing") ?? [];
   const pending = view?.incidents.filter((i) => i.waiting && i.open).length ?? 0;
+  const maydayAlarm = view && shift ? shift.fireground?.fireAlarm?.() ?? null : null;
   const waitingBack = shift?.caller?.callbacks && view ? shift.caller.callbacks(view.t) : [];
 
   return (
@@ -253,12 +291,14 @@ export default function DispatchCenter({ onExit }) {
             <span className="dx-dim">{view.weather[0].toUpperCase() + view.weather.slice(1)}</span>
             <span className={ringing.length ? "dx-hot" : "dx-dim"}>{ringing.length} ringing</span>
             <span className={pending ? "dx-hot" : "dx-dim"}>{pending} waiting for a unit</span>
+            {maydayAlarm ? <span className="dx-hot" role="alert">Mayday {maydayAlarm.callsign} {maydayAlarm.location}</span> : null}
             {waitingBack.length ? <button type="button" className="dx-btn" title={waitingBack.map((c) => `${c.phone}: ${c.why || "hung up"}`).join("\n")} onClick={callBackNext}>Call back next ({waitingBack.length})</button> : null}
             <span className="dx-note" role="status">{note}</span>
             <span className="dx-grow" />
             <span className="dx-line" role="group" aria-label="Time">
               {SPEEDS.map((v) => <button type="button" key={v} className={`dx-btn ${speed === v ? "dx-on" : ""}`} aria-pressed={speed === v} onClick={() => setSpeed(v)}>{v === 0 ? "Pause" : `${v}x`}</button>)}
             </span>
+            <button type="button" className="dx-btn" onClick={() => showCmd(true)}>Fire command</button>
             <button type="button" className="dx-btn" onClick={() => showMci(true)}>Major incident</button>
             {!roomError ? <button type="button" className="dx-btn" onClick={() => setSeated(false)}>Look around<kbd>Esc</kbd></button> : null}
             <button type="button" className="dx-btn" onClick={onExit}>Leave</button>
@@ -266,6 +306,10 @@ export default function DispatchCenter({ onExit }) {
           {mciOpen ? (
             <MciPanel key={incident?.id ?? "none"} view={view} mci={shift.mci} incidentId={incident?.id ?? null}
               onPick={(id) => setSelected({ kind: "incident", id })} refresh={() => read(shift.dispatch)} onClose={() => showMci(false)} />
+          ) : null}
+          {cmdOpen ? (
+            <FireCommandPanel key={incident?.id ?? "none"} view={view} fireground={shift.fireground} incidentId={incident?.id ?? null}
+              onPick={(id) => setSelected({ kind: "incident", id })} refresh={() => read(shift.dispatch)} onClose={() => showCmd(false)} />
           ) : null}
           <div className="dx-grid">
             <div className="dx-col">
