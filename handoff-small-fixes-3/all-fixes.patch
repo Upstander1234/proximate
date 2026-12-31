@@ -1,0 +1,249 @@
+diff --git a/FEATURES.md b/FEATURES.md
+index 0e5bc08b..cb7cc51f 100644
+--- a/FEATURES.md
++++ b/FEATURES.md
+@@ -140,6 +140,9 @@ automated tests or still renders, not yet played in a browser or on a phone.
+ - Aiming slightly off the patient still opens the patient's interaction menu, not only the bags (W003).
+ - The two trash bins in the walk-up's front hall scale evenly and are tinted dark gray, so they look like bins rather than white pillars (W015).
+ - The walk-up's floor finishes cover their whole plan rectangles, so no ground shows through the front hall floor (W016).
++- Walking and driving no longer stutter from garbage collection: the fixed-step traffic and truck updates reuse scratch objects instead of allocating every step (W006). Not measured in a browser.
++- The kit bags are soft rounded medical bags with a lid and zipper, two webbing straps, a grab handle and a white medical cross, in red for trauma, green for airway and orange for the drug box (W017). Not browser-viewed.
++- On the first call, two small on-screen hints say to click the view to look around and that P answers the call now; each disappears once used, and neither takes the pointer (W008). Not browser-viewed.
+ - Loading screens name the stage (study platform, Dispatch Center, building the call, preparing your character), show a bar that moves with time to 99% and never claims to be finished, the seconds waited, and after 15 seconds a note that the first load is longest. Screen readers hear only the stage and the slow note, with high-contrast and reduced-motion styles. Not browser-viewed.
+ - Story Mode saves and Scope of practice are their own lazy pages, so the start menu does not load the campaign, drug or scope lists until one is opened.
+ - Graphics quality lowers itself when the frame rate stays under 28 fps for two 3-second windows in a row (high to medium to low). It never raises, waits 8 seconds between steps, ignores frames longer than 250 ms, and a new choice in settings starts it over and stays the ceiling. The rule is unit-tested; the one rebuild hitch is not measured on a GPU.
+diff --git a/WISHLIST.md b/WISHLIST.md
+index d6e3e8c6..0515eaa8 100644
+--- a/WISHLIST.md
++++ b/WISHLIST.md
+@@ -30,15 +30,12 @@ been rechecked since.
+ - A full replay of the first call through to the chart, noting every problem.
+ 
+ Controls:
+-- Walking and driving can stutter.
+-- No on screen hint to click to look, or how to answer dispatch.
+ 
+ Menus:
+ - Loading takes about 40 seconds, and dispatch waits another 90.
+ 
+ Looks:
+ - About 36 frames per second at the station.
+-- Kit bags are plain boxes.
+ 
+ ## First: finish the move to 3D
+ 
+diff --git a/src/sim3d/equipment/kitBag.js b/src/sim3d/equipment/kitBag.js
+index 8ae4700d..39fdd132 100644
+--- a/src/sim3d/equipment/kitBag.js
++++ b/src/sim3d/equipment/kitBag.js
+@@ -5,35 +5,30 @@
+ // but "rouse" and "look" on whether it was handy). gear.js has described four real bags all along,
+ // each with its own contents and its own carry slot, so this now builds any one of them and
+ // call/loadCarry.js decides what fits on one person and which bag a piece of gear is in.
++//
++// The shape of each bag (a rounded body, lid, straps, handle and medical cross) is
++// ./kitBagShape.js, plain data the Node check reads; this file only turns its parts into meshes.
+ import { MeshBuilder, TransformNode, Color3, Vector3, Ray } from "@babylonjs/core";
+ import { toonMaterial } from "../render/toon.js";
+ import { LOOSE, RELEASE_M } from "../../world/gravity.js";
++import { BAG_LOOK, bagParts } from "./kitBagShape.js";
+ 
+-/**
+- * Each bag's own size, color and stowed spot in the model's frame. Sizes are [A], from the real
+- * article: a trauma jump bag is about 55 x 30 x 30 cm, an airway bag a little shallower, a drug box
+- * a hard case rather than a soft bag. The spots sit on and above the curb-side shelf the single
+- * jump bag already used, within half a metre of it, because that one spot is the only one anybody
+- * has seen in a browser.
+- */
+-export const BAG_LOOK = {
+-  trauma: { body: { width: 0.55, height: 0.3, depth: 0.3 }, color: "#A32B25", stow: { x: -0.70, y: 0.86, z: -0.15 } },
+-  airway: { body: { width: 0.52, height: 0.28, depth: 0.28 }, color: "#1F5F3A", stow: { x: -0.70, y: 1.20, z: -0.15 } },
+-  drug: { body: { width: 0.45, height: 0.26, depth: 0.28 }, color: "#C96A1B", stow: { x: -0.70, y: 0.86, z: -0.52 } },
+-};
++export { BAG_LOOK };
++
++const ALONG_X = new Vector3(1, 0, 0);
+ 
+ export function createKitBag(scene, host, kind = "trauma", { physics = null } = {}) {
+   const look = BAG_LOOK[kind] ?? BAG_LOOK.trauma;
+   const root = new TransformNode(`kitBag_${kind}`, scene);
+-  const part = (name, size, y, color) => {
+-    const m = MeshBuilder.CreateBox(`kit_${kind}_${name}`, size, scene);
+-    m.parent = root; m.position.y = y; m.material = toonMaterial(scene, `kit_${kind}_${name}`, color);
+-    return m;
+-  };
+-  const b = look.body, half = b.height / 2;
+-  part("body", b, half, Color3.FromHexString(look.color));
+-  part("handle", { width: 0.22, height: 0.05, depth: 0.04 }, b.height + 0.03, Color3.FromHexString("#1E1E1E"));
+-  part("band", { width: b.width + 0.01, height: 0.05, depth: b.depth + 0.01 }, half + 0.03, Color3.FromHexString("#D9D9D4"));
++  for (const p of bagParts(kind)) {
++    const meshName = `kit_${kind}_${p.name}`;
++    const m = p.shape === "capsule"
++      ? MeshBuilder.CreateCapsule(meshName, { radius: p.radius, height: p.height, orientation: ALONG_X, tessellation: 14, subdivisions: 4 }, scene)
++      : MeshBuilder.CreateBox(meshName, p.size, scene);
++    m.parent = root;
++    m.position.set(p.at[0], p.at[1], p.at[2]);
++    m.material = toonMaterial(scene, meshName, Color3.FromHexString(p.color));
++  }
+   let where = "stowed";
+   // Put down, it has weight: it drops the last bit and rests on whatever is there (world/physics.js).
+   const weight = physics?.item(root, LOOSE[`${kind === "drug" ? "drugBox" : `${kind}Bag`}`] ?? LOOSE.traumaBag) ?? null;
+diff --git a/src/sim3d/equipment/kitBagShape.js b/src/sim3d/equipment/kitBagShape.js
+new file mode 100644
+index 00000000..687e558b
+--- /dev/null
++++ b/src/sim3d/equipment/kitBagShape.js
+@@ -0,0 +1,73 @@
++// kitBagShape.js: what one of the crew's bags looks like, as plain data with no Babylon in it.
++// Split out of ./kitBag.js so src/scripts/verifySmallFixes3.mjs can measure the parts under plain
++// node: kitBag.js builds the meshes from this list, so the shape the check reads and the shape the
++// game draws are the same list.
++//
++// A bag is a soft rounded jump bag: a capsule body (the length of the bag across its width, its
++// height and depth as the diameter), a lid and zipper along the top, two dark webbing straps round
++// the body, a grab handle standing up from the lid, and a white medical cross on the front. The
++// colour is the bag's own: red for trauma, green for airway, orange for the drug box.
++//
++// Sizes are [A] from the real articles, the same figures the single jump bag used before: a trauma
++// jump bag is about 55 x 30 x 30 cm, an airway bag a little shallower, a drug box a hard case
++// rather than a soft bag. The stow spots sit on and above the curb-side shelf in the ambulance.
++export const BAG_LOOK = {
++  trauma: { body: { width: 0.55, height: 0.3, depth: 0.3 }, color: "#A32B25", trim: "#7A1F1B", stow: { x: -0.70, y: 0.86, z: -0.15 } },
++  airway: { body: { width: 0.52, height: 0.28, depth: 0.28 }, color: "#1F5F3A", trim: "#16442A", stow: { x: -0.70, y: 1.20, z: -0.15 } },
++  drug: { body: { width: 0.45, height: 0.26, depth: 0.28 }, color: "#C96A1B", trim: "#8F4A12", stow: { x: -0.70, y: 0.86, z: -0.52 } },
++};
++
++const WEBBING = "#24272B";
++const ZIPPER = "#CFCFC8";
++const CROSS = "#F2F1EA";
++
++/**
++ * The parts of one bag, in its own frame: x across its width, y up from its base, z out its front.
++ * Each part: { name, role, shape: "box" | "capsule", color, at: [x, y, z], and either
++ * size: { width, height, depth } for a box or radius and height for a capsule lying along x }.
++ * `role` is what the part is for: body, lid, zipper, strap, handle or cross.
++ */
++export function bagParts(kind = "trauma") {
++  const look = BAG_LOOK[kind] ?? BAG_LOOK.trauma;
++  const { width: w, height: h, depth: d } = look.body;
++  const half = h / 2;
++  const r = Math.min(h, d) / 2;             // the body's rounded cross-section
++  const lift = w * 0.05;                    // how far the lid and handle stand above the body
++  const parts = [
++    // The soft body: a capsule across the width, round ends and a round belly.
++    { name: "body", role: "body", shape: "capsule", radius: r, height: w, at: [0, half, 0], color: look.color },
++    // The lid along the top, in the darker trim colour, with its zipper.
++    { name: "lid", role: "lid", shape: "box", size: { width: w * 0.62, height: 0.055, depth: d * 0.82 },
++      at: [0, h + lift, 0], color: look.trim },
++    { name: "zipper", role: "zipper", shape: "box", size: { width: w * 0.64, height: 0.012, depth: 0.022 },
++      at: [0, h + lift + 0.032, 0], color: ZIPPER },
++  ];
++  // Two webbing straps round the body, one each side of the centre.
++  for (const side of [-1, 1]) parts.push({
++    name: `strap_${side < 0 ? "left" : "right"}`, role: "strap", shape: "box",
++    size: { width: 0.045, height: h + 0.012, depth: d + 0.012 },
++    at: [side * w * 0.2, half, 0], color: WEBBING,
++  });
++  // The grab handle: two short posts and a rounded grip above the lid.
++  const top = h + lift + 0.056;
++  for (const side of [-1, 1]) parts.push({
++    name: `handle_post_${side < 0 ? "left" : "right"}`, role: "handle", shape: "box",
++    size: { width: 0.035, height: 0.1, depth: 0.045 }, at: [side * 0.11, top, 0], color: WEBBING,
++  });
++  parts.push({
++    name: "handle_grip", role: "handle", shape: "capsule", radius: 0.022, height: 0.26,
++    at: [0, top + 0.055, 0], color: WEBBING,
++  });
++  // A white medical cross on the front, so the bag reads as a medical bag at a glance.
++  const front = d / 2 + 0.006;
++  parts.push(
++    { name: "cross_bar", role: "cross", shape: "box", size: { width: 0.13, height: 0.042, depth: 0.012 }, at: [0, half, front], color: CROSS },
++    { name: "cross_post", role: "cross", shape: "box", size: { width: 0.042, height: 0.13, depth: 0.012 }, at: [0, half, front], color: CROSS },
++  );
++  return parts;
++}
++
++/** The highest point of a bag above its base, in metres. */
++export function bagTop(kind = "trauma") {
++  return Math.max(...bagParts(kind).map((p) => p.at[1] + (p.shape === "capsule" ? p.radius : p.size.height / 2)));
++}
+diff --git a/src/sim3d/ui/firstHints.js b/src/sim3d/ui/firstHints.js
+new file mode 100644
+index 00000000..030e7464
+--- /dev/null
++++ b/src/sim3d/ui/firstHints.js
+@@ -0,0 +1,62 @@
++// firstHints.js: the small on-screen hints on the first call. One tells a new player to click the
++// view to look around, the other points at the control that answers the call (P skips the wait
++// for the call to come in). They sit at the bottom of the screen, never take the pointer, and each
++// goes away once the player has used it, so a player who knows the controls sees neither.
++//
++// The wording and when each shows are plain data and a pure function, so the Node check
++// (src/scripts/verifySmallFixes3.mjs) tests the same rules the game runs. No engine here.
++import { ensureLook } from "./look.js";
++
++export const HINT_TEXT = {
++  lookMouse: "Click the view to look around",
++  lookTouch: "Drag the view to look around",
++  answer: "Press P to answer the call now",
++};
++
++/**
++ * The hint lines to show. state:
++ *   touch      a phone or tablet (no P key and no click, so drag to look and no answer hint)
++ *   looked     the player has clicked or dragged on the view at least once
++ *   answered   the call has come in (the dispatch wait is over, by P or by the timer)
++ *   busy       a panel, menu or menu ring has the screen
++ * Returns an array of lines, empty when there is nothing to show.
++ */
++export function hintLines({ touch = false, looked = false, answered = false, busy = false } = {}) {
++  if (busy) return [];
++  const lines = [];
++  if (!looked) lines.push(touch ? HINT_TEXT.lookTouch : HINT_TEXT.lookMouse);
++  if (!answered && !touch) lines.push(HINT_TEXT.answer);
++  return lines;
++}
++
++// What the player has already done, kept for the page so a later call does not show a hint again.
++export const HINTS_SEEN = { looked: false, answered: false };
++export function resetFirstHints() { HINTS_SEEN.looked = false; HINTS_SEEN.answered = false; }
++
++export function createFirstHints({ canvas = null, parent = globalThis.document?.body, doc = globalThis.document, seen = HINTS_SEEN } = {}) {
++  ensureLook(doc);
++  const card = doc.createElement("div");
++  card.dataset.firstHints = "1";
++  card.className = "px-glass";
++  card.style.cssText = "position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:9;pointer-events:none;"
++    + "max-width:min(360px,calc(100vw - 24px));padding:6px 12px;display:none;text-align:center;"
++    + "color:#E8E6DD;font:500 13px/1.45 'Barlow',system-ui,sans-serif;white-space:pre-line";
++  parent.append(card);
++  // A click on the view is how the player looks around on a computer; a drag on touch.
++  const onLook = () => { seen.looked = true; };
++  canvas?.addEventListener?.("pointerdown", onLook);
++  let shown = "";
++  return {
++    /** Once a frame. state: { touch, answered, busy }; `looked` also counts a canvas press seen here. */
++    update(state = {}) {
++      if (state.looked) seen.looked = true;
++      if (state.answered) seen.answered = true;
++      const text = hintLines({ ...state, looked: seen.looked, answered: seen.answered }).join("\n");
++      if (text === shown) return;
++      shown = text;
++      card.textContent = text;
++      card.style.display = text ? "block" : "none";
++    },
++    dispose() { canvas?.removeEventListener?.("pointerdown", onLook); card.remove(); },
++  };
++}
+diff --git a/tools/runNodeTests.mjs b/tools/runNodeTests.mjs
+index d223697a..bb3d6b6c 100644
+--- a/tools/runNodeTests.mjs
++++ b/tools/runNodeTests.mjs
+@@ -155,6 +155,7 @@ export const ALLOW_LIST = [
+   "verifyTestimonyPanel",          // testimony panel, review sentence and call3d wiring patch (W237)
+   "verifySmallFixes",              // small first-call fixes: speed readout, home address, partner drive (W007, W018, W019)
+   "verifySmallFixes2",             // small first-call fixes: menu close, mouse recapture, patient aim, bins, floor (W005, W004, W003, W015, W016)
++  "verifySmallFixes3",             // small first-call fixes: stutter, kit bags, first-call hints (W006, W017, W008)
+   "verifyWalkUpProps",             // walk-up furniture models measured against the plan, including the hall bins
+   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
+   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer

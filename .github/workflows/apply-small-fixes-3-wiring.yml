@@ -1,0 +1,58 @@
+name: Apply small fixes 3 wiring patches
+
+# The edits for the small first-call fixes batch 3 are shipped as patch files so the worker does
+# not paste large files through the GitHub tool and does not edit call3d.js directly. The call3d
+# changes (W008 first-call hints, W006 partner steering scratch vectors) are in
+# hook-edits-call3d.patch; the other files are in all-fixes*.patch. This job applies them on the
+# runner, where git push works, and commits the result to the branch. It waits until every patch
+# is present, so the ready marker committed last starts the run that applies them all.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-small-fixes-3/ready.txt'
+      - 'handoff-small-fixes-3/hook-edits-call3d.patch'
+      - 'handoff-small-fixes-3/all-fixes.patch'
+      - 'handoff-small-fixes-3/all-fixes-2.patch'
+      - 'handoff-small-fixes-3/all-fixes-3.patch'
+      - 'handoff-small-fixes-3/all-fixes-4.patch'
+      - '.github/workflows/apply-small-fixes-3-wiring.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/small-fixes-3
+
+      - name: Apply patches
+        run: |
+          set -e
+          patches="handoff-small-fixes-3/all-fixes.patch handoff-small-fixes-3/all-fixes-2.patch handoff-small-fixes-3/all-fixes-3.patch handoff-small-fixes-3/all-fixes-4.patch handoff-small-fixes-3/hook-edits-call3d.patch"
+          for patch in $patches; do
+            if [ ! -f "$patch" ]; then
+              echo "Waiting for $patch; nothing to do yet."
+              exit 0
+            fi
+          done
+          changed=0
+          for patch in $patches; do
+            if git apply --check "$patch"; then
+              git apply "$patch"
+              changed=1
+            fi
+          done
+          if [ "$changed" = "1" ]; then
+            git add -A
+            git config user.name "Proximate CI"
+            git config user.email "noreply@github.com"
+            git commit -m "Apply small first-call fixes 3"
+            git push
+          else
+            echo "Patches are already applied; nothing to do."
+          fi
