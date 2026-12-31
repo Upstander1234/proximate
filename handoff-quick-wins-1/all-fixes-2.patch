@@ -1,0 +1,224 @@
+diff --git a/src/protocols/northwood.js b/src/protocols/northwood.js
+index a7e6b061..0009cad6 100644
+--- a/src/protocols/northwood.js
++++ b/src/protocols/northwood.js
+@@ -153,6 +153,22 @@ const NEWBORN_NEEDS_EPI = (ctx) => {
+   return ctx.s.t - last >= 180;
+ };
+ 
++/**
++ * Key time targets for the call review (W032, W030), in seconds on the call's own clock.
++ * The twelve-lead target is the one the ecg12Cardiac rule below already states ("within ten
++ * minutes"); the rest are the same set's own aims for a resuscitation and a scene, kept here so
++ * the review reads its targets from the protocol file and never hard-codes them. [G] marks a
++ * number with no printed source in the protocol set.
++ */
++export const KEY_TIME_TARGETS = {
++  firstBreath: 120,   // [G] first breath given, within 2 minutes of the start
++  naloxone: 300,      // [G] naloxone given, within 5 minutes
++  firstShock: 180,    // [G] first shock, within 3 minutes
++  twelveLead: 600,    // twelve-lead taken, within 10 minutes: ecg12Cardiac's own note
++  sceneTime: 600,     // [G] scene time, within 10 minutes
++  handsOff: 60,       // [G] total time hands were off the chest, at most 60 seconds
++};
++
+ export default {
+   id: "northwood",
+   name: "Northwood EMS Protocols",
+diff --git a/src/sim3d/call/cprFeedback.js b/src/sim3d/call/cprFeedback.js
+new file mode 100644
+index 00000000..a215f727
+--- /dev/null
++++ b/src/sim3d/call/cprFeedback.js
+@@ -0,0 +1,63 @@
++// cprFeedback.js: the CPR readout a defibrillator shows, as a pure object with no DOM, no
++// renderer and no physiology. Once the pads are on and compressions are happening it tracks the
++// compression depth and rate, the optional metronome, and the total time the hands were off the
++// chest. The monitor draws it; the call review reads handsOffS as one of its key time rows.
++export const METRONOME_RATE = 110; // [G] clicks a minute: the middle of the 100 to 120 band in call/cprScore.js
++// [G] The partner pushes at a steady target; their presses are not simulated one by one, so the
++// monitor shows what they are working at rather than a measured press.
++export const PARTNER_DEPTH_CM = 5.5;
++export const PARTNER_RATE = METRONOME_RATE;
++
++export function createCprFeedback() {
++  let seen = false;          // compressions have happened with the pads on at least once
++  let padsOn = false;
++  let pressing = false;
++  let lastT = null;
++  let offS = 0;
++  let metronome = false;
++  let depthCm = null;
++  let rateMin = null;
++  let source = null;
++
++  function readout() {
++    return {
++      active: padsOn && seen, seen, compressing: pressing,
++      depthCm, rateMin, handsOffS: Math.round(offS * 10) / 10, metronome, source,
++    };
++  }
++
++  /**
++   * Once a frame. `pad` is the pads sensor, `compressing` means hands are actually pushing
++   * (yours or the partner's). `partner` marks the partner's presses, which have no measured
++   * depth; `depthCm` and `rateMin` are the player's last compression measurements.
++   */
++  function tick(t, { pads = false, compressing = false, partner = false, depthCm: d = null, rateMin: r = null } = {}) {
++    const dt = lastT == null ? 0 : Math.max(0, Math.min(0.5, t - lastT));
++    lastT = t;
++    padsOn = !!pads;
++    pressing = padsOn && !!compressing;
++    if (pressing) seen = true;
++    if (seen && padsOn) {
++      if (pressing) {
++        if (partner) {
++          depthCm = PARTNER_DEPTH_CM; rateMin = PARTNER_RATE; source = "partner";
++        } else {
++          depthCm = d ?? depthCm; rateMin = r ?? rateMin; source = "you";
++        }
++      } else {
++        // Hands off the chest while the pads are on and CPR is under way: the time counts.
++        offS += dt;
++        rateMin = 0;
++      }
++    }
++    return readout();
++  }
++
++  return {
++    tick, readout,
++    get metronome() { return metronome; },
++    get handsOffS() { return Math.round(offS * 10) / 10; },
++    setMetronome(on) { metronome = !!on; return metronome; },
++    toggleMetronome() { metronome = !metronome; return metronome; },
++  };
++}
+diff --git a/src/sim3d/call/keyTimes.js b/src/sim3d/call/keyTimes.js
+new file mode 100644
+index 00000000..b88e8264
+--- /dev/null
++++ b/src/sim3d/call/keyTimes.js
+@@ -0,0 +1,57 @@
++// keyTimes.js: the key moments of a call beside their targets from the Northwood protocol file.
++// Pure: no DOM, no renderer, no physiology. Each row is { id, name, time, target, met }:
++// time is seconds on the call's own clock, or null when the moment did not happen; target is
++// seconds from the protocol file; met is true (at or under target) or false (over target or not
++// done). The hands-off row (W030) only appears when CPR was under way with the pads on.
++import { KEY_TIME_TARGETS } from "../../protocols/northwood.js";
++import { clockText } from "./review.js";
++
++const firstAt = (events, pred) => {
++  let best = null;
++  for (const e of events ?? []) {
++    if (!pred(e)) continue;
++    const t = e.t ?? 0;
++    if (best == null || t < best) best = t;
++  }
++  return best;
++};
++
++const SHOCK_IDS = new Set(["aedShock", "defib", "cardiovert"]);
++
++export const KEY_TIME_ROWS = [
++  { id: "firstBreath", name: "First breath", at: (events) => firstAt(events, (e) => e.kind === "bvm") },
++  { id: "naloxone", name: "Naloxone given", at: (events) => firstAt(events, (e) => e.kind === "dose" && /naloxone/i.test(e.id ?? "")) },
++  { id: "firstShock", name: "First shock", at: (events) => firstAt(events, (e) => (e.kind === "dose" && SHOCK_IDS.has(e.id)) || (e.kind === "procedure" && e.id === "shock")) },
++  { id: "twelveLead", name: "12-lead taken", at: (events) => firstAt(events, (e) => e.kind === "finding" && e.what === "ecg12") },
++  { id: "sceneTime", name: "Scene time", at: (events, o) => (o.arrivedAt != null && o.leftAt != null ? Math.max(0, o.leftAt - o.arrivedAt) : null) },
++  { id: "handsOff", name: "Hands off chest", at: (events, o) => (o.handsOffS == null ? null : Math.max(0, o.handsOffS)), optional: true },
++];
++
++/**
++ * One row per key time that has a target in the protocol file. `arrivedAt` and `leftAt` are on
++ * the call's clock (scene time is leftAt - arrivedAt). `handsOffS` is the CPR readout's total
++ * hands-off seconds, or null when compressions never ran with the pads on.
++ */
++export function keyTimeRows({ events = [], arrivedAt = null, leftAt = null, handsOffS = null, targets = KEY_TIME_TARGETS } = {}) {
++  const o = { arrivedAt, leftAt, handsOffS };
++  const rows = [];
++  for (const r of KEY_TIME_ROWS) {
++    const target = targets[r.id];
++    if (target == null) continue;
++    const time = r.at(events, o);
++    if (time == null && r.optional) continue;
++    rows.push({ id: r.id, name: r.name, time, target, met: time != null && time <= target });
++  }
++  return rows;
++}
++
++/** The rows as plain text: name, your time, target, and whether you met it. */
++export function keyTimeText(rows = []) {
++  if (!rows.length) return "No key times on this call.";
++  const head = `${"Name".padEnd(16)} ${"Your time".padEnd(9)} ${"Target".padEnd(13)} Result`;
++  const lines = rows.map((r) => {
++    const your = r.time == null ? "not done" : clockText(r.time);
++    return `${r.name.padEnd(16)} ${your.padEnd(9)} ${`target ${clockText(r.target)}`.padEnd(13)} ${r.met ? "met" : "missed"}`;
++  });
++  return [head, ...lines].join("\n");
++}
+diff --git a/src/sim3d/call/softObjectives.js b/src/sim3d/call/softObjectives.js
+new file mode 100644
+index 00000000..d3278721
+--- /dev/null
++++ b/src/sim3d/call/softObjectives.js
+@@ -0,0 +1,59 @@
++// softObjectives.js: optional extras on a call that the review notices, like the soft
++// objectives in Ready or Not. Each one is small and checkable from state the call already has:
++// a medicine bottle found at the scene and handed over in the report, the ambulance left shut
++// up, and somebody asked to look after a child or a pet at the scene. Nothing is shown while
++// the player is working; the debrief lists the ones that applied as met or missed.
++// Pure: no DOM, no renderer, no physiology.
++const MEDS = /\b(medicine|medicines|medication|medications|bottle|bottles|pill|pills|prescription|tablets?|drugs?)\b/i;
++
++export const SOFT_OBJECTIVES = [
++  {
++    id: "meds",
++    label: () => "Bring the medicine bottles",
++    applies: (s) => !!s.foundMeds,
++    met: (s) => !!s.broughtMeds,
++  },
++  {
++    id: "lock",
++    label: () => "Lock up the ambulance",
++    applies: (s) => s.vehicle === true,
++    met: (s) => s.lockedUp === true,
++  },
++  {
++    id: "care",
++    label: (s) => `Find someone to look after the ${s.dependent === "child" ? "child" : "pet"}`,
++    applies: (s) => !!s.dependent,
++    met: (s) => s.caregiver === true,
++  },
++];
++
++/** The objectives that apply to this call, each with whether it was met. */
++export function evaluateSoftObjectives(state = {}) {
++  return SOFT_OBJECTIVES.filter((o) => o.applies(state))
++    .map((o) => ({ id: o.id, label: o.label(state), met: !!o.met(state) }));
++}
++
++/** Met and missed lines for the review, or "" when no objective applied. */
++export function softObjectiveLines(list = []) {
++  return list.map((o) => `${o.met ? "Met" : "Missed"}: ${o.label}`).join("\n");
++}
++
++/**
++ * The soft-objective state from the call's own record:
++ *   events        the call record (a scene:medications finding, a reassure/direct event)
++ *   report        the handoff report the player gave (mentions of the bottle mean it reached the team)
++ *   doorsClosed   true/false once the crew is out of the truck, null when there is no truck
++ *   dependent     "child" or "pet" when the scene staging says one is there, else null
++ */
++export function softStateFrom({ events = [], report = "", doorsClosed = null, dependent = null } = {}) {
++  const foundMeds = events.some((e) => e.kind === "finding" && e.what === "scene:medications");
++  const caregiver = events.some((e) => (e.kind === "reassure" || e.kind === "direct") && e.who === "bystander");
++  return {
++    foundMeds,
++    broughtMeds: foundMeds && MEDS.test(String(report ?? "")),
++    vehicle: doorsClosed != null,
++    lockedUp: doorsClosed === true,
++    dependent: dependent || null,
++    caregiver,
++  };
++}
