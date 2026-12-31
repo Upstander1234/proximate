@@ -6,6 +6,7 @@ import { Vector3, Quaternion } from "@babylonjs/core";
 import { spawnPerson, randomLook } from "./person.js";
 import { attachPatientBody } from "./patientBody.js";
 import { standIdle } from "./standIdle.js";
+import { statureFor } from "./childBody.js";
 
 const BODY_HALF = 0.09;   // [A] as ./../world/places/placeScene.js
 const READ_S = 1;         // [G] how often their vitals are read
@@ -20,10 +21,12 @@ export async function spawnCasualties(scene, others, { at, yawTo, collider, rng 
   const list = [];
   for (const [i, o] of others.entries()) {
     const female = o.gender === "female";
-    const person = await spawnPerson(scene, { ...randomLook(rng), build: female ? "b" : "a", model: female ? "patient_f" : "patient_m" }, { name: `casualty_${o.id}` });
+    const person = await spawnPerson(scene, { ...randomLook(rng), build: female ? "b" : "a", model: female ? "patient_f" : "patient_m" }, { name: `casualty_${o.id}`, age: o.age ?? null });
+    const child = person.child, bodyHalf = child?.bodyHalf ?? BODY_HALF;
     const root = person.root, [fx, fz] = o.face, lying = o.posture === "supine";
     // `o` is the middle of a lying body; the root is at the feet.
-    const feet = lying ? { x: o.x - fx * 0.85, z: o.z - fz * 0.85 } : o, up = lying ? BODY_HALF : 0;
+    const half = statureFor(female ? 1.65 : 1.75, child) / 2;
+    const feet = lying ? { x: o.x - fx * half, z: o.z - fz * half } : o, up = lying ? bodyHalf : 0;
     person.setPose("stand");
     if (lying) {
       const p = at(feet, up);
@@ -56,7 +59,7 @@ export async function spawnCasualties(scene, others, { at, yawTo, collider, rng 
       for (const c of list) {
         const pat = roster.find((e) => e.id === c.id)?.patient;
         c.t += dt;
-        c.settle();
+        if (!c.detached) c.settle();
         c.read -= dt;
         if (pat && c.read <= 0) { c.read = READ_S; c.vitals = pat.vitals(); }
         const v = c.vitals, dead = !!pat?.deathCause;

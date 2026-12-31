@@ -33,7 +33,8 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   const SOFA = { x: X - 4.6, z: -Z + 0.6, half: 1.05 }, CHAIR = { x: X - 2.4, z: -Z + 0.6 };
   const { posture } = sc.staging;
   const female = sc.sex === "female", build = female ? "b" : "a";
-  const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient" });
+  const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient", age: sc.age });
+  const child = pt.child, bodyHalf = child?.bodyHalf ?? BODY_HALF, hip = HIP[build] * (child?.heightScale ?? 1);
   const look = attachPatientLook(pt); // while the head is still square to the body
   pt.root.rotationQuaternion = null;
   // With the quaternion cleared the model faces local -z at yaw 0.
@@ -43,18 +44,18 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   if (posture === "supine") {
     // Face up, head toward local +z: along the bathroom's long side, feet toward the door wall.
     pt.setPose("stand");
-    put(house.toW(bx - 0.75, bz + 0.35), FLOOR + BODY_HALF, Math.PI / 2, house.rotY);
+    put(house.toW(bx - 0.75, bz + 0.35), FLOOR + bodyHalf, Math.PI / 2, house.rotY);
   } else if (posture === "bed" || posture === "bedProp" || posture === "bedLegUp" || posture === "bedLeft" || posture === "bedRight") {
     // The bed's long side runs along x with its head to the -x wall.
     pt.setPose("stand");
     const z = -Z + 1.2, top = surfaceAt(scene, furniture, "bedSingle", house.toW(-X + 1.1, z));
-    put(house.toW(-X + 1.98, z), top + BODY_HALF, Math.PI / 2, house.rotY - Math.PI / 2);
+    put(house.toW(-X + 1.98, z), top + bodyHalf, Math.PI / 2, house.rotY - Math.PI / 2);
     kneelOff = 0.8;
   } else if (posture === "sofaLie") {
     // Lying along the sofa seat, head at its -x arm, feet at the other end (the sofa faces +z).
     pt.setPose("stand");
     const z = SOFA.z + SEAT_IN, top = surfaceAt(scene, furniture, "loungeSofa", house.toW(SOFA.x, z));
-    put(house.toW(SOFA.x + SOFA.half - 0.15, z), top + BODY_HALF, Math.PI / 2, house.rotY - Math.PI / 2);
+    put(house.toW(SOFA.x + SOFA.half - 0.15, z), top + bodyHalf, Math.PI / 2, house.rotY - Math.PI / 2);
   } else {
     // Sitting: on the near edge of the bed, on the sofa or the armchair (both face +z), or on the
     // floor with their back to the front of the sofa. `at` is where the hips are.
@@ -66,7 +67,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
     const at = seat ? seat[0] : house.toW(X - 5.55, -Z + 1.2);
     const seatTop = seat ? surfaceAt(scene, furniture, seat[1], seat[2] ?? seat[0]) : FLOOR;
     pt.setPose(seat ? "sit" : "floorSit");
-    put(at, seatTop + BODY_HALF - HIP[build], 0, faceFront);
+    put(at, seatTop + bodyHalf - hip, 0, faceFront);
     facing = new Vector3(Math.sin(house.rotY), 0, Math.cos(house.rotY));
   }
   const face = attachPatientBody(pt, { limbs: false });

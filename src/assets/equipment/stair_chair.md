@@ -30,13 +30,13 @@
   - Top handle: stowed or extended (the operator's grip for tracked descent).
   - Foot lift bar: in or out (the second rescuer's grip at the front).
   - Tracks: stowed or deployed (a release pedal at the back swings the two belt tracks
-    out to lie along the stair nosings).
+    out from their lower rear hinge at 36 degrees to lie along the stair nosings).
   - Straps: two chest straps that cross and buckle, one leg strap.
   - Two rear wheels and two front casters for rolling on the flat.
 - **Named nodes (for the model):** `ChairFrame` (origin on the floor under the rear
   wheels, the tilt pivot), `ChairSeat` (hinge at the seat back), `ChairFootrest`,
-  `ChairTopHandle` (slides along the back frame), `ChairLiftBar`, `ChairTracks`
-  (hinge at the top of the back frame), `ChairStraps`.
+  `ChairTopHandle` (slides up 0.20 m along the back frame to the carrier's hands),
+  `ChairLiftBar`, `ChairTracks` (hinge at the lower rear of the back frame), `ChairStraps`.
 - **Interaction points:** top handle (two hands), foot lift bar (two hands), side
   frame catch, release pedal, strap buckles.
 - **Palette (our own):** frame dark gray #2B2E33, seat and back fabric #1F3A5F, belt

@@ -8,8 +8,9 @@
 // the belts long enough to bridge two nosings of this building's own stair, the open chair narrow
 // enough to leave the operator hands on that stair, every node the spec names present, and each
 // node's origin where the game's own motion starts from.
-import { createStairChair, idealTilt, pitchDeg, TRACK_TOL_DEG, SUSTAIN_KG, CHAIR_KG, NODES, UNFOLD_S }
+import { createStairChair, idealTilt, pitchDeg, TRACK_TOL_DEG, TRACK_RAKE_DEG, TIP_DEG, SUSTAIN_KG, CHAIR_KG, NODES, UNFOLD_S, HANDLE_RISE }
   from "../sim3d/equipment/stairChair.js";
+import { carryHands } from "../sim3d/people/stairCarry.js";
 import { RISE, RUN, STAIR_W } from "../sim3d/world/walkUpPlan.js";
 import { nodeBounds, extentOf } from "./_glbBounds.mjs";
 import { existsSync, statSync } from "node:fs";
@@ -50,17 +51,19 @@ check("an awake one sits up", !ready({ patient: { massKg: 80, cons: "awake" } })
 // The flight: 190 mm risers on 250 mm treads, 12 steps, at a steady half step a second.
 const pitch = pitchDeg(0.19, 0.25), ideal = idealTilt(pitch);
 check("the default flight is a legal residential stair (37.7 degrees at most)", pitch > 30 && pitch <= 37.8, pitch.toFixed(1));
+check("with the real chair's 36 degree track rake it sits about 17 degrees from vertical", Math.abs(ideal - 17) < 1 && ideal > TIP_DEG, `${ideal.toFixed(1)} deg`);
+check("the tracks and the flight line meet at the measured rake (90 - pitch - tilt)", Math.abs((ideal + TRACK_RAKE_DEG) - (90 - pitch)) < 0.001);
 // The operator tilts the chair back on the landing before the front wheels go over the edge.
 const over = (c, tilt, steps, opts) => { run(c, 2, { tilt, rate: 0 }); return c.startDown(steps, opts); };
 const down = (tilt, { rate = 0.5, ...o } = {}) => { const c = ready(o); over(c, tilt, 12); const ev = run(c, 40, { tilt, rate, spotter: o.spotter }); return { c, ev }; };
 const along = down(ideal);
 check("laid along the flight, the tracks take it down every step smoothly", along.c.state.step === 12 && along.c.state.jolts === 0 && along.ev.some((e) => e.type === "landing"), `jolts ${along.c.state.jolts}`);
-const upright = down(ideal - TRACK_TOL_DEG - 8);
-check("held too upright, it drops at each nosing", upright.c.state.jolts >= 10, `jolts ${upright.c.state.jolts}`);
+const upright = down(ideal + TRACK_TOL_DEG + 2);
+check("held off the flight line, it drops at each nosing", upright.c.state.jolts >= 10, `jolts ${upright.c.state.jolts}`);
 const back = down(ideal + TRACK_TOL_DEG + 8);
 check("held too far back, it drops too, and the hands carry more of it", back.c.state.jolts >= 10 && back.c.state.heldN > along.c.state.heldN * 2);
 check("strapped in, jolts do not throw the patient out", !upright.c.state.fallen);
-const loose = down(ideal - TRACK_TOL_DEG - 8, { chest: false });
+const loose = down(ideal + TRACK_TOL_DEG + 2, { chest: false });
 check("unstrapped and slumped, the first drop throws the patient forward", loose.c.state.fallen && loose.ev.some((e) => e.type === "fall"));
 const awakeLoose = down(ideal, { chest: false, patient: { massKg: 70, cons: "awake" } });
 check("an awake patient on a smooth descent stays in without the chest straps", !awakeLoose.c.state.fallen);
@@ -146,11 +149,25 @@ if (!existsSync(GLB)) {
     `lo y ${frame?.lo[1].toFixed(4)}`);
   check("the seat's origin is at its own hinge, not the floor", seat && Math.abs(seat.origin[1] - seat.lo[1]) < 0.002
     && seat.origin[1] > 0.4, `y ${seat?.origin[1].toFixed(3)}`);
-  check("the tracks hinge at the top of the back frame", tracks && tracks.origin[1] > 0.8
-    && Math.abs(tracks.origin[1] - tracks.hi[1]) < 0.002, `y ${tracks?.origin[1].toFixed(3)}`);
+  check("the tracks hinge at the lower rear of the back frame, not hung from its top", tracks
+    && tracks.origin[1] < 0.3 && Math.abs(tracks.origin[1] - tracks.lo[1]) < 0.002
+    && tracks.hi[1] > 0.8, `y ${tracks?.origin[1].toFixed(3)} to ${tracks?.hi[1].toFixed(3)}`);
   const handle = node.get("ChairTopHandle");
   check("the top handle starts stowed at the top of the frame", handle && handle.origin[1] > 0.88,
     `y ${handle?.origin[1].toFixed(3)}`);
+  // THE HANDLE AT THE CARRIER'S HANDS. The measured carry hold (stairCarry.js) and the model's own
+  // extended handle are put in the same flight frame at stairChair.js's own idealTilt; the gap is
+  // the vertical distance from palms to handle bar, and FAILS if either side drifts.
+  if (handle) {
+    const th = (ideal * Math.PI) / 180, tan = Math.tan((pitch * Math.PI) / 180);
+    const hands = carryHands(), hy = (hands[0][1] + hands[1][1]) / 2, hz = (hands[0][2] + hands[1][2]) / 2;
+    const gy = (handle.lo[1] + handle.hi[1]) / 2 + HANDLE_RISE, gz = (handle.lo[2] + handle.hi[2]) / 2;
+    const zrel = gz + 0.255;   // ChairFrame pivot is at z = -0.255 in the model
+    const yp = gy * Math.cos(th) + zrel * Math.sin(th), zp = zrel * Math.cos(th) - gy * Math.sin(th);
+    const gap = yp - hy - (hz - zp) * tan;
+    check("extended at its own tilt rule, the top handle meets the carrier's hands", Math.abs(gap) < 0.03,
+      `gap ${(gap * 1000).toFixed(0)} mm`);
+  }
   check("the straps sit at seat height, where they go round a patient",
     node.get("ChairStraps") && Math.abs(node.get("ChairStraps").origin[1] - 0.48) < 0.01);
 

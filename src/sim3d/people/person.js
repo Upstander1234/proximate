@@ -6,6 +6,7 @@ import "@babylonjs/loaders/glTF";
 import { LoadAssetContainerAsync, Quaternion, Color3, Vector3 } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
 import { basePose } from "./pose.js";
+import { childProfile } from "./childBody.js";
 import { publicUrl } from "../../publicUrl.js";
 import { npcFor, tintFor } from "./npcLook.js";
 import { dressHair } from "./hairSwing.js";
@@ -67,7 +68,7 @@ const SEAT_UNDER_HIP_M = 0.085;
  * the built model for a look without one.
  * Returns { root, joints, setPose(name, phase), dispose() }.
  */
-export async function spawnPerson(scene, look, { name = "person", lightDir } = {}) {
+export async function spawnPerson(scene, look, { name = "person", lightDir, age = null } = {}) {
   const npc = look.model ? null : npcFor(look, SKIN_TONES);
   const patient = /^patient_/.test(look.model ?? "");
   const c = await container(scene, look.model ?? npc.model);
@@ -135,11 +136,19 @@ export async function spawnPerson(scene, look, { name = "person", lightDir } = {
     arms.forEach((n, i) => { n.position.y = armY[i] + cur.lift; });
   }
 
+  // A child patient is built at child stature and proportions: the whole body is scaled by age,
+  // and the head stays proportionately larger than an adult's shrunk down. Scenario clinical
+  // data is untouched; only the 3D body is scaled.
+  const child = childProfile(age);
+  if (child) {
+    root.scaling.set(child.widthScale, child.heightScale, child.heightScale);
+    if (joints.Head) joints.Head.scaling.set(child.headScale, child.headScale, child.headScale);
+  }
   /** Poses by name (pose.js basePose): stand, walk (phase in cycles), sit, floorSit, work. */
   const setPose = (pose, phase = 0) => drive(basePose(pose, phase));
   setPose("stand");
 
-  return { root, joints, face: FACES[look.model], seatDrop, setPose, drive, dispose: () => { hair?.dispose(); inst.dispose(); recolored.forEach((m) => m.dispose()); } };
+  return { root, joints, face: FACES[look.model], seatDrop, child, setPose, drive, dispose: () => { hair?.dispose(); inst.dispose(); recolored.forEach((m) => m.dispose()); } };
 }
 
 /** Hang a built hair style on the head joint (the file is in that joint's frame) and color it. */
