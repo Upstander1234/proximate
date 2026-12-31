@@ -75,7 +75,6 @@ in this order:
 
 ### Feel of a call
 - Every procedure: your own hands, sounds, no prompts, mistakes matter. (The procedures already done by hand in 3D now have sounds; a new one brings its own.)
-- Save a 3D call in progress and resume it after a reload (dispatch shifts already do).
 - A skills room: practice one hands-on procedure outside a call.
 - A daily call that is the same for everyone, with a score to compare. Send a friend your grade and key times.
 
@@ -113,7 +112,6 @@ in this order:
 
 ### People and dialogue
 
-- Realism left on people: no children or elderly bodies.
 - Callers who describe only what they could see, with different skill and panic levels (caller roles now give a layperson, first-aid trained caller, nurse or off-duty medic with different calm and detail; full skill and panic levels are still left).
 - How you say it counts: shouting or staying calm on the microphone changes how the patient and family respond.
 - Better local AI dialogue. Never let it invent history or findings.

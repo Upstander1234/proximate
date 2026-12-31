@@ -186,6 +186,17 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       return true;
     },
 
+    /** Put back a saved transport state (a resumed 3D call): phase/times, hospital and radio. */
+    restore(saved) {
+      if (!saved) return;
+      if (saved.hospitalId) { try { const h = placeOf(map, saved.hospitalId); if (h) hospital = h; } catch { /* keep the current hospital */ } }
+      radio = saved.radio ? JSON.parse(JSON.stringify(saved.radio)) : null;
+      report = saved.report ? JSON.parse(JSON.stringify(saved.report)) : null;
+      desk = null; bay = null;
+      for (const k of Object.keys(state)) delete state[k];
+      Object.assign(state, JSON.parse(JSON.stringify(saved.state ?? {})));
+    },
+
     loadPatient(t) {
       if (!at("scene")) return false;
       state.phase = "loading"; state.patientAboard = true; state.loadedAt = t;

@@ -17,6 +17,8 @@ export function createSimClock({ step = 0.1, maxCatchUp = 1.0 } = {}) {
       return n;
     },
     get simTime() { return Math.round(simTime * 1e6) / 1e6; },
+    /** Jump to a saved time (resuming a saved 3D call); fractional accumulator is cleared. */
+    setTime(t) { simTime = Number.isFinite(t) && t >= 0 ? t : 0; acc = 0; },
     get alpha() { return acc / step; },
     pause() { paused = true; },
     resume() { paused = false; },

@@ -7,6 +7,7 @@ import { LoadAssetContainerAsync, Quaternion, Color3, Vector3 } from "@babylonjs
 import { applyToon } from "../render/toon.js";
 import { basePose } from "./pose.js";
 import { childProfile } from "./childBody.js";
+import { elderlyProfile, greyHair, agedSkin } from "./bodyProfile.js";
 import { publicUrl } from "../../publicUrl.js";
 import { npcFor, tintFor } from "./npcLook.js";
 import { dressHair } from "./hairSwing.js";
@@ -77,9 +78,14 @@ export async function spawnPerson(scene, look, { name = "person", lightDir, age 
   root.name = name;
   // Color this person's own skin, brows, shoes and staff shirt: a clone of each material per color.
   // Patients differ in skin and hair too; the player's model is dressed by ui/customize.js instead.
+  const elderly = elderlyProfile(age);
   const tint = npc?.tint ?? (patient ? tintFor(look, SKIN_TONES) : null);
   const colors = tint ? { MH_skin: tint.skin, MH_Lid: tint.skin } : {};
   if (npc) Object.assign(colors, { MH_brows: tint.brows, MH_shoes01: tint.shoes });
+  if (elderly && tint) {
+    const skin = agedSkin(tint.skin, elderly.skinGrey);
+    colors.MH_skin = skin; colors.MH_Lid = skin;
+  }
   const recolored = new Map();
   for (const m of root.getChildMeshes(false)) {
     const base = m.material?.name?.replace(`${name}_`, "").replace(/\.\d+$/, "");
@@ -100,7 +106,8 @@ export async function spawnPerson(scene, look, { name = "person", lightDir, age 
     style = `npc_hair_${look.model.slice(-1)}_${long ? "bob" : "short"}`;
   }
   const byName = (n) => root.getDescendants(false).find((d) => d.name === `${name}_${n}`);
-  const hair = style && byName("Head") ? await wearHair(scene, style, tint.hair, byName("Head"), name) : null;
+  const hairColor = elderly && tint ? greyHair(tint.hair, elderly.hairGrey) : tint?.hair;
+  const hair = style && byName("Head") ? await wearHair(scene, style, hairColor, byName("Head"), name) : null;
   applyToon(root, scene, lightDir ? { lightDir } : {});
   const joints = Object.fromEntries(JOINTS.map((j) => [j, byName(j)]).filter(([, v]) => v));
   for (const j of Object.values(joints)) if (!j.rotationQuaternion) j.rotationQuaternion = Quaternion.Identity();
@@ -128,7 +135,8 @@ export async function spawnPerson(scene, look, { name = "person", lightDir, age 
       const to = pose.a[j] ?? [0, 0, 0], a = (cur.a[j] ??= [0, 0, 0]);
       for (let i = 0; i < 3; i++) a[i] += (to[i] - a[i]) * k;
       const out = npc && j === "UpperArm_L" ? -ARM_OUT : npc && j === "UpperArm_R" ? ARM_OUT : 0;
-      Quaternion.RotationYawPitchRollToRef(a[1], a[0], a[2] + out, joints[j].rotationQuaternion);
+      const stoop = elderly && j === "Spine" ? elderly.stoop : 0;
+      Quaternion.RotationYawPitchRollToRef(a[1], a[0] + stoop, a[2] + out, joints[j].rotationQuaternion);
     }
     for (let i = 0; i < 3; i++) cur.hips[i] += (pose.hips[i] - cur.hips[i]) * k;
     cur.lift += (pose.lift - cur.lift) * k;
@@ -143,12 +151,15 @@ export async function spawnPerson(scene, look, { name = "person", lightDir, age 
   if (child) {
     root.scaling.set(child.widthScale, child.heightScale, child.heightScale);
     if (joints.Head) joints.Head.scaling.set(child.headScale, child.headScale, child.headScale);
+  } else if (elderly) {
+    root.scaling.set(elderly.widthScale, elderly.heightScale, elderly.heightScale);
   }
+  const profile = child ?? elderly;
   /** Poses by name (pose.js basePose): stand, walk (phase in cycles), sit, floorSit, work. */
   const setPose = (pose, phase = 0) => drive(basePose(pose, phase));
   setPose("stand");
 
-  return { root, joints, face: FACES[look.model], seatDrop, child, setPose, drive, dispose: () => { hair?.dispose(); inst.dispose(); recolored.forEach((m) => m.dispose()); } };
+  return { root, joints, face: FACES[look.model], seatDrop, child, elderly, profile, setPose, drive, dispose: () => { hair?.dispose(); inst.dispose(); recolored.forEach((m) => m.dispose()); } };
 }
 
 /** Hang a built hair style on the head joint (the file is in that joint's frame) and color it. */

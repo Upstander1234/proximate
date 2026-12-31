@@ -22,10 +22,10 @@ export async function spawnCasualties(scene, others, { at, yawTo, collider, rng 
   for (const [i, o] of others.entries()) {
     const female = o.gender === "female";
     const person = await spawnPerson(scene, { ...randomLook(rng), build: female ? "b" : "a", model: female ? "patient_f" : "patient_m" }, { name: `casualty_${o.id}`, age: o.age ?? null });
-    const child = person.child, bodyHalf = child?.bodyHalf ?? BODY_HALF;
+    const child = person.child, profile = person.profile, bodyHalf = profile?.bodyHalf ?? child?.bodyHalf ?? BODY_HALF;
     const root = person.root, [fx, fz] = o.face, lying = o.posture === "supine";
     // `o` is the middle of a lying body; the root is at the feet.
-    const half = statureFor(female ? 1.65 : 1.75, child) / 2;
+    const half = statureFor(female ? 1.65 : 1.75, profile) / 2;
     const feet = lying ? { x: o.x - fx * half, z: o.z - fz * half } : o, up = lying ? bodyHalf : 0;
     person.setPose("stand");
     if (lying) {

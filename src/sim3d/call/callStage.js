@@ -34,7 +34,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   const { posture } = sc.staging;
   const female = sc.sex === "female", build = female ? "b" : "a";
   const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient", age: sc.age });
-  const child = pt.child, bodyHalf = child?.bodyHalf ?? BODY_HALF, hip = HIP[build] * (child?.heightScale ?? 1);
+  const child = pt.child, profile = pt.profile, bodyHalf = profile?.bodyHalf ?? child?.bodyHalf ?? BODY_HALF, hip = HIP[build] * (profile?.heightScale ?? 1);
   const look = attachPatientLook(pt); // while the head is still square to the body
   pt.root.rotationQuaternion = null;
   // With the quaternion cleared the model faces local -z at yaw 0.
