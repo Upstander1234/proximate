@@ -119,7 +119,9 @@ function sentence(e, pr) {
       if (e.id === "tqTime") return `You wrote ${e.clock} on the tourniquet on ${poss} ${SITE_NAME[e.site] ?? "limb"}.`;
       if (e.id === "cspine") return `You had your partner hold ${poss} head in line.`;
       if (e.id === "cCollar") return e.headMoved ? `You put a neck collar on ${obj}, and ${poss} head moved because nobody was holding it.` : `You put a neck collar on ${obj}.`;
-      if (e.id === "shears") return `You cut ${poss} clothing open over the ${e.site} wound.`;
+      if (e.id === "shears") return e.wound === false ? `You cut ${poss} clothing open over the ${e.site}.` : `You cut ${poss} clothing open over the ${e.site} wound.`;
+      if (e.id === "expose") return `You removed ${poss} clothing from the ${e.site}.`;
+      if (e.id === "shoe") return `You took off ${poss} shoe on the ${e.site}.`;
       if (e.id === "chestSeal") return `You put a vented chest seal on the wound on ${poss} chest.`;
       if (e.id === "splint") return `You splinted ${poss} ${e.site ?? "limb"}.`;
       if (e.id === "ice") return `You put a cold pack on ${poss} ${e.site ?? "ankle"}.`;

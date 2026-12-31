@@ -208,6 +208,9 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
   // Held on their side by somebody, for as long as somebody is holding them. A roll is not a
   // posture: the moment the hands come off, the patient is flat again.
   let rolled = posture === "bedLeft" || posture === "bedRight";   // staged on a side: already rolled
+  // Which side the two-rescuer roll turns them onto. A staged side keeps that side; otherwise
+  // the roll goes toward the patient's left, away from the arm folded across the chest.
+  let rollSide = posture === "bedRight" ? "right" : "left";
   // What they were lying like before they were sat forward, or null if they have not been.
   let satFrom = null;
 
@@ -275,6 +278,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     const can = canLogroll();
     if (!can.ok) { note(can.why); return can; }
     rolled = true;
+    rollSide = posture === "bedRight" ? "right" : "left";
     note("You roll them towards you and hold them there. The back of the chest is open.");
     tellPosture();
     record("position", { how: "logroll", posture, hands: can.hands });
@@ -298,6 +302,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     posture = satFrom;
     satFrom = null;
     rolled = posture === "bedLeft" || posture === "bedRight";
+    rollSide = posture === "bedRight" ? "right" : "left";
     note("You lay them back down.");
     tellPosture();
     record("position", { from: was, to: posture, how: "layBack" });
@@ -416,6 +421,8 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
   return { avpu, skin, lookAtSkin, fields, heartSpots, sweep, listen, backReachable, done, act,
     moves, sitForward, layBack, logroll, rollBack, canSitForward, canLogroll,
     get posture() { return posture; }, get rolled() { return rolled; },
+    /** Which side the held roll is on, or null when they are flat. */
+    get rollSide() { return rolled ? rollSide : null; },
     /** The posture they are sat forward in, or null. The scene moves the body to match. */
     get satForward() { return satFrom ? posture : null; } };
 }

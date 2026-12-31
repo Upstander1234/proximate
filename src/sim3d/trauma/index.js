@@ -10,6 +10,9 @@ import { createCollarTool } from "./collar.js";
 import { createSealTool } from "./seal.js";
 import { createShearsTool } from "./shears.js";
 import { createIcePack } from "./icePack.js";
+import { createClothingOpening, createShoeView } from "./exposureView.js";
+import { CLOTH_REGIONS, SHOE_REGIONS, CLOTH_NAME, cutRefusal, markExposed, markShoeOff, regionSite, regionExposed, shoeOff } from "./exposure.js";
+import { REGION_LABEL } from "../../clothing.js";
 import { ankleIceAction } from "../call/ankleExam.js";
 import { giveDose } from "../../physiology.js";
 import { remeasure, woundSite, surfaceHits } from "./sites.js";
@@ -39,6 +42,9 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   // Clothes are only cut off a patient known to be an adult.
   const adult = runtime.scenario?.age >= 18;
   const underCloth = new Map(); // loc -> whether cloth lies over that wound, looked for once
+  const openings = new Map();   // region -> clothing opening left by a hand removal
+  const shoesView = createShoeView({ patient });
+  const hand = { ttl: 0 };
 
   /** Both hands are needed: let go of the head and set the mask down. */
   function freeHands() {
@@ -122,22 +128,127 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     return underCloth.get(wound.loc);
   }
 
+  const regionOfWound = (w) => (w.loc === "abdo" ? "torso" : w.loc);
+
+  /** Wound places with work already on them: done or open in the hands right now. */
+  function treatedLocs() {
+    const out = new Set();
+    for (const w of wounds) {
+      if (done.has(`press:${w.loc}`) || done.has(`pack:${w.loc}`) || done.has(`tq:${w.loc}`) || done.has(`seal:${w.loc}`)) out.add(w.loc);
+    }
+    const t = closeUp.tool;
+    if (t && t.loc && ["press", "pack", "tq", "seal"].includes(t.kind)) out.add(t.loc);
+    return [...out];
+  }
+
   /** The cloth is open round the wound: the 2D game's own exposure of that region. */
   function cutOpen(wound) {
     done.add(`cut:${wound.loc}`);
-    const region = wound.loc === "abdo" ? "torso" : wound.loc;
-    runtime.state.exposed = { ...runtime.state.exposed, [region]: 1 };
-    runtime.state.done[`expose@${region}`] = { at: runtime.state.t };
-    sceneUi.record("procedure", { id: "shears", site: SITE_NAME[wound.loc] });
-    sceneUi.note(`The cloth falls open around the ${SITE_NAME[wound.loc]} wound.`);
+    const region = regionOfWound(wound);
+    markExposed(runtime.state, region, runtime.state.t);
+    sceneUi.record("procedure", { id: "shears", site: SITE_NAME[wound.loc], wound: !!wound.type });
+    sceneUi.note(wound.type ? `The cloth falls open around the ${SITE_NAME[wound.loc]} wound.` : `The cloth falls open around the ${SITE_NAME[wound.loc]}.`);
+  }
+
+  function cutRefused(region) {
+    const why = cutRefusal({ region, wounds, treated: treatedLocs() });
+    if (why) { sceneUi.note(why); return { ok: false, why }; }
+    return null;
   }
 
   function cuts() {
     if (!adult) return [];
     return wounds.filter((w) => cuttable(w) && !done.has(`cut:${w.loc}`) && !done.has(`seal:${w.loc}`)
-      && !done.has(`pack:${w.loc}`) && clothed(w)).map((w) => ({
-      id: `trauma_cut_${w.loc}`, label: `Cut the clothing open over the ${SITE_NAME[w.loc]} wound`, run: () => open("cut", w),
-    }));
+      && !done.has(`pack:${w.loc}`) && !regionExposed(runtime.state, regionOfWound(w)) && clothed(w)).map((w) => {
+      const region = regionOfWound(w);
+      const why = cutRefusal({ region, wounds, treated: treatedLocs() });
+      return {
+        id: `trauma_cut_${w.loc}`, label: `Cut the clothing open over the ${SITE_NAME[w.loc]} wound`,
+        ...(why ? { disabled: true, reason: why } : {}),
+        run: () => { if (cutRefused(region)) return { ok: false }; open("cut", w); },
+      };
+    });
+  }
+
+  /** Cutting clothes that do not lie over a wound, anywhere an area is still covered. */
+  function regionCuts() {
+    if (!adult) return [];
+    const treated = treatedLocs();
+    const woundRegions = new Set(wounds.filter((w) => cuttable(w) && !done.has(`cut:${w.loc}`) && !done.has(`seal:${w.loc}`)
+      && !done.has(`pack:${w.loc}`) && !regionExposed(runtime.state, regionOfWound(w)) && clothed(w)).map(regionOfWound));
+    const out = [];
+    for (const region of CLOTH_REGIONS) {
+      if (regionExposed(runtime.state, region) || woundRegions.has(region)) continue;
+      const siteW = regionSite(region);
+      const why = cutRefusal({ region, wounds, treated });
+      out.push({
+        id: `trauma_cut_${region}`, label: `Cut the clothing open: ${REGION_LABEL[region]}`,
+        ...(why ? { disabled: true, reason: why } : {}),
+        run: () => { if (cutRefused(region)) return { ok: false }; open("cut", siteW); },
+      });
+    }
+    return out;
+  }
+
+  function holdHands(region, seconds, shoe = false) {
+    if (closeUp.active) return;
+    let L, R;
+    if (shoe) {
+      const j = patient.joints[region === "legR" ? "Foot_R" : "Foot_L"];
+      if (!j) return;
+      const p = j.getAbsolutePosition();
+      L = p.clone(); L.x -= 0.05; L.y += 0.05;
+      R = p.clone(); R.x += 0.05; R.y += 0.05;
+    } else {
+      const site = woundSite(patient, regionSite(region));
+      if (!site) return;
+      L = site.at.clone().add(site.n.scale(0.04)).add(site.along.scale(0.06));
+      R = site.at.clone().add(site.n.scale(0.04)).add(site.along.scale(-0.06));
+    }
+    handsOn.hold({ L, R, grip: 0.8, pose: "pinch", poseL: "pinch" });
+    hand.ttl = seconds;
+  }
+
+  /** Hands, not shears: the garment is drawn off the region and the skin below is shown. */
+  function removeClothing(region) {
+    if (!adult) return { ok: false, why: "Clothes are only removed from an adult patient." };
+    if (regionExposed(runtime.state, region)) return { ok: false, why: "That area is already exposed." };
+    let opening = openings.get(region);
+    if (!opening) {
+      if (!woundSite(patient, regionSite(region))) return { ok: false, why: "That area cannot be reached." };
+      opening = createClothingOpening({ scene, patient, region, removed: true });
+      openings.set(region, opening);
+    }
+    opening.update();
+    markExposed(runtime.state, region, runtime.state.t);
+    sceneUi.record("procedure", { id: "expose", site: REGION_LABEL[region] });
+    sceneUi.note(`You take the ${CLOTH_NAME[region]} off the ${REGION_LABEL[region]}. Skin shows where it lay.`);
+    holdHands(region, 1.1);
+    return { ok: true };
+  }
+
+  /** Shoes come off by hand; the shoe mesh for that foot is removed from the model. */
+  function removeShoe(region) {
+    if (shoeOff(runtime.state, region)) return { ok: false, why: "That shoe is already off." };
+    markShoeOff(runtime.state, region, runtime.state.t);
+    shoesView.apply(runtime.state.shoesOff);
+    sceneUi.record("procedure", { id: "shoe", site: REGION_LABEL[region] });
+    sceneUi.note(`You take the shoe off the ${REGION_LABEL[region]}.`);
+    holdHands(region, 0.9, true);
+    return { ok: true };
+  }
+
+  function clothingActions() {
+    const out = adult ? [...cuts(), ...regionCuts()] : [];
+    if (adult) for (const region of CLOTH_REGIONS) {
+      if (regionExposed(runtime.state, region)) continue;
+      out.push({ id: `trauma_remove_${region}`, label: `Remove the ${CLOTH_NAME[region]}: ${REGION_LABEL[region]}`, run: () => removeClothing(region) });
+    }
+    for (const region of SHOE_REGIONS) {
+      if (shoeOff(runtime.state, region)) continue;
+      out.push({ id: `trauma_shoe_${region}`, label: `Remove the shoe: ${REGION_LABEL[region]}`, run: () => removeShoe(region) });
+    }
+    return out;
   }
 
   function seals() {
@@ -198,6 +309,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
       if (kind === "seal" || kind === "pack") onSpent?.("pouch"); // torn open once per wound
       tools.set(key, tool);
     }
+    if (hand.ttl > 0) { hand.ttl = 0; handsOn.hold(null); }
     freeHands();
     remeasure(patient);
     closeUp.open(tool);
@@ -225,7 +337,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   }
 
   function entries() {
-    return [...cuts(), ...bleeds(), ...tqTimes(), ...seals(), ...splints(), ...ices(), ...collars()];
+    return [...clothingActions(), ...bleeds(), ...tqTimes(), ...seals(), ...splints(), ...ices(), ...collars()];
   }
 
   function bleeds() {
@@ -253,6 +365,11 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     update(dt) {
       closeUp.update(dt);
       icePack?.update();
+      for (const o of openings.values()) o.update();
+      if (hand.ttl > 0) {
+        hand.ttl -= dt;
+        if (hand.ttl <= 0 && !closeUp.active) handsOn.hold(null);
+      }
       const held = closeUp.tool?.kind === "tq" ? closeUp.tool : null;
       for (const w of wounds) blood.stop(w.loc, held?.loc === w.loc && held.occluding);
       blood.update(dt, { bleeding: runtime.patient?.activeBleedRate ?? 0, visible: patient.root.isEnabled() });
@@ -267,6 +384,6 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     /** For checks: the wounds, the open tool and a way to open one. */
     wounds, open, close: closeUp.end,
     get tool() { return closeUp.tool; },
-    dispose() { closeUp.dispose(); for (const t of tools.values()) t.dispose(); icePack?.dispose(); blood.dispose(); },
+    dispose() { closeUp.dispose(); for (const t of tools.values()) t.dispose(); for (const o of openings.values()) o.dispose(); shoesView.dispose(); icePack?.dispose(); blood.dispose(); },
   };
 }

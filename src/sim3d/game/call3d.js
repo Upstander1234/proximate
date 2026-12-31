@@ -35,6 +35,7 @@ import { createPatientLight, signsInLight, SEE_COLOR_LUX } from "../call/patient
 import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { bodyRoot, BODY_HALF, STATURE } from "../world/walkUpPosture.js";
+import { lyingQuat, rollLift } from "../people/rollPose.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { bindCleanView } from "../ui/cleanView.js";
@@ -670,7 +671,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0), w.z);
     const anim = scenePeople.body?.anim;
     if (anim) anim.hostRolls = true;   // this places the root every frame, so the roll is added here and not written by the body
-    scenePeople.patient.root.rotation.set(q.lying ? Math.PI / 2 : 0, walkUp.rotY + at.yaw + (q.lying ? anim?.rollAngle ?? 0 : 0), 0);
+    const root = scenePeople.patient.root;
+    if (q.lying) {
+      const rollAngle = anim?.rollAngle ?? 0;
+      // Roll about the body's own long axis, before the lying pitch: head and limbs follow the root.
+      const lq = lyingQuat(walkUp.rotY + at.yaw, rollAngle);
+      root.rotationQuaternion = new Quaternion(lq[0], lq[1], lq[2], lq[3]);
+      root.position.y += rollLift(rollAngle, BODY_HALF, 0.2);
+    } else {
+      root.rotationQuaternion = null;
+      root.rotation.set(0, walkUp.rotY + at.yaw, 0);
+    }
   };
   if (apartment && walkUp && scenePeople.patient) placePatient();
   let satAs = null;   // the posture the exam has them sat forward in, as last put on the body
@@ -1089,10 +1100,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   /** Feet toward the foot end, head at +z (the model's head end), on whatever height the deck is at. */
   function setOnCot(pt) {
-    pt.root.position.set(0, cotDeckH + BODY_HALF, -STATURE[sc.sex === "female" ? "b" : "a"] / 2);
+    const rollAngle = scenePeople.body?.anim?.rollAngle ?? 0;
+    pt.root.position.set(0, cotDeckH + BODY_HALF + rollLift(rollAngle, BODY_HALF, 0.2), -STATURE[sc.sex === "female" ? "b" : "a"] / 2);
     // A turn onto a side is about the body's own long axis, so it goes on before the lying-down pitch.
-    pt.root.rotationQuaternion = Quaternion.RotationAxis(Vector3.Right(), Math.PI / 2)
-      .multiply(Quaternion.RotationAxis(Vector3.Up(), -(scenePeople.body?.anim?.rollAngle ?? 0)));
+    const lq = lyingQuat(0, rollAngle);
+    pt.root.rotationQuaternion = new Quaternion(lq[0], lq[1], lq[2], lq[3]);
   }
   const COT_KEYS = new Set(["KeyU", "BracketLeft", "BracketRight", "KeyR", "KeyT", "KeyG"]);
   on("keydown", (e) => { if (COT_KEYS.has(e.code) && !e.repeat) cotAction(e.code); });
