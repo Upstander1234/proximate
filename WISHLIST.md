@@ -81,7 +81,6 @@ in this order:
 - Save a 3D call in progress and resume it after a reload (dispatch shifts already do).
 - A skills room: practice one hands-on procedure outside a call.
 - A daily call that is the same for everyone, with a score to compare. Send a friend your grade and key times.
-- Call notes on the cab computer that fill in as the caller says more while you drive, like the tablet briefing in Ready or Not.
 - Prop or wedge doors so the cot gets through.
 
 ### Phone and iPad
@@ -484,7 +483,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Flinching, groaning and pulling away when a hurt part is touched or moved.
 - A fear of needles or masks that reassurance and explanation can get past.
 - Asking "am I going to be okay?" and reacting to how you answer.
-- Repeating the same question after a head injury.
 - Pulling at the mask or wires, trying to stand, wandering off the cot.
 - Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
 - Wanting to be covered when clothes are opened, and asking for a blanket or water.
@@ -529,7 +527,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - A finger probe that struggles with cold hands and nail polish.
 - A suction canister that fills and tubing that kinks.
 - Monitor self-test at shift start, and printer paper that runs out.
-- Headlamp and flashlight for dark rooms and night roadsides.
 - Kit bags with real pockets: you open the pocket a thing is in, and can arrange your own layout.
 - Powered cot with its own battery, loading hook and safety catch; forget the catch and it drops.
 - Cot shoulder harness and leg straps, a child restraint for the cot, a bariatric cot with a ramp.

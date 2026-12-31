@@ -31,7 +31,7 @@ import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
 import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
 import { createScenePpe, SPLASH_CLOSE_M } from "../call/scenePpe.js";
-import { createPatientLight, signsInLight } from "../call/patientLight.js";
+import { createPatientLight, signsInLight, SEE_COLOR_LUX } from "../call/patientLight.js";
 import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { bodyRoot, BODY_HALF, STATURE } from "../world/walkUpPosture.js";
@@ -94,6 +94,9 @@ import { partnerDriveOffered } from "../call/partnerDrive.js";
 import { rayBoxT, pointOnRay, PATIENT_AIM_MARGIN, PATIENT_AIM_RANGE } from "../call/aimAssist.js";
 import { linkCall } from "../call/incidentLink.js";
 import { createCallRadio } from "../../dispatch/radio/callRadio.js";
+import { createCallNotesPanel } from "../call/callNotesPanel.js";
+import { createPlayerLight } from "../call/playerLight.js";
+import { FLASHLIGHT_KEY } from "../call/flashlight.js";
 import { createRadioPanel } from "../../dispatch/radio/radioPanel.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
 import { reactTo } from "../people/reactions.js";
@@ -423,6 +426,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     };
     partnerPerson = partner;
   }
+  // The player's own light (K, or the touch Light button), and the crew headlamp.
+  const playerLight = createPlayerLight(scene, { hour: CALL_HOUR });
+  if (partnerPerson?.joints?.Head) playerLight.addHeadlamp(partnerPerson.joints.Head);
   // Civilian traffic (?cars=N, default 24; 0 turns it off).
   const nCars = Number(qs.get("cars") ?? (MAP.id === "slice" ? 24 : touch ? 36 : 90)); // [G] the city is four times the area
   const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, hour: CALL_HOUR, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
@@ -441,6 +447,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const peopleMemory = settings.get().peopleRemember ? createPeopleMemory() : null;
   if (peopleMemory) rememberIncident(incident, peopleMemory);
   const casualtyId = `${SCEN_KEY}@${MAP.callAddress}`;
+  let fieldRadio = null;
   const call = world ? createSliceCall(scene, {
     startHour: CALL_HOUR,
     map: MAP, scenario: sc.S, address: MAP.callAddress,
@@ -449,6 +456,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // when the station is ready (below), not from page load. With nothing up on the call board
     // yet (?board=wait), they wait until it is used, and ?dispatch= sets the time by hand.
     dispatchAt: PATROL ? 0 : Number(qs.get("dispatch") ?? (home ? Infinity : 15)), audio: () => controls?.audioCtx ?? null, radio: () => senses.radio, roadLine: qs.get("gpsline") === "1", closed: () => closedEdges(incident),
+    notes: () => fieldRadio?.callerNotes() ?? [],
   }) : null;
   on("keydown", (e) => { if (e.code === "KeyP") call?.dispatchNow(); });
   // The call address: furnished, with the patient and whoever is with them where the scenario puts them.
@@ -619,7 +627,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     : null;
   // The light on the patient where they are lying now; the hospital's bay is always lit.
   const patientLight = apartment ? createPatientLight({ plan: walkUp.plan, hour: CALL_HOUR, lamps: () => interiorLights.lit(), doorOpen: apartment.doorOpen }) : null;
-  const seesColor = () => !patientLight || onBay || patientLight.seesColor(apartment.patient.local, apartment.patient.floor);
+  const litByFlashlight = () => {
+    if (!apartment || !walkUp || !playerLight.on) return false;
+    const p = apartment.patient.local, w = walkUp.worldAt(p.x, p.z, apartment.patient.floor);
+    return playerLight.luxAt({ x: w.x, y: w.y + 0.25, z: w.z }) >= SEE_COLOR_LUX;
+  };
+  const seesColor = () => !patientLight || onBay || patientLight.seesColor(apartment.patient.local, apartment.patient.floor) || litByFlashlight();
   let roomTone = null;
   // The patient is one storey up, in the room and the posture the scenario staged them in, which
   // the ground-level placement in call/callStage.js cannot know. `up` is how high the body's own
@@ -2515,7 +2528,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       voice?.speaker.say(line, voiceFor(sc.key, "hospital", "female"), { who: "Medical control", through: () => senses.radio?.transmission() ?? null });
     },
   }) : null;
-  const fieldRadio = call && transport && !PATROL ? createCallRadio({
+  fieldRadio = call && transport && !PATROL ? createCallRadio({
     map: MAP, incident, scen: SCEN_KEY, scenario: sc.S, address: MAP.callAddress, police, backup, medcon, startHour: CALL_HOUR,
     state: () => ({ call: call.state.phase, transport: transport.state.phase }),
     onLine: (line) => {
@@ -2683,7 +2696,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });
   paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open;
+  on("keydown", (e) => { if (e.code === FLASHLIGHT_KEY && !e.repeat && !pause.open && !talk?.open && !transportUi?.screen && !menu.isOpen) playerLight.toggle(); });
   const minimap = world ? createMinimap(world.roads) : null;
+  const callNotesPanel = createCallNotesPanel({ signal: ac.signal });
   // The first-call tutorial card (../ui/tutorial.js): keyboard only, and not for a volunteer's walk-in.
   const tutorial = call && !PATROL && !touch && !GUEST ? createTutorial({ settings }) : null;
   // Hints for a new player on the first call (../ui/firstHints.js): click the view to look around,
@@ -2712,6 +2727,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       bag: !!sceneUi?.bagging && !h?.bagHelper,
       radio: !!transportUi && transport.state.phase === "transporting",
       talk: canTalk(),
+      flashOn: playerLight.on,
     };
   };
   const inputActions = { use: () => openMenu(false), self: () => openMenu(true), radio: radioHospital };
@@ -3130,6 +3146,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     // After the camera moves, so the hover name matches what a press would pick.
     cam.computeWorldMatrix(true);
+    playerLight.update({ camera: scene.activeCamera, hour: CALL_HOUR,
+      partnerHead: partnerPerson?.joints?.Head ?? null, insideVehicle: !foot.active });
     hover = view === "cab" ? controlNameOf(pickCenter()?.pickedMesh ?? null) : null;
     if (apartment && walkUp && foot.active) {
       const look = walkUp.labelOf(pickCenter()?.pickedMesh ?? null);
@@ -3154,6 +3172,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       hud.textContent = line;
       hud.style.display = line ? "" : "none";
     }
+    callNotesPanel.update({ show: !!call && !foot.active && call.state.phase !== "available",
+      address: call?.address ?? "", lines: call?.notes?.() ?? [] });
     tutorial?.update({
       call: call.state.phase, transport: transport?.state.phase ?? null, onFoot: foot.active,
       hasBag: bagsOnMe().length > 0, cot: cot?.state.site ?? null, cotHasPatient: !!cot?.state.patient, partnerDriving: !!partnerDriver,
@@ -3175,7 +3195,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { spent, fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { spent, fieldRadio, playerLight, callNotesPanel, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
 
@@ -3192,7 +3212,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
+      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => playerLight?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

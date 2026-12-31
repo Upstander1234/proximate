@@ -17,16 +17,17 @@ function nearestNode(map, x, y) {
 }
 
 /**
- * createSliceCall(scene, { map, scenario, address, mdtMesh, dispatchAt, audio })
+ * createSliceCall(scene, { map, scenario, address, mdtMesh, dispatchAt, audio, notes })
  * address: a building record id in map.buildings. mdtMesh: the MDT screen mesh (or null).
  * audio: returns the AudioContext once the player has unlocked audio (or null).
  * radio: returns the radio's sound (audio/radio.js) on that context, or null.
  * closed: returns the edge ids nobody can drive (incident/domains/roads.js), or null.
+ * notes: returns the caller lines shown so far on the MDT, or null for the scenario's dispatch lines.
  * Returns { state, update(dt, t, amb), dispatchNow(), setDispatchAt(t), log }.
  * setDispatchAt(t): when the call comes, in the same seconds as t (update's clock). The station
  * sets it once it is ready instead of a fixed wait from page load; Infinity waits for P or the board.
  */
-export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null, startHour = 14 }) {
+export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null, startHour = 14, notes = null }) {
   const g = buildRoadGraph(map);
   const bld = map.buildings.find((b) => b.id === address);
   const node = map.nodes.find((n) => n.id === bld.node);
@@ -38,7 +39,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
   // MDT screen: a canvas texture on the screen mesh, emissive so it reads in the cab.
   let tex = null;
   if (mdtMesh) {
-    tex = new DynamicTexture("mdtTex", { width: 512, height: 320 }, scene, true);
+    tex = new DynamicTexture("mdtTex", { width: 768, height: 480 }, scene, true);
     const m = new StandardMaterial("mdtMat", scene);
     m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black();
     m.emissiveTexture = tex; m.disableLighting = true;
@@ -146,6 +147,8 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
   // The MDT: status bar, call card, and a north-up map with the route.
   function drawMdt(amb) {
     const c = tex.getContext(), W = 512, H = 320;
+    // A sharper canvas at 1.5x, drawn in the old 512x320 coordinates.
+    c.setTransform(1.5, 0, 0, 1.5, 0, 0);
     c.fillStyle = "#0B1418"; c.fillRect(0, 0, W, H);
     c.fillStyle = "#16323C"; c.fillRect(0, 0, W, 28);
     c.font = "bold 16px sans-serif"; c.fillStyle = "#CFE8F0";
@@ -157,15 +160,15 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
       const next = nextCallText(state.t, state.dispatchAt);
       if (next) { c.font = "15px sans-serif"; c.fillStyle = "#9CC3CF"; c.fillText(next, 20, 98); }
     } else {
-      c.font = "bold 22px sans-serif"; c.fillStyle = "#FFD27A"; c.fillText(bld.name.toUpperCase(), 12, 58);
-      c.font = "15px sans-serif"; c.fillStyle = "#E4EEF1";
-      wrap(c, scenario.dispatch.join(" "), 12, 82, 230, 18);
-      c.fillStyle = "#9CC3CF";
+      c.font = "bold 20px sans-serif"; c.fillStyle = "#FFD27A"; c.fillText(bld.name.toUpperCase(), 12, 56);
+      c.font = "600 15px sans-serif"; c.fillStyle = "#E4EEF1";
+      drawNotes(c, notes ? notes() : (scenario.dispatch ?? []), 82);
+      c.font = "15px sans-serif"; c.fillStyle = "#9CC3CF";
       if (state.phase === "enroute" && state.distM != null) {
-        c.fillText(`${(state.distM / 1609.34).toFixed(2)} mi`, 12, 170);
-        c.fillText(`ETA ${fmt(state.etaS)}`, 12, 190);
-      } else if (state.phase === "enroute" && state.routeNodes) c.fillText("No open route", 12, 170);
-      c.fillText(`Code 3`, 12, 210);
+        c.fillText(`${(state.distM / 1609.34).toFixed(2)} mi`, 12, 222);
+        c.fillText(`ETA ${fmt(state.etaS)}`, 12, 240);
+      } else if (state.phase === "enroute" && state.routeNodes) c.fillText("No open route", 12, 222);
+      c.fillText(`Code 3`, 12, 258);
       // Map panel: the cached roads, then the route, target and ambulance on top.
       c.drawImage(roadPanel(), 0, 0);
       c.save(); c.beginPath(); c.rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H); c.clip(); // roads past the old core run off the panel
@@ -186,7 +189,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     tex.update();
   }
 
-  return { state, update, dispatchNow, arriveNow, setDispatchAt, log, target };
+  return { state, update, dispatchNow, arriveNow, setDispatchAt, log, target, address: bld.name, notes: () => (notes ? notes() : (scenario.dispatch ?? [])) };
 }
 
 /** MDT line under "No active call": the wait shown until the call comes, or "" when no timer runs. */
@@ -197,13 +200,27 @@ export function nextCallText(t, dispatchAt) {
 }
 
 const fmt = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-function wrap(c, text, x, y, w, lh) {
+function wrapRows(c, text, w) {
+  const rows = [];
   let line = "";
-  for (const word of text.split(" ")) {
+  for (const word of String(text ?? "").split(/\s+/).filter(Boolean)) {
     const t = line ? line + " " + word : word;
-    if (c.measureText(t).width > w && line) { c.fillText(line, x, y); y += lh; line = word; } else line = t;
+    if (c.measureText(t).width > w && line) { rows.push(line); line = word; } else line = t;
   }
-  if (line) c.fillText(line, x, y);
+  if (line) rows.push(line);
+  return rows;
+}
+function drawNotes(c, lines, y) {
+  c.fillStyle = "#FFE3A3";
+  c.fillText("CALL NOTES", 12, y - 8);
+  for (const text of lines ?? []) {
+    const rows = wrapRows(c, text, 214);
+    if (!rows.length) continue;
+    if (y + rows.length * 16 > 202) break;
+    c.fillStyle = "#FFE3A3"; c.fillText("-", 12, y);
+    c.fillStyle = "#E4EEF1";
+    for (const row of rows) { c.fillText(row, 23, y); y += 16; }
+  }
 }
 
 // The screen box comes from Blender with cube-unwrap UVs (each face a quarter cell of

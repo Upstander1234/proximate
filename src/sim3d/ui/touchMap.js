@@ -64,6 +64,7 @@ export function touchLayout(ctx = {}) {
     { id: "me", label: "Me", action: "self" },
     tap("door", ctx.onFoot ? "Door" : "Get out", "KeyF"),
     tap("view", "View", "KeyC"),
+    tap("flash", ctx.flashOn ? "Light off" : "Light on", "KeyK"),
     tap("pause", "Pause", "Escape"),
   ];
   if (ctx.holdingCot) buttons.push(tap("letgo", "Let go of cot", "KeyE"));
