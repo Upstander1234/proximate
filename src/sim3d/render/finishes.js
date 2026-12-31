@@ -5,6 +5,7 @@
 import { PBRMaterial, Texture } from "@babylonjs/core";
 import { publicUrl } from "../../publicUrl.js";
 import { detailTexture } from "./surfaces.js";
+import { quietMaterial } from "./materialQuiet.js";
 
 const PORCELAIN_FILES = /(toilet|bathtub|bathroomSink)/i;
 const SOFT_FILES = /(bed|lounge|chair|bench|pillow|rug|bear)/i;
@@ -61,10 +62,14 @@ export function finishModel(container, url) {
   const vehicle = url.includes("/models/vehicles/"), kit = url.includes("/library/furniture/");
   if (!vehicle && !kit) return container;
   const file = url.slice(url.lastIndexOf("/") + 1);
-  for (const m of container.materials) {
-    if (!(m instanceof PBRMaterial) || m.metadata?.finished) continue;
-    m.metadata = { ...(m.metadata ?? {}), finished: true };
-    if (vehicle) finishCarMaterial(m); else furniture(m, file);
-  }
+  // The container is not placed in the scene yet: its materials can be dressed without each
+  // property set walking every mesh in the scene.
+  quietMaterial(container.scene, () => {
+    for (const m of container.materials) {
+      if (!(m instanceof PBRMaterial) || m.metadata?.finished) continue;
+      m.metadata = { ...(m.metadata ?? {}), finished: true };
+      if (vehicle) finishCarMaterial(m); else furniture(m, file);
+    }
+  });
   return container;
 }

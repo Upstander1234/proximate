@@ -7,6 +7,7 @@ import { HDRCubeTexture, HemisphericLight, DirectionalLight, Vector3, Color3, Ca
 import { cullShadowCasters } from "./shadowCull.js";
 import { createQualityGovernor, isQuality } from "./qualityGovernor.js";
 import { isTouchDevice } from "../ui/touchControls.js";
+import { quietMaterial } from "./materialQuiet.js";
 
 const SUN = new Vector3(-0.4, -1, 0.3);
 // With shadows on, the sun is stronger and the fill light outdoors weaker than the levels the
@@ -36,8 +37,10 @@ function rebuildQuietly(scene, pipeline) {
 
 export function installPhotoreal(scene, { quality = "medium" } = {}) {
   const base = import.meta.env?.BASE_URL ?? "/";
-  scene.materials.forEach((m) => { m.maxSimultaneousLights = MAX_LIGHTS; });
-  scene.onNewMaterialAddedObservable.add((m) => { m.maxSimultaneousLights = MAX_LIGHTS; });
+  // A new material has no submeshes yet, and the scene is set up before any frame is drawn, so
+  // the light limit can be set without each material walking every mesh in the scene.
+  scene.materials.forEach((m) => quietMaterial(scene, () => { m.maxSimultaneousLights = MAX_LIGHTS; }));
+  scene.onNewMaterialAddedObservable.add((m) => quietMaterial(scene, () => { m.maxSimultaneousLights = MAX_LIGHTS; }));
   scene.environmentTexture = new HDRCubeTexture(`${base}env/kloofendal_48d_partly_cloudy_puresky_1k.hdr`, scene, 256, false, true, false, true);
   scene.environmentIntensity = 0.85;
   const sun = new DirectionalLight("sun", SUN.clone(), scene);
@@ -101,53 +104,59 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
     made = []; watch = [];
   }
   function set(level) {
-    clear();
-    shadowed = level !== "low";
-    light();
-    if (level === "low") return;
-    const high = level === "high";
-    const shadows = new CascadedShadowGenerator(high ? 2048 : 1024, sun);
-    shadows.shadowMaxZ = high ? 90 : 45; shadows.lambda = 0.8; shadows.bias = 0.008; shadows.normalBias = 0.02;
-    shadows.usePercentageCloserFiltering = true;
-    shadows.filteringQuality = high ? CascadedShadowGenerator.QUALITY_HIGH : CascadedShadowGenerator.QUALITY_LOW;
-    // Three cascades reach medium's 45 m as sharply as needed; each one is another draw of the street.
-    if (!high) shadows.numCascades = 3;
-    cullShadowCasters(scene, shadows);
-    const cast = (m) => {
-      // The ground only receives; see-through things neither cast nor need to, and the invisible
-      // collider boxes (thousands across the city) are never drawn.
-      if (m === sky || !m.getTotalVertices?.() || (m.material?.alpha ?? 1) < 1 || (m.checkCollisions && !m.isVisible)) return;
-      m.receiveShadows = true;
-      if (!/ground|asphalt|sidewalk|apron|intersection/i.test(m.name)) shadows.addShadowCaster(m, false);
-    };
-    scene.meshes.forEach(cast);
-    // Interiors and people stream in later; their material is set just after they are made.
-    let late = [];
-    watch.push([scene.onNewMeshAddedObservable, scene.onNewMeshAddedObservable.add((m) => late.push(m))]);
-    watch.push([scene.onBeforeRenderObservable, scene.onBeforeRenderObservable.add(() => { if (late.length) { late.forEach((m) => { if (!m.isDisposed()) cast(m); }); late = []; } })]);
-    // Contact shading where surfaces meet: on desktop at medium and high. Attached before the
-    // other effects so bloom and tone mapping work on the shaded picture.
-    let ao = null;
-    if ((high || !isTouchDevice()) && SSAO2RenderingPipeline.IsSupported) {
-      ao = new SSAO2RenderingPipeline("ao", scene, { ssaoRatio: 0.5, blurRatio: 1 }, scene.cameras);
-      ao.radius = 0.8; ao.totalStrength = 1.5; ao.samples = 16; ao.maxZ = 60; ao.minZAspect = 0.5; ao.expensiveBlur = true;
-      if (high) ao.textureSamples = 4;
-      watch.push([scene.onNewCameraAddedObservable, scene.onNewCameraAddedObservable.add((c) => scene.postProcessRenderPipelineManager.attachCamerasToRenderPipeline("ao", c))]);
-    }
-    // Built by prepare() alone, not on every setting and camera: a call makes a dozen cameras.
-    const post = new DefaultRenderingPipeline("photo", true, scene, scene.cameras, false);
-    post.fxaaEnabled = true; post.samples = high ? 4 : 1;
-    post.bloomEnabled = true; post.bloomThreshold = 0.95; post.bloomWeight = 0.2; post.bloomScale = 0.5;
-    post.sharpenEnabled = high;
-    post.prepare();
-    let joining = false, gone = false;
-    watch.push([scene.onNewCameraAddedObservable, scene.onNewCameraAddedObservable.add((c) => {
-      post.addCamera(c);
-      if (joining) return;
-      joining = true;
-      queueMicrotask(() => { joining = false; if (!gone) rebuildQuietly(scene, post); });
-    })]);
-    made = [ao, post, shadows, { dispose: () => { gone = true; } }].filter(Boolean);
+    // Dropping the old picture and making the new one toggles tone mapping and the pre-pass,
+    // which tells every material to check every mesh again although the pixel shading is the
+    // same. A new call's first frame builds its defines from whatever is set when it draws, so
+    // both the first build and later quality steps can hold the walk back.
+    quietMaterial(scene, () => {
+      clear();
+      shadowed = level !== "low";
+      light();
+      if (level === "low") return;
+      const high = level === "high";
+      const shadows = new CascadedShadowGenerator(high ? 2048 : 1024, sun);
+      shadows.shadowMaxZ = high ? 90 : 45; shadows.lambda = 0.8; shadows.bias = 0.008; shadows.normalBias = 0.02;
+      shadows.usePercentageCloserFiltering = true;
+      shadows.filteringQuality = high ? CascadedShadowGenerator.QUALITY_HIGH : CascadedShadowGenerator.QUALITY_LOW;
+      // Three cascades reach medium's 45 m as sharply as needed; each one is another draw of the street.
+      if (!high) shadows.numCascades = 3;
+      cullShadowCasters(scene, shadows);
+      const cast = (m) => {
+        // The ground only receives; see-through things neither cast nor need to, and the invisible
+        // collider boxes (thousands across the city) are never drawn.
+        if (m === sky || !m.getTotalVertices?.() || (m.material?.alpha ?? 1) < 1 || (m.checkCollisions && !m.isVisible)) return;
+        m.receiveShadows = true;
+        if (!/ground|asphalt|sidewalk|apron|intersection/i.test(m.name)) shadows.addShadowCaster(m, false);
+      };
+      scene.meshes.forEach(cast);
+      // Interiors and people stream in later; their material is set just after they are made.
+      let late = [];
+      watch.push([scene.onNewMeshAddedObservable, scene.onNewMeshAddedObservable.add((m) => late.push(m))]);
+      watch.push([scene.onBeforeRenderObservable, scene.onBeforeRenderObservable.add(() => { if (late.length) { late.forEach((m) => { if (!m.isDisposed()) cast(m); }); late = []; } })]);
+      // Contact shading where surfaces meet: on desktop at medium and high. Attached before the
+      // other effects so bloom and tone mapping work on the shaded picture.
+      let ao = null;
+      if ((high || !isTouchDevice()) && SSAO2RenderingPipeline.IsSupported) {
+        ao = new SSAO2RenderingPipeline("ao", scene, { ssaoRatio: 0.5, blurRatio: 1 }, scene.cameras);
+        ao.radius = 0.8; ao.totalStrength = 1.5; ao.samples = 16; ao.maxZ = 60; ao.minZAspect = 0.5; ao.expensiveBlur = true;
+        if (high) ao.textureSamples = 4;
+        watch.push([scene.onNewCameraAddedObservable, scene.onNewCameraAddedObservable.add((c) => scene.postProcessRenderPipelineManager.attachCamerasToRenderPipeline("ao", c))]);
+      }
+      // Built by prepare() alone, not on every setting and camera: a call makes a dozen cameras.
+      const post = new DefaultRenderingPipeline("photo", true, scene, scene.cameras, false);
+      post.fxaaEnabled = true; post.samples = high ? 4 : 1;
+      post.bloomEnabled = true; post.bloomThreshold = 0.95; post.bloomWeight = 0.2; post.bloomScale = 0.5;
+      post.sharpenEnabled = high;
+      post.prepare();
+      let joining = false, gone = false;
+      watch.push([scene.onNewCameraAddedObservable, scene.onNewCameraAddedObservable.add((c) => {
+        post.addCamera(c);
+        if (joining) return;
+        joining = true;
+        queueMicrotask(() => { joining = false; if (!gone) rebuildQuietly(scene, post); });
+      })]);
+      made = [ao, post, shadows, { dispose: () => { gone = true; } }].filter(Boolean);
+    });
   }
   // The quality setting is the ceiling. A governor watches the frame time and steps the picture
   // down when the frame rate stays low (render/qualityGovernor.js); it never raises the quality.

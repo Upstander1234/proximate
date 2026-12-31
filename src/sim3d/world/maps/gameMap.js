@@ -15,6 +15,17 @@ const ER_STREET_Y = 1125, LANE_OFF = 1.55; // m: the street south of the trauma 
 
 /** `place` (../places/registry.js) moves the call from the walk-up to that place. */
 export function gameMap(id = "city", place = null) {
+  // The city is the same map for every call of a shift, and building it (streets, lots and the
+  // region beyond the core) takes the better part of a second. Keep the finished map; callers
+  // only read it.
+  const key = `${id}|${place ?? ""}`;
+  if (cachedMaps.has(key)) return cachedMaps.get(key);
+  const map = buildGameMap(id, place);
+  cachedMaps.set(key, map);
+  return map;
+}
+const cachedMaps = new Map();
+function buildGameMap(id, place) {
   if (id === "slice") return { ...SLICE_MAP, callAddress: "slice-house1", hospitalId: "slice-hospital" };
   const map = buildCityMap({ seed: CITY_SEED });
   const node = new Map(map.nodes.map((n) => [n.id, n]));

@@ -5,6 +5,7 @@
 // moves each point by the pendulum's offset times u squared, so a lock bends rather than slides.
 // Also sets up the hair material: soft strand edges and a highlight that runs across the strands.
 import { MaterialPluginBase, Vector3, Vector2, Matrix, PBRMaterial } from "@babylonjs/core";
+import { quietMaterial } from "../render/materialQuiet.js";
 
 class HairSwingPlugin extends MaterialPluginBase {
   constructor(material) {
@@ -32,20 +33,23 @@ const plugins = new WeakMap();
  * highlights stretched across the strands (v runs along them), both sides drawn. */
 export function dressHair(material) {
   if (!(material instanceof PBRMaterial) || plugins.has(material)) return plugins.get(material);
-  material.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATESTANDBLEND;
-  material.alphaCutOff = 0.3;
-  material.useAlphaFromAlbedoTexture = true;
-  material.backFaceCulling = false;
-  material.twoSidedLighting = true;
-  material.roughness = material.metallicTexture ? 1 : 0.45; // the per-strand roughness map (G) carries it
-  material.metallic = 0;
-  material.anisotropy.isEnabled = true;
-  material.anisotropy.intensity = 0.55;
-  material.anisotropy.direction = new Vector2(0, 1);
-  material.environmentIntensity = 0.45; // hair is dense and self-shadowed: much less sky reaches inside it
-  material.specularIntensity = 0.7;
-  const p = new HairSwingPlugin(material);
-  plugins.set(material, p);
+  let p;
+  quietMaterial(material.getScene?.(), () => {
+    material.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATESTANDBLEND;
+    material.alphaCutOff = 0.3;
+    material.useAlphaFromAlbedoTexture = true;
+    material.backFaceCulling = false;
+    material.twoSidedLighting = true;
+    material.roughness = material.metallicTexture ? 1 : 0.45; // the per-strand roughness map (G) carries it
+    material.metallic = 0;
+    material.anisotropy.isEnabled = true;
+    material.anisotropy.intensity = 0.55;
+    material.anisotropy.direction = new Vector2(0, 1);
+    material.environmentIntensity = 0.45; // hair is dense and self-shadowed: much less sky reaches inside it
+    material.specularIntensity = 0.7;
+    p = new HairSwingPlugin(material);
+    plugins.set(material, p);
+  });
   return p;
 }
 

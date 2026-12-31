@@ -15,6 +15,7 @@ import { makeBatch } from "./detailMesh.js";
 import { isWater } from "./maps/region.js";
 import { buildRailTrack } from "../rail/railTrack.js";
 import { VertexData, CreateBoxVertexData, Matrix, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
+import { quietMaterial } from "../render/materialQuiet.js";
 import { toonMaterial } from "../render/toon.js";
 import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { dressFoliage } from "../render/foliage.js";
@@ -110,7 +111,7 @@ const MERGE_TILE = 120, COL_TILE = 60, COL_ON = 170, COL_OFF = 230, SIGN_ON = 13
 // Chunks inside the collider ring are built at once (a wall must exist before it can be hit);
 // the rest are built nearest first, a few per pass, so crossing a chunk edge does not stall.
 const BRIDGE_LIFT = 0.2; // m: deck top above the ground, clear of the 0.15 m water surface
-export const CHUNK = 2 * MERGE_TILE, GEO_MARGIN = 60, GEO_DROP = 180, GEO_PER_PASS = 3; // m, m, m, chunks
+export const CHUNK = 2 * MERGE_TILE, GEO_MARGIN = 60, GEO_DROP = 180, GEO_PER_PASS = 1; // m, m, m, chunks
 // Ground, paint, flat roofs and poles are a few triangles a tile, so they are merged a whole chunk
 // at a time: a quarter of the draw calls, for next to nothing culled less finely.
 const FLAT = /^(asphalt|sidewalk|curb|white|yellow|intersection|apron|roof_flat|roof_metal|pole)$/;
@@ -139,15 +140,19 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const mats = new Map();
   const M = (key, h) => {
     if (!mats.has(key)) {
-      const m = toonMaterial(scene, `w_${key}`, hex(h), { ...(lightDir ? { lightDir } : {}), alpha: key === "pane" ? 0.25 : 1 });
-      m.zOffsetUnits = LAYER_DEPTH[key] ?? 0;
-      m.zOffset = LAYER_SLOPE[key] ?? 0;
-      // Window glass seen from the street mirrors the sky more than it shows its own color.
-      if (key === "glass") { m.metallic = 0.7; m.roughness = 0.04; }
-      // Indoor floor finishes lie millimeters over the ground, one quad too big to interpolate depth
-      // that finely: without a pull toward the eye the grass shows through them at a low angle.
-      if (key.startsWith("floor_")) { m.zOffset = -2; m.zOffsetUnits = -16; }
-      mats.set(key, m);
+      // A new material (or one dressed before the first frame) has no drawn submeshes yet, so its
+      // property sets do not need to walk every mesh in the scene.
+      quietMaterial(scene, () => {
+        const m = toonMaterial(scene, `w_${key}`, hex(h), { ...(lightDir ? { lightDir } : {}), alpha: key === "pane" ? 0.25 : 1 });
+        m.zOffsetUnits = LAYER_DEPTH[key] ?? 0;
+        m.zOffset = LAYER_SLOPE[key] ?? 0;
+        // Window glass seen from the street mirrors the sky more than it shows its own color.
+        if (key === "glass") { m.metallic = 0.7; m.roughness = 0.04; }
+        // Indoor floor finishes lie millimeters over the ground, one quad too big to interpolate depth
+        // that finely: without a pull toward the eye the grass shows through them at a low angle.
+        if (key.startsWith("floor_")) { m.zOffset = -2; m.zOffsetUnits = -16; }
+        mats.set(key, m);
+      });
     }
     return mats.get(key);
   };
@@ -158,11 +163,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const FAMILY_RESPONSE = { bld_curtain: [0.12, 0.6], bld_metal: [0.45, 0.45], roof_metal: [0.45, 0.45], fx_metal: [0.42, 0.55], fx_trim: [0.6, 0], fx_glass: [0.06, 0.75], bld_tile: [0.35, 0] };
   const VM = (key) => {
     if (!mats.has(key)) {
-      const m = toonMaterial(scene, `w_${key}`, null, { vertexColors: true });
-      const r = FAMILY_RESPONSE[key];
-      if (r) { m.roughness = r[0]; m.metallic = r[1]; }
-      dressFoliage(scene, key, m);
-      mats.set(key, m);
+      quietMaterial(scene, () => {
+        const m = toonMaterial(scene, `w_${key}`, null, { vertexColors: true });
+        const r = FAMILY_RESPONSE[key];
+        if (r) { m.roughness = r[0]; m.metallic = r[1]; }
+        dressFoliage(scene, key, m);
+        mats.set(key, m);
+      });
     }
     return mats.get(key);
   };
@@ -198,6 +205,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     }
     for (const i of unit.indices) b.indices.push(base + i);
   }
+  /** A flat axis-aligned piece (road, paint, sidewalk piece) as vertex data in the shared batch. */
+  const flat = (cx, cz, len, wid, y, h, rotY, key, hex) => batchBox(cx, y + h / 2, cz, wid, h, len, rotY, key, hex);
   const staticBox = (name, cx, cy, cz, w, h, d, rotY) => {
     if (!colliders) return null;
     const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
@@ -241,7 +250,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     return null;
   }
   const liveCols = new Set();
-  function streamColliders(x, z) {
+  function* streamCollidersSteps(x, z) {
     for (const t of [...liveCols]) {
       if (Math.hypot((t.i + 0.5) * COL_TILE - x, (t.j + 0.5) * COL_TILE - z) <= COL_OFF) continue;
       for (const c of t.live) { c.agg.dispose(); c.mesh.dispose(); }
@@ -251,8 +260,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
       const t = colTiles.get(`${i},${j}`);
       if (!t || t.live || Math.hypot((i + 0.5) * COL_TILE - x, (j + 0.5) * COL_TILE - z) >= COL_ON) continue;
-      t.live = t.specs.map((a) => staticBox(...a)); liveCols.add(t);
+      t.live = []; liveCols.add(t);
+      for (const a of t.specs) { t.live.push(staticBox(...a)); yield; }
     }
+  }
+  function streamColliders(x, z) {
+    const it = streamCollidersSteps(x, z);
+    while (!it.next().done);
   }
 
   // Chunks: the jobs that make each square's meshes, and what they made while it is loaded.
@@ -351,16 +365,16 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         // collider, so wheels and feet ride on it; elsewhere the ground collider is the road.
         const lift = r.e.bridge ? BRIDGE_LIFT : 0;
         // Road surface, trimmed into the intersection pads so ends hide under them.
-        add(flatBox(`road_${r.e.id}`, mid.x, mid.y, p1 - p0, width, 0, ROAD_Y + lift, rotY), "asphalt", PALETTE.asphalt);
+        flat(mid.x, mid.y, p1 - p0, width, 0, ROAD_Y + lift, rotY, "asphalt", PALETTE.asphalt);
         if (lift) deferBox("deck", mid.x, (ROAD_Y + lift) / 2, mid.y, width + 2 * SIDEWALK_W, ROAD_Y + lift, p1 - p0, rotY);
         if (len <= 1) return;
         const line = (name, from, to, off, y, key, hex) => span(from, to, (s, length) => {
           const p = at(s, off);
-          add(flatBox(name, p.x, p.y, length, name === "pl" ? 0.1 : 0.12, y, MARK_H, rotY), key, hex);
+          flat(p.x, p.y, length, name === "pl" ? 0.1 : 0.12, y, MARK_H, rotY, key, hex);
         });
         const dash = (name, off, key, hex) => dashes((s) => {
           const p = at(s, off);
-          add(flatBox(name, p.x, p.y, 3, 0.12, ROAD_Y + lift, MARK_H, rotY), key, hex);
+          flat(p.x, p.y, 3, 0.12, ROAD_Y + lift, MARK_H, rotY, key, hex);
         });
         // Center line: double yellow on multi-lane two-way roads, dashed yellow on two-lane locals. [MUTCD]
         if (r.lanes >= 4) {
@@ -389,11 +403,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
               if (!lift) pave(c.x, c.y, cw, long, rotY);
             }
             const pc = at(s, side * (width / 2 + 0.08));
-            add(flatBox("curb", pc.x, pc.y, length, 0.16, 0, CURB_H + 0.01 + lift, rotY), "curb", PALETTE.curb);
+            flat(pc.x, pc.y, length, 0.16, 0, CURB_H + 0.01 + lift, rotY, "curb", PALETTE.curb);
             if (lift) {
               // Bridge railing: a concrete barrier about 1.07 m high on the outer edge. [A: AASHTO 42 in]
               const pr = at(s, side * (width / 2 + SIDEWALK_W + 0.15));
-              add(flatBox("railing", pr.x, pr.y, length, 0.3, lift, 1.07 + CURB_H, rotY), "curb", PALETTE.curb);
+              flat(pr.x, pr.y, length, 0.3, lift, 1.07 + CURB_H, rotY, "curb", PALETTE.curb);
               deferBox("rail_col", pr.x, lift + (1.07 + CURB_H) / 2, pr.y, 0.3, 1.07 + CURB_H, length, rotY);
             }
           });
@@ -460,7 +474,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       // Stop line across the approach lanes (right half), 0.45 m wide. [MUTCD 3B.16: 12-24 in]
       const sl = { x: n.x - ux * sStop + nx * half / 2, y: n.y - uy * sStop + ny * half / 2 };
       const curbPt = { x: n.x - ux * (sStop + 0.5) + nx * (half + 0.8), y: n.y - uy * (sStop + 0.5) + ny * (half + 0.8) };
-      later(n.x, n.y, () => add(flatBox("stopline", sl.x, sl.y, 0.45, half - 0.3, ROAD_Y, MARK_H, rotY), "white", PALETTE.white));
+      later(n.x, n.y, () => flat(sl.x, sl.y, 0.45, half - 0.3, ROAD_Y, MARK_H, rotY, "white", PALETTE.white));
       if (n.control === "stop") {
         // Stop sign: 30 in (0.75 m) octagon, bottom about 2.1 m up on a post. [MUTCD 2B.05, 2A.18]
         later(n.x, n.y, () => {
@@ -560,7 +574,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const w = turned ? fp.d : fp.w, d = turned ? fp.w : fp.d;
     const [mat, color] = bld.park === "plaza" ? ["plaza", PALETTE.sidewalk]
       : bld.park === "encampment" ? ["dirt", "#8A7D66"] : ["grass", "#6F8F55"];
-    add(flatBox(`park_${bld.id}`, pos.x, pos.y, d, w, 0, LAND_Y, 0), mat, color);
+    flat(pos.x, pos.y, d, w, 0, LAND_Y, 0, mat, color);
     const scatter = () => ({ x: pos.x + (rnd() - 0.5) * (w - 4), z: pos.y + (rnd() - 0.5) * (d - 4) });
     if (bld.park === "encampment") {
       for (let i = 0; i < 14; i++) {
@@ -607,10 +621,10 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const a = apronPlan(rec);
     if (!a) return;
     const c = a.at(a.room / 2, 0);
-    add(flatBox("apron", c.x, c.y, a.width, a.room, 0, ROAD_Y, a.rot), "apron", PALETTE.asphalt);
+    flat(c.x, c.y, a.width, a.room, 0, ROAD_Y, a.rot, "apron", PALETTE.asphalt);
     for (const z of a.stalls) {
       const p = a.at(Math.min(a.room, 5) / 2, z);
-      add(flatBox("stall", p.x, p.y, 0.1, Math.min(a.room, 5), ROAD_Y, MARK_H, a.rot), "white", PALETTE.white);
+      flat(p.x, p.y, 0.1, Math.min(a.room, 5), ROAD_Y, MARK_H, a.rot, "white", PALETTE.white);
     }
   }
 
@@ -645,16 +659,24 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // Window sizes and spacing: ./facades.js (the trim there has to match the openings cut here).
 
   /** An outside wall with its doorways and real window openings, each glazed. */
-  function windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open, floorH = FLOOR_H, bayDoorH, slideDoorH }) {
+  function* windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open, floorH = FLOOR_H, bayDoorH, slideDoorH }) {
     const thick = 0.2;
     for (const [g0, g1] of gaps) wallSeg(ctx, axis, fixed, g0, g1, (g1 - g0 >= 2.9 && (bayDoorH || slideDoorH)) || 2.1, top, key, color, thick); // 2.9 m and up is a vehicle or ambulance door
     const wins = wallWindows(half, gaps, partitions, axis, fixed);
+    yield;
+    // Group the openings by the wall run they belong to once: a big building can have dozens of
+    // runs and hundreds of openings, and scanning all openings for every run cost seconds.
+    const byRun = new Map();
+    for (const win of wins) {
+      const k = win.run[0];
+      const list = byRun.get(k);
+      if (list) list.push(win); else byRun.set(k, [win]);
+    }
     for (const [a, b] of wallSpans(-half, half, gaps)) {
       let from = a;
       wallSeg({ ...ctx, box: () => {} }, axis, fixed, a, b, 0, top, key, color, thick); // collider only
       const see = { ...ctx, noCollide: true };
-      for (const { mid, w0, w1, run } of wins) {
-        if (run[0] !== a) continue;
+      for (const { mid, w0, w1 } of byRun.get(a) ?? []) {
         wallSeg(see, axis, fixed, from, w0, 0, top, key, color, thick);
         let y = 0;
         for (let f = 0; f < open; f++) {
@@ -665,8 +687,10 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         wallSeg(see, axis, fixed, w0, w1, y, top, key, color, thick);
         for (let f = open; f < floors; f++) pane(ctx, axis, fixed, mid, f * floorH, "glass", PALETTE.glass, thick + 0.04);
         from = w1;
+        yield;
       }
       wallSeg(see, axis, fixed, from, b, 0, top, key, color, thick);
+      yield;
     }
   }
 
@@ -795,7 +819,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
 
   /** Meshes from colored vertex lists (./detailMesh.js), one per list. */
-  function meshesFrom(lists, prefix) {
+  /** Yields after each material list, so a deferred build can give the browser a turn between them. */
+  function* meshesFromSteps(lists, prefix) {
     const out = [];
     for (const [bucket, l] of lists) {
       if (!l.indices.length) continue;
@@ -806,9 +831,16 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       data.applyToMesh(mesh);
       mesh.material = matFor(l.key); mesh.parent = root; mesh.isPickable = false;
       out.push(mesh);
+      yield;
     }
-    lists.clear();
+    if (!Array.isArray(lists)) lists.clear();
     return out;
+  }
+  function meshesFrom(lists, prefix) {
+    const it = meshesFromSteps(lists, prefix);
+    let step;
+    do { step = it.next(); } while (!step.done);
+    return step.value;
   }
 
   // Facade detail is drawn near the player only, per planning cell: built nearest first within
@@ -817,24 +849,30 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // before anyone reaches them; the rest a few per pass. [G] distances: the trim reads as texture
   // past about 150 m at the game's field of view.
   // DETAIL_FAR: the reach on a computer with a long render distance, so trim does not pop in.
-  const DETAIL_ON = 150, DETAIL_OFF = 220, DETAIL_NOW = 90, DETAIL_PER_PASS = 2, DETAIL_FAR = 240;
+  const DETAIL_ON = 150, DETAIL_OFF = 220, DETAIL_NOW = 90, DETAIL_PER_PASS = 1, DETAIL_FAR = 240;
   const dcells = new Map(); // "i,j" -> { i, j, meshes, cols, vertices }
-  function buildDetail(i, j) {
+  function* buildDetailSteps(i, j) {
     const batch = makeBatch((k) => k, tint), cols = [];
     for (const rec of grid.get(`${i},${j}`) ?? []) {
       const { pieces, solids } = facade(rec, styleFor(rec), siteFor(rec));
       batch.add(pieces, rec.pos, rec.rotY);
-      if (!colliders) continue;
-      const cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
-      for (const [cx, cy, cz, w, h, d] of solids) {
-        const c = staticBox(`fxcol_${rec.id}`, rec.pos.x + cx * cos + cz * sin, cy, rec.pos.y - cx * sin + cz * cos, w, h, d, rec.rotY);
-        if (c) cols.push(c);
+      if (colliders) {
+        const cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
+        for (const [cx, cy, cz, w, h, d] of solids) {
+          const c = staticBox(`fxcol_${rec.id}`, rec.pos.x + cx * cos + cz * sin, cy, rec.pos.y - cx * sin + cz * cos, w, h, d, rec.rotY);
+          if (c) cols.push(c);
+        }
       }
+      yield;
     }
     const vertices = batch.vertices;
-    const meshes = meshesFrom(batch.lists, `fx_${i}_${j}`);
+    const meshes = yield* meshesFromSteps(batch.lists, `fx_${i}_${j}`);
     for (const m of meshes) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }
     dcells.set(`${i},${j}`, { i, j, meshes, cols, vertices });
+  }
+  function buildDetail(i, j) {
+    const it = buildDetailSteps(i, j);
+    while (!it.next().done);
   }
   function dropDetail(k) {
     const c = dcells.get(k);
@@ -843,22 +881,25 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     dcells.delete(k);
   }
   const cellEdge = (i, j, x, z) => Math.hypot(Math.max(0, Math.abs((i + 0.5) * CELL - x) - CELL / 2), Math.max(0, Math.abs((j + 0.5) * CELL - z) - CELL / 2));
-  function streamDetail(x, z, dist = DETAIL_ON, all = false) {
-    for (const [k, c] of [...dcells]) if (cellEdge(c.i, c.j, x, z) > Math.max(dist, DETAIL_ON) + (DETAIL_OFF - DETAIL_ON)) dropDetail(k);
+  /** The detail cells not built yet within `dist` of (x, z), nearest first. */
+  function wantedDetail(x, z, dist) {
     const n = Math.ceil(dist / CELL) + 1, ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), want = [];
     for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
       if (dcells.has(`${i},${j}`) || !grid.has(`${i},${j}`)) continue;
       const d = cellEdge(i, j, x, z);
       if (d < dist) want.push([d, i, j]);
     }
-    want.sort((p, q) => p[0] - q[0]);
+    return want.sort((p, q) => p[0] - q[0]);
+  }
+  function streamDetail(x, z, dist = DETAIL_ON, all = false) {
+    for (const [k, c] of [...dcells]) if (cellEdge(c.i, c.j, x, z) > Math.max(dist, DETAIL_ON) + (DETAIL_OFF - DETAIL_ON)) dropDetail(k);
     let spare = DETAIL_PER_PASS;
-    for (const [d, i, j] of want) if (all || d < DETAIL_NOW || spare-- > 0) buildDetail(i, j);
+    for (const [d, i, j] of wantedDetail(x, z, dist)) if (all || d < DETAIL_NOW || spare-- > 0) buildDetail(i, j);
   }
 
   // ---- The street's own things (./streetscape.js): lamps, trees, poles, hydrants, benches and
   // parked cars, drawn near the player per planning cell, like the facade detail. ----
-  const STREET_ON = 160, STREET_OFF = 230, STREET_NOW = 90, STREET_PER_PASS = 2, STREET_FAR = 280; // m, m, m, cells, m
+  const STREET_ON = 160, STREET_OFF = 230, STREET_NOW = 90, STREET_PER_PASS = 1, STREET_FAR = 280; // m, m, m, cells, m
   const STREET_COL_ON = 45, STREET_COL_OFF = 75; // m: solid only round the player, so bodies stay few
   // Places kept bare: where a call, a crew or a patient has to get in and out.
   let keepOut = null;
@@ -981,7 +1022,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       });
     });
   }
-  function buildStreet(i, j) {
+  function* buildStreetSteps(i, j) {
     const key = `${i},${j}`, batch = makeBatch((k) => k, tint), fill = makeBatch((k) => k, tint), specs = [], cars = [];
     const here = (p) => Math.floor(p.x / CELL) === i && Math.floor(p.z / CELL) === j;
     let count = 0;
@@ -996,13 +1037,15 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const at = p.solidAt ?? { x: p.x, y: p.z };
       if (s) solid(`scol_${p.k}`, at.x + (s[3] ?? 0) * Math.sin(p.rotY), CURB_Y + s[1] / 2, at.y + (s[3] ?? 0) * Math.cos(p.rotY), s[0], s[1], s[2], p.rotY);
     };
+    let n = 0;
     for (const r of roadsOfCell(key)) {
       const plan = planFor(r);
-      for (const p of plan.props) if (here(p)) stand(p);
+      yield;
+      for (const p of plan.props) if (here(p)) { stand(p); if ((++n & 15) === 15) yield; }
       if (parked) cars.push(...plan.cars.filter(here));
     }
     // Yards go with their house, so a tree is never in two cells.
-    for (const rec of grid.get(key) ?? []) if (hasYard(rec.bld)) for (const p of yardFor(rec)) stand(p);
+    for (const rec of grid.get(key) ?? []) if (hasYard(rec.bld)) for (const p of yardFor(rec)) { stand(p); if ((++n & 15) === 15) yield; }
     // Cars in the lots in front of set-back shops.
     if (parked) for (const rec of grid.get(key) ?? []) {
       if (rec.bld.zone !== "commercial") continue;
@@ -1018,23 +1061,36 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     }
     if (parked) for (const rec of grid.get(key) ?? []) cars.push(...stationCars(rec));
     for (const c of cars) solid("scol_car", c.x, VEHICLE_SIZE[c.kind].h / 2, c.z, VEHICLE_SIZE[c.kind].w, VEHICLE_SIZE[c.kind].h, VEHICLE_SIZE[c.kind].len, c.yaw);
+    yield;
     // The lot fill is its own set of meshes, so a far cell can leave it undrawn.
-    const filled = meshesFrom(fill.lists, `st_${i}_${j}_fill`);
-    const meshes = [...meshesFrom(batch.lists, `st_${i}_${j}`), ...filled];
+    const filled = yield* meshesFromSteps(fill.lists, `st_${i}_${j}_fill`);
+    const main = yield* meshesFromSteps(batch.lists, `st_${i}_${j}`);
+    const meshes = [...main, ...filled];
     for (const m of meshes) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }
     scells.set(key, { i, j, meshes, filled, specs, cols: null, cars, props: count, light });
     if (cars.length) streetVersion++;
   }
-  function solidify(c, on) {
+  function buildStreet(i, j) {
+    const it = buildStreetSteps(i, j);
+    while (!it.next().done);
+  }
+  function* solidifySteps(c, on) {
     if (on === !!c.cols || !colliders) return;
     if (!on) { for (const b of c.cols) { b.agg.dispose(); b.mesh.dispose(); } c.cols = null; return; }
-    c.cols = c.specs.map((spec) => {
+    const cols = [];
+    for (const spec of c.specs) {
       const b = staticBox(...spec);
       // Its own layer, as the moving cars are: the ambulance hits it, its wheels do not ride on it.
       b.agg.shape.filterMembershipMask = 4;
       b.mesh.computeWorldMatrix(true); b.mesh.freezeWorldMatrix();
-      return b;
-    });
+      cols.push(b);
+      yield;
+    }
+    c.cols = cols;
+  }
+  function solidify(c, on) {
+    const it = solidifySteps(c, on);
+    while (!it.next().done);
   }
   function dropStreet(k) {
     const c = scells.get(k);
@@ -1077,17 +1133,20 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     }
     return out;
   }
-  function streamStreet(x, z, dist = STREET_ON, all = false) {
-    for (const [k, c] of [...scells]) if (cellEdge(c.i, c.j, x, z) > Math.max(dist, STREET_ON) + (STREET_OFF - STREET_ON)) dropStreet(k);
+  /** The street cells not built yet within `dist` of (x, z), nearest first. */
+  function wantedStreet(x, z, dist) {
     const n = Math.ceil(dist / CELL) + 1, ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), want = [];
     for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
       if (scells.has(`${i},${j}`)) continue;
       const d = cellEdge(i, j, x, z);
       if (d < dist && (roadsOfCell(`${i},${j}`).length || grid.has(`${i},${j}`))) want.push([d, i, j]);
     }
-    want.sort((p, q) => p[0] - q[0]);
+    return want.sort((p, q) => p[0] - q[0]);
+  }
+  function streamStreet(x, z, dist = STREET_ON, all = false) {
+    for (const [k, c] of [...scells]) if (cellEdge(c.i, c.j, x, z) > Math.max(dist, STREET_ON) + (STREET_OFF - STREET_ON)) dropStreet(k);
     let spare = STREET_PER_PASS;
-    for (const [d, i, j] of want) if (all || d < STREET_NOW || spare-- > 0) buildStreet(i, j);
+    for (const [d, i, j] of wantedStreet(x, z, dist)) if (all || d < STREET_NOW || spare-- > 0) buildStreet(i, j);
     for (const n of fallen) n.setEnabled(Math.hypot(n.position.x - x, n.position.z - z) < STREET_OFF);
     for (const c of scells.values()) {
       const d = cellEdge(c.i, c.j, x, z);
@@ -1101,13 +1160,16 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
    * ceiling, and either the upper storeys with their stair or, where no stair fits,
    * the solid mass of the floors above.
    */
-  function buildShell(rec) {
-    const { pos, fp, rotY, h, layout } = rec;
+  function* buildShellSteps(rec) {
+    const layout = rec.layout;
+    yield;
+    const { pos, fp, rotY, h } = rec;
     const cos = Math.cos(rotY), sin = Math.sin(rotY);
     const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
     const ctx = { toW, rotY, emit: (m, key, hex) => add(m, key, hex), box: (...a) => (FAMILY.test(a[7]) ? colorBox(...a) : batchBox(...a)),
       collide: (n, ...rest) => deferBox(`${n}_${rec.id}`, ...rest) };
     const st = styleFor(rec), key = st.wallKey, { X, Z, shellDoors: D } = layout;
+    yield;
     const ceil = Math.min(layout.ceil ?? CEILING_H, h - 0.2);
     // Which storeys can be seen into: every one where a stair opens them up, else only the ground floor
     // (above it is a solid mass, so those windows are dark panes on the face of the wall).
@@ -1115,7 +1177,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const floors = Math.max(1, Math.round((h - 0.6) / floorH));
     const open = layout.stair || layout.walkUp ? floors : 1;
     for (const [axis, fixed, half, gaps] of [["z", X, Z, D.px], ["z", -X, Z, D.mx], ["x", Z, X, D.pz], ["x", -Z, X, D.mz]]) {
-      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH, bayDoorH: layout.bayDoorH, slideDoorH: layout.slideDoorH });
+      yield* windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH, bayDoorH: layout.bayDoorH, slideDoorH: layout.slideDoorH });
+      yield;
     }
     // The roof, for a kit with a pitched one: part of the shell, so it is there at any distance.
     if (st.roof) colored.add(clipToNeighbors(roofPieces(st, X, Z, h), neighborsOf(rec)), pos, rotY);
@@ -1124,11 +1187,12 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const top = layout.stair ? h - 0.6 : h, mc = toW(0, 0);
       colorBox(mc.x, top + 0.015, mc.y, fp.w - 0.05, 0.03, fp.d - 0.05, rotY, "roof_flat", st.flatRoof);
     }
+    yield;
     // A walk-up has no ceiling slab and no solid mass above it: its slabs, flights and landings are
     // part of its fit-out (walkUp.js), so they come and go with the rest of the interior.
     if (layout.walkUp) return;
     const c = toW(0, 0);
-    if (layout.stair) { buildStoreys(ctx, rec, layout.stair); return; }
+    if (layout.stair) { yield* buildStoreys(ctx, rec, layout.stair); return; }
     const ce = MeshBuilder.CreateBox("ceiling", { width: fp.w, height: 0.05, depth: fp.d }, scene);
     ce.position.set(c.x, ceil + 0.025, c.y); ce.rotation.y = rotY; add(ce, "ceiling", PALETTE.interior);
     if (h > ceil + 0.5) {
@@ -1152,7 +1216,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
    * as solid steps, side walls under the flights so nobody walks into a step, and rails
    * round the top floor's opening. Upper floors are open plan and unfurnished.
    */
-  function buildStoreys(ctx, rec, st) {
+  function* buildStoreys(ctx, rec, st) {
     const { X, Z } = rec.layout, floors = st.floors;
     const hole = stairHole(st);
     for (let k = 1; k <= floors; k++) {
@@ -1160,6 +1224,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       for (const r of slabPieces(X, Z, k < floors ? hole : null)) {
         localBox(ctx, "slab", r.x0, r.x1, r.z0, r.z1, top - SLAB_T, top, "ceiling", PALETTE.interior, k < floors);
       }
+      yield;
     }
     const x0 = st.x0, x1 = st.x1, W = TREAD;
     for (let f = 0; f < floors - 1; f++) {
@@ -1177,6 +1242,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const e = stairZ(st, STAIR_RUN), capH = FLOOR_H - 0.7, mz = e - st.dir * 0.05;
       const cc = ctx.toW((x0 + x1) / 2, mz);
       ctx.collide("scap", cc.x, base + capH / 2, cc.y, x1 - x0, capH, 0.1, ctx.rotY);
+      yield;
     }
     // Rails round the opening on the top floor, where no flight climbs on past it: both
     // long sides and the end away from where the flight arrives.
@@ -1188,17 +1254,17 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
 
   /** The fit-out of one building: partitions and floor finishes, droppable. */
-  function fitOut(id) {
+  function* fitOutSteps(id) {
     if (built.has(id)) return interiorRooms.get(id) ?? null;
     const rec = plans.get(id);
     if (!rec) return null;
     const { pos, rotY, layout } = rec;
     const cos = Math.cos(rotY), sin = Math.sin(rotY);
     const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
-    const parts = new Map(), cols = [];
+    const parts = new Map(), cols = [], colSpecs = [];
     const ctx = { toW, rotY,
       emit: (m, key, hex) => { m.material = M(key, hex); (parts.get(key) ?? parts.set(key, []).get(key)).push(m); },
-      collide: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) cols.push(c); } };
+      collide: (n, ...rest) => { if (colliders) colSpecs.push([`${n}_${id}`, ...rest]); } };
     const ceil = Math.min(layout.ceil ?? CEILING_H, rec.h - 0.2);
     // A walk-up draws its own storeys, flights, partitions, finishes and furniture, from the plan
     // src/scripts/verifyApartment.mjs measures. Its street door is still hung below, with every
@@ -1224,6 +1290,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     }
     for (const w of layout.walls) {
       wallWithDoors(ctx, w.axis, w.fixed, w.a, w.b, w.gaps ?? [], "interiorWall", PALETTE.interior, w.h ?? ceil);
+      yield;
     }
     const FLOOR_MAT = { wood: PALETTE.floorWood, tile: PALETTE.tile, vinyl: "#C4C0B6", concrete: "#9A9A96" };
     // Floor patches are laid in order, each a hair above the last, so a bathroom
@@ -1237,12 +1304,17 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       m.position.set(c.x, top / 2, c.y); m.rotation.y = rotY;
       ctx.emit(m, `floor_${f.mat}`, FLOOR_MAT[f.mat] ?? PALETTE.interior);
     });
+    yield;
     // The call address is furnished by hand (furnish.js); every other building gets its plan's pieces.
-    if (!pinned.has(id)) for (const [x, z, w, d, h, color, lift = 0] of furnitureFor(layout)) {
-      const m = MeshBuilder.CreateBox("furn", { width: w, height: h, depth: d }, scene), c = toW(x, z);
-      m.position.set(c.x, lift + h / 2, c.y); m.rotation.y = rotY;
-      ctx.emit(m, `furn_${color}`, color);
-      if (!lift) ctx.collide("fcol", c.x, h / 2, c.y, w, h, d, rotY);
+    if (!pinned.has(id)) {
+      let n = 0;
+      for (const [x, z, w, d, h, color, lift = 0] of furnitureFor(layout)) {
+        const m = MeshBuilder.CreateBox("furn", { width: w, height: h, depth: d }, scene), c = toW(x, z);
+        m.position.set(c.x, lift + h / 2, c.y); m.rotation.y = rotY;
+        ctx.emit(m, `furn_${color}`, color);
+        if (!lift) ctx.collide("fcol", c.x, h / 2, c.y, w, h, d, rotY);
+        if ((++n & 7) === 0) yield;
+      }
     }
     // The resuscitation room's equipment (./edRoom.js).
     for (const p of layout.local?.ed ? edPieces(layout.local.ed) : []) {
@@ -1250,6 +1322,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       m.position.set(c.x, p.lift + p.h / 2, c.y); m.rotation.y = rotY;
       ctx.emit(m, `furn_${p.color}`, p.color);
       if (p.solid) ctx.collide("fcol", c.x, p.h / 2, c.y, p.w, p.h, p.d, rotY);
+      yield;
+    }
+    // Physics bodies for the pieces that stop a walker come last, one per turn.
+    for (const spec of colSpecs) {
+      const c = staticBox(...spec);
+      if (c) cols.push(c);
+      yield;
     }
     const node = new TransformNode(`int_${id}`, scene);
     node.parent = root;
@@ -1258,10 +1337,17 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       if (!merged) continue;
       merged.name = `int_${id}_${key}`; merged.material = M(key); merged.parent = node; merged.isPickable = false;
       worldUVs(merged);
+      yield;
     }
     hangDoors(rec, node, toW);
     built.set(id, { node, cols });
     return interiorRooms.get(id) ?? null;
+  }
+  function fitOut(id) {
+    const it = fitOutSteps(id);
+    let step;
+    do { step = it.next(); } while (!step.done);
+    return step.value;
   }
 
   // Street door leaves. They exist with the fit-out; which ones stand open is remembered.
@@ -1416,6 +1502,26 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const id of [...pinned, ...kept]) fitOut(id);
     if (insides) for (const rec of plansNear(x, z, radius + 60)) if (edge(rec) < radius) fitOut(rec.id);
   }
+  /** The same as streamTo, in time-sliced steps, for the load before the first frame. */
+  async function streamToAsync(x, z, { radius = 60, drop = 95, insides = true, far = false } = {}) {
+    streamGeometry(x, z);
+    await drainSteps(streamCollidersSteps(x, z));
+    if (scene.isDisposed) return;
+    streamSigns(x, z, far ? SIGN_FAR : SIGN_ON);
+    streamDetail(x, z, far ? DETAIL_FAR : DETAIL_ON);
+    streamStreet(x, z, far ? STREET_FAR : STREET_ON);
+    const edge = (rec) => Math.hypot(rec.pos.x - x, rec.pos.y - z) - Math.max(rec.fp.w, rec.fp.d) / 2;
+    for (const id of [...built.keys()]) if (!pinned.has(id) && !kept.has(id) && (!insides || edge(plans.get(id)) > drop)) releaseFitOut(id);
+    for (const id of [...pinned, ...kept]) {
+      await drainSteps(fitOutSteps(id));
+      if (scene.isDisposed) return;
+    }
+    if (insides) for (const rec of plansNear(x, z, radius + 60)) {
+      if (edge(rec) >= radius || built.has(rec.id)) continue;
+      await drainSteps(fitOutSteps(rec.id));
+      if (scene.isDisposed) return;
+    }
+  }
 
   // Buildings.
   const buildingRecords = [];
@@ -1451,7 +1557,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const k of ["fp", "rotY", "layout"]) Object.defineProperty(rec, k, { enumerable: true, get: () => settle()[k] });
     plans.set(bld.id, rec);
     (grid.get(cellKey(pos.x, pos.y)) ?? grid.set(cellKey(pos.x, pos.y), []).get(cellKey(pos.x, pos.y))).push(rec);
-    later(pos.x, pos.y, () => buildShell(rec));
+    later(pos.x, pos.y, () => buildShellSteps(rec));
     // A stair needs two floors; groundAt asks the plan only of buildings within reach.
     if (floors > 1) stairRecs.push(rec);
     // A walk-up's core is not that stair: it is the flight walkUp.js builds, which groundAt looks
@@ -1507,7 +1613,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (parked && stationKinds(bld.type, bld.vehicles).length) later(pos.x, pos.y, () => {
       for (const c of stationCars(rec)) {
         const v = VEHICLE_SIZE[c.kind];
-        add(flatBox("apron", c.x, c.z, v.len + 1.4, v.w + 1.6, 0, ROAD_Y, c.yaw), "apron", PALETTE.asphalt);
+        flat(c.x, c.z, v.len + 1.4, v.w + 1.6, 0, ROAD_Y, c.yaw, "apron", PALETTE.asphalt);
       }
     });
     buildingRecords.push({ id: bld.id, type: bld.type, name: bld.name, pos, height: h, floors,
@@ -1538,7 +1644,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       }
     };
     // Land cover lies under the roads that cross it (LAYER_DEPTH keeps it from fighting the ground).
-    const patch = (a, b, c, d, y, key, hex) => add(flatBox(key, (a + c) / 2, (b + d) / 2, d - b, c - a, 0, y, 0), key, hex);
+    const patch = (a, b, c, d, y, key, hex) => flat((a + c) / 2, (b + d) / 2, d - b, c - a, 0, y, 0, key, hex);
     for (const r of geo.beach ?? []) pieces(r, "beach", (a, b, c, d) => patch(a, b, c, d, LAND_Y, "sand", PALETTE.sand));
     // Fields in strips about 60 m wide, alternating crop and fallow. [G]
     for (const r of geo.farmland ?? []) pieces(r, "farm", (a, b, c, d) => {
@@ -1566,9 +1672,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         for (let k = 0; k < n; k++) {
           const t0 = k / n, t1 = (k + 1) / n, cx = ax + (bx - ax) * (t0 + t1) / 2, cz = az + (bz - az) * (t0 + t1) / 2, len = L / n + r.width;
           later(cx, cz, () => {
-            add(flatBox(key, cx, cz, len, r.width, 0, y, rotY), key, hex);
+            flat(cx, cz, len, r.width, 0, y, rotY, key, hex);
             // A flood channel is a concrete trough; a river has a muddy bank either side.
-            add(flatBox("bank", cx, cz, len, r.width + (concrete ? 8 : 14), 0, 0.1, rotY), concrete ? "channel" : "bank", concrete ? PALETTE.channel : PALETTE.bank);
+            flat(cx, cz, len, r.width + (concrete ? 8 : 14), 0, 0.1, rotY, concrete ? "channel" : "bank", concrete ? PALETTE.channel : PALETTE.bank);
           });
         }
       }
@@ -1594,17 +1700,21 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
 
   /** Merge what the jobs just made, per material and tile, to keep draw calls low. */
-  function flush() {
+  function* flushSteps() {
     const out = [];
-    for (const [bucket, list] of buckets) {
+    // Take what is already batched now: a deferred caller can yield between the merges below
+    // without a later chunk's pieces landing in this one's tiles.
+    const pendingBuckets = [...buckets]; buckets.clear();
+    for (const [bucket, list] of pendingBuckets) {
       const key = bucket.split("|")[0];
       // A lone mesh is merged too: one made while the scene's entity list was blocked was drawn
       // under the ground plane however high it stood (seen with the river pieces).
       const merged = Mesh.MergeMeshes(list, true, true, undefined, false, false);
       if (merged) { merged.name = `merged_${key}`; merged.parent = root; merged.material = M(key); merged.isPickable = false; worldUVs(merged); out.push(merged); }
+      yield;
     }
-    buckets.clear();
-    for (const [bucket, b] of boxes) {
+    const pendingBoxes = [...boxes]; boxes.clear();
+    for (const [bucket, b] of pendingBoxes) {
       const mesh = new Mesh(`merged_${bucket}`, scene);
       const data = new VertexData();
       data.positions = new Float32Array(b.positions); data.normals = new Float32Array(b.normals); data.indices = new Uint32Array(b.indices);
@@ -1612,25 +1722,64 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       mesh.material = M(b.key, b.hex); mesh.parent = root; mesh.isPickable = false;
       worldUVs(mesh);
       out.push(mesh);
+      yield;
     }
-    boxes.clear();
-    out.push(...meshesFrom(colored.lists, "merged"));
-    return out.map((mesh) => {
+    const pendingColored = [...colored.lists]; colored.lists.clear();
+    out.push(...(yield* meshesFromSteps(pendingColored, "merged")));
+    const tiles = [];
+    for (const mesh of out) {
       mesh.computeWorldMatrix(true); mesh.freezeWorldMatrix();
       const bb = mesh.getBoundingInfo().boundingBox;
-      return { mesh, x: bb.centerWorld.x, z: bb.centerWorld.z, r: Math.hypot(bb.extendSizeWorld.x, bb.extendSizeWorld.z) };
-    });
+      tiles.push({ mesh, x: bb.centerWorld.x, z: bb.centerWorld.z, r: Math.hypot(bb.extendSizeWorld.x, bb.extendSizeWorld.z) });
+      yield;
+    }
+    return tiles;
   }
-
-  function buildChunk(c) {
+  function* buildChunkSteps(c) {
     registering = !c.seen; building = c; c.owned = []; c.onDrop = [];
-    scene._blockEntityCollection = true;
-    try { for (const [job, late] of c.jobs) if (!late) job(); } finally { scene._blockEntityCollection = false; }
-    c.tiles = flush();
-    for (const [job, late] of c.jobs) if (late) job();
+    for (const [job, late] of c.jobs) {
+      if (late) continue;
+      // A job may be a plain function (one step) or a generator (one step per yielded piece, so a
+      // big building or park is built across several turns of the event loop).
+      let steps;
+      scene._blockEntityCollection = true;
+      try { steps = job(); } finally { scene._blockEntityCollection = false; }
+      if (!steps || typeof steps.next !== "function") { yield; continue; }
+      let step;
+      scene._blockEntityCollection = true;
+      try { step = steps.next(); } finally { scene._blockEntityCollection = false; }
+      while (!step.done) {
+        yield;
+        scene._blockEntityCollection = true;
+        try { step = steps.next(); } finally { scene._blockEntityCollection = false; }
+      }
+    }
+    // (jobs are generators: one yield is one turn of this generator)
+    c.tiles = yield* flushSteps();
+    for (const [job, late] of c.jobs) {
+      if (!late) continue;
+      job();
+      yield;
+    }
     registering = false; building = null; c.seen = true;
     for (const t of c.tiles) t.mesh.setEnabled(c.visible ?? true);
     live.add(c);
+  }
+  function buildChunk(c) {
+    const it = buildChunkSteps(c);
+    while (!it.next().done);
+  }
+  /** Run a generator of steps, giving the event loop a turn whenever `budgetMs` has passed. */
+  async function drainSteps(steps, budgetMs = 8) {
+    let since = performance.now();
+    for (;;) {
+      const step = steps.next();
+      if (step.done) return step.value;
+      if (performance.now() - since >= budgetMs) {
+        await nextTurn();
+        since = performance.now();
+      }
+    }
   }
   function dropChunk(c) {
     for (const t of c.tiles) t.mesh.dispose(false, false);
@@ -1728,17 +1877,32 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   async function prime() {
     if (!station) return;
     viewDist = preload;
+    // Each chunk is built as a series of small steps (one job, one merge, one material list at a
+    // time), and the event loop gets a turn whenever a step budget runs out. The loading screen
+    // keeps painting and the count keeps moving between chunks.
     for (const [, c] of wanted(station.x, station.y, preload)) {
       if (scene.isDisposed) return;
-      if (!c.tiles) buildChunk(c);
+      if (!c.tiles) await drainSteps(buildChunkSteps(c));
       await nextTurn();
     }
     if (preload <= 0) return;
     const dist = Math.min(preload, STREET_ON);
-    // A few cells a pass, until a pass adds none.
-    for (let had = -1; scells.size > had && !scene.isDisposed;) {
-      had = scells.size;
-      streamStreet(station.x, station.y, dist);
+    // Street cells, nearest first, one cell at a time and each in steps.
+    for (const [, i, j] of wantedStreet(station.x, station.y, dist)) {
+      if (scene.isDisposed) return;
+      if (!scells.has(`${i},${j}`)) await drainSteps(buildStreetSteps(i, j));
+      const cell = scells.get(`${i},${j}`);
+      if (cell && !cell.cols && cellEdge(i, j, station.x, station.y) <= STREET_COL_ON) await drainSteps(solidifySteps(cell, true));
+      await nextTurn();
+    }
+    if (scene.isDisposed) return;
+    streamStreet(station.x, station.y, dist);
+    await nextTurn();
+    // Facade trim in the solid ring round the station: solids must stand before anyone walks there,
+    // so build it now in small steps instead of all at once on the first frame.
+    for (const [, i, j] of wantedDetail(station.x, station.y, DETAIL_NOW)) {
+      if (scene.isDisposed) return;
+      if (!dcells.has(`${i},${j}`)) await drainSteps(buildDetailSteps(i, j));
       await nextTurn();
     }
   }
@@ -1754,6 +1918,15 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       // Build the chunks round a spot without moving the view, so pavementAt answers there before
       // anyone is stood on it. A road piece is filed under its middle, up to 60 m away.
       settle: (x, z, reach = 100) => { for (const c of chunks.values()) if (!c.tiles && edgeDist(c, x, z) < reach) buildChunk(c); },
+      // The same, in steps, for callers that can await it during the load.
+      settleAsync: async (x, z, reach = 100) => {
+        for (const c of chunks.values()) {
+          if (c.tiles || edgeDist(c, x, z) >= reach) continue;
+          await drainSteps(buildChunkSteps(c));
+          if (scene.isDisposed) return;
+          await nextTurn();
+        }
+      },
       isLoaded: (x, z) => !!chunks.get(`${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`)?.tiles,
     },
     // Facade detail near the player. load(x, z, dist) builds every cell in reach at once (checks, pictures).
@@ -1775,12 +1948,16 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     },
     interiors: {
       ensure: (id) => fitOut(id),
+      ensureAsync: async (id) => { await drainSteps(fitOutSteps(id)); },
       release: (id) => (pinned.has(id) || kept.has(id) ? false : releaseFitOut(id)),
       keep: (id) => { kept.add(id); return fitOut(id); },
+      keepAsync: async (id) => { kept.add(id); await drainSteps(fitOutSteps(id)); },
       // A place's call draws its own furniture, so a fit-out already up with the plain pieces is redone.
       pin: (id) => { pinned.add(id); if (PLACE_LAYOUTS[plans.get(id)?.layout.plan]) releaseFitOut(id); return fitOut(id); },
+      pinAsync: async (id) => { pinned.add(id); if (PLACE_LAYOUTS[plans.get(id)?.layout.plan]) releaseFitOut(id); await drainSteps(fitOutSteps(id)); },
       unpin: (id) => pinned.delete(id),
       streamTo,
+      streamToAsync,
       get active() { return [...built.keys()]; },
       get pinned() { return [...pinned]; },
     } };

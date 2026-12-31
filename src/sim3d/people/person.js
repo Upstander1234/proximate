@@ -9,6 +9,7 @@ import { basePose } from "./pose.js";
 import { publicUrl } from "../../publicUrl.js";
 import { npcFor, tintFor } from "./npcLook.js";
 import { dressHair } from "./hairSwing.js";
+import { quietMaterial } from "../render/materialQuiet.js";
 
 // One loaded model per scene and build. A container belongs to the scene it was
 // loaded into and is disposed with it, so a second 3D session must load its own.
@@ -80,17 +81,19 @@ export async function spawnPerson(scene, look, { name = "person", lightDir } = {
   const colors = tint ? { MH_skin: tint.skin, MH_Lid: tint.skin } : {};
   if (npc) Object.assign(colors, { MH_brows: tint.brows, MH_shoes01: tint.shoes });
   const recolored = new Map();
-  for (const m of root.getChildMeshes(false)) {
-    const base = m.material?.name?.replace(`${name}_`, "").replace(/\.\d+$/, "");
-    const color = tint?.top && /^G_\w+_1$/.test(base) ? tint.top : colors[base];
-    if (!color) continue;
-    if (!recolored.has(base)) {
-      const mat = m.material.clone(`${name}_${base}`);
-      mat.albedoColor = hex(color);
-      recolored.set(base, mat);
+  quietMaterial(scene, () => {
+    for (const m of root.getChildMeshes(false)) {
+      const base = m.material?.name?.replace(`${name}_`, "").replace(/\.\d+$/, "");
+      const color = tint?.top && /^G_\w+_1$/.test(base) ? tint.top : colors[base];
+      if (!color) continue;
+      if (!recolored.has(base)) {
+        const mat = m.material.clone(`${name}_${base}`);
+        mat.albedoColor = hex(color);
+        recolored.set(base, mat);
+      }
+      m.material = recolored.get(base);
     }
-    m.material = recolored.get(base);
-  }
+  });
   // A patient's own proxy hair gives way to the built styles; lying down, only the ones that stay off the pillow.
   let style = npc?.hair;
   if (patient) {
@@ -148,16 +151,18 @@ async function wearHair(scene, style, color, head, name) {
   const inst = c.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
   const meshes = inst.rootNodes.flatMap((r) => r.getChildMeshes(false));
   let mat = null;
-  for (const m of meshes) {
-    m.parent = head;
-    m.position.setAll(0);
-    m.rotationQuaternion = Quaternion.Identity();
-    m.scaling.setAll(1);
-    mat ??= m.material.clone(`${name}_MH_Hair`);
-    mat.albedoColor = hex(color);
-    m.material = mat;
-  }
-  if (mat) dressHair(mat);
+  quietMaterial(scene, () => {
+    for (const m of meshes) {
+      m.parent = head;
+      m.position.setAll(0);
+      m.rotationQuaternion = Quaternion.Identity();
+      m.scaling.setAll(1);
+      mat ??= m.material.clone(`${name}_MH_Hair`);
+      mat.albedoColor = hex(color);
+      m.material = mat;
+    }
+    if (mat) dressHair(mat);
+  });
   for (const r of inst.rootNodes) r.dispose(true);
   return { dispose: () => { for (const m of meshes) m.dispose(); mat?.dispose(); } };
 }

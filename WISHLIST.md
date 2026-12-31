@@ -32,7 +32,6 @@ been rechecked since.
 Controls:
 
 Menus:
-- Loading takes about 40 seconds.
 
 ## First: finish the move to 3D
 

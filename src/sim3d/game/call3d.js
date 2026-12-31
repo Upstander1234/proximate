@@ -207,7 +207,6 @@ export async function startCall3d(opts) {
 }
 
 async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null, shiftSetup = null, coop = null, onBoard = null }, started) {
-
   // A phone or tablet: on-screen controls, a list for the menu, and a lighter street.
   const touch = isTouchDevice();
   const settings = createSettings();
@@ -234,6 +233,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   decodeModelImagesOffThread(engine);
   Object.assign(started, { ac, engine });
   const scene = new Scene(engine);
+  // Setup changes many material properties while the world fills with meshes. A property set
+  // makes Babylon check every mesh in the scene for defines to update, but nothing is drawn yet,
+  // so the first frame builds its defines fresh: hold that walk back until the render loop starts.
+  scene._blockMaterialDirtyMechanism = true;
   scene.clearColor.set(0.55, 0.62, 0.68, 1);
   const hk = await HavokPhysics({ locateFile: () => havokWasmUrl });
   scene.enablePhysics(new Vector3(0, -GRAVITY, 0), new HavokPlugin(false, hk));
@@ -307,8 +310,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Out of the bay door (the plan's -x), in world terms.
   const outYaw = home ? Math.atan2(home.toW(-1, 0).x - home.toW(0, 0).x, home.toW(-1, 0).y - home.toW(0, 0).y) : 0;
   if (home) {
-    world.interiors.keep(MAP.homeStation);
-    world.interiors.streamTo(home.rig.x, home.rig.y);
+    await world.interiors.keepAsync(MAP.homeStation);
+    await world.interiors.streamToAsync(home.rig.x, home.rig.y);
     hangAwardsBoard(scene, home, { signal: ac.signal });
   }
   const chassis = MeshBuilder.CreateBox("chassis", { width: 2.4, height: 2.6, depth: 7.4 }, scene);
@@ -415,7 +418,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The call address is pinned: its rooms stay built however far the player drives,
   // because the patient is in one of them. Every other building is furnished
   // when the player comes near it and dropped again behind them.
-  world?.interiors.pin(MAP.callAddress);
+  await world?.interiors.pinAsync(MAP.callAddress);
   const house = world?.rooms.get(MAP.callAddress);
   const place = MAP.callPlace ? PLACES[MAP.callPlace] : null;
   if (place) {
@@ -423,7 +426,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const frame = place.layout && house ? { X: house.local.X, Z: house.local.Z, rotY: house.rotY, toW: house.toW }
       : streetFrame(MAP, MAP.buildings.find((b) => b.id === MAP.callAddress));
     const door = frame.toW(0, 0);
-    world?.chunks.settle(door.x, door.y); // the sidewalk is only known once its chunk is built
+    await world?.chunks.settleAsync(door.x, door.y); // the sidewalk is only known once its chunk is built
     Object.assign(scenePeople, await spawnPlaceScene(scene, place, frame, sc, { rng, floorAt: (x, z) => world?.pavementAt(x, z) ?? 0 }));
     if (scenePeople.raisedAt) world?.addGround(scenePeople.raisedAt);
   } else if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
@@ -605,6 +608,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const p = await spawnPerson(scene, randomLook(crowdRng), { name: `ped${i}` });
     const r = 8 + crowdRng() * 14, a0 = crowdRng() * Math.PI * 2, cx = (crowdRng() - 0.5) * 30, cz = 20 + crowdRng() * 40;
     peds.push({ p, r, a: a0, cx, cz, v: 1.1 + crowdRng() * 0.4, dir: crowdRng() < 0.5 ? 1 : -1, phase: 0 });
+    // A model already in memory spawns in one go: let the loading screen paint between passers-by.
+    if ((i & 1) === 1) await new Promise((done) => setTimeout(done, 0));
   }
   const crowd = world ? createCrowd({ roads: world.roads, rng: crowdRng, count: nPeds, focus: { x: chassis.position.x, z: chassis.position.z }, inBuilding: world.inBuilding }) : null;
   /** Loose things, after the engine's own steps: the ambulance and passing cars can set them moving. */
@@ -2751,6 +2756,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // to draw. The call comes a few seconds from here, not after a fixed wait from page load.
   const STATION_READY_WAIT_S = 6;
   if (!PATROL && home && call && qs.get("dispatch") == null && !(onBoard && qs.get("board") === "wait")) call.setDispatchAt(clock.simTime + STATION_READY_WAIT_S);
+  // Every material and mesh is in place: let material changes mark their submeshes again from here on.
+  scene._blockMaterialDirtyMechanism = false;
+  let firstDraw = true;
   engine.runRenderLoop(() => {
     const now = performance.now();
     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
@@ -3102,7 +3110,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const target = carrying() ? transport.hospital.bay : call && call.state.phase !== "available" ? call.target : null;
       minimap.draw(now, me, path.length > 1 ? [me, ...path] : [], target);
     }
-    scene.render();
+    if (firstDraw) {
+      // The first draw sets up the post pipelines and builds every effect. The dirty marks that
+      // setup raises have no earlier draw to update yet, and each one walks every mesh in the
+      // scene, so hold them back for this one frame; later material changes mark submeshes again.
+      firstDraw = false;
+      scene._blockMaterialDirtyMechanism = true;
+      try { scene.render(); } finally { scene._blockMaterialDirtyMechanism = false; }
+    } else scene.render();
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).

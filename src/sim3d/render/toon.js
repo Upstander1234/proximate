@@ -9,6 +9,7 @@
 // material carries the same three setters.
 import { PBRMaterial, Color3 } from "@babylonjs/core";
 import { surfaceFor } from "./surfaces.js";
+import { quietMaterial } from "./materialQuiet.js";
 
 // Kept for importers. Outlines are gone with the cel look.
 export const TOON_STYLE = { outlineColor: new Color3(0.1, 0.11, 0.13), outlineWidth: 0, outlineMaxDist: 40 };
@@ -59,22 +60,25 @@ function addShims(m, base) {
  * mesh instead. lightDir is ignored now (the scene's sun lights PBR materials).
  */
 export function toonMaterial(scene, name, color, { emissive = 0, alpha = 1, vertexColors = false } = {}) {
-  const m = new PBRMaterial(name, scene);
-  const c = vertexColors || !color ? Color3.White() : Array.isArray(color) ? new Color3(...color) : color.clone();
-  m.albedoColor = c;
-  const r = responseFor(name);
-  m.roughness = r.roughness; m.metallic = r.metallic;
-  const surf = surfaceFor(scene, name);
-  if (surf) surf(m);
-  addShims(m, c);
-  if (emissive) m.setFloat("emissive", emissive);
-  if (alpha < 1) {
-    m.alpha = alpha; m.backFaceCulling = false; m.disableDepthWrite = true;
-    m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
-    // Glass keeps its reflection when nearly clear.
-    m.useRadianceOverAlpha = true; m.useSpecularOverAlpha = true;
-  }
-  return m;
+  // A new material has no submeshes yet: set it up with the per-mesh dirty scan held back.
+  return quietMaterial(scene, () => {
+    const m = new PBRMaterial(name, scene);
+    const c = vertexColors || !color ? Color3.White() : Array.isArray(color) ? new Color3(...color) : color.clone();
+    m.albedoColor = c;
+    const r = responseFor(name);
+    m.roughness = r.roughness; m.metallic = r.metallic;
+    const surf = surfaceFor(scene, name);
+    if (surf) surf(m);
+    addShims(m, c);
+    if (emissive) m.setFloat("emissive", emissive);
+    if (alpha < 1) {
+      m.alpha = alpha; m.backFaceCulling = false; m.disableDepthWrite = true;
+      m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
+      // Glass keeps its reflection when nearly clear.
+      m.useRadianceOverAlpha = true; m.useSpecularOverAlpha = true;
+    }
+    return m;
+  });
 }
 
 /**
@@ -83,31 +87,34 @@ export function toonMaterial(scene, name, color, { emissive = 0, alpha = 1, vert
  * (emergencyControls drives lamps through it).
  */
 export function applyToon(root, scene) {
-  const cache = new Map();
-  for (const mesh of root.getChildMeshes(false)) {
-    const src = mesh.material;
-    if (!src) continue;
-    let m = cache.get(src.name);
-    if (!m) {
-      const glass = /Glass/i.test(src.name), lamp = /^Lamp_/.test(src.name);
-      if (src instanceof PBRMaterial) m = src;
-      else m = toonMaterial(scene, `pbr_${src.name}`, (src.albedoColor ?? src.diffuseColor ?? Color3.White()).clone());
-      addShims(m, (m.albedoColor ?? Color3.White()).clone());
-      if (lamp) m.setFloat("emissive", 0.85);
-      if (glass) {
-        m.alpha = Math.min(m.alpha ?? 1, 0.25); m.roughness = 0.05; m.metallic = 0;
-        m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
-        m.useRadianceOverAlpha = true; m.useSpecularOverAlpha = true;
-      } else if (m.metallic == null && m.roughness == null) {
-        const r = responseFor(src.name); m.roughness = r.roughness; m.metallic = r.metallic;
+  // Models are dressed before their first frame: hold back the per-mesh dirty scan per material.
+  return quietMaterial(scene, () => {
+    const cache = new Map();
+    for (const mesh of root.getChildMeshes(false)) {
+      const src = mesh.material;
+      if (!src) continue;
+      let m = cache.get(src.name);
+      if (!m) {
+        const glass = /Glass/i.test(src.name), lamp = /^Lamp_/.test(src.name);
+        if (src instanceof PBRMaterial) m = src;
+        else m = toonMaterial(scene, `pbr_${src.name}`, (src.albedoColor ?? src.diffuseColor ?? Color3.White()).clone());
+        addShims(m, (m.albedoColor ?? Color3.White()).clone());
+        if (lamp) m.setFloat("emissive", 0.85);
+        if (glass) {
+          m.alpha = Math.min(m.alpha ?? 1, 0.25); m.roughness = 0.05; m.metallic = 0;
+          m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
+          m.useRadianceOverAlpha = true; m.useSpecularOverAlpha = true;
+        } else if (m.metallic == null && m.roughness == null) {
+          const r = responseFor(src.name); m.roughness = r.roughness; m.metallic = r.metallic;
+        }
+        // Double-sided: from the driver's seat the cab shell is seen from inside.
+        m.backFaceCulling = false;
+        cache.set(src.name, m);
       }
-      // Double-sided: from the driver's seat the cab shell is seen from inside.
-      m.backFaceCulling = false;
-      cache.set(src.name, m);
+      mesh.material = m;
+      // Glass must not block picking the controls from inside the cab.
+      if (/Glass/i.test(src.name)) mesh.isPickable = false;
     }
-    mesh.material = m;
-    // Glass must not block picking the controls from inside the cab.
-    if (/Glass/i.test(src.name)) mesh.isPickable = false;
-  }
-  return cache;
+    return cache;
+  });
 }
