@@ -71,6 +71,7 @@ export const dispatch = {
       s.incidents[id] = {
         id, status: "pending", priority: null, type: null, address: null, patients: null,
         calls: [], units: [], unitStatus: {}, reported: {}, notes: [], destination: null, disposition: null,
+        responseMode: null,
         times: { created: t },
       };
       return true;
@@ -127,6 +128,15 @@ export const dispatch = {
       const inc = need(s.incidents, incident, "incident");
       if (inc.destination === hospital) return false;
       inc.destination = hospital;
+      return true;
+    },
+    /** How the call's units respond: "auto" (by priority), "lights" or "quiet". */
+    response(s, { incident, mode }) {
+      const inc = need(s.incidents, incident, "incident");
+      if (!["auto", "lights", "quiet"].includes(mode)) throw new Error(`unknown response mode: ${mode}`);
+      const next = mode === "auto" ? null : mode;
+      if (inc.responseMode === next) return false;
+      inc.responseMode = next;
       return true;
     },
     /** The dispatcher ends an incident: a cancel, a refusal, a duplicate. */

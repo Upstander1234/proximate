@@ -3082,8 +3082,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const l = toLocal && foot.active ? toLocal(foot.position.x, foot.position.z) : null;
       const inside = l && Math.abs(l.x) < (walkUp?.plan.X ?? 0) && Math.abs(l.z) < (walkUp?.plan.Z ?? 0) ? 1 : 0;
       const kit = walkUp && l ? Math.max(0, 1 - Math.hypot(l.x - walkUp.plan.rooms.kitchen.x, l.z - walkUp.plan.rooms.kitchen.z) / 6) : 0;
+      const floor = foot.active ? switchFloorOfY(foot.position.y - foot.eyeM) : 0;
       roomTone.setInside(inside); indoors = inside;
-      roomTone.update(dtS, { kitchen: kit });
+      roomTone.update(dtS, { kitchen: kit, local: l, plan: walkUp?.plan, floor });
     }
     if (ambient) {
       const d = world?.doors.nearest(foot.position.x, foot.position.z), at = foot.active ? foot.position : chassis.position;

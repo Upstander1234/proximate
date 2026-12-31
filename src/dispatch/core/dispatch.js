@@ -26,6 +26,7 @@ import { createHospitalBoard } from "../../hospital/status.js";
 import { trafficAt } from "../generate/clock.js";
 import { SIREN_TRAFFIC_SHARE } from "../generate/travel.js";
 import { INCIDENT_TYPES, PRIORITIES, UNIT_KINDS, UNIT_STATUS_LABELS } from "./types.js";
+import { responseModeOf, responseText, responseSetting } from "./response.js";
 import { HELICOPTER, airworthiness, airStateName } from "../air/specs.js";
 
 const copy = (x) => (x === undefined ? undefined : structuredClone(x));
@@ -172,6 +173,13 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   }
   const note = (id, text, { from = "dispatcher", t } = {}) => post("note", { incident: id, text, from }, t);
   const destination = (id, hospital, t) => post("destination", { incident: id, hospital }, t);
+  /** Choose how this call's units respond: "auto", "lights" or "quiet". */
+  function response(id, mode, t = now) {
+    need(data().incidents, id, "incident");
+    const m = responseSetting(mode);
+    if (m === null && mode !== "auto") throw new Error(`unknown response mode: ${mode}`);
+    return post("response", { incident: id, mode: m ?? "auto" }, t);
+  }
 
   // ---- Units ----
   function assign(id, unit, t) {
@@ -348,8 +356,10 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
       type: inc.type, age: reported.age, hour: hourAt(now), weather: weatherNow(), closed: closedEdges(incident),
       statusOf: (id, t) => hospitalBoard.statusOf(id, t), profileOf: (id) => hospitalBoard.profileOf(id), now, reported,
     });
+    // The recommendation shows the arrival time for the response this call will use.
+    const code3 = responseModeOf(inc) === "lights";
     const advice = recommend(inc.type, units(), {
-      incident: id, reported, priority: inc.priority, coverage, eta: (u) => eta(u.id, inc.address),
+      incident: id, reported, priority: inc.priority, coverage, eta: (u) => eta(u.id, inc.address, { code3 }),
       priorityOf: (other) => data().incidents[other]?.priority, stationName: (s) => geo.placeOf(s)?.name ?? s,
     });
     return { ...advice, hospitals };
@@ -402,6 +412,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
       else if (type === "unitStatus" && f.status !== "assigned") add(e, "unit", `${sign(f.unit)}: ${UNIT_STATUS_LABELS[f.status]}`, f.unit);
       else if (type === "radio") add(e, "radio", `${f.from === "dispatch" ? "Dispatch" : sign(f.from)}: ${f.text}`, f.unit);
       else if (type === "destination") add(e, "info", `Destination: ${where(f.hospital)}`);
+      else if (type === "response") add(e, "info", `Response: ${f.mode === "auto" ? "automatic by priority" : responseText({ responseMode: f.mode })}`);
       else if (type === "close") add(e, "incident", `Incident closed: ${f.disposition}`);
     }
     return out.sort((a, b) => a.t - b.t || a.seq - b.seq);
@@ -427,7 +438,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     hourAt,
     on: (type, fn) => incident.on(type, fn),
     ring, answer, hold, hangUp, line, heard,
-    create, link, report, note, destination, close,
+    create, link, report, note, destination, response, close,
     assign, unassign, send, status: setStatus, outOfService, inService, mutualAid, released: (s) => RELEASED.includes(s),
     airStatus: airView, refuel, service,
     radio,

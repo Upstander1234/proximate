@@ -22,6 +22,7 @@ import { handoffText, HANDOFF_S } from "./handoff.js";
 import { rolesOf } from "../core/crewRoles.js";
 import { fireAt } from "../../incident/domains/fires.js";
 import { isPoliceOnly } from "../police/patrolTypes.js";
+import { responseModeOf } from "../core/response.js";
 
 const ACK_S = [4, 10], TURNOUT_S = [20, 50], REPLY_S = [3, 6], ON_SCENE_S = [2, 4];
 const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
@@ -94,7 +95,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     if (!call) return;
     c.address = call.address;
     if (!c.address) { c.stage = "waiting"; own(c, () => c.radio.say("We need an address before we can roll.")); return; }
-    const trip = dispatch.drive(c.id, c.address, { code3: call.priority <= 2 });
+    const trip = dispatch.drive(c.id, c.address, { code3: responseModeOf(call) === "lights" });
     if (!trip) {
       c.stage = "waiting";
       const air = dispatch.unit(c.id).air;
