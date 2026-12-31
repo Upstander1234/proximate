@@ -153,6 +153,7 @@ export const ALLOW_LIST = [
   "verifyFluidsPanel",            // IV fluid panel, review sentence and call3d wiring patch
   "verifyTestimony",               // witness and caller retelling rules, comparison and refusals (W237)
   "verifyTestimonyPanel",          // testimony panel, review sentence and call3d wiring patch (W237)
+  "verifySmallFixes",              // small first-call fixes: speed readout, home address, partner drive (W007, W018, W019)
   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer
 ];

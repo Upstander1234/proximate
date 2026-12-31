@@ -6,7 +6,7 @@
 import { DynamicTexture, StandardMaterial, MeshBuilder, Color3, Vector3, VertexBuffer } from "@babylonjs/core";
 import { buildRoadGraph, route, tripPolyline } from "../traffic/traffic.js";
 import { clockHM } from "./callClock.js";
-import { MPH } from "../../world/units.js";
+import { speedMphText } from "./hudText.js";
 
 
 /** Nearest node by straight distance. */
@@ -159,7 +159,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
       c.restore();
     }
     c.font = "13px sans-serif"; c.fillStyle = "#7FA8B4";
-    c.fillText(`${(Math.hypot(amb.vx, amb.vy) / MPH).toFixed(0)} mph`, 12, H - 12);
+    c.fillText(speedMphText(Math.hypot(amb.vx, amb.vy)), 12, H - 12);
     tex.update();
   }
 

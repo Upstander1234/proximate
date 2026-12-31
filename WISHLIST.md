@@ -34,7 +34,6 @@ Controls:
 - Closing that menu does not recapture the mouse.
 - Releasing Q on nothing leaves the menu open.
 - Walking and driving can stutter.
-- "Partner drive to the hospital" shows before there is a patient.
 - No on screen hint to click to look, or how to answer dispatch.
 
 Menus:
@@ -45,8 +44,6 @@ Looks:
 - Stretched trash bins look like white pillars in the front hall.
 - Grass shows through the hall floor.
 - Kit bags are plain boxes.
-- The speed readout can show "-0 mph".
-- The address says "(large home)".
 
 ## First: finish the move to 3D
 

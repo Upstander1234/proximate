@@ -130,8 +130,11 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Pause menu, settings, minimap, captions, start menu.
 - Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
 - Leave in the pause menu asks before it leaves.
-- Keys in the pause menu lists the walking, driving and radio keys (with a keyboard), including P to skip the wait for the call to come in.
-- The character screen's Start button stays fixed at the top of the side panel while the choices scroll below it, in wide and portrait layouts. Not browser-viewed.
+- Keys in the pause menu lists the walking, driving and radio keys (with a keyboard), including P to skip the wait for the call to come in (W012).
+- The character screen's Start button stays fixed at the top of the side panel while the choices scroll below it, in wide and portrait layouts. Not browser-viewed (W010).
+- The speed readout shows 0 mph, never "-0 mph" (W018).
+- Home addresses use a natural home description, such as "two-story home", instead of "(large home)" (W019).
+- "Have your partner drive to the hospital" is offered only when a patient is in the ambulance or loaded on the cot, or when the partner already has the wheel (W007).
 - Loading screens name the stage (study platform, Dispatch Center, building the call, preparing your character), show a bar that moves with time to 99% and never claims to be finished, the seconds waited, and after 15 seconds a note that the first load is longest. Screen readers hear only the stage and the slow note, with high-contrast and reduced-motion styles. Not browser-viewed.
 - Story Mode saves and Scope of practice are their own lazy pages, so the start menu does not load the campaign, drug or scope lists until one is opened.
 - Graphics quality lowers itself when the frame rate stays under 28 fps for two 3-second windows in a row (high to medium to low). It never raises, waits 8 seconds between steps, ignores frames longer than 250 ms, and a new choice in settings starts it over and stays the ceiling. The rule is unit-tested; the one rebuild hitch is not measured on a GPU.
@@ -162,7 +165,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - `?onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
 - Medical Education Mode in 3D: pick any written case (grouped by body system, with search and random), or go on shift. Cases not staged by hand are placed in the flat from their own description. A picked case has the 2D controls over the 3D view (the Full controls button, or K) on the same patient, at the level you choose.
-- Medical Education Mode search matches title, id, condition key, scenario key and body system, splits camelCase keys into words, prefix-matches every query word, and treats OD and overdose as the same. "overdose" finds the overdose cases; a search with no matches says so.
+- Medical Education Mode search matches title, id, condition key, scenario key and body system, splits camelCase keys into words, prefix-matches every query word, and treats OD and overdose as the same. "overdose" finds the overdose cases; a search with no matches says so (W009).
 - The call board on the day room wall of EMS Station 1 (Medical Education Mode): build a case from any conditions, age and gender as in the 2D builder, or draw a random, medical or trauma call, or a healthy test patient. On shift, the tones wait until you pick there. Checked in a headless browser only.
 - The case builder (call board and 2D) offers every condition it can run, grouped, each with a name and a dispatch line: 191 of 192. The 3D call board sets the burned area of a thermal burn (the 2D builder uses 30%).
 - A built thermal burn shows on the 3D patient: red, blistered skin and scorched clothes over as much of the body as the case says, by the rule of nines (right arm first, then chest, left arm, face, belly, legs, back). Checked in a headless browser only.
