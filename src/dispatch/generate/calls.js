@@ -7,6 +7,7 @@ import { SCEN } from "../../data/scenarios.js";
 import { CALL_TYPES } from "./callTypes.js";
 import { census } from "./places.js";
 import { volumeAt, daytimeAt, natureAt, occupiedAt } from "./clock.js";
+import { weatherCallFactor } from "../../weather/hazards.js";
 
 // [A] About 120 EMS calls per 1,000 residents a year in US systems (NEMSIS).
 export const CALLS_PER_RESIDENT_YEAR = 0.12;
@@ -19,11 +20,14 @@ const mixWeight = (mix, nature) => mix?.[nature] ?? MIX_FALLBACK[nature] ?? 0.2;
 // [G] A crash in the road is often phoned in by more than one person.
 const SECOND_CALLER_CHANCE = 0.2;
 
-const weatherFits = (row, weather) => {
-  if (row.hot) return weather === "heat" ? 1 : 0.1;
-  if (row.cold) return weather === "snow" ? 1 : 0.05;
-  if (row.weather) return row.weather.includes(weather) ? 1 : 0.15;
-  return 1;
+const weatherFits = (row, weather, key = "") => {
+  let base = 1;
+  if (row.hot) base = weather === "heat" ? 1 : 0.1;
+  else if (row.cold) base = weather === "snow" || weather === "cold" ? 1 : 0.05;
+  else if (row.weather) base = row.weather.includes(weather) ? 1 : 0.15;
+  // Weather-specific calls (src/weather/hazards.js): flooded driver, hypothermia, heat collapse,
+  // lightning strike, storm damage and wind-blown debris each raise their fitting written case.
+  return base * weatherCallFactor(key, weather);
 };
 
 const pick = (items, weightOf, rng) => {
@@ -59,8 +63,8 @@ export function drawCall(map, rng, { hour = 12, weather = "clear", busy = new Se
     && row.places.some((tag) => city.at(district.id, tag).length));
   const totals = {};
   for (const [, row] of open) totals[row.nature] = (totals[row.nature] ?? 0) + row.weight;
-  const chosen = pick(open, ([, row]) => (row.weight / totals[row.nature]) * mixWeight(district.mix, row.nature)
-    * natureAt(row.nature, hour) * weatherFits(row, weather), rng);
+  const chosen = pick(open, ([key, row]) => (row.weight / totals[row.nature]) * mixWeight(district.mix, row.nature)
+    * natureAt(row.nature, hour) * weatherFits(row, weather, key), rng);
   if (!chosen) return null;
   const [key, row] = chosen;
   const tags = row.places.filter((tag) => city.at(district.id, tag).length);

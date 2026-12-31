@@ -313,7 +313,6 @@ Rough names only; check the code before building, since some have shipped.
 - Buildings should have interiors that make physical sense, including connected rooms, doors, stairs, windows and accessible entry points.
 - Elevators, escalators, automatic doors and other building systems that can affect emergency response. Also fire alarms, sprinklers, standpipes, smoke detectors, fire doors, emergency lighting and exits, ventilation and HVAC faults, gas and water leaks, locked or blocked ways, occupancy, access control, building emergency plans and security staff.
 - Power outages that affect streetlights, traffic signals, building lighting, elevators and medical equipment. Also water, gas, sewer and phone failures, water main breaks, downed lines and poles, bridge and road collapse, hospital generators, repair and utility crews.
-- Weather that affects patient exposure and scene safety (weather now changes during a shift, road grip settles, and traffic slows). Also floods, snow and ice build-up on the ground, strong wind, extreme heat and cold, lightning, dust storms, and the calls, fires, rescues, flight limits, outages and damage each brings.
 
 ### Fire and rescue
 - Fire: spread room by room and from building to building (it now climbs floor to floor), wind that changes how it burns, and fires that break out during normal play. Kinds of fire: commercial, high-rise, warehouse, industrial, vehicle and electric vehicle, aircraft, rail, ship, wildland and interface, kitchen, chimney, attic, basement, tunnel and landfill.

@@ -79,7 +79,7 @@ export const occupiedAt = (tag, hour) => {
 const TRAFFIC = [1, 1, 1, 1, 1, 1.05, 1.2, 1.45, 1.5, 1.25, 1.18, 1.2,
   1.25, 1.22, 1.25, 1.35, 1.5, 1.55, 1.45, 1.25, 1.15, 1.1, 1.05, 1];
 // [G] Weather slows the drive; the kinds are sim3d/render/weatherTable.js's.
-const WEATHER_SLOW = { rain: 1.15, fog: 1.2, snow: 1.5 };
+const WEATHER_SLOW = { rain: 1.15, fog: 1.2, snow: 1.5, heat: 1.05, ice: 1.6, flood: 1.8, wind: 1.25, cold: 1.3, lightning: 1.3, dust: 1.4 };
 
 /** Free-flow travel time is multiplied by this. */
 export const trafficAt = (hour, weather = "clear") => at(TRAFFIC, hour) * (WEATHER_SLOW[weather] ?? 1);

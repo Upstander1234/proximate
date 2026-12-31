@@ -9,6 +9,9 @@ const FALLS = {
     color: [0.82, 0.86, 0.94, 0.75], streak: true },
   snow: { count: 3000, rate: 600, life: [3.5, 5], speed: [0.9, 1.5], size: [0.025, 0.05], long: [1, 1], high: [1, 5],
     color: [0.96, 0.97, 1, 0.9], streak: false },
+  // [G] Wind-blown dust: fine, fast and low, plus the heavy haze in weatherTable.js.
+  dust: { count: 2600, rate: 1200, life: [1.2, 2.4], speed: [2.5, 5], size: [0.03, 0.07], long: [1, 1], high: [0.3, 4],
+    color: [0.72, 0.62, 0.45, 0.5], streak: false },
 };
 const between = ([a, b]) => a + Math.random() * (b - a);
 

@@ -47,7 +47,6 @@ import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
 import { Engine, Scene, Vector3, HavokPlugin, MeshBuilder, PhysicsAggregate, PhysicsShapeType, UniversalCamera, StandardMaterial, Color3, Ray, Quaternion } from "@babylonjs/core";
 import { createRaycastVehicle, AMBULANCE_TYPES } from "../vehicle/raycastVehicle.js";
-import { weatherOf } from "../render/weatherTable.js";
 import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleModel.js";
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
@@ -141,6 +140,8 @@ import { createFluidPanel } from "../../ems/fluids/panel.js";
 import { createFluidViews } from "../equipment/fluidsView.js";
 import { createTestimony, callerStory } from "../../incident/testimony/story.js";
 import { createTestimonyPanel } from "../../incident/testimony/panel.js";
+import { createRiskPanel } from "../../weather/riskPanel.js";
+import { weatherReviewLine } from "../../weather/hazards.js";
 import { createCardiac } from "../call/cardiac.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
@@ -801,7 +802,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (touch || e.pointerType === "touch" || foot.active) return;
     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
   }, { signal: ac.signal });
-  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!board?.open });
+  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!board?.open });
   // Mouse deltas: movementX/Y under pointer lock; otherwise the change in cursor
   // position (movementX is zero for some synthetic and unlocked events).
   let lastMX = null, lastMY = null;
@@ -841,7 +842,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let partnerDriver = null, roadGraph = null;
   /** The partner at the wheel, slower and gentler in the corners when the weather calls for it. */
   const createPartnerDriver = (poly) => {
-    const w = weatherOf(settings.get().weather);
+    const w = senses.conditions();
     return createAutoDriver(veh, { poly, speedLimitMps: 13.4 * w.drive, maxLateralMps2: 2.5 * w.drive });
   };
   function routeToHospital() {
@@ -1248,6 +1249,25 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     testimonyFirst = true;
     testimony.tell("caller", { at: call.state.dispatchedAt, step: "dispatch", details: callerStoryData.first });
   };
+  // Scene risk (src/weather/): the live weather hazard, what it does to the ground and crews,
+  // and the calls it brings. Read only: nothing here changes the weather or the patient.
+  const riskPanel = sceneUi ? createRiskPanel({
+    state: () => senses.hazardState(), nextKind: () => senses.nextWeatherKind(),
+    elapsedS: () => (call?.state.arrivedAt != null ? Math.max(0, clock.simTime - call.state.arrivedAt) : 0),
+    sheltered: () => !foot.active, signal: ac.signal,
+  }) : null;
+  let weatherLogged = false, weatherLast = null;
+  const logWeather = () => {
+    if (!riskPanel || !senses.hazardState) return;
+    const st = senses.hazardState();
+    if (weatherLogged && st.kind === weatherLast) return;
+    weatherLogged = true; weatherLast = st.kind;
+    const text = weatherReviewLine(st, call?.state.arrivedAt != null ? Math.max(0, clock.simTime - call.state.arrivedAt) : 0);
+    callEvents.push({ t: clock.simTime, kind: "weather", text, weather: st.kind, risk: st.level });
+    say(`Weather risk: ${text}`);
+    riskPanel?.refresh?.();
+  };
+  logWeather();
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   /** Standing at an open module door: the side door, or the rear doors. Not through a wall. */
   const throughOpenDoor = () => !!doors && foot.active
@@ -1347,6 +1367,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // What people said: open the panel from the self ring.
   if (testimony) menu.addProvider((ctx) => {
     if (ctx.self) return [{ id: "testimony_panel", label: "What people said", run: () => testimonyPanel?.show() }];
+    return [];
+  });
+  // Scene risk: open the live weather hazard panel from the self ring.
+  if (riskPanel) menu.addProvider((ctx) => {
+    if (ctx.self) return [{ id: "weather_risk_panel", label: "Scene risk", run: () => riskPanel?.show() }];
     return [];
   });
 
@@ -2495,10 +2520,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let quality = settings.get().graphicsQuality;
   settings.subscribe((v) => { if (v.graphicsQuality !== quality) look.setQuality((quality = v.graphicsQuality)); });
   // The weather's grip and the call speed (the look and sound of the weather are immersion.js's).
-  settings.subscribe((v) => {
-    veh.params.mu = AMBULANCE_TYPES[TYPE].mu * weatherOf(v.weather).grip;
-    patientRt?.setSpeed(v.callSpeed);
-  });
+  settings.subscribe((v) => { patientRt?.setSpeed(v.callSpeed); });
   settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); rail?.setVolume(ambientGain(v)); roomTone?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });
   controls?.setVolume(sirenGain(settings.get()));
   // Any page's HUD box, the dev pages' included, so the touch layout (../ui/touchControls.js) can
@@ -2517,6 +2539,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       vitals: { ...patientRt.vitals }, measured: Object.keys(sceneUi?.observed() ?? {}),
       handoff: !!transport?.report, findings: kinds("finding").length,
       testimony: testimony?.report() ?? null,
+      // The weather hazard while the call ran, its world effects and its plain review sentence.
+      weather: riskPanel ? { ...senses.hazardState(), next: senses.nextWeatherKind(),
+        review: weatherReviewLine(senses.hazardState(), call?.state.arrivedAt != null ? Math.max(0, clock.simTime - call.state.arrivedAt) : 0) } : null,
       handoffScore: transportUi?.handoffScore ?? null,   // against what mattered (call/handoffScore.js)
       disposition: transportUi?.disposition ?? null,     // ended on scene, with nobody transported
       sceneForm: transportUi?.sceneReview ? { score: transportUi.sceneReview.score, alive: !!transportUi.sceneReview.alive } : null,
@@ -2544,7 +2569,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });
-  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!board?.open;
+  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!board?.open;
   const minimap = world ? createMinimap(world.roads) : null;
   // The first-call tutorial card (../ui/tutorial.js): keyboard only, and not for a volunteer's walk-in.
   const tutorial = call && !PATROL && !touch && !GUEST ? createTutorial({ settings }) : null;
@@ -2561,7 +2586,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const inputContext = () => {
     const h = sceneUi?.hands;
     return {
-      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
+      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
       ring: menu.isOpen,
       session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
       onFoot: foot.active,
@@ -2869,6 +2894,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const eyes = scene.activeCamera;
     const heard = senses.update(frameS, foot.active ? foot.position : eyes?.globalPosition,
       { feet: foot.active ? foot.position.y - foot.eyeM : null, vehicle: earsIn ? (view === "back" ? "box" : "cab") : null, forward: eyes?.getDirection(Vector3.Forward()) });
+    // The truck's grip follows the live settled road, not the static settings pick.
+    veh.params.mu = AMBULANCE_TYPES[TYPE].mu * senses.conditions().grip;
+    logWeather();
     // Other units on the air. Held off while the player is on the radio or the mic, or anyone is speaking.
     senses.radio?.update(frameS, { quiet: !!transportUi?.screen || !!mic?.recording || !!senses.mixer?.talking,
       near: !foot.active, level: settings.get().ambientVolume });
@@ -3006,7 +3034,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { spent, fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { spent, fieldRadio, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
 
@@ -3023,7 +3051,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(),
+      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

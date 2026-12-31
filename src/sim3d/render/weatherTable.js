@@ -13,6 +13,12 @@ export const WEATHER = {
   snow: { sun: 0.4, env: 0.9, overcast: 0.85, fog: 0.006, grip: 0.5, drive: 0.65, falls: "snow" },
   heat: { sun: 1.15, env: 1.05, overcast: 0, fog: 0.0022, grip: 1, drive: 1, falls: null, haze: [1.08, 1.0, 0.86] },
   ice: { sun: 0.45, env: 0.9, overcast: 0.7, fog: 0.005, grip: 0.25, drive: 0.5, falls: null },
+  // [G] Extreme weather beyond rain and fog. The hazard rules live in src/weather/hazards.js.
+  flood: { sun: 0.3, env: 0.75, overcast: 0.85, fog: 0.005, grip: 0.55, drive: 0.55, falls: "rain" },
+  wind: { sun: 0.75, env: 0.95, overcast: 0.25, fog: 0.003, grip: 0.9, drive: 0.8, falls: "dust" },
+  cold: { sun: 0.6, env: 0.9, overcast: 0.35, fog: 0.004, grip: 0.65, drive: 0.7, falls: null },
+  lightning: { sun: 0.25, env: 0.65, overcast: 0.95, fog: 0.007, grip: 0.65, drive: 0.7, falls: "rain" },
+  dust: { sun: 0.45, env: 0.75, overcast: 0.6, fog: 0.022, grip: 0.8, drive: 0.6, falls: "dust", haze: [1.06, 0.98, 0.82] },
 };
 export const weatherOf = (kind) => WEATHER[kind] ?? WEATHER.clear;
 

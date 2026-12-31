@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, info = "") => { if (ok) pass++; else { fail++; console.log("FAIL", name, info); } };
 
 check("every choice has its weather and every weather a choice",
-  SPEC.weather.choices.join() === Object.keys(WEATHER).join());
+  SPEC.weather.choices.filter((c) => c !== "random").join() === Object.keys(WEATHER).join() && SPEC.weather.choices.includes("random"));
 check("an unknown kind is a clear day", weatherOf("hail") === WEATHER.clear);
 check("only a wet or icy road grips less", WEATHER.clear.grip === 1 && WEATHER.heat.grip === 1
   && WEATHER.snow.grip < WEATHER.rain.grip && WEATHER.rain.grip < 1);

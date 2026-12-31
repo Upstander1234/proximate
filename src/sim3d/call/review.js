@@ -136,6 +136,7 @@ function sentence(e, pr) {
       if (e.how === "rollBack") return `You rolled ${obj} back.`;
       return "";
     case "safety": return `A ${e.id}.`;
+    case "weather": return e.text ?? "";
     case "extrication": {
       const dev = extDev(e.device);
       switch (e.action) {

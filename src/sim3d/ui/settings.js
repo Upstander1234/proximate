@@ -18,8 +18,10 @@ export const SPEC = {
   // How fast the patient's body runs against the player's clock (the 2D game's call speed).
   // Walking and driving keep their own pace.
   callSpeed: { group: "game", label: "Call speed", min: 0.5, max: 4, step: 0.5, def: 1, unit: "x" },
-  // render/weatherTable.js: how it looks and sounds, and how much the road grips.
-  weather: { group: "game", label: "Weather", choices: ["clear", "rain", "fog", "snow", "heat", "ice"], def: "clear" },
+  // render/weatherTable.js and src/weather/hazards.js: how it looks and sounds, and how much the road grips.
+  // "random" picks a new kind by the shift hour at reset and when the weather turns.
+  weather: { group: "game", label: "Weather", choices: ["clear", "rain", "fog", "snow", "heat", "ice", "flood", "wind", "cold", "lightning", "dust", "random"], def: "clear",
+    labels: { random: "Random by shift" } },
   // render/weatherCycle.js: the weather moves on through a shift from the chosen weather.
   changingWeather: { group: "game", label: "Weather changes during a shift", toggle: true, def: true },
   // Lighting cost (render/photoreal.js QUALITY): shadows, ambient occlusion, antialiasing, bloom.
@@ -160,7 +162,7 @@ function settingRow(store, key, s, v, doc) {
     sel.dataset.setting = key;
     for (const c of s.choices) {
       const o = doc.createElement("option");
-      o.value = c; o.textContent = c[0].toUpperCase() + c.slice(1); o.selected = c === v[key];
+      o.value = c; o.textContent = s.labels?.[c] ?? (c[0].toUpperCase() + c.slice(1)); o.selected = c === v[key];
       sel.append(o);
     }
     sel.value = v[key];

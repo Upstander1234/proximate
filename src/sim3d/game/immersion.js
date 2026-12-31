@@ -16,7 +16,9 @@
 // Nothing here touches the physiology or the call's rules.
 import { applyDaylight } from "../render/daylight.js";
 import { weatherOf } from "../render/weatherTable.js";
-import { createWeatherCycle } from "../render/weatherCycle.js";
+import { createWeatherCycle, nextKind as drawNextKind } from "../render/weatherCycle.js";
+import { randomWeatherKind } from "../../weather/hazards.js";
+import { createWeatherReadout } from "../../weather/readout.js";
 import { setAmbientConditions } from "../world/ambientConditions.js";
 import { createMixer } from "../audio/mixer.js";
 import { setHandStage } from "../audio/handSounds.js";
@@ -49,17 +51,26 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
   const weather = skyLook ? createWeather(scene, skyLook, { lite }) : null; // after the daylight it dims
   // The weather through the shift, and the road's settled grip. Without a cycle, the player's
   // setting is the weather and its table values are the road.
-  const cycle = weatherCycle ? createWeatherCycle({ rng: weatherRng, start: settings?.get().weather ?? "clear", hour }) : null;
+  const startPick = settings?.get().weather ?? "clear";
+  const cycle = weatherCycle ? createWeatherCycle({ rng: weatherRng, start: startPick, hour }) : null;
+  const fixedKind = (pick) => (pick === "random" ? randomWeatherKind({ rng: weatherRng, hour }) : pick);
   // pickedWeather is the last weather the player chose in the settings; the cycle's own kind moves
   // on from it, and only a new pick from the settings resets the cycle.
-  let pickedWeather = settings?.get().weather ?? "clear", pendingWeather = null;
+  let pickedWeather = startPick, fixedWeather = cycle ? cycle.kind : fixedKind(pickedWeather), pendingWeather = null;
   const conditions = () => {
     if (cycle) return cycle.conditions();
-    const w = weatherOf(pickedWeather);
-    return { kind: pickedWeather, grip: w.grip, drive: w.drive };
+    const w = weatherOf(fixedWeather);
+    return { kind: fixedWeather, grip: w.grip, drive: w.drive };
   };
   // Traffic reads the ambient conditions each step (world/ambientConditions.js).
   setAmbientConditions(conditions());
+  const readout = createWeatherReadout({ mount: globalThis.document?.body ?? null });
+  const drawReadout = () => {
+    if (cycle) readout.update(cycle.state(), { nextKind: cycle.next });
+    else readout.update({ kind: fixedWeather, name: fixedWeather, intensity: 1, level: weatherOf(fixedWeather).grip < 0.6 ? "high" : "moderate",
+      remainingS: null, effects: { calls: [] } }, { nextKind: drawNextKind(fixedWeather, { rng: weatherRng, hour }) });
+  };
+  drawReadout();
   const offs = [];
   // The buses whose level nothing else sets from the master volume (the street, engine, siren and monitor do).
   const setVolumes = (v) => {
@@ -69,14 +80,18 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
     setVolumes(v);
     captions.setEnabled(v.captions !== false);
     captions.setScale(v.textSize ?? 1);
-    weather?.set(v.weather ?? "clear");
     // A new pick from the settings starts a fresh spell from that weather. Other settings changing
     // (volume, captions) leave the weather where the cycle has taken it.
     if ((v.weather ?? "clear") !== pickedWeather) {
       pickedWeather = v.weather ?? "clear";
-      cycle?.reset(pickedWeather);
+      if (cycle) cycle.reset(pickedWeather);
+      else fixedWeather = fixedKind(pickedWeather);
       setAmbientConditions(conditions());
+      weather?.set(cycle ? cycle.kind : fixedWeather);
+      drawReadout();
     }
+    if (!cycle) weather?.set(fixedWeather);
+    else if (weather?.kind !== cycle.kind) weather?.set(cycle.kind);
     music?.setBackground(!!v.backgroundMusic, v.musicVolume ?? 0.5);
   }));
 
@@ -103,9 +118,14 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
     voiceOutput: () => (mixer ? { ctx: mixer.ctx, node: mixer.bus("voice") } : null),
     onLine: (part, who) => captions.show(who, part),
     onSpeak: (on) => mixer?.speaking(on),
-    /** What to drive and how the road grips now: { kind, grip, drive }. */
+    /** What to drive and how the road grips now: { kind, grip, drive, intensity, visibilityM, windMps, floodDepthM }. */
     conditions,
-    /** The weather changed since the last call: { kind, note } | null (also shown as a caption). */
+    /** The full hazard state (kind, intensity, risk, effects, remainingS) for the scene panel and HUD. */
+    hazardState: () => (cycle ? cycle.state() : { kind: fixedWeather, name: fixedWeather, intensity: 1, level: "moderate", risk: "moderate",
+      durationS: 0, remainingS: null, summary: "", advice: "", effects: { calls: [] } }),
+    /** The kind expected when the spell ends (or after it for a fixed weather). */
+    nextWeatherKind: () => (cycle ? cycle.next : drawNextKind(fixedWeather, { rng: weatherRng, hour })),
+    /** The weather changed since the last call: { kind, note, intensity } | null (also shown as a caption). */
     takeWeatherChange() { const p = pendingWeather; pendingWeather = null; return p; },
     /**
      * Each frame. at: the listener's eye; forward: where they face (unit vector);
@@ -118,12 +138,13 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
         const ev = cycle.update(dt);
         if (ev.changed) {
           weather?.set(ev.kind);
-          pendingWeather = { kind: ev.kind, note: ev.note };
+          pendingWeather = { kind: ev.kind, note: ev.note, intensity: ev.intensity };
           captions.show("Weather", ev.note);
         }
       }
       // The road settles every frame: traffic picks the new grip and pace up on its next step.
       if (cycle) setAmbientConditions(cycle.conditions());
+      drawReadout();
       const heard = acoustics.update(dt, at, { vehicle, feet });
       mixer?.setRoom(heard.room);
       weather?.update(at, heard.room);
@@ -139,6 +160,7 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
     setPaused(v) { mixer?.setPaused(v); },
     dispose() {
       for (const off of offs) { try { off(); } catch { /* gone */ } }
+      try { readout.dispose(); } catch { /* gone */ }
       try { weather?.dispose(); rain?.dispose(); } catch { /* gone */ }
       try { music?.dispose(); } catch { /* gone */ }
       setHandStage();

@@ -18,13 +18,18 @@ import { attachCrowds } from "./police/crowd.js";
 import { attachPursuits } from "./police/pursuit.js";
 import { attachMci } from "../mci/controller.js";
 import { attachAir } from "./air/index.js";
+import { ambientConditions } from "../sim3d/world/ambientConditions.js";
 
 export const SHIFT_VERSION = 1;
 
 // saved: an earlier save() of a shift. Plain JSON, so it can go in browser storage or a file.
 export function createDispatchSession({ map = gameMap(), rng = Math.random, saved = null, ...opts } = {}) {
   if (saved && saved.version !== SHIFT_VERSION) throw new Error("This saved shift is from another version.");
-  const dispatch = createDispatch({ map, saved: saved?.core, ...opts });
+  // Air limits and road times read the live weather (world/ambientConditions.js) while the 3D
+  // world runs, instead of a fixed settings value. An explicit weather option still wins, and a
+  // resumed shift keeps the weather saved with it.
+  const liveWeather = opts.weather ?? (saved ? undefined : () => ambientConditions().kind);
+  const dispatch = createDispatch({ map, saved: saved?.core, ...opts, ...(liveWeather !== undefined ? { weather: liveWeather } : {}) });
   const generator = attachGenerator(dispatch, { rng, saved: saved?.generator });
   const caller = attachCaller(dispatch, { rng, saved: saved?.caller });
   const crews = attachCrews(dispatch, { rng, saved: saved?.crews });

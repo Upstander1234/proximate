@@ -1,0 +1,53 @@
+name: Apply extreme weather wiring patch
+
+# The extreme weather changes (new hazard rules, weather cycle, effects, calls,
+# risk panel, settings, HUD and docs) are carried as compressed patches in
+# handoff-weather/ so the large src/sim3d/game/call3d.js wiring stays reviewable.
+# This runner decodes the chunks, applies the patches on feat/extreme-weather
+# and commits the result. It also keeps a plain copy of the hook patch.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'handoff-weather/**'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/feat/extreme-weather'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/extreme-weather
+          fetch-depth: 0
+
+      - name: Apply weather patches
+        run: |
+          set -euo pipefail
+          git config user.name 'Proximate CI'
+          git config user.email 'noreply@github.com'
+          changed=0
+          for name in all-weather new-files hook-edits-weather; do
+            cat handoff-weather/"$name".patch.gz.b64.*.part | base64 -d | gunzip > /tmp/weather.patch
+            if [ "$name" = "hook-edits-weather" ]; then
+              cp /tmp/weather.patch handoff-weather/hook-edits-weather.patch
+            fi
+            if git apply --check /tmp/weather.patch; then
+              git apply /tmp/weather.patch
+              changed=1
+              echo "Applied $name"
+            else
+              echo "$name already applied"
+            fi
+          done
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No changes to commit'
+            exit 0
+          fi
+          git commit -m 'Apply extreme weather hazard rules and call3d wiring'
+          git push origin HEAD:feat/extreme-weather

@@ -151,6 +151,7 @@ export const ALLOW_LIST = [
   "verifyFluidsPanel",            // IV fluid panel, review sentence and call3d wiring patch
   "verifyTestimony",               // witness and caller retelling rules, comparison and refusals (W237)
   "verifyTestimonyPanel",          // testimony panel, review sentence and call3d wiring patch (W237)
+  "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
 ];
 
 function parseArgs(argv) {
