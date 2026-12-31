@@ -9,6 +9,7 @@
 // only renders what the map says, it never invents roads.
 import { inDoorway } from "./doorway.js";
 import { leverHandles, glazedLeaf } from "./doorLeaves.js";
+import { createDoorWedges } from "./doorWedge.js";
 import { furnitureFor } from "./furniture.js";
 import { WIN_W, SILL, HEAD, wallSpans, wallWindows, styleOf, roofPieces, facade, clipToNeighbors, SIDES, sideOf, OUT } from "./facades.js";
 import { makeBatch } from "./detailMesh.js";
@@ -1282,6 +1283,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
 
   // Street door leaves. They exist with the fit-out; which ones stand open is remembered.
   const streetDoors = new Map(), openDoors = new Set();
+  const wedges = createDoorWedges(), wedgeMeshes = new Map();
   const dropCollider = (c) => { if (c) { c.agg.dispose(); c.mesh.dispose(); } return null; };
   /** Where a leaf stands for how far open it is (d.angle, 0 to 1): swung about its hinge, or slid aside. */
   function place(d, rotY) {
@@ -1317,9 +1319,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
           leverHandles(scene, pivot.name, { pivot, alongZ, dir, w, thick: 0.06, material: M("door_hardware", "#B8B5AC") });
         }
         m.metadata = { ...m.metadata, streetDoor: pivot.name };
+        const wm = MeshBuilder.CreateBox(`door_wedge_${pivot.name}`, { width: alongZ ? 0.09 : 0.22, height: 0.035, depth: alongZ ? 0.22 : 0.09 }, scene);
+        wm.position.set(mid.x, 0.02, mid.y); wm.rotation.y = rec.rotY; wm.parent = node;
+        wm.material = M("door_wedge", "#A97B48"); wm.isPickable = false; wm.setEnabled(false);
+        wedgeMeshes.set(pivot.name, wm);
         const open = openDoors.has(pivot.name);
         const box = { x: mid.x, y: 1.04, z: mid.y, w: alongZ ? 0.08 : w, d: alongZ ? w : 0.08, rotY: rec.rotY };
-        const d = { name: pivot.name, building: rec.id, pivot, x: mid.x, z: mid.y, swing: slides ? 0 : inward * dir * (Math.PI / 2),
+        const d = { name: pivot.name, building: rec.id, pivot, wedgeMesh: wm, x: mid.x, z: mid.y, swing: slides ? 0 : inward * dir * (Math.PI / 2),
           slide: slides ? { from: home, x: away.x - home.x, y: away.y - home.y } : null, angle: open ? 1 : 0,
           col: null, box, block: () => staticBox(`dcol_${pivot.name}`, box.x, box.y, box.z, box.w, H, box.d, box.rotY) };
         if (!open) d.col = d.block();
@@ -1335,11 +1341,30 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   function setDoor(name, open, at = null) {
     const stem = name.replace(/_\d$/, "_");
     const leaves = allDoors().filter((d) => d.name.startsWith(stem));
+    if (!open && leaves.some((d) => !wedges.canClose(d.name))) return false;
     if (!open && leaves.some((d) => inDoorway(d.box, at))) return false;
     for (const d of leaves) {
       if (open) { openDoors.add(d.name); d.col = dropCollider(d.col); } else { openDoors.delete(d.name); d.col ??= d.block(); }
     }
     return true;
+  }
+  /** Drive the wedge under every leaf of a door and hold it open. */
+  function wedgeDoor(name) {
+    const stem = name.replace(/_\d$/, "_");
+    const leaves = allDoors().filter((d) => d.name.startsWith(stem));
+    if (!leaves.length || leaves.some((d) => !wedges.canClose(d.name))) return false;
+    for (const d of leaves) { wedges.wedge(d.name); d.wedgeMesh?.setEnabled(true); }
+    return setDoor(name, true);
+  }
+  /** Pull the wedge free. The door stays open until someone shuts it. */
+  function freeWedge(name) {
+    const stem = name.replace(/_\d$/, "_");
+    let freed = false;
+    for (const d of allDoors()) {
+      if (!d.name.startsWith(stem) || !wedges.has(d.name)) continue;
+      wedges.free(d.name); d.wedgeMesh?.setEnabled(false); freed = true;
+    }
+    return freed;
   }
   const doors = {
     nearest(x, z, max = 1.8) {
@@ -1350,9 +1375,12 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     set: setDoor,
     openBuilding: (id) => { fitOut(id); for (const d of streetDoors.get(id) ?? []) setDoor(d.name, true); },
     isOpen: (name) => openDoors.has(name),
+    isWedged: (name) => { const stem = name.replace(/_\d$/, "_"); return allDoors().some((d) => d.name.startsWith(stem) && wedges.has(d.name)); },
+    wedge: wedgeDoor,
+    free: freeWedge,
     update(dt) {
       for (const d of allDoors()) {
-        const want = openDoors.has(d.name) ? 1 : 0;
+        const want = wedges.has(d.name) || openDoors.has(d.name) ? 1 : 0;
         if (d.angle === want) continue;
         d.angle += Math.max(-dt * 2, Math.min(dt * 2, want - d.angle)); // half a second a swing
         place(d, plans.get(d.building).rotY);
@@ -1367,7 +1395,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     // Meshes and their geometry only: the toon materials are the world's, shared
     // with every other building, and disposing them here left the next fit-out
     // with no material at all (white boxes).
-    for (const d of streetDoors.get(id) ?? []) d.col = dropCollider(d.col);
+    for (const d of streetDoors.get(id) ?? []) {
+      d.col = dropCollider(d.col);
+      if (wedges.has(d.name)) wedges.free(d.name);
+      wedgeMeshes.delete(d.name);
+    }
     streetDoors.delete(id);
     b.node.dispose(false, false);
     for (const c of b.cols) { c.agg.dispose(); c.mesh.dispose(); }

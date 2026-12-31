@@ -187,6 +187,10 @@ export const ALLOW_LIST = [
   "verifyWalkUpProps",             // walk-up furniture models measured against the plan, including the hall bins
   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer
+  // Doors, graphic content and privacy sheet (W048, W051, W298):
+  "verifyDoorWedge",               // trauma bag door wedge: hold a door open, refuse closing while wedged, free it again
+  "verifyGraphicContent",          // Graphic content setting: full or reduced look, saved, live, wired to drawn blood
+  "verifyPrivacySheet",            // privacy sheet on public place calls: raise, screen, put away, trauma bag gate
 ];
 
 function parseArgs(argv) {

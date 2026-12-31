@@ -8,16 +8,17 @@ import { woundSite, faceAlong } from "./sites.js";
 import { createHold, createPacking, COVER_M, INTO_M } from "./rules.js";
 import { PROCS } from "../../data/procedures.js";
 import { playHand } from "../audio/handSounds.js";
+import { gauzeBloodHex, graphicMode } from "../render/graphicContent.js";
 
 // Pixels, force and endurance are feel settings with no anchor. A hand that has pressed for a
 // minute and a half is giving about two thirds of what it started with.
 const PRESS = { id: "press", kind: "hold", metersPerPixel: 0.0004, range: 0.14, pressedDrag: 0.35,
   pressPerSecond: 2.5, maxForce: 1, enduranceS: 90, fatigueLoss: 0.35 };
 
-export function createPressureTool({ scene, patient, handsOn, runtime, wound, pack = false, onDone }) {
+export function createPressureTool({ scene, patient, handsOn, runtime, wound, pack = false, onDone, graphicContent = "full" }) {
   const made = [], mats = [];
   const mat = (hex) => { const m = new StandardMaterial("tr", scene); m.diffuseColor = Color3.FromHexString(hex); m.emissiveColor = m.diffuseColor.scale(0.25); m.specularColor = new Color3(0.05, 0.05, 0.05); mats.push(m); return m; };
-  const gauze = mat("#F1EEE4"), bloody = mat("#B86A62");
+  const gauze = mat("#F1EEE4"), bloody = mat(gauzeBloodHex(graphicContent));
   const piece = (mesh, material) => { mesh.material = material; mesh.isPickable = false; mesh.setEnabled(false); made.push(mesh); return mesh; };
   // The roll in the hand, the tail of gauze running to the wound, and what has been fed in.
   const roll = piece(MeshBuilder.CreateCylinder("tr_roll", { height: 0.05, diameter: 0.035, tessellation: 14 }, scene), gauze);
@@ -84,6 +85,11 @@ export function createPressureTool({ scene, patient, handsOn, runtime, wound, pa
       const s = woundSite(patient, wound);
       if (s) { heap.position.copyFrom(s.at.add(s.n.scale(0.002 + 0.008 * packing.fill))); faceAlong(heap, s.n, s.along); }
       heap.setEnabled(!!s && patient.root.isEnabled());
+    },
+    /** Switch the bloodied gauze between the full and reduced looks. */
+    setGraphicContent(mode) {
+      bloody.diffuseColor = Color3.FromHexString(gauzeBloodHex(graphicMode(mode)));
+      bloody.emissiveColor = bloody.diffuseColor.scale(0.25);
     },
     /** For checks: the hand's place, what it is pressing with, and how far the work has got. */
     get state() { return { off, pressing: moves.pressing, held: hold.held, done: hold.done, fill: packing?.fill ?? null, into: INTO_M }; },

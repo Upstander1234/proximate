@@ -141,6 +141,7 @@ import { createBagPanel } from "../equipment/bagPanel.js";
 import { createKeepOut } from "../player/keepOut.js";
 import { createWorldPhysics } from "../world/physics.js";
 import { createSpentItems } from "../world/spentItems.js";
+import { createPrivacySheet } from "../call/privacySheet.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
 import { createMonitor } from "../equipment/monitor.js";
 import { createExtricationKit } from "../../ems/extrication/kit.js";
@@ -485,6 +486,20 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     Object.assign(scenePeople, await spawnPlaceScene(scene, place, frame, sc, { rng, floorAt: (x, z) => world?.pavementAt(x, z) ?? 0 }));
     if (scenePeople.raisedAt) world?.addGround(scenePeople.raisedAt);
   } else if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
+  // A privacy sheet from the trauma bag is offered on calls in public or outdoor places, not in the flat.
+  const privacy = place ? createPrivacySheet({
+    place,
+    patient: () => scenePeople.patient?.root.getAbsolutePosition() ?? null,
+    bystander: () => scenePeople.bystander?.root.getAbsolutePosition() ?? null,
+    facing: () => scenePeople.facing ?? null,
+  }) : null;
+  let privacyView = null;
+  if (privacy?.available) {
+    const sheetMat = new StandardMaterial("privacy_sheet_mat", scene);
+    sheetMat.diffuseColor = Color3.FromHexString("#DCE3E8"); sheetMat.specularColor = new Color3(0.05, 0.05, 0.05); sheetMat.backFaceCulling = false;
+    privacyView = MeshBuilder.CreatePlane("privacy_sheet", { width: 1.8, height: 1.35 }, scene);
+    privacyView.material = sheetMat; privacyView.isPickable = false; privacyView.setEnabled(false);
+  }
   // A built burn case shows on the body.
   const burns = scenePeople.patient && sc.S.patient?.burnTbsaFraction
     ? attachBurns(scenePeople.patient, sc.S.patient.burnTbsaFraction) : null;
@@ -573,7 +588,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (foot.active) return { eye: foot.position, eyeM: foot.eyeM, forward: foot.camera.getDirection(Vector3.Forward()) };
     if (!model) return null;
     return { host: model.host, spot: view === "back" ? [0.2, FLOOR_H, -0.05] : [EYE[0] * SIDE * 0.6, EYE[1] - 1.15, EYE[2] + 0.2] };
-  } });
+  }, graphicContent: settings.get().graphicContent });
   const onSpent = (kind) => spent.drop(kind);
   let eventsSeen = 0;
   /** Gloves peeled off from the ring: they are let go once the hands have them off (people/handsOn.js). */
@@ -1474,6 +1489,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   on("keydown", (e) => { if (e.code === "KeyH" && !e.repeat && !sceneUi?.hands.cuff) radioHospital(); });
   menu.addProvider((ctx) => (ctx.self && sceneUi?.hands.cuff && transport?.state.phase === "transporting"
     ? [{ id: "radio", label: "Radio the hospital", run: radioHospital }] : []));
+  if (privacy?.available) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot) return [];
+    if (privacy.up) return [{ id: "privacy_sheet_down", label: "Put the privacy sheet away",
+      run: () => { privacy.putAway(); say("You fold the sheet and put it away."); } }];
+    const pt = scenePeople.patient?.root.getAbsolutePosition();
+    if (!pt || Math.hypot(foot.position.x - pt.x, foot.position.z - pt.z) > 4) return [];
+    const miss = missingBagFor("sheet", bagsHere());
+    return [{ id: "privacy_sheet_up", label: "Hold up the privacy sheet",
+      ...(miss ? { disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : {}),
+      run: () => { if (privacy.raise()) say("You hold the sheet up between the patient and the bystander."); } }];
+  });
   if (kits.size) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
     const held = bagsOnMe();
@@ -1800,8 +1826,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (world) menu.addProvider((ctx) => {
     if (ctx.self || !ctx.onFoot) return [];
     const d = world.doors.nearest(foot.position.x, foot.position.z);
-    return d ? [{ id: "door_street", label: () => (world.doors.isOpen(d.name) ? "Close the door" : "Open the door"),
-      run: () => toggleStreetDoor(d.name) }] : [];
+    if (!d) return [];
+    if (world.doors.isWedged(d.name)) return [{ id: "door_street_free", label: "Pull the wedge free",
+      run: () => { if (world.doors.free(d.name)) say("You pull the wedge free."); } }];
+    const open = world.doors.isOpen(d.name);
+    const miss = missingBagFor("wedge", bagsHere());
+    return [
+      { id: "door_street", label: open ? "Close the door" : "Open the door", run: () => toggleStreetDoor(d.name) },
+      ...(open ? [{ id: "door_street_wedge", label: "Wedge the door open",
+        ...(miss ? { disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : {}),
+        run: () => { if (world.doors.wedge(d.name)) say("You drive the wedge under the door."); } }] : []),
+    ];
   });
 
   // Inside the walk-up: the furniture and the flat's own doors. What a piece offers (open it, go
@@ -1815,8 +1850,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const at = toLocal ? toLocal(foot.position.x, foot.position.z) : null;
     if (what.kind === "door") {
       if (what.locked) return [{ id: `apt_door_${what.id}`, label: "Try the handle", disabled: () => true, reason: "It is locked." }];
-      return [{ id: `apt_door_${what.id}`, label: () => (walkUp.doors().find((d) => d.id === what.id)?.open ? "Close it" : "Open it"),
-        run: () => { const open = !walkUp.doors().find((d) => d.id === what.id)?.open; if (!walkUp.setDoor(what.id, open, foot.position)) { inTheWay(); return; } apartment.setDoor?.(what.id, open); } }];
+      if (walkUp.isWedged(what.id)) return [{ id: `apt_door_${what.id}_free`, label: "Pull the wedge free",
+        run: () => { if (walkUp.freeWedge(what.id)) say("You pull the wedge free."); } }];
+      const open = !!walkUp.doors().find((d) => d.id === what.id)?.open;
+      const miss = missingBagFor("wedge", bagsHere());
+      return [
+        { id: `apt_door_${what.id}`, label: open ? "Close it" : "Open it",
+          run: () => { const next = !open; if (!walkUp.setDoor(what.id, next, foot.position)) { inTheWay(); return; } apartment.setDoor?.(what.id, next); } },
+        ...(open ? [{ id: `apt_door_${what.id}_wedge`, label: "Wedge the door open",
+          ...(miss ? { disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : {}),
+          run: () => { if (walkUp.wedge(what.id)) say("You drive the wedge under the door."); } }] : []),
+      ];
     }
     // The basin and the kitchen tap run water. Washing takes both hands, and lasts as long as the
     // player stays at it.
@@ -2424,9 +2468,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     epi?.update(dt);
     if (!trauma && scenePeople.handsOn && sceneUi) {
       trauma = createTrauma({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, crew: headHolder,
-        onSpent, gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });
+        onSpent, graphicContent: settings.get().graphicContent, gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });
     }
     trauma?.update(dt);
+    if (privacy) {
+      const p = privacy.placement();
+      if (p && privacyView) { privacyView.position.set(p.x, p.y + p.height / 2, p.z); privacyView.rotation.y = p.yaw; }
+      privacyView?.setEnabled(!!p);
+    }
     syncExtrication();
     syncFluids();
     syncTestimony();
@@ -2678,9 +2727,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   on("keydown", startSound, { once: true });
   let quality = settings.get().graphicsQuality, autoLower = settings.get().autoLowerGraphics;
+  let graphicContent = settings.get().graphicContent;
   settings.subscribe((v) => {
     if (v.graphicsQuality !== quality) look.setQuality((quality = v.graphicsQuality));
     if (v.autoLowerGraphics !== autoLower) look.setAutoLower((autoLower = v.autoLowerGraphics));
+    if (v.graphicContent !== graphicContent) {
+      graphicContent = v.graphicContent;
+      spent.setGraphicContent(graphicContent);
+      trauma?.setGraphicContent(graphicContent);
+    }
   });
   // The weather's grip and the call speed (the look and sound of the weather are immersion.js's).
   settings.subscribe((v) => { patientRt?.setSpeed(v.callSpeed); });

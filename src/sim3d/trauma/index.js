@@ -21,12 +21,13 @@ import { markTourniquet, tourniquetMarkNote, tourniquetCheckNote } from "./tqTim
  * sceneUi: the feed, the call record, and whatever else has the player's hands.
  * crew: the partner who can hold the head, { name, holding(), busy(), hold(), release() }, or null.
  */
-export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, crew = null, signal, onSpent }) {
+export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, crew = null, signal, onSpent, graphicContent = "full" }) {
+  let graphic = graphicContent;
   const wounds = bleedingWounds(runtime.patient?._conditions);
   const fractures = splintable(runtime.patient?._conditions, runtime.scenario?.S?.condition);
   const ice = ankleIceAction(runtime.scenario?.S?.condition);
   let icePack = null;
-  const blood = createBlood({ scene, patient, wounds });
+  const blood = createBlood({ scene, patient, wounds, graphicContent: graphic });
   const closeUp = createCloseUp({ scene, canvas, handsOn, signal, patient });
   const tools = new Map();   // one per wound and kind, so a half-packed wound stays half packed
   const done = new Set();    // "press:legR", "pack:legR", "tq:legR"
@@ -192,7 +193,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
         : kind === "cut" ? createShearsTool({ scene, patient, handsOn, wound, onCut: () => cutOpen(wound) })
         : kind === "tq" ? createTourniquetTool({ scene, patient, handsOn, wound, onClip: () => tourniquetOn(wound) })
         : kind === "splint" ? createSplintTool({ scene, patient, handsOn, wound, onHold: () => splinted(wound), say: sceneUi.note })
-        : createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound) });
+        : createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound), graphicContent: graphic });
       tool.loc = wound.loc; tool.kind = kind;
       if (kind === "seal" || kind === "pack") onSpent?.("pouch"); // torn open once per wound
       tools.set(key, tool);
@@ -256,6 +257,12 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
       for (const w of wounds) blood.stop(w.loc, held?.loc === w.loc && held.occluding);
       blood.update(dt, { bleeding: runtime.patient?.activeBleedRate ?? 0, visible: patient.root.isEnabled() });
       for (const t of tools.values()) if (t !== closeUp.tool) t.settle?.();
+    },
+    /** Switch blood and wound look for the whole trauma scene without a reload. */
+    setGraphicContent(mode) {
+      graphic = mode;
+      blood.setGraphicContent(mode);
+      for (const t of tools.values()) t.setGraphicContent?.(mode);
     },
     /** For checks: the wounds, the open tool and a way to open one. */
     wounds, open, close: closeUp.end,
