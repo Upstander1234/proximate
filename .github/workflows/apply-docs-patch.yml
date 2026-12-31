@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: docs/features-wishlist-catchup
+          fetch-depth: 0
 
       - name: Apply patch
         run: |
