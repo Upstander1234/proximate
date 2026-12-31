@@ -3,11 +3,12 @@
 // travel, steering and rolling spin. The physics box mesh is hidden; the model
 // is a child of it, so it follows the body exactly.
 import "@babylonjs/loaders/glTF";
-import { ImportMeshAsync, TransformNode, Quaternion, Vector3 } from "@babylonjs/core";
+import { ImportMeshAsync, TransformNode, Quaternion, Vector3, VertexBuffer, DynamicTexture, ParticleSystem, Color3, Color4 } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
 import { finishCarMaterial } from "../render/finishes.js";
 import { GRAVITY } from "../../world/units.js";
 import { engineRpm } from "../audio/ambient.js";
+import { applyCrumple, createCrumpleState, CRUMPLE } from "./crumple.js";
 
 const NAMES = { FL: "Wheel_FL", FR: "Wheel_FR", RL: "Wheel_RL", RR: "Wheel_RR" };
 
@@ -124,7 +125,133 @@ export async function attachVehicleModel(scene, veh, url, { toon = true, lightDi
       Quaternion.RotationYawPitchRollToRef(steer, w.spin, 0, w.pivot.rotationQuaternion);
     }
   }
-  return { root, host, sync, materials, wheelCount: wheels.length };
+  return { root, host, sync, materials, wheelCount: wheels.length, crumple: createCrumpleState() };
+}
+
+// --- Crumple zones (vehicle/crumple.js) ----------------------------------------------
+// One call per impact from call3d when the chassis hits something solid. Vehicles that
+// are not hit do no work: there is no per-frame crumple update.
+
+const dustTextures = new WeakMap();
+function dustTexture(scene) {
+  let tex = dustTextures.get(scene);
+  if (tex && !tex.isDisposed?.()) return tex;
+  try {
+    tex = new DynamicTexture("crumple_dust", { width: 32, height: 32 }, scene, true);
+    const g = tex.getContext();
+    g.clearRect(0, 0, 32, 32);
+    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, "rgba(255,255,255,0.6)");
+    grad.addColorStop(0.55, "rgba(255,255,255,0.28)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 32, 32);
+    tex.update();
+  } catch { return null; }
+  dustTextures.set(scene, tex);
+  return tex;
+}
+
+function dustPuff(scene, at) {
+  try {
+    const tex = dustTexture(scene);
+    if (!tex) return;
+    const ps = new ParticleSystem("crumpleDust", 18, scene);
+    ps.particleTexture = tex;
+    ps.emitter = at.clone();
+    ps.minEmitBox = new Vector3(-0.25, -0.1, -0.25);
+    ps.maxEmitBox = new Vector3(0.25, 0.2, 0.25);
+    ps.color1 = new Color4(0.62, 0.59, 0.52, 0.5);
+    ps.color2 = new Color4(0.72, 0.69, 0.62, 0.35);
+    ps.colorDead = new Color4(0.7, 0.68, 0.62, 0);
+    ps.minSize = 0.18; ps.maxSize = 0.55;
+    ps.minLifeTime = 0.25; ps.maxLifeTime = 0.7;
+    ps.direction1 = new Vector3(-0.5, 0.4, -0.5);
+    ps.direction2 = new Vector3(0.5, 1.0, 0.5);
+    ps.minEmitPower = 0.4; ps.maxEmitPower = 1.1;
+    ps.gravity = new Vector3(0, 0.2, 0);
+    ps.emitRate = 0; ps.manualEmitCount = 14;
+    ps.blendMode = ParticleSystem.BLENDMODE_STANDARD;
+    ps.targetStopDuration = 0.35; ps.disposeOnStop = true;
+    ps.start();
+  } catch { /* no canvas or particles available: the crush still happened */ }
+}
+
+function deformFront(model, squashM) {
+  const { root, host } = model;
+  if (!root || !host || !(squashM > 0)) return;
+  const hostWorld = host.computeWorldMatrix(true);
+  const hostInv = hostWorld.clone().invert();
+  const from = CRUMPLE.frontFromZ, to = CRUMPLE.frontToZ;
+  const span = Math.max(0.1, to - from);
+  const local = new Vector3(), worldPos = new Vector3(), out = new Vector3();
+  const meshes = [root, ...(root.getChildMeshes?.(false) ?? [])];
+  for (const mesh of meshes) {
+    if (!mesh?.getTotalVertices?.()) continue;
+    const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
+    if (!positions?.length) continue;
+    const meshWorld = mesh.computeWorldMatrix(true);
+    const meshInv = meshWorld.clone().invert();
+    let changed = false;
+    for (let i = 0; i < positions.length; i += 3) {
+      const px = positions[i], py = positions[i + 1], pz = positions[i + 2];
+      if (!Number.isFinite(px + py + pz)) continue;
+      local.set(px, py, pz);
+      Vector3.TransformCoordinatesToRef(local, meshWorld, worldPos);
+      Vector3.TransformCoordinatesToRef(worldPos, hostInv, local);
+      if (local.z <= from) continue;
+      const t = Math.min(1, Math.max(0, (local.z - from) / span));
+      const shift = squashM * t * t * (3 - 2 * t);
+      local.z -= shift;
+      local.x *= 1 - 0.06 * (shift / Math.max(0.01, CRUMPLE.maxSquashM)) * t;
+      Vector3.TransformCoordinatesToRef(local, meshInv, out);
+      positions[i] = out.x; positions[i + 1] = out.y; positions[i + 2] = out.z;
+      changed = true;
+    }
+    if (changed) {
+      mesh.updateVerticesData(VertexBuffer.PositionKind, positions, false);
+      mesh.refreshBoundingInfo?.();
+    }
+  }
+}
+
+function scuffPaint(model) {
+  const wear = Math.min(1, model.crumple?.paint ?? 0);
+  if (!(wear > 0)) return;
+  const scuff = new Color3(0.24, 0.23, 0.21);
+  const mix = Math.min(0.55, wear * 2.2);
+  for (const [name, m] of model.materials ?? []) {
+    if (!/Body_White|^body |Stripe_|paint/i.test(name)) continue;
+    const base = m.metadata?.base?.clone?.() ?? m.albedoColor?.clone?.();
+    if (!base) continue;
+    const c = Color3.Lerp(base, scuff, mix);
+    m.metadata = { ...(m.metadata ?? {}), base: c.clone() };
+    m.albedoColor = c;
+    m.roughness = Math.min(0.85, (m.roughness ?? 0.2) + wear * 1.8);
+  }
+}
+
+/**
+ * One impact on a vehicle model: impact = { speed (m/s), point?, direction? }.
+ * Squashes the front end along the hit direction up to CRUMPLE.maxSquashM, adds a
+ * little paint scuff and a small dust puff. Returns the crumple result, or null when
+ * the hit is too soft or the body is already at its limit. Tune in vehicle/crumple.js.
+ */
+export function applyVehicleImpact(vehicle, impact = {}) {
+  if (!vehicle?.root || !vehicle.crumple) return null;
+  const hit = applyCrumple(vehicle.crumple, impact);
+  if (!hit) return null;
+  deformFront(vehicle, hit.squashM);
+  scuffPaint(vehicle);
+  if (hit.dust) {
+    const scene = vehicle.root.getScene?.();
+    let at = impact.point;
+    if (!at && vehicle.host) {
+      const m = vehicle.host.computeWorldMatrix?.(true);
+      at = m ? Vector3.TransformCoordinates(new Vector3(0, -0.3, 2.9), m) : vehicle.host.getAbsolutePosition?.();
+    }
+    if (scene && at) dustPuff(scene, at);
+  }
+  return hit;
 }
 
 /**

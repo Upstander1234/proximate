@@ -52,6 +52,31 @@ export function createSiren(ctx, destination = ctx.destination) {
   for (const o of [osc, rum, ...horns]) o.start();
 
   const s = { mode: "OFF", rumbler: false, horn: false, manualHeld: false, manualHz: LO, t: 0, volume: 0.35 };
+  // Echo taps: delayed, low-passed copies of the same horn through the dry signal's
+  // output. No plan (or no taps) leaves the dry siren alone with nothing doubled.
+  let echoTaps = [], echoKey = "";
+  function clearEcho() {
+    for (const tap of echoTaps) {
+      try { out.disconnect(tap.delay); } catch { /* already gone */ }
+      tap.delay.disconnect(); tap.filter.disconnect(); tap.gain.disconnect();
+    }
+    echoTaps = [];
+    echoKey = "";
+  }
+  function applyEcho(plan) {
+    const list = plan?.taps ?? [];
+    const key = list.map((t) => `${t.delay.toFixed(3)}:${t.gain.toFixed(3)}:${Math.round(t.cutoff)}`).join("|");
+    if (key === echoKey) return;
+    clearEcho();
+    echoKey = key;
+    for (const tap of list.slice(0, 2)) {
+      const delay = ctx.createDelay(1.5); delay.delayTime.value = Math.max(0.01, tap.delay);
+      const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = tap.cutoff; filter.Q.value = 0.5;
+      const gain = ctx.createGain(); gain.gain.value = Math.max(0, tap.gain);
+      out.connect(delay); delay.connect(filter); filter.connect(gain); gain.connect(destination);
+      echoTaps.push({ delay, filter, gain });
+    }
+  }
 
   function toneHz() {
     if (s.mode === "MANUAL") return s.manualHz;
@@ -66,6 +91,8 @@ export function createSiren(ctx, destination = ctx.destination) {
     setHorn(on) { s.horn = !!on; },
     setManualHeld(on) { s.manualHeld = !!on; },
     setVolume(v) { s.volume = v; },
+    /** Echo plan from ../audio/sirenEcho.js; null or no taps is dry only. */
+    setEcho(plan) { applyEcho(plan); },
     /** doppler: frequency factor for this listener (1 in the cab). */
     update(dt, doppler = 1) {
       s.t += dt;
@@ -82,7 +109,7 @@ export function createSiren(ctx, destination = ctx.destination) {
       for (const [i, h] of horns.entries()) h.frequency.setTargetAtTime([311, 370][i] * doppler, now, 0.01);
       hornGain.gain.setTargetAtTime(s.horn ? 0.6 : 0, now, 0.01);
     },
-    dispose() { for (const o of [osc, rum, ...horns]) o.stop(); out.disconnect(); },
+    dispose() { clearEcho(); for (const o of [osc, rum, ...horns]) o.stop(); out.disconnect(); },
   };
 }
 

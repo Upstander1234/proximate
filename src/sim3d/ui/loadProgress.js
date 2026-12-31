@@ -47,7 +47,7 @@ export const LOAD_LABELS = {
   coop: "Loading Co-op mode",
   story: "Loading Story Mode",
   character: "Preparing your character",
-  scene: "Building the call: the city, the models and the lights",
+  scene: "Building the call: the city",
   scope: "Loading the scope of practice",
   storyPick: "Loading Story Mode saves",
   career: "Loading your career and roster",

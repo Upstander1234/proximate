@@ -23,6 +23,8 @@
 // A game controller works all of it (ui/gamepad.js): right trigger throttle, left trigger
 // brake then reverse, left stick steers or walks, right stick looks.
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText, applyViewSettings } from "../ui/settings.js";
+import { createCallLoadProgress } from "../ui/loadStages.js";
+import { sirenEchoPlan } from "../audio/sirenEcho.js";
 import { WALK_CYCLE_M } from "../people/clipPose.js";
 import { standIdle } from "../people/standIdle.js";
 import { createAmbient } from "../audio/ambient.js";
@@ -48,7 +50,7 @@ import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
 import { Engine, Scene, Vector3, HavokPlugin, MeshBuilder, PhysicsAggregate, PhysicsShapeType, UniversalCamera, StandardMaterial, Color3, Ray, Quaternion } from "@babylonjs/core";
 import { createRaycastVehicle, AMBULANCE_TYPES } from "../vehicle/raycastVehicle.js";
-import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleModel.js";
+import { attachVehicleModel, attachVehicleInterior, applyVehicleImpact } from "../vehicle/vehicleModel.js";
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { createGamepadControls } from "../ui/gamepad.js";
@@ -206,7 +208,7 @@ export async function startCall3d(opts) {
   }
 }
 
-async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null, shiftSetup = null, coop = null, onBoard = null }, started) {
+async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null, shiftSetup = null, coop = null, onBoard = null, onLoad = null }, started) {
 
   // A phone or tablet: on-screen controls, a list for the menu, and a lighter street.
   const touch = isTouchDevice();
@@ -229,7 +231,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const coopSeat = coop ? createCoopSeat(coop) : null;
   const GUEST = coop?.role === "guest";
   coopSeat?.blockKeys(ac.signal);
-  let padLast = null;
+  let padLast = null, nextEchoAt = 0;
   const engine = new Engine(canvas, true);
   decodeModelImagesOffThread(engine);
   Object.assign(started, { ac, engine });
@@ -272,8 +274,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // ?site=N: a PATROL call's address, one of the campus houses (call/patrolSites.js).
   const CITY = gameMap(qs.get("map") ?? "city", sc.staging.place);
   const MAP = PATROL && qs.get("site") != null && !CITY.callPlace ? atPatrolSite(CITY, Number(qs.get("site"))) : CITY;
+  // Loading stages for Sim3dMode's bar (ui/loadStages.js): city, models, props, lights, first draw.
+  const progress = createCallLoadProgress(onLoad);
+  progress.begin("city");
   const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true, defer: true }) : null;
-  await world?.prime();
+  await world?.prime((done, total) => progress.part(total ? done / total : 1));
   if (!world) {
     const ground = MeshBuilder.CreateBox("ground", { width: 600, height: 1, depth: 600 }, scene);
     ground.position.y = -0.5; ground.material = mat(0.32, 0.34, 0.33);
@@ -289,6 +294,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       new PhysicsAggregate(b, PhysicsShapeType.BOX, { mass: 0 }, scene).shape.filterMembershipMask = 1;
     }
   }
+
+  progress.finish("city");
 
   // Start 25 m down the first road leaving the station node, in the right-hand lane, facing along it.
   function spawnOnRoad(w, map) {
@@ -325,8 +332,40 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // A co-op guest rides on the passenger side, by their own door.
   const SIDE = GUEST ? -1 : 1, MY_DOOR = GUEST ? "passenger" : "driver";
   const eyeLocal = new Vector3(EYE[0] * SIDE, EYE[1] - centerY, EYE[2]);
+  progress.begin("models");
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const model = qs.get("model") === "0" ? null
     : await attachVehicleModel(scene, veh, publicUrl(`/models/ambulance_type${{ I: 1, II: 2, III: 3 }[TYPE]}.glb`), { lightDir: new Vector3(-0.4, -1, 0.3) });
+
+  // Crumple on a solid front hit: Havok reports collision starts on the chassis body. Only solid
+  // world or scenery bodies count, and only a hit near the front; applyVehicleImpact does the rest.
+  // Nothing runs per frame for a vehicle that has not been hit.
+  let collisionPlugin = null, collisionObserver = null, lastCrumpleMs = -1e9;
+  const colPlugin = scene.getPhysicsEngine?.()?.getPhysicsPlugin?.();
+  if (model && colPlugin?.onCollisionObservable) {
+    collisionPlugin = colPlugin;
+    collisionObserver = colPlugin.onCollisionObservable.add((ev) => {
+      if (ev?.type !== "COLLISION_STARTED" || ev.point == null) return;
+      const body = veh.body;
+      if (ev.collider !== body && ev.collidedAgainst !== body) return;
+      const other = ev.collider === body ? ev.collidedAgainst : ev.collider;
+      const mask = other?.shape?.filterMembershipMask;
+      if (mask != null && (mask & (1 | 4)) === 0) return;
+      const normal = ev.normal;
+      if (normal && Math.hypot(normal.x, normal.z) < 0.2) return;
+      const chassisWorld = chassis.computeWorldMatrix(true);
+      const local = Vector3.TransformCoordinates(ev.point, chassisWorld.clone().invert());
+      if (local.z < 1.2 || local.y < -0.85) return;
+      const fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), chassisWorld);
+      fwd.normalize();
+      const v = veh.state.lastVel;
+      const speed = Math.max(0, v.x * fwd.x + v.z * fwd.z);
+      const nowMs = performance.now();
+      if (nowMs - lastCrumpleMs < 250) return;
+      const hit = applyVehicleImpact(model, { speed, point: ev.point.clone(), direction: fwd });
+      if (hit) lastCrumpleMs = nowMs;
+    });
+  }
 
   // The patient compartment, inside the module shell. Only the Type III has one
   // modeled; ?interior=0 leaves it out.
@@ -430,6 +469,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // A built burn case shows on the body.
   const burns = scenePeople.patient && sc.S.patient?.burnTbsaFraction
     ? attachBurns(scenePeople.patient, sc.S.patient.burnTbsaFraction) : null;
+  progress.finish("models");
+  progress.begin("props");
+  await new Promise((resolve) => setTimeout(resolve, 0));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
   const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: peopleMemory?.about(`caller:${casualtyId}`) }) : null;
   if (patientRt) patientRt.hour = CALL_HOUR; // what the patient says when asked the time
@@ -564,6 +606,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // layer so it can be asked what is open and what has been gone through; see world/walkUpProps.js.
   const clueProps = walkUp ? await createClueProps(scene, walkUp) : null;
   clueProps?.update(apartment);
+  progress.finish("props");
+  progress.begin("lights");
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const interiorLights = walkUp
     ? installInteriorLight(scene, walkUp.plan, (lx, lz, f) => walkUp.worldAt(lx, lz, f),
       // The floor lamp by the couch is on when the crew arrive; the stair core is not. The hall light
@@ -607,6 +652,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     peds.push({ p, r, a: a0, cx, cz, v: 1.1 + crowdRng() * 0.4, dir: crowdRng() < 0.5 ? 1 : -1, phase: 0 });
   }
   const crowd = world ? createCrowd({ roads: world.roads, rng: crowdRng, count: nPeds, focus: { x: chassis.position.x, z: chassis.position.z }, inBuilding: world.inBuilding }) : null;
+  progress.finish("lights");
+  progress.begin("first draw");
   /** Loose things, after the engine's own steps: the ambulance and passing cars can set them moving. */
   function stepWeight(dt) {
     const v = veh.body.getLinearVelocity();
@@ -2751,6 +2798,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // to draw. The call comes a few seconds from here, not after a fixed wait from page load.
   const STATION_READY_WAIT_S = 6;
   if (!PATROL && home && call && qs.get("dispatch") == null && !(onBoard && qs.get("board") === "wait")) call.setDispatchAt(clock.simTime + STATION_READY_WAIT_S);
+  progress.finish("first draw");
   engine.runRenderLoop(() => {
     const now = performance.now();
     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
@@ -2960,6 +3008,21 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (controls && earsIn !== controls.state.inCab) controls.setListener({ inCab: earsIn });
     const frameS = (now - (padLast ?? now)) / 1000;
     controls?.update(frameS); padLast = now;
+    // Siren echo between nearby tall buildings (audio/sirenEcho.js). The plan is refreshed a
+    // few times a second only while the siren is on; with no tall building near it is dry only.
+    if (controls) {
+      const sirenOn = controls.state.siren !== "OFF" || controls.state.horn;
+      if (sirenOn) {
+        if (nextEchoAt === Infinity) nextEchoAt = 0;
+        if (now >= nextEchoAt) {
+          nextEchoAt = now + 180;
+          controls.setEcho(sirenEchoPlan({ x: chassis.position.x, z: chassis.position.z }, world?.buildings ?? []));
+        }
+      } else if (nextEchoAt !== Infinity) {
+        nextEchoAt = Infinity;
+        controls.setEcho(null);
+      }
+    }
     const eyes = scene.activeCamera;
     const heard = senses.update(frameS, foot.active ? foot.position : eyes?.globalPosition,
       { feet: foot.active ? foot.position.y - foot.eyeM : null, vehicle: earsIn ? (view === "back" ? "box" : "cab") : null, forward: eyes?.getDirection(Vector3.Forward()) });
@@ -3130,6 +3193,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => third.dispose?.(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }
+    try { collisionPlugin?.onCollisionObservable?.remove?.(collisionObserver); } catch { /* already gone */ }
     try { controls?.audioCtx?.close?.(); } catch { /* no audio context was opened */ }
     scene.dispose();
     engine.dispose();

@@ -31,8 +31,10 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
   const hudRef = useRef(null);
   const [error, setError] = useState(null);
   const [ready, setReady] = useState(false);
-  // What the loading bar under the canvas says is loading (ui/loadProgress.js).
+  // What the loading bar under the canvas says is loading (ui/loadProgress.js) and, while a call
+  // reports its stages (ui/loadStages.js), the real share of the call build that is done.
   const [stage, setStage] = useState(LOAD_LABELS.scene);
+  const [loadProgress, setLoadProgress] = useState(null);
 
   const leave = useRef(onExit);
   useEffect(() => { leave.current = onExit; }, [onExit]);
@@ -106,9 +108,9 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       .then((c) => {
         if (disposed) { c?.dispose(); return null; }
         controls = c;
-        if (!disposed) setStage(LOAD_LABELS.scene);
+        if (!disposed) { setStage(LOAD_LABELS.scene); setLoadProgress(null); }
         return startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, onBoard, patientHost: c?.bridge ?? null,
-          shiftSetup: createShiftSetup() });
+          shiftSetup: createShiftSetup(), onLoad: (p) => { if (!disposed) { setStage(p.label); setLoadProgress(p.fraction); } } });
       })
       .then((h) => {
         if (!h) return;
@@ -142,7 +144,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
           {`3D failed to start: ${error}`}
         </div>
       ) : !ready ? (
-        <LoadingScreen fixed label={stage} expectedMs={9000}
+        <LoadingScreen fixed label={stage} expectedMs={9000} progress={loadProgress}
           hint="The first load takes the longest. Later loads come from this browser's cache." />
       ) : null}
       {ready ? (

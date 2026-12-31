@@ -1725,12 +1725,17 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // for seconds, so with `defer` the caller awaits prime(), which gives the browser a turn between them.
   if (station && !defer) streamGeometry(station.x, station.y, preload, true);
   if (station && !defer && preload > 0) streamStreet(station.x, station.y, Math.min(preload, STREET_ON), true);
-  async function prime() {
+  async function prime(onProgress = null) {
     if (!station) return;
     viewDist = preload;
-    for (const [, c] of wanted(station.x, station.y, preload)) {
+    const list = [...wanted(station.x, station.y, preload)];
+    let done = 0;
+    onProgress?.(0, list.length);
+    for (const [, c] of list) {
       if (scene.isDisposed) return;
       if (!c.tiles) buildChunk(c);
+      done++;
+      onProgress?.(done, list.length);
       await nextTurn();
     }
     if (preload <= 0) return;

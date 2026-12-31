@@ -282,7 +282,6 @@ Rough names only; check the code before building, since some have shipped.
 
 ## World, fire, people and agencies
 
-- Vehicles have crumple zones.
 
 ### World and physics
 - Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
@@ -634,7 +633,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Voices that sound breathless, slurred, hoarse or faint.
 - Gear sounds: cot wheels and latches, bag zippers, torn packets, the monitor printer, compartment doors.
 - Neighbors, pipes and televisions heard through walls.
-- Sirens that echo between tall buildings.
 - The radio in an earpiece or out loud, so the patient and family can hear it.
 
 ### What you see
