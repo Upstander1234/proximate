@@ -1,0 +1,227 @@
+diff --git a/src/sim3d/call/cardiac.js b/src/sim3d/call/cardiac.js
+index 9d3665e4..4a0a227f 100644
+--- a/src/sim3d/call/cardiac.js
++++ b/src/sim3d/call/cardiac.js
+@@ -8,6 +8,7 @@
+ // the patient.
+ import { shockResultLine } from "../../displayRules.js";
+ import { createCardiacLogic, ENERGIES, PACE_CAPTURE_MA, PACE_RATE, PACE_STEPS_MA } from "../equipment/cardiacLogic.js";
++import { createCprFeedback } from "./cprFeedback.js";
+ 
+ /** How long the partner waits after "Clear!" with nothing charged. [A] AHA: pauses under 10 s. */
+ const CLEAR_S = 8;
+@@ -24,6 +25,7 @@ export const PAD_PLACES = {
+ export function createCardiac({ monitor, runtime, sceneUi, partner = null, events, say, now,
+   atPatient = () => true }) {
+   const device = createCardiacLogic();
++  const feedback = createCprFeedback();
+   const { pr, Subj, Poss } = runtime.scenario;
+   const L = monitor?.logic ?? null;
+   const t = () => now();
+@@ -175,6 +177,13 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
+     else if (!want && on) runtime.dropProc("pacing");
+   }
+ 
++  /** The CPR metronome on the monitor: an optional click at 110 a minute while pads are on. */
++  function toggleMetronome() {
++    const on = feedback.toggleMetronome();
++    say(on ? "The CPR metronome starts ticking." : "The CPR metronome is off.");
++    return true;
++  }
++
+   /** "Clear!": the partner takes their hands off and so do you. */
+   function clear() {
+     say(`YOU: "Clear!"`);
+@@ -218,6 +227,7 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
+       ...PACE_STEPS_MA.map((ma) => ({ id: `mon_pace_${ma}`, label: `${PACE_RATE}/min at ${ma} mA`, disabled: off, reason: DARK, run: () => pace(ma) })),
+     ] },
+     { id: "mon_clear", label: `Call "Clear!"`, run: clear },
++    { id: "mon_metronome", label: () => (feedback.metronome ? "CPR metronome off" : "CPR metronome on"), run: toggleMetronome },
+   ];
+   const PROMPTS = {
+     motion: `MONITOR: "Motion detected. Stop CPR."`,
+@@ -242,6 +252,15 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
+     reconcilePacing();
+     if (events_.length) partnerStands();
+     const h = sceneUi?.hands ?? {};
++    const playerCpr = !!sceneUi?.cpr?.on;
++    const partnerCpr = !!partner?.compressing;
++    feedback.tick(t(), {
++      pads: has("pads"),
++      compressing: partnerCpr || !!sceneUi?.cpr?.moving,
++      partner: partnerCpr && !sceneUi?.cpr?.moving,
++      depthCm: playerCpr ? sceneUi.cpr.depth : null,
++      rateMin: playerCpr ? sceneUi.cpr.rate : null,
++    });
+     return {
+       bag: sceneUi?.bagging ? { squeezing: !!h.squeezing } : null,
+       paceMa: device.state.paceMa,
+@@ -250,12 +269,14 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
+       status: device.status(),
+       charging: !!device.state.charge && !device.state.charge.ready,
+       ready: !!device.state.charge?.ready,
++      cpr: feedback.readout(),
+     };
+   }
+ 
+   return {
+     device, sensorEntries, keyEntries, update, unhook,
+-    padsOn, padsOff, capnoToggle, analyze, energy, charge, sync, shock, pace, clear,
++    padsOn, padsOff, capnoToggle, analyze, energy, charge, sync, shock, pace, clear, toggleMetronome,
+     get padPlace() { return padPlace; },
++    get cpr() { return feedback.readout(); },
+   };
+ }
+diff --git a/src/sim3d/call/compressions.js b/src/sim3d/call/compressions.js
+index fa063eb6..ced975af 100644
+--- a/src/sim3d/call/compressions.js
++++ b/src/sim3d/call/compressions.js
+@@ -85,6 +85,10 @@ export function createCompressions({ runtime, now, record, note, fitness = 10 })
+     /** Pushing now, not just resting your hands there. */
+     get moving() { return on && (downAt != null || now() - lastPress < REST_S); },
+     get stamina() { return stamina; },
++    /** Depth of the last compression, cm; 0 before the first one. */
++    get depth() { return release.cm; },
++    /** Compressions a minute over the recent window, or null before there are enough presses. */
++    get rate() { return compressionRate(stamps, now() * 1000); },
+     /** How far the hands are pushed in right now, m: down with the press, back up on the release. */
+     get push() {
+       if (!on) return 0;
+       const t = now(), fm = fatigueMult(stamina);
+       if (downAt != null) return depthFromHold((t - downAt) * 1000, fm) / 100;
+       return Math.max(0, release.cm / 100 - (t - release.at) * 0.45);
+     },
+   };
+   return api;
+ }
+diff --git a/src/sim3d/call/scenario3d.js b/src/sim3d/call/scenario3d.js
+index 35cf247c..7b6b72b0 100644
+--- a/src/sim3d/call/scenario3d.js
++++ b/src/sim3d/call/scenario3d.js
+@@ -39,7 +39,9 @@ export const STAGING = {
+   // the history: it answers the wrong fear.
+   // In the walk-up he is found on the front hall floor, not in the flat upstairs: the first call has no
+   // stairs to get him down. The words of the scenario still say bathroom; 3D says where by showing it.
+-  od: { room: "hall", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" }, withhold: ["sample"], fears: ["dying", "legal"] },
++  // dependent: optional soft objective (W033). The friend in the hall is the one to ask to look
++  // after the patient's pet before the crew leaves with the patient.
++  od: { room: "hall", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" }, withhold: ["sample"], fears: ["dying", "legal"], dependent: "pet" },
+   // Untreated she arrests about four minutes from the start the scenario describes, which is the
+   // state the crew walks in on. So her clock waits for them.
+   respArrest: { startsAtArrival: true, room: "bedroom", posture: "bed", collateral: true, complaint: "found unresponsive, barely breathing", bystander: { label: "family member", room: "hall" } },
+diff --git a/src/sim3d/call/transportUi.js b/src/sim3d/call/transportUi.js
+index 1e89a63b..bf92a133 100644
+--- a/src/sim3d/call/transportUi.js
++++ b/src/sim3d/call/transportUi.js
+@@ -13,6 +13,8 @@ import { parseRadioReport, reportGaps } from "./radioReport.js";
+ import { answerable, bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
+ import { judgeReportGaps } from "./radioGrade.js";
+ import { REVIEW_STYLES, callMoments, callStory, clockText, givenText, plain, readingText, readingsAt, transportMoments } from "./review.js";
++import { keyTimeRows, keyTimeText } from "./keyTimes.js";
++import { evaluateSoftObjectives, softObjectiveLines } from "./softObjectives.js";
+ import { scoreHandoff, handoffLines } from "./handoffScore.js";
+ import { blankRefusal, canFile, offerPen, reviewRefusal, refusalLines, ORIENTATION } from "./refusalForm.js";
+ import { createFormFields } from "../ui/formFields.js";
+@@ -48,7 +50,8 @@ function speechRecognizer() {
+ export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body, ready = () => true, notes = () => "",
+   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
+   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
+-  cad = () => ({}), partnerName = null }) {
++  cad = () => ({}), partnerName = null,
++  onSceneAt = () => null, handsOffS = () => null, softState = () => ({}) }) {
+   ensureLook();
+   const panel = document.createElement("div");
+   panel.dataset.transportPanel = "";       // the automated checks click through these
+@@ -376,7 +379,13 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
+     const chosen = impressions.find((i) => i.code === pick.value);
+     const r = conclude?.(chosen?.code ?? null);
+     judged = r ?? null; impression = chosen?.code ?? null;
+-    review = { d, also, verdict: judged, chosen: chosen?.label ?? null, moments: callMoments(events, { pr: patient.pr, also }) };
++    // Key times (W032) and the CPR hands-off total (W030): targets from the Northwood protocol file.
++    const disp = events.filter((e) => e.kind === "disposition");
++    const dispositionAt = disp.length ? Math.max(...disp.map((e) => e.t ?? 0)) : null;
++    const leftAt = transport.state.departedAt ?? dispositionAt ?? transport.state.loadedAt ?? null;
++    const keyTimes = keyTimeRows({ events, arrivedAt: onSceneAt(), leftAt, handsOffS: handsOffS() });
++    const soft = evaluateSoftObjectives(softState());
++    review = { d, also, verdict: judged, chosen: chosen?.label ?? null, moments: callMoments(events, { pr: patient.pr, also }), keyTimes, soft };
+     step = 0;
+     show("debrief", "The call", "", "Close", () => { if (!disposition) transport.clear(now()); openChart(); });
+     renderReview();
+@@ -392,6 +401,9 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
+         ...(r.died && r.cause ? [plain(r.cause)] : []), ...(r.notes ?? []).map(plain)].join("\n"));
+     }
+     sections.push(`On the call\n${d.text}`);
++    if (review.keyTimes?.length) sections.push(`Key times\n${keyTimeText(review.keyTimes)}`);
++    const softLines = softObjectiveLines(review.soft ?? []);
++    if (softLines) sections.push(`Soft objectives\n${softLines}`);
+     const readings = Object.entries(observed() ?? {})
+       .map(([k, v]) => `${readingText(k, v.value)}${v.at != null ? `, last read at ${clockText(v.at)}` : ""}`);
+     sections.push(`What you measured\n${readings.length ? readings.join("\n") : "No vitals were taken."}`);
+diff --git a/src/sim3d/equipment/monitor.js b/src/sim3d/equipment/monitor.js
+index 2cca885c..b0ab41ce 100644
+--- a/src/sim3d/equipment/monitor.js
++++ b/src/sim3d/equipment/monitor.js
+@@ -10,6 +10,7 @@ import { toonMaterial, applyToon } from "../render/toon.js";
+ import { publicUrl } from "../../publicUrl.js";
+ import { createMonitorLogic, ecgSample, plethSample, capnoSample, bagCapnoSample, pacedSample } from "./monitorLogic.js";
+ import { CHARGE_S, PACE_RATE, hasRWave } from "./cardiacLogic.js";
++import { METRONOME_RATE } from "../call/cprFeedback.js";
+ import { LOOSE, RELEASE_M } from "../../world/gravity.js";
+ import { CARRIED, HANDLE_Y } from "../people/holdCase.js";
+ 
+@@ -80,7 +81,7 @@ function buildModel(scene, root) {
+ 
+ /** Synthesized tones: one short tone per pulse, and the medium-priority alarm burst. */
+ function createTones({ getCtx, gain }) {
+-  let nextAlarm = 0;
++  let nextAlarm = 0, nextMetronome = 0;
+   function tone(hz, start, dur, level) {
+     const ctx = getCtx();
+     if (!ctx || ctx.state === "closed") return;
+@@ -100,6 +101,13 @@ function createTones({ getCtx, gain }) {
+     /** The capacitor filling: a tone that climbs for the whole charge. */
+     charge() { for (let i = 0; i < CHARGE_S * 4; i++) tone(420 + i * 30, i * 0.25, 0.2, 0.12); },
+     ready() { [0, 0.18, 0.36, 0.54].forEach((s) => tone(1320, s, 0.12, 0.35)); },
++    /** The CPR metronome: a short click at METRONOME_RATE a minute while `on`. */
++    metronome(on, t) {
++      if (!on) { nextMetronome = 0; return; }
++      if (t < nextMetronome) return;
++      nextMetronome = t + 60 / METRONOME_RATE;
++      tone(1000, 0, 0.035, 0.14);
++    },
+     /** Call every frame with sim time; sounds three rising tones every 7 s while `on`. */
+     alarm(on, t) {
+       if (!on) { nextAlarm = 0; return; }
+@@ -263,7 +271,23 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
+       label(text, 8, 266, 40);
+       c.font = "bold 14px monospace";
+       if (r && !r.failed && !sc.nibp.inflating) c.fillText(`(${r.map})`, 230, 286);
+-      if (sc.nibp.every) c.fillText(`every ${sc.nibp.every} min`, 260, 254);
++      if (sc.nibp.every) c.fillText(`every ${sc.nibp.every} min`, 60, 252);
++    }
++    // CPR readout (W030): depth and rate, the metronome state, and the total time hands were
++    // off the chest, once the pads are on and compressions are under way.
++    if (extra.cpr?.active) {
++      const cp = extra.cpr;
++      c.fillStyle = "#0B1A12"; c.fillRect(298, 240, 208, 60);
++      c.strokeStyle = "#38E06A"; c.lineWidth = 1; c.strokeRect(298, 240, 208, 60);
++      c.fillStyle = "#38E06A"; label("CPR", 304, 244, 15);
++      c.fillStyle = cp.metronome ? "#E0B63A" : "#8A8F94";
++      label(cp.metronome ? "METRO ON" : "METRO OFF", 408, 246, 13);
++      c.fillStyle = "#FFFFFF";
++      const d = cp.depthCm == null ? "--" : cp.depthCm.toFixed(1);
++      const r = cp.rateMin == null ? "--" : String(Math.round(cp.rateMin));
++      label(`D ${d}cm  R ${r}/min`, 304, 262, 13);
++      const h = Math.max(0, Math.round(cp.handsOffS ?? 0));
++      label(`Hands off ${Math.floor(h / 60)}:${String(h % 60).padStart(2, "0")}`, 304, 278, 13);
+     }
+     tex.update();
+   }
+@@ -341,6 +365,7 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
+         if (extra.charging && !wasCharging) tones.charge();
+         if (extra.ready && !wasReady) tones.ready();
+         wasCharging = !!extra.charging; wasReady = !!extra.ready;
++        if (extra.cpr) tones.metronome(!!(extra.cpr.metronome && extra.cpr.active), t);
+         tones.alarm(f.audible, t);
+       }
+       return f;
