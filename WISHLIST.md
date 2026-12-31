@@ -512,7 +512,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Repeating the same question after a head injury.
 - Pulling at the mask or wires, trying to stand, wandering off the cot.
 - Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
-- A story that changes on the second telling.
 - Wanting to be covered when clothes are opened, and asking for a blanket or water.
 - Refusing one treatment while accepting the rest.
 - Sleepy patients who need waking again and again on the way in.

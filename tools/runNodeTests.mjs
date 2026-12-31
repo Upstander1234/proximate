@@ -65,6 +65,13 @@
 //     speed with 150 casualties over the dispatch core and city map.
 //   - verifyMciWiring: MCI modules, desk and 3D scene boards stay wired and
 //     free of protected imports (source text plus the pure scene board).
+//
+// Added for the witness and caller retelling (wishlist W237):
+//   - verifyTestimony: first telling, same/new/changed/dropped/order comparison,
+//     every retelling variation, plain refusals and plain recorded notes in
+//     src/incident/testimony/story.js (pure).
+//   - verifyTestimonyPanel: the "What people said" panel driven with a fake DOM,
+//     plus the call review sentence and the call3d wiring patch and workflow.
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -142,6 +149,8 @@ export const ALLOW_LIST = [
   "verifyExtricationPanel",       // extrication panel, review sentence and call3d wiring patch
   "verifyFluids",                 // IV fluid bags, tubing, priming, drip, pressure bag and reset rules
   "verifyFluidsPanel",            // IV fluid panel, review sentence and call3d wiring patch
+  "verifyTestimony",               // witness and caller retelling rules, comparison and refusals (W237)
+  "verifyTestimonyPanel",          // testimony panel, review sentence and call3d wiring patch (W237)
 ];
 
 function parseArgs(argv) {

@@ -192,6 +192,9 @@ function sentence(e, pr) {
     case "casualty": return e.id === "look" ? `You looked ${e.who} over.` : e.id === "history" ? `You asked ${e.who} about allergies and medicines.` : `You spoke to ${e.who}.`;
     case "disposition": return e.id === "refused" ? "You filed the refusal of care." : e.id === "deceased" ? `You recorded ${poss} death.` : "";
     case "refusal": return /agrees/.test(e.id ?? "") ? `${subj} agreed to go.` : `${subj} refused care.`;
+    case "testimony":
+      if (e.action === "first") return `You heard the first account from ${e.who} at ${clockText(e.t ?? 0)}.`;
+      return `You asked ${e.who} to tell it again. ${e.summary ?? "The second telling was recorded."}${e.note ? ` ${e.note}` : ""}`;
     default: return "";
   }
 }
