@@ -127,6 +127,9 @@ export const ALLOW_LIST = [
   "verifyCaseSearch",            // Medical Education Mode case search
   "verifyCaseBoardText",         // station call board text
   "verifyKeyList",               // pause menu key list data
+  "verifyCabNotes",              // caller notes on the cab MDT and the phone-width card
+  "verifyFlashlight",            // player light cone, crew headlamp and key/touch wiring
+  "verifyInjuryRepeat",          // awake head-injured patient repeats their own question
   "verifyUiWiring",              // UI wiring: loading screens, menu split, customizer, governor
   "verifyCareerRanks",           // career ladder: ranks, promotion, duties (careers content pack)
   "verifyCareerScreen",          // 3D career and roster screen data, and its start menu wiring

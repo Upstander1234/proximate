@@ -12,7 +12,7 @@ export const PAD_DEAD = 0.15, STEER_DEAD = 0.05, TRIGGER_ON = 0.35, PEDAL_DEAD =
 // Walking and driving: the ids are touchMap.js's, plus the two only a seated driver needs.
 const BODY = {
   use: PAD.A, me: PAD.Y, door: PAD.X, view: [PAD.RS, PAD.BACK], pause: PAD.START, letgo: PAD.B,
-  talk: PAD.LB, radio: PAD.RB, squeeze: PAD.RT, push: PAD.RT,
+  talk: PAD.LB, radio: PAD.RB, squeeze: PAD.RT, push: PAD.RT, flash: PAD.DOWN,
   pump: PAD.UP, valve: PAD.DOWN, dump: PAD.LEFT, markbp: PAD.RIGHT,
   handbrake: PAD.B, partnerdrive: PAD.UP,
 };

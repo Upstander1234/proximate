@@ -25,6 +25,7 @@ import { orientationAsked, orientationAnswer } from "./refusalForm.js";
 import { hasPulse } from "../equipment/monitorLogic.js";
 import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
 import { signsLine } from "./patientSigns.js";
+import { createInjuryRepeat } from "./injuryRepeat.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
 import { createReassessment, fileFinding, recheckList } from "./reassess.js";
 import { createEars } from "./auscultate3d.js";
@@ -362,6 +363,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     api.bvm3d?.end();
   }
   const ppe = { gloves: false };
+  const injuryRepeat = createInjuryRepeat();
   let airwayHold = null;
   // THE ROLL IN PROGRESS. Which way up they are belongs to the runtime, which is the one that knows
   // the staging; this is only the roll itself. Both hands are on the far shoulder and the far hip and
@@ -575,6 +577,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     // holding the airway open right now (a hand, or a device that is actually in and working).
     runtime.holdingAirway?.(!!airwayHold || !!api.adjunct3d?.placed);
     drainChanges();
+    // A head-injured patient who is awake asks the same short question again, in their own voice.
+    const repeated = injuryRepeat.update({ now: now(), atSide: runtime.state.onSceneAt != null,
+      awake: runtime.vitals._cons === "awake", patient: runtime.patient,
+      quiet: !runtime.refusal?.refusing && !bag.on && !talk?.open });
+    if (repeated) speak(`PATIENT: "${repeated}"`);
     // Once a second the bagging so far is judged and handed to the patient.
     // The partner squeezing: one breath every 6 s held for 1 s (0.625 of the bag), the AHA adult
     // rate with a pulse. Their technique is not yet a partner trait, so every squeeze is the same.

@@ -16,6 +16,7 @@ import { createDispatch } from "../core/index.js";
 import { attachCrews } from "./index.js";
 import { parseRadioReport } from "../../sim3d/call/radioReport.js";
 import { clockHM } from "../../sim3d/call/callClock.js";
+import { callerNotePlan } from "../../sim3d/call/callNotes.js";
 
 const REPLY_S = [2, 4], COPY_NAG_S = 45, STATUS_CHECK_S = 480; // [G]
 
@@ -41,17 +42,28 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
   const me = crews.crew(unit);
   const callsign = dispatch.unit(unit).callsign;
   const replies = [], sent = new Set();
-  let id = null, now = 0, pagedAt = null, arrivedAt = null, nagged = false, checked = false;
+  const notePlan = callerNotePlan(scenario);
+  let id = null, callId = null, noteIndex = 0, now = 0, pagedAt = null, arrivedAt = null, nagged = false, checked = false;
 
   const offRadio = dispatch.on("dispatch.radio", (e) => { if (e.fact.from === "dispatch") onLine(e.fact.text); });
   const dispatcher = (text) => dispatch.radio({ from: "dispatch", to: unit, kind: "info", incident: id, text });
   const answer = (text) => replies.push({ at: now + REPLY_S[0] + rng() * (REPLY_S[1] - REPLY_S[0]), text: `${callsign}, ${text}` });
   const stamp = () => clockHM(startHour, now);
 
+  function recordDueNotes(t) {
+    if (!callId) return;
+    const elapsed = t - (pagedAt ?? t);
+    while (noteIndex < notePlan.length && notePlan[noteIndex].at <= elapsed + 1e-9) {
+      dispatch.line(callId, "caller", notePlan[noteIndex].text, t);
+      noteIndex += 1;
+    }
+  }
+
   function page() {
     // The dispatch lines, not the scenario's title or type: the crew has not seen the patient.
     const lines = (scenario?.dispatch ?? []).join(" ").replace(/\s*\u2014\s*/g, ", ");
     const at = dispatch.ring({ at: address, scen, caller: {} }, { t: now });
+    callId = at;
     dispatch.answer(at, now);
     dispatch.heard(at, { address }, now);
     id = dispatch.create(at, { type: "other", priority: 2 }, now);
@@ -61,6 +73,7 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     if (lines) { dispatcher(`${callsign}, caller reports: ${lines}`); dispatch.note(id, lines, { t: now }); }
     me.incident();
     pagedAt = now;
+    recordDueNotes(now);
   }
 
   const phase = () => state();
@@ -149,6 +162,7 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     const p = phase();
     if (!id && p.call !== "available") page();
     if (!id) return;
+    recordDueNotes(t);
     if (p.call === "onScene") arrivedAt ??= t;
     if (medcon?.open && !withPatient()) medcon.close();
     while (replies.length && replies[0].at <= t) dispatcher(replies.shift().text);
@@ -162,6 +176,8 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     get incidentId() { return id; },
     /** Who is on the other end: "medcon" or "dispatch". */
     get line() { return medcon?.open ? "medcon" : "dispatch"; },
+    /** The caller's words so far, from the incident's dispatch record. */
+    callerNotes: () => (callId ? (dispatch.call(callId)?.lines ?? []).filter((l) => l.who === "caller").map((l) => l.text) : []),
     /** The incident's radio traffic, oldest first: [{ t, who, text }]. */
     log: () => (id ? [
       ...dispatch.radioLog(id).map((r) => ({ t: r.t, who: r.from === "dispatch" ? "Dispatch" : callsign, text: r.text })),
