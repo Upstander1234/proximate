@@ -109,7 +109,6 @@ import { attachBurns } from "../people/burns.js";
 import { spawnPlaceScene } from "../world/places/placeScene.js";
 import { PLACES, streetFrame } from "../world/places/registry.js";
 import { installPhotoreal } from "../render/photoreal.js";
-import { warmScene } from "../render/warmScene.js";
 import { createBodycam } from "../render/bodycam.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
@@ -2757,24 +2756,43 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // to draw. The call comes a few seconds from here, not after a fixed wait from page load.
   const STATION_READY_WAIT_S = 6;
   if (!PATROL && home && call && qs.get("dispatch") == null && !(onBoard && qs.get("board") === "wait")) call.setDispatchAt(clock.simTime + STATION_READY_WAIT_S);
-  // Draw the finished scene a group at a time while the loading screen is still up. Shader
-  // compilation and texture uploads then land in small tasks instead of one long first frame.
+  // Build the chunks the first view needs while the loading screen is still up, so the first
+  // rendered frame does not also build a new square of the city.
   if (world) {
     const p0 = foot.active ? foot.position : chassis.position;
     await world.streamGeometryAsync(p0.x, p0.z, pause.distance);
   }
-  // The chest camera builds its pass and its meter shader on the first update. Do that here
-  // while the loading label is still up, not inside the first rendered frame.
+  // The chest camera builds its pass and its meter shader on the first update, and a post-process
+  // compiles its program the first time it draws. Make those effects and draw them on a tiny empty
+  // frame here, while the loading label is still up, so the first full-size frame only draws them.
+  scene._blockMaterialDirtyMechanism = false;
   if (scene.activeCamera) {
-    bodycam.update(0, { camera: scene.activeCamera, mode: "cab", base: 1, x: 0, z: 0, yaw: 0, busy: false, vehicleMps: 0, seconds: CALL_HOUR * 3600 });
+    const warmCam = scene.activeCamera, warmEngine = engine;
+    const warmMask = warmCam.layerMask, warmScale = warmEngine.getHardwareScalingLevel();
+    bodycam.update(0, { camera: warmCam, mode: "cab", base: 1, x: 0, z: 0, yaw: 0, busy: false, vehicleMps: 0, seconds: CALL_HOUR * 3600 });
+    try {
+      warmCam.layerMask = 0;
+      warmEngine.setHardwareScalingLevel(warmScale * Math.max(1, warmEngine.getRenderWidth() / 8));
+      scene.render();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+      scene.render();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    } finally {
+      warmCam.layerMask = warmMask;
+      if (warmEngine.getHardwareScalingLevel() !== warmScale) warmEngine.setHardwareScalingLevel(warmScale);
+      bodycam.off();
+    }
   }
-  await warmScene(scene, { beforeFull: () => bodycam.off() });
+  let firstFrameDone;
+  const firstFrame = new Promise((resolve) => { firstFrameDone = resolve; });
+  const markFirstFrame = () => { if (firstFrameDone) { const done = firstFrameDone; firstFrameDone = null; done(); } };
+  ac.signal.addEventListener("abort", markFirstFrame, { once: true });
   engine.runRenderLoop(() => {
     const now = performance.now();
     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
     listen();
     // The game holds while the menu or the call board is up.
-    if (pause.open || board?.open) { last = now; touchUi?.update(); fireView?.freeze(); scene.render(); return; }
+    if (pause.open || board?.open) { last = now; touchUi?.update(); fireView?.freeze(); scene.render(); markFirstFrame(); return; }
     const n = clock.advance(((now - last) / 1000) * TIME_SCALE); last = now;
     const dtS = n / 60;   // simulated seconds this frame, the same unit the cot and the peds take
     touchUi?.update();
@@ -3121,6 +3139,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       minimap.draw(now, me, path.length > 1 ? [me, ...path] : [], target);
     }
     scene.render();
+    markFirstFrame();
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
@@ -3154,5 +3173,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (devBridge) delete window.__proximate3d;
   }
 
+  // The loading label stays up until the first frame has actually drawn.
+  await firstFrame;
   return { engine, scene, dispose, callResult };
 }
