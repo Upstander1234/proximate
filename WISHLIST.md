@@ -101,7 +101,6 @@ in this order:
 - Trauma: needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
-- Child bodies.
 - Crew orders and rank as in 2D, and scope of practice for your own hands.
 
 ### Radio, handoff and chart
@@ -666,7 +665,6 @@ Nothing of a police career is in the story yet.
 
 - A graph of the patient's vital signs over the call with your actions marked on it.
 - After the call, switch between what you measured and what was really happening.
-- Two runs of the same case side by side.
 - Your own trends: IV success, compression quality, scene times, missed questions.
 - Study questions from the question bank suggested after a call on that topic.
 

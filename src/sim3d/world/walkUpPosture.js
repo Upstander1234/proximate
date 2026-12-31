@@ -12,6 +12,8 @@
 // The arithmetic is callStage.js's, deliberately: it is the same body on the same rig, and two
 // files disagreeing about how high a hip sits is how a patient ends up kneeling through a sofa.
 
+import { bodyMetrics, hipHeightFor, statureFor } from "../people/childBody.js";
+
 /** [A] Half the depth of a trunk lying on its back. callStage.js's own figure. */
 export const BODY_HALF = 0.09;
 /** Hip joint above the feet of a standing rig: build a is 1.75 m tall, build b 1.65 m. */
@@ -76,10 +78,10 @@ const facing = (t) => ({ x: -Math.sin(t), z: -Math.cos(t) });
  * Throws on a room or a piece this flat does not have, rather than quietly staging them in the
  * street: a scenario naming a room that is not here is a scenario to fix, not a patient to lose.
  */
-export function walkUpPosture(plan, { room, posture, seat }, build = "a") {
+export function walkUpPosture(plan, { room, posture, seat }, build = "a", profile = null) {
   const anchor = plan.rooms?.[room];
   if (!anchor) throw new Error(`walkUpPosture: no room "${room}" in this plan`);
-  const hip = HIP[build] ?? HIP.a;
+  const hip = hipHeightFor(HIP[build] ?? HIP.a, profile), bh = bodyMetrics(profile).bodyHalf;
   const lying = LYING.has(posture);
   // A call that names a hard chair says so with `seat`; a chair is otherwise the armchair.
   const pieceId = (posture === "chairSit" && seat) || (POSTURE_PIECE[posture] ?? null);
@@ -90,7 +92,7 @@ export function walkUpPosture(plan, { room, posture, seat }, build = "a") {
     // supine keeps the yaw the bathroom was laid out for, head toward +z along the long side.
     const yaw = lying ? anchor.lieYaw ?? Math.PI / 2 : rad(FLOOR_SIT_YAW);
     return { ...base, x: anchor.x, z: anchor.z, yaw,
-      up: lying ? BODY_HALF : BODY_HALF - hip };
+      up: lying ? bh : bh - hip };
   }
 
   const q = plan.props?.find((p) => p.id === pieceId);
@@ -103,7 +105,7 @@ export function walkUpPosture(plan, { room, posture, seat }, build = "a") {
     // -90 and toward -z is 180, both measured the way SURFACES does.
     const alongX = q.w >= q.d;
     return { ...base, x: q.x, z: q.z, yaw: alongX ? -Math.PI / 2 : Math.PI,
-      up: surface + BODY_HALF };
+      up: surface + bh };
   }
 
   // Sitting: the hips in front of the middle of the seat, or in from its near edge.
@@ -114,7 +116,7 @@ export function walkUpPosture(plan, { room, posture, seat }, build = "a") {
     ? (Math.abs(f.x) > Math.abs(f.z) ? q.w / 2 : q.d / 2) - EDGE_IN
     : SEAT_IN;
   return { ...base, x: q.x + f.x * out, z: q.z + f.z * out, yaw,
-    up: surface + BODY_HALF - hip };
+    up: surface + bh - hip };
 }
 
 /**
@@ -125,9 +127,9 @@ export function walkUpPosture(plan, { room, posture, seat }, build = "a") {
  * search layer measures from +x toward +z (apartmentSearch.js bodyFits), while on a piece of
  * furniture, and for the renderer, the head of a body lying down points to (sin, cos).
  */
-export function bodyRoot({ local, yaw, lying, onFloor }, build = "a") {
+export function bodyRoot({ local, yaw, lying, onFloor }, build = "a", profile = null) {
   if (!lying) return { x: local.x, z: local.z, yaw };
   const turn = onFloor ? Math.PI / 2 - yaw : yaw;
-  const back = (STATURE[build] ?? STATURE.a) / 2;
+  const back = statureFor(STATURE[build] ?? STATURE.a, profile) / 2;
   return { x: local.x - Math.sin(turn) * back, z: local.z - Math.cos(turn) * back, yaw: turn };
 }

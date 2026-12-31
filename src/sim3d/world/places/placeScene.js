@@ -18,7 +18,7 @@ import { attachPatientBody } from "../../people/patientBody.js";
 import { createPeopleAnim } from "../../people/peopleAnim.js";
 import { createHandsOn } from "../../people/handsOn.js";
 import { spawnCasualties } from "../../people/casualties.js";
-import { statureFor } from "../../people/childBody.js";
+import { hipHeightFor, statureFor } from "../../people/childBody.js";
 import { savedLook, DEFAULT_LOOK } from "../../ui/customize.js";
 
 const BODY_HALF = 0.09;               // [A] as call/callStage.js
@@ -162,7 +162,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const female = sc.sex === "female", build = female ? "b" : "a";
   const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient", age: sc.age });
   const child = pt.child, profile = pt.profile, bodyHalf = profile?.bodyHalf ?? child?.bodyHalf ?? BODY_HALF;
-  const halfStat = statureFor(1.75, profile) / 2, hip = HIP[build] * (profile?.heightScale ?? 1);
+  const halfStat = (female ? statureFor(1.65, profile) : statureFor(1.75, profile)) / 2, hip = hipHeightFor(HIP[build], profile);
   pt.root.rotationQuaternion = null;
   // The rig faces its own -z at yaw 0. Lying (pitched 90 degrees) its head points to +z, and
   // `face` then says which way the head lies from the feet.
@@ -174,7 +174,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     pt.root.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), rotY + Math.atan2(fx, fz))
       .multiply(Quaternion.RotationAxis(Vector3.Right(), Math.PI / 2)).multiply(Quaternion.RotationAxis(Vector3.Up(), -roll));
     // On a side the body rests on a shoulder and a hip, so its middle is higher.
-    pt.root.position.y = at(spot).y + seatH + bodyHalf + (SIDE_HALF - BODY_HALF + (BODY_HALF - bodyHalf)) * Math.abs(Math.sin(roll));
+    pt.root.position.y = at(spot).y + seatH + bodyHalf + (SIDE_HALF - BODY_HALF) * (profile?.widthScale ?? 1) * Math.abs(Math.sin(roll));
   }
   if (lying) {
     pt.setPose("stand");

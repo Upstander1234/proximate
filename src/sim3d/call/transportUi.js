@@ -14,6 +14,7 @@ import { answerable, bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
 import { judgeReportGaps } from "./radioGrade.js";
 import { REVIEW_STYLES, callMoments, callStory, clockText, givenText, plain, readingText, readingsAt, transportMoments } from "./review.js";
 import { keyTimeRows, keyTimeText } from "./keyTimes.js";
+import { compareRuns, latestRun, runStorage, runSummary, saveRun } from "./runHistory.js";
 import { evaluateSoftObjectives, softObjectiveLines } from "./softObjectives.js";
 import { scoreHandoff, handoffLines } from "./handoffScore.js";
 import { blankRefusal, canFile, offerPen, reviewRefusal, refusalLines, ORIENTATION } from "./refusalForm.js";
@@ -25,7 +26,7 @@ import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // How long the replay holds each moment.
 const REPLAY_STEP_MS = 1800;
-const STYLE_NAMES = { debrief: "Debrief", replay: "Replay", story: "Story" };
+const STYLE_NAMES = { debrief: "Debrief", replay: "Replay", story: "Story", compare: "Compare" };
 // A reading older than this is called out as stale in the report, the same bar the
 // 2D game's monitor uses.
 const STALE_S = 120;
@@ -51,7 +52,9 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
   cad = () => ({}), partnerName = null,
-  onSceneAt = () => null, handsOffS = () => null, softState = () => ({}) }) {
+  onSceneAt = () => null, handsOffS = () => null, softState = () => ({}),
+  getGrade = () => null, storage = null }) {
+  const runStore = storage ?? runStorage();
   ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
@@ -148,13 +151,17 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   play.onclick = () => { if (playing) stopReplay(); else startReplay(); };
   scrub.oninput = () => { stopReplay(); seek(Number(scrub.value)); };
   replayBar.append(back, play, ahead, scrub);
+  // The compare view: this run and an earlier saved run of the same case in two columns.
+  const compareHost = document.createElement("div");
+  compareHost.dataset.reviewCompare = "";
+  compareHost.style.cssText = "display:none;margin:0 0 12px;";
   const formHost = document.createElement("div");
   // The player's own jot pad (../ui/jotPad.js), beside whatever they are writing from it.
   const jotted = document.createElement("pre");
   jotted.dataset.transportNotes = "";
   jotted.style.cssText = `display:none;margin:0 0 12px;font:13px/1.6 ${FONT.mono};color:${INK.text};white-space:pre-wrap;max-height:22vh;overflow:auto;`
     + `border-left:3px solid ${INK.rule};padding:2px 0 2px 12px`;
-  panel.append(title, tabs, body, replayBar, jotted, formHost, entry, pick, divertPick, talk, act, shut);
+  panel.append(title, tabs, body, compareHost, replayBar, jotted, formHost, entry, pick, divertPick, talk, act, shut);
   mount.append(panel);
 
   let screen = null;   // null | "radio" | "handoff" | "bay" | "debrief" | "chart" | "chartReview"
@@ -170,6 +177,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   let fields = blankFields();             // its times, crew and signatures (call/reportFields.js)
   let reviewStyle = settings?.get?.().callReview ?? "debrief";
   let review = null;            // what the review screens draw from, fixed when the call ends
+  let runSaved = false;         // the current summary goes into local history once per call
   let step = 0, playing = null; // the replay's moment, and its timer while it plays
   const history = [];           // every reading as it changed, for the replay: { t, key, value }
   const lastRead = new Map();
@@ -178,6 +186,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     stopReplay();
     tabs.style.display = which === "debrief" ? "flex" : "none";
     replayBar.style.display = "none";
+    compareHost.style.display = "none";
     screen = which;
     body.style.maxHeight = "60vh";
     formHost.textContent = "";
@@ -385,7 +394,15 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const leftAt = transport.state.departedAt ?? dispositionAt ?? transport.state.loadedAt ?? null;
     const keyTimes = keyTimeRows({ events, arrivedAt: onSceneAt(), leftAt, handsOffS: handsOffS() });
     const soft = evaluateSoftObjectives(softState());
-    review = { d, also, verdict: judged, chosen: chosen?.label ?? null, moments: callMoments(events, { pr: patient.pr, also }), keyTimes, soft };
+    const moments = callMoments(events, { pr: patient.pr, also });
+    const rating = getGrade?.() ?? null;
+    const current = runSummary({ scen: patient.scen ?? "", title: patient.title ?? patient.name ?? patient.scen ?? "",
+      at: now(), grade: rating?.grade ?? null, overall: rating?.overall ?? null, keyTimes, moments });
+    const earlier = current.scen ? latestRun(runStore, current.scen) : null;
+    if (!runSaved && current.scen) { saveRun(runStore, current); runSaved = true; }
+    const comparison = compareRuns(current, earlier);
+    review = { d, also, verdict: judged, chosen: chosen?.label ?? null, moments, keyTimes, soft,
+      current, earlier, comparison };
     step = 0;
     show("debrief", "The call", "", "Close", () => { if (!disposition) transport.clear(now()); openChart(); });
     renderReview();
@@ -447,6 +464,79 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     });
   }
 
+  /** This run beside the latest saved run of the same case, highlighting what differs. */
+  function renderCompare() {
+    const { current, earlier, comparison } = review;
+    compareHost.textContent = "";
+    const cmp = comparison ?? compareRuns(current, earlier);
+    const hasEarlier = !!cmp.hasEarlier;
+    compareHost.dataset.hasEarlier = hasEarlier ? "1" : "0";
+    compareHost.dataset.differences = String(cmp.differences ?? 0);
+    const el = (tag, css, text) => {
+      const n = document.createElement(tag);
+      if (css) n.style.cssText = css;
+      if (text != null) n.textContent = text;
+      return n;
+    };
+    const grid = (a, b, attr = null) => {
+      const g = el("div", "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;margin:0 0 8px");
+      g.append(a, b);
+      if (attr) for (const [k, v] of Object.entries(attr)) g.dataset[k] = v;
+      return g;
+    };
+    const label = (text) => el("div", `font:600 12px/1.3 ${FONT.body};color:${INK.dim};margin:10px 0 5px;text-transform:uppercase;letter-spacing:.04em`, text);
+    const sub = (text) => el("div", `font:12px/1.35 ${FONT.body};color:${INK.dim};margin:0 0 5px`, text);
+    const cell = (text, { changed = false, missing = false, big = false } = {}) => el("div",
+      `min-width:0;box-sizing:border-box;padding:${big ? "9px 10px" : "7px 8px"};border:1px solid ${changed ? INK.amber : INK.rule};`
+      + `border-radius:3px;background:${changed ? "#332B14" : INK.bg};color:${missing ? INK.dim : INK.text};`
+      + `font:${big ? `700 22px/1.1 ${FONT.label}` : `13px/1.45 ${FONT.body}`};overflow-wrap:anywhere`,
+      text);
+    const gradeText = (grade, overall) => `${grade ?? "not graded"}${overall != null ? ` (${overall} of 100)` : ""}`;
+    const timeText = (row) => (row.time == null ? "not done" : clockText(row.time)) + " · " + (row.met ? "met" : "missed");
+
+    const head = grid(
+      el("div", `font:600 13px/1.3 ${FONT.body};color:${INK.text}`, "This run"),
+      el("div", `font:600 13px/1.3 ${FONT.body};color:${INK.text}`, "Earlier run"));
+    compareHost.append(head, sub(hasEarlier
+      ? (cmp.differences ? "Highlighted rows differ. Times are on the call clock." : "No differences on grade, key times or main steps.")
+      : "No earlier run of this case is saved on this device yet. Run the same case again to compare."));
+
+    compareHost.append(label("Grade"));
+    const gRow = grid(
+      cell(gradeText(cmp.grade.current, cmp.grade.currentOverall), { big: true, changed: hasEarlier && cmp.grade.changed }),
+      cell(hasEarlier ? gradeText(cmp.grade.earlier, cmp.grade.earlierOverall) : "No earlier run saved", { big: true, missing: !hasEarlier, changed: hasEarlier && cmp.grade.changed }),
+      { compareGrade: hasEarlier && cmp.grade.changed ? "different" : "same" });
+    compareHost.append(gRow);
+
+    compareHost.append(label("Key times"));
+    if (!cmp.keyTimes.length) {
+      compareHost.append(grid(cell("No key times on this call."), cell(hasEarlier ? "No key times on this call." : "No earlier run saved", { missing: !hasEarlier })));
+    }
+    for (const row of cmp.keyTimes) {
+      const diff = hasEarlier && row.status !== "same";
+      compareHost.append(sub(`${row.name}${row.target != null ? ` · target ${clockText(row.target)}` : ""}`));
+      compareHost.append(grid(
+        cell(row.current ? timeText(row.current) : "Not on this run", { changed: diff && !!row.current, missing: !row.current }),
+        cell(row.earlier ? timeText(row.earlier) : (hasEarlier ? "Not on the earlier run" : "No earlier run saved"),
+          { changed: diff && !!row.earlier, missing: !row.earlier }),
+        { compareTime: row.id, compareStatus: hasEarlier ? row.status : "none" }));
+    }
+
+    compareHost.append(label("Main steps"));
+    if (!cmp.steps.length) {
+      compareHost.append(grid(cell("Nothing went on the record."), cell(hasEarlier ? "Nothing went on the record." : "No earlier run saved", { missing: !hasEarlier })));
+    }
+    for (const row of cmp.steps) {
+      const diff = hasEarlier && row.status !== "same";
+      const stepText = (s) => `${clockText(s.t)}  ${s.text}`;
+      compareHost.append(grid(
+        cell(row.current ? stepText(row.current) : (hasEarlier ? "Not on this run" : ""), { changed: diff && !!row.current, missing: !row.current }),
+        cell(row.earlier ? stepText(row.earlier) : (hasEarlier ? "Not on the earlier run" : "No earlier run saved"),
+          { changed: diff && !!row.earlier, missing: !row.earlier }),
+        { compareStep: hasEarlier ? row.status : "none" }));
+    }
+  }
+
   function renderReview() {
     if (screen !== "debrief") return;
     stopReplay();
@@ -455,11 +545,19 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
       b.setAttribute("aria-pressed", String(b.dataset.review === reviewStyle));
     }
     replayBar.style.display = reviewStyle === "replay" && review.moments.length ? "flex" : "none";
+    const comparing = reviewStyle === "compare";
+    compareHost.style.display = comparing ? "block" : "none";
+    body.style.display = comparing ? "none" : "block";
     // A phone on its side is short: the review's own rows come out of the text's height.
-    body.style.maxHeight = `min(60vh, calc(94vh - ${reviewStyle === "replay" ? 230 : 180}px))`;
+    const room = `min(60vh, calc(94vh - ${reviewStyle === "replay" ? 230 : 180}px))`;
+    body.style.maxHeight = room;
+    compareHost.style.maxHeight = room;
+    compareHost.style.overflowY = "auto";
     if (reviewStyle === "replay") seek(step);
+    else if (comparing) renderCompare();
     else body.textContent = reviewStyle === "story" ? storyText() : debriefText();
     body.scrollTop = 0;
+    compareHost.scrollTop = 0;
   }
 
   function seek(to) {
@@ -657,7 +755,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     get chart() { return chart; },
     get chartReview() { return chartReview; },
     get screen() { return screen; },
-    /** How the player is looking back over the call: "debrief", "replay" or "story". */
+    /** How the player is looking back over the call: "debrief", "replay", "story" or "compare". */
     get reviewStyle() { return reviewStyle; },
     /** The patch's grade, once one has been given and judged. Null until then, which is what the
      *  shift score marks as no radio report. */

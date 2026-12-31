@@ -23,6 +23,7 @@
 // A game controller works all of it (ui/gamepad.js): right trigger throttle, left trigger
 // brake then reverse, left stick steers or walks, right stick looks.
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText, applyViewSettings } from "../ui/settings.js";
+import { rateCall } from "../shift/shiftScore.js";
 import { createScopeChoice } from "../scope/scopeChoice.js";
 import { getScope } from "../../scopes/index.js";
 import { createCallLoadProgress } from "../ui/loadStages.js";
@@ -37,6 +38,7 @@ import { createPatientLight, signsInLight, SEE_COLOR_LUX } from "../call/patient
 import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { bodyRoot, BODY_HALF, STATURE } from "../world/walkUpPosture.js";
+import { seatedRootY, statureFor } from "../people/childBody.js";
 import { lyingQuat, rollLift } from "../people/rollPose.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
@@ -639,6 +641,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // than always on the bathroom floor (world/walkUpPosture.js works out the point and facing).
     staging: sc.staging,
     build: sc.sex === "female" ? "b" : "a",
+    profile: scenePeople.patient?.profile ?? null,
     note: (t) => { if (t) say(t); },
     // A find reaches the call's own record the same way everything the scene UI writes does: by
     // being pushed onto the one array the handoff and the debrief read (see call/sceneUi.js).
@@ -688,13 +691,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (onBay || cot?.state.patient || stairChair?.state.patient) return;   // on the cot, the stair chair or the hospital's bed: that carries the body now
     const q = apartment.patient;
     const build = sc.sex === "female" ? "b" : "a";
-    const at = bodyRoot(q, build);
-    const w = walkUp.worldAt(at.x, at.z, q.floor);
     const profile = scenePeople.patient.profile;
-    // A child or elderly patient is built to a different age profile: keep the hips on the seat
-    // and the trunk on the floor rather than the adult offsets sinking through them.
-    const lift = profile ? (q.lying ? profile.bodyHalf - BODY_HALF : (q.up ? 0 : (build === "b" ? 0.849 : 0.9) * (1 - profile.heightScale))) : 0;
-    scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0) + lift, w.z);
+    const at = bodyRoot(q, build, profile);
+    const w = walkUp.worldAt(at.x, at.z, q.floor);
+    // walkUpPosture and the search layer already place the root for this profile, child or older.
+    scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0), w.z);
     const anim = scenePeople.body?.anim;
     if (anim) anim.hostRolls = true;   // this places the root every frame, so the roll is added here and not written by the body
     const root = scenePeople.patient.root;
@@ -784,7 +785,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     pt.root.parent = stairChairView.host;
     pt.root.rotationQuaternion = null;
     pt.root.rotation.set(0, Math.PI, 0);
-    pt.root.position.set(0, 0.48 - 0.9 * (pt.profile?.heightScale ?? 1), -0.06);
+    pt.root.position.set(0, seatedRootY(0.48, 0.9, pt.profile), -0.06);
     pt.setPose("sit");
     scenePeople.body?.anim?.setPosture("bedSit");
     say(`You seat the patient in the stair chair.`);
@@ -1229,7 +1230,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function setOnCot(pt) {
     const rollAngle = scenePeople.body?.anim?.rollAngle ?? 0;
     const ch = pt.profile ?? pt.child, bh = ch?.bodyHalf ?? BODY_HALF;
-    const stat = STATURE[sc.sex === "female" ? "b" : "a"] * (ch?.heightScale ?? 1);
+    const stat = statureFor(STATURE[sc.sex === "female" ? "b" : "a"], ch);
     pt.root.position.set(0, cotDeckH + bh + rollLift(rollAngle, bh, 0.2), -stat / 2);
     // A turn onto a side is about the body's own long axis, so it goes on before the lying-down pitch.
     const lq = lyingQuat(0, rollAngle);
@@ -2754,7 +2755,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     sceneUi?.rollTick(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
-      cot, holdingCot, cotHandle }) : null;
+      cot, holdingCot, cotHandle, carryGrip: apartment?.dragging ? { two: !!partnerPerson } : null }) : null;
     if (mover) {
       let work = null;
       if (onPatient && at) {
@@ -2845,6 +2846,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // own setting, and with no model at all the grade falls back to its deterministic rule.
     judge: (prompt) => judgeWithLocalAi(prompt, null),
     settings, // which way the player looks back over a call (ui/settings.js callReview)
+    // The call's grade for the compare view and the locally saved run (call/runHistory.js).
+    getGrade: () => { const r = callResult(); return r ? rateCall(r) : null; },
     onSaid: (text) => ppe.said(text), exposures: () => ppe.exposures(),
     // The receiving nurse's voice on the radio, saying the patch back. The squelch of the player's own
     // key letting go is heard whether or not voices are on.
@@ -3303,7 +3306,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (loc?.parent === "cot" && cot?.state.patient && cotView) { pt.root.parent = cotView.host; setOnCot(pt); }
         else if (loc?.parent === "chair" && stairChair?.state.patient && stairChairView) {
           pt.root.parent = stairChairView.host; pt.root.rotationQuaternion = null; pt.root.rotation.set(0, Math.PI, 0);
-          pt.root.position.set(0, 0.48 - 0.9 * (pt.profile?.heightScale ?? 1), -0.06);
+          pt.root.position.set(0, seatedRootY(0.48, 0.9, pt.profile), -0.06);
           pt.setPose("sit"); scenePeople.body?.anim?.setPosture("bedSit");
         } else if (apartment && walkUp) {
           placePatient();

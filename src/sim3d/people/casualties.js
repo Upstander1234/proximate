@@ -25,7 +25,8 @@ export async function spawnCasualties(scene, others, { at, yawTo, collider, rng 
     const child = person.child, profile = person.profile, bodyHalf = profile?.bodyHalf ?? child?.bodyHalf ?? BODY_HALF;
     const root = person.root, [fx, fz] = o.face, lying = o.posture === "supine";
     // `o` is the middle of a lying body; the root is at the feet.
-    const half = statureFor(female ? 1.65 : 1.75, profile) / 2;
+    const stat = statureFor(female ? 1.65 : 1.75, profile), wide = 0.55 * (profile?.widthScale ?? 1);
+    const half = stat / 2;
     const feet = lying ? { x: o.x - fx * half, z: o.z - fz * half } : o, up = lying ? bodyHalf : 0;
     person.setPose("stand");
     if (lying) {
@@ -33,13 +34,13 @@ export async function spawnCasualties(scene, others, { at, yawTo, collider, rng 
       root.position.set(p.x, p.y, p.z);
       root.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), yawTo(o.face))
         .multiply(Quaternion.RotationAxis(Vector3.Right(), Math.PI / 2));
-      collider({ x: o.x, z: o.z, w: Math.abs(fz) * 0.55 + Math.abs(fx) * 1.75, d: Math.abs(fz) * 1.75 + Math.abs(fx) * 0.55, h: 0.5 });
+      collider({ x: o.x, z: o.z, w: Math.abs(fz) * wide + Math.abs(fx) * stat, d: Math.abs(fz) * stat + Math.abs(fx) * wide, h: 0.5 * (profile?.widthScale ?? 1) });
     } else {
       const p = at(o);
       root.position.set(p.x, p.y, p.z);
       root.rotationQuaternion = null;
       root.rotation.set(0, yawTo(o.face) + Math.PI, 0);
-      collider({ x: o.x, z: o.z, w: 0.5, d: 0.5, h: 1.75 });
+      collider({ x: o.x, z: o.z, w: 0.5 * (profile?.widthScale ?? 1), d: 0.5 * (profile?.widthScale ?? 1), h: stat });
     }
     const body = attachPatientBody(person, { limbs: false });
     // The sidewalk is only known once the streets round here are built, after the call is loaded.

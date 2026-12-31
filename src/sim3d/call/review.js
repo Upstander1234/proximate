@@ -3,7 +3,7 @@
 // the timeline replay's moments and the story. Pure text: no DOM, no renderer, no
 // physiology, and no judgement, so any platform can draw it its own way.
 
-export const REVIEW_STYLES = ["debrief", "replay", "story"];
+export const REVIEW_STYLES = ["debrief", "replay", "story", "compare"];
 
 export function clockText(sec) {
   const s = Math.max(0, Math.round(sec));

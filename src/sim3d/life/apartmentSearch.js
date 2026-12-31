@@ -25,7 +25,8 @@
 // - Dragging speeds and the time a search takes are gameplay settings with no anchor; each says so.
 
 import { freeAt, reachable, connectedNear, STEP_OVER_H, floorY, leafProps } from "../world/walkUpPlan.js";
-import { walkUpPosture, BODY_HALF, HIP, STATURE } from "../world/walkUpPosture.js";
+import { walkUpPosture, HIP, STATURE } from "../world/walkUpPosture.js";
+import { bodyMetrics, hipHeightFor, statureFor } from "../people/childBody.js";
 
 /** What one, and two, can start sliding. */
 export const SHOVE_ONE_KG = 60, SHOVE_TWO_KG = 120;
@@ -216,6 +217,8 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   staging = { room: "bathroom", posture: "supine" },
   // The patient's rig ("a" or "b"): the two do not have the same hip height.
   build = "a",
+  // The patient's child or elderly body profile, so placement and floor fit follow the smaller body.
+  profile = null,
   // Called when the crew's hands go into a place, before anything about it is said. What happens
   // to a hand that finds a loose needle is the call's business (call/scenePpe.js), not this
   // layer's: all this knows is that the hands went in and whether the clue says there is one.
@@ -233,11 +236,13 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   let shoveJob = null;          // { id, dirX, dirZ, moved }
   let searchJob = null;         // { slot, left, at }
   let dragJob = null;           // { to, left, path }
+  const size = bodyMetrics(profile);
+  const bodyLength = BODY_L * size.heightScale, bodyWidth = BODY_W * size.widthScale;
   // Where the body is, from the scenario's own room and posture rather than always the bathroom
   // floor: of the fifteen calls written for this flat, one is found there. world/walkUpPosture.js
   // works out the point and the facing; onFloor is what decides whether there is anything to drag
   // them off, so a patient already sitting on a sofa is not offered it.
-  const staged = walkUpPosture(plan, staging, build);
+  const staged = walkUpPosture(plan, staging, build, profile);
   const patient = { local: { x: staged.x, z: staged.z }, floor: staged.floor, yaw: staged.yaw,
     onFloor: staged.onFloor, posture: staging.posture, up: staged.up, lying: staged.lying,
     piece: staged.piece };
@@ -375,7 +380,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   function freeStations(at = patient.local, yaw = patient.yaw, floor = patient.floor) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const along = (d, across) => ({ x: at.x + c * d - s * across, z: at.z + s * d + c * across });
-    const half = BODY_L / 2, side = BODY_W / 2 + KNEEL_W / 2;
+    const half = bodyLength / 2, side = bodyWidth / 2 + KNEEL_W / 2;
     const spots = {
       head: along(half + KNEEL_D / 2, 0), feet: along(-(half + KNEEL_D / 2), 0),
       left: along(0, -side), right: along(0, side),
@@ -405,9 +410,9 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
    */
   function bodyFits(at = patient.local, yaw = patient.yaw, floor = patient.floor, clears = STEP_OVER_H) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
-    for (let d = -BODY_L / 2 + 0.12; d <= BODY_L / 2 - 0.12 + 1e-9; d += 0.2) {
+    for (let d = -bodyLength / 2 + 0.12; d <= bodyLength / 2 - 0.12 + 1e-9; d += 0.2) {
       const q = { x: at.x + c * d, z: at.z + s * d };
-      if (!freeAt(plan, floor, q.x, q.z, BODY_W / 2, pieces, clears)) return false;
+      if (!freeAt(plan, floor, q.x, q.z, bodyWidth / 2, pieces, clears)) return false;
     }
     return true;
   }
@@ -503,14 +508,14 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
       // Lying, `local` is the middle of the body and `yaw` is in the floor's own convention
       // (walkUpPosture.js bodyRoot). Sitting, `local` is the hips and `yaw` is the renderer's, facing
       // the way their feet were.
-      const hip = HIP[build] ?? HIP.a, turn = Math.PI / 2 - yaw;
-      const along = hip - (STATURE[build] ?? STATURE.a) / 2;
+      const hip = hipHeightFor(HIP[build] ?? HIP.a, profile), turn = Math.PI / 2 - yaw;
+      const along = hip - statureFor(STATURE[build] ?? STATURE.a, profile) / 2;
       patient.local = { x: local.x + Math.sin(turn) * along, z: local.z + Math.cos(turn) * along };
       patient.yaw = turn;
-      patient.up = BODY_HALF - hip;
+      patient.up = size.bodyHalf - hip;
       patient.posture = "floorSit";
     } else {
-      const s = walkUpPosture(plan, { room: staging.room, posture: to }, build);
+      const s = walkUpPosture(plan, { room: staging.room, posture: to }, build, profile);
       patient.local = { x: s.x, z: s.z };
       patient.yaw = s.yaw;
       patient.up = s.up;
@@ -622,7 +627,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
         // startDragOk and the scene's own menu read to decide what can be done with them next.
         patient.onFloor = true;
         patient.lying = true;
-        patient.up = BODY_HALF;
+        patient.up = size.bodyHalf;
         patient.posture = "supine";
         const place = where === "living" ? "living room" : where;
         if (lowering) {

@@ -45,3 +45,32 @@ export function childProfile(age) {
 export function statureFor(buildStature, profile) {
   return profile ? buildStature * profile.heightScale : buildStature;
 }
+
+/**
+ * The size figures a placement needs, with an adult's defaults so callers can pass null safely.
+ * `hipScale` is the elderly profile's field; child profiles scale hips with height.
+ */
+export function bodyMetrics(profile = null) {
+  return {
+    heightScale: profile?.heightScale ?? 1,
+    widthScale: profile?.widthScale ?? 1,
+    hipScale: profile?.hipScale ?? profile?.heightScale ?? 1,
+    bodyHalf: profile?.bodyHalf ?? ADULT_BODY_HALF,
+  };
+}
+
+/** Hip joint above the root for a rig build whose adult hip is `adultHip`, at this profile's size. */
+export function hipHeightFor(adultHip, profile = null) {
+  return adultHip * bodyMetrics(profile).hipScale;
+}
+
+/**
+ * Root height that seats the hips on a surface at `seatTop` for a rig whose hip joint stands
+ * `adultHip` above the root and whose adult trunk depth is `adultBodyHalf`. The adult baseline is
+ * exactly `seatTop - adultHip`; a smaller body also shifts by its narrower trunk depth so the
+ * thigh rests on the chair seat instead of sinking through it.
+ */
+export function seatedRootY(seatTop, adultHip, profile = null, adultBodyHalf = ADULT_BODY_HALF) {
+  const m = bodyMetrics(profile);
+  return seatTop - adultHip * m.hipScale + (m.bodyHalf - adultBodyHalf);
+}
