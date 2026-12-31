@@ -1,0 +1,215 @@
+diff --git a/FEATURES.md b/FEATURES.md
+index d54fda4e..e8642d0f 100644
+--- a/FEATURES.md
++++ b/FEATURES.md
+@@ -130,8 +130,11 @@ automated tests or still renders, not yet played in a browser or on a phone.
+ - Pause menu, settings, minimap, captions, start menu.
+ - Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
+ - Leave in the pause menu asks before it leaves.
+-- Keys in the pause menu lists the walking, driving and radio keys (with a keyboard), including P to skip the wait for the call to come in.
+-- The character screen's Start button stays fixed at the top of the side panel while the choices scroll below it, in wide and portrait layouts. Not browser-viewed.
++- Keys in the pause menu lists the walking, driving and radio keys (with a keyboard), including P to skip the wait for the call to come in (W012).
++- The character screen's Start button stays fixed at the top of the side panel while the choices scroll below it, in wide and portrait layouts. Not browser-viewed (W010).
++- The speed readout shows 0 mph, never "-0 mph" (W018).
++- Home addresses use a natural home description, such as "two-story home", instead of "(large home)" (W019).
++- "Have your partner drive to the hospital" is offered only when a patient is in the ambulance or loaded on the cot, or when the partner already has the wheel (W007).
+ - Loading screens name the stage (study platform, Dispatch Center, building the call, preparing your character), show a bar that moves with time to 99% and never claims to be finished, the seconds waited, and after 15 seconds a note that the first load is longest. Screen readers hear only the stage and the slow note, with high-contrast and reduced-motion styles. Not browser-viewed.
+ - Story Mode saves and Scope of practice are their own lazy pages, so the start menu does not load the campaign, drug or scope lists until one is opened.
+ - Graphics quality lowers itself when the frame rate stays under 28 fps for two 3-second windows in a row (high to medium to low). It never raises, waits 8 seconds between steps, ignores frames longer than 250 ms, and a new choice in settings starts it over and stays the ceiling. The rule is unit-tested; the one rebuild hitch is not measured on a GPU.
+@@ -162,7 +165,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
+ 
+ - `?onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
+ - Medical Education Mode in 3D: pick any written case (grouped by body system, with search and random), or go on shift. Cases not staged by hand are placed in the flat from their own description. A picked case has the 2D controls over the 3D view (the Full controls button, or K) on the same patient, at the level you choose.
+-- Medical Education Mode search matches title, id, condition key, scenario key and body system, splits camelCase keys into words, prefix-matches every query word, and treats OD and overdose as the same. "overdose" finds the overdose cases; a search with no matches says so.
++- Medical Education Mode search matches title, id, condition key, scenario key and body system, splits camelCase keys into words, prefix-matches every query word, and treats OD and overdose as the same. "overdose" finds the overdose cases; a search with no matches says so (W009).
+ - The call board on the day room wall of EMS Station 1 (Medical Education Mode): build a case from any conditions, age and gender as in the 2D builder, or draw a random, medical or trauma call, or a healthy test patient. On shift, the tones wait until you pick there. Checked in a headless browser only.
+ - The case builder (call board and 2D) offers every condition it can run, grouped, each with a name and a dispatch line: 191 of 192. The 3D call board sets the burned area of a thermal burn (the 2D builder uses 30%).
+ - A built thermal burn shows on the 3D patient: red, blistered skin and scorched clothes over as much of the body as the case says, by the rule of nines (right arm first, then chest, left arm, face, belly, legs, back). Checked in a headless browser only.
+diff --git a/WISHLIST.md b/WISHLIST.md
+index 2e5abf12..ce07f75d 100644
+--- a/WISHLIST.md
++++ b/WISHLIST.md
+@@ -34,7 +34,6 @@ Controls:
+ - Closing that menu does not recapture the mouse.
+ - Releasing Q on nothing leaves the menu open.
+ - Walking and driving can stutter.
+-- "Partner drive to the hospital" shows before there is a patient.
+ - No on screen hint to click to look, or how to answer dispatch.
+ 
+ Menus:
+@@ -45,8 +44,6 @@ Looks:
+ - Stretched trash bins look like white pillars in the front hall.
+ - Grass shows through the hall floor.
+ - Kit bags are plain boxes.
+-- The speed readout can show "-0 mph".
+-- The address says "(large home)".
+ 
+ ## First: finish the move to 3D
+ 
+diff --git a/src/scripts/verifySmallFixes.mjs b/src/scripts/verifySmallFixes.mjs
+new file mode 100644
+index 00000000..f14ce6d6
+--- /dev/null
++++ b/src/scripts/verifySmallFixes.mjs
+@@ -0,0 +1,79 @@
++// verifySmallFixes.mjs: small first-call fixes that can be checked in Node.
++//   W018 speed readout never "-0 mph" (src/sim3d/call/hudText.js)
++//   W019 home addresses use a natural home type, not "(large home)" (src/sim3d/world/maps/cityMap.js)
++//   W007 partner drive is offered only with a patient (src/sim3d/call/partnerDrive.js)
++//   plus the call3d wiring patch and workflow shipped for the runner.
++//   node src/scripts/verifySmallFixes.mjs
++import { readFileSync, existsSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { dirname, join } from "node:path";
++import { MPH } from "../world/units.js";
++import { mphValue, speedMphText } from "../sim3d/call/hudText.js";
++import { partnerDriveOffered } from "../sim3d/call/partnerDrive.js";
++import { buildCityMap } from "../sim3d/world/maps/cityMap.js";
++
++const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
++const src = (rel) => readFileSync(join(ROOT, rel), "utf8");
++
++let pass = 0, fail = 0;
++const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
++const eq = (n, got, want) => check(n, got === want, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
++
++// W018: speed readout is never negative zero.
++eq("stopped shows 0 mph", speedMphText(0), "0 mph");
++eq("a tiny negative speed shows 0 mph, not -0 mph", speedMphText(-0.2), "0 mph");
++eq("another tiny negative speed still shows 0 mph", speedMphText(-0.05), "0 mph");
++eq("the rounded value is never negative zero", Object.is(mphValue(-0.1), -0), false);
++eq("one mile per hour reads 1 mph", speedMphText(MPH), "1 mph");
++eq("reversing at one mile per hour reads -1 mph", speedMphText(-MPH), "-1 mph");
++check("no speed text contains a negative zero", [0, -0.1, -0.2, -0.4, 0.4, MPH].every((s) => !speedMphText(s).startsWith("-0")));
++
++// W019: no address in the city says "(large home)".
++const map = buildCityMap({ seed: 1 });
++const homes = map.buildings.filter((b) => b.type === "house");
++check("the city still has houses", homes.length > 0, String(homes.length));
++check("no address says (large home)", !map.buildings.some((b) => /large home/i.test(b.name ?? "")),
++  map.buildings.find((b) => /large home/i.test(b.name ?? ""))?.name ?? "");
++check("no house use is the placeholder large home", !homes.some((b) => b.use === "large home"));
++check("house descriptions are natural home types", homes.every((b) => !b.use || ["shack", "bungalow", "single family home", "two-story home"].includes(b.use)),
++  [...new Set(homes.map((b) => b.use).filter(Boolean))].join(", "));
++check("the city still has two-story homes", homes.some((b) => b.use === "two-story home"));
++
++// W007: partner drive is offered only with a patient in the rig or loaded on the cot.
++check("not offered at the station before a call", !partnerDriveOffered({ transportPhase: "scene" }));
++check("not offered on scene before a patient is on the cot", !partnerDriveOffered({ transportPhase: "scene", cotHasPatient: false, patientAboard: false }));
++check("not offered while the patient is still on the ground", !partnerDriveOffered({ transportPhase: "scene", cotHasPatient: true, cotSite: "ground" }));
++check("offered when the patient is loaded on the cot in the mount", partnerDriveOffered({ transportPhase: "scene", cotHasPatient: true, cotSite: "mount" }));
++check("offered while the patient is aboard and loading", partnerDriveOffered({ transportPhase: "loading", patientAboard: true }));
++check("offered while transporting with the patient aboard", partnerDriveOffered({ transportPhase: "transporting", patientAboard: true }));
++check("offered while diverted with the patient aboard", partnerDriveOffered({ transportPhase: "diverted", patientAboard: true }));
++check("not offered at the hospital once the patient is off the cot", !partnerDriveOffered({ transportPhase: "handoff", patientAboard: false }));
++check("not offered after the call is cleared", !partnerDriveOffered({ transportPhase: "cleared", patientAboard: true }));
++check("offered to take the wheel back once the partner drives", partnerDriveOffered({ partnerDriving: true, transportPhase: "transporting", patientAboard: true }));
++
++// The two readouts in the code use the checked helper.
++const slice = src("src/sim3d/call/sliceCall.js");
++check("the slice MDT speed readout uses speedMphText", /speedMphText\(Math\.hypot\(amb\.vx, amb\.vy\)\)/.test(slice));
++check("the slice MDT has no raw toFixed(0) mph readout", !/toFixed\(0\)\}\s*mph/.test(slice));
++
++// The call3d patch and its workflow are shipped.
++const patchFile = join(ROOT, "handoff-small-fixes-1/hook-edits-call3d.patch");
++const flowFile = join(ROOT, ".github/workflows/apply-small-fixes-1-wiring.yml");
++check("a small call3d patch and its workflow are shipped", existsSync(patchFile) && existsSync(flowFile));
++if (existsSync(patchFile)) {
++  const p = readFileSync(patchFile, "utf8");
++  check("the patch imports the speed and partner drive helpers", /import \{ speedMphText \} from "\.\.\/call\/hudText\.js"/.test(p)
++    && /import \{ partnerDriveOffered \} from "\.\.\/call\/partnerDrive\.js"/.test(p));
++  check("the patch gates the partner action on partnerDriveOffered", /if \(transport && partnerDriveOffered\(\{/.test(p)
++    && /cotHasPatient: !!cot\?\.state\.patient/.test(p) && /transport\.state\.patientAboard/.test(p));
++  check("the patch uses speedMphText for the HUD speed and drops the raw MPH use", p.includes("+        ? `${speedMphText(veh.forwardSpeed())}")
++    && p.includes("-import { GRAVITY, MPH }") && p.includes("+import { GRAVITY }"));
++}
++if (existsSync(flowFile)) {
++  const f = readFileSync(flowFile, "utf8");
++  check("the workflow applies the patch on fix/small-fixes-1 and commits it", /handoff-small-fixes-1\/hook-edits-call3d\.patch/.test(f)
++    && /ref: fix\/small-fixes-1/.test(f) && /git apply/.test(f) && /git push/.test(f));
++}
++
++console.log(`${pass} passed, ${fail} failed`);
++process.exit(fail ? 1 : 0);
+diff --git a/src/sim3d/call/hudText.js b/src/sim3d/call/hudText.js
+new file mode 100644
+index 00000000..01782f81
+--- /dev/null
++++ b/src/sim3d/call/hudText.js
+@@ -0,0 +1,13 @@
++// hudText.js: small pieces of the 3D HUD and instrument text, kept pure so Node checks can read them.
++import { MPH } from "../../world/units.js";
++
++/** Whole miles per hour from a speed in m/s. Stopped shows 0, never negative zero (W018). */
++export function mphValue(mps) {
++  const n = Math.round((Number(mps) || 0) / MPH);
++  return n === 0 ? 0 : n;
++}
++
++/** The speed readout, for example "0 mph" (W018). */
++export function speedMphText(mps) {
++  return `${mphValue(mps)} mph`;
++}
+diff --git a/src/sim3d/call/partnerDrive.js b/src/sim3d/call/partnerDrive.js
+new file mode 100644
+index 00000000..da95c4f1
+--- /dev/null
++++ b/src/sim3d/call/partnerDrive.js
+@@ -0,0 +1,10 @@
++// partnerDrive.js: when the "have your partner drive to the hospital" action is offered (W007).
++// It is offered only when a patient is in the ambulance, loaded on the cot in the mount, or the
++// partner already has the wheel (so the player can take it back). Never before a patient exists.
++
++export function partnerDriveOffered({ partnerDriving = false, patientAboard = false, transportPhase = null,
++  cotHasPatient = false, cotSite = null } = {}) {
++  if (partnerDriving) return true;
++  if (patientAboard && (transportPhase === "loading" || transportPhase === "transporting" || transportPhase === "diverted")) return true;
++  return !!cotHasPatient && cotSite === "mount" && (transportPhase === "scene" || transportPhase === "loading");
++}
+diff --git a/src/sim3d/call/sliceCall.js b/src/sim3d/call/sliceCall.js
+index 14a42152..504bad49 100644
+--- a/src/sim3d/call/sliceCall.js
++++ b/src/sim3d/call/sliceCall.js
+@@ -6,7 +6,7 @@
+ import { DynamicTexture, StandardMaterial, MeshBuilder, Color3, Vector3, VertexBuffer } from "@babylonjs/core";
+ import { buildRoadGraph, route, tripPolyline } from "../traffic/traffic.js";
+ import { clockHM } from "./callClock.js";
+-import { MPH } from "../../world/units.js";
++import { speedMphText } from "./hudText.js";
+ 
+ 
+ /** Nearest node by straight distance. */
+@@ -159,7 +159,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
+       c.restore();
+     }
+     c.font = "13px sans-serif"; c.fillStyle = "#7FA8B4";
+-    c.fillText(`${(Math.hypot(amb.vx, amb.vy) / MPH).toFixed(0)} mph`, 12, H - 12);
++    c.fillText(speedMphText(Math.hypot(amb.vx, amb.vy)), 12, H - 12);
+     tex.update();
+   }
+ 
+diff --git a/src/sim3d/world/maps/cityMap.js b/src/sim3d/world/maps/cityMap.js
+index 1a0284e2..675dd680 100644
+--- a/src/sim3d/world/maps/cityMap.js
++++ b/src/sim3d/world/maps/cityMap.js
+@@ -388,7 +388,7 @@ const USES = {
+ 
+ // What people live in, by how well-off the block is.
+ const HOUSING = {
+-  house: [["shack", 1.6, 0], ["bungalow", 2, 1], ["single family home", 1, 2.5], ["large home", 0.1, 2]],
++  house: [["shack", 1.6, 0], ["bungalow", 2, 1], ["single family home", 1, 2.5], ["two-story home", 0.1, 2]],
+   apartment: [["single room occupancy", 2, 0], ["fourplex", 1.8, 0.6], ["courtyard apartments", 1, 1.6],
+     ["apartment block", 1, 1.6], ["luxury apartments", 0.05, 1.8]],
+   condo: [["condo block", 1.4, 1.4], ["condo tower", 0.3, 1.6]],
+diff --git a/tools/runNodeTests.mjs b/tools/runNodeTests.mjs
+index e7b8d634..5f7d69d4 100644
+--- a/tools/runNodeTests.mjs
++++ b/tools/runNodeTests.mjs
+@@ -153,6 +153,7 @@ export const ALLOW_LIST = [
+   "verifyFluidsPanel",            // IV fluid panel, review sentence and call3d wiring patch
+   "verifyTestimony",               // witness and caller retelling rules, comparison and refusals (W237)
+   "verifyTestimonyPanel",          // testimony panel, review sentence and call3d wiring patch (W237)
++  "verifySmallFixes",              // small first-call fixes: speed readout, home address, partner drive (W007, W018, W019)
+   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
+   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer
+ ];

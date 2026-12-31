@@ -1,0 +1,51 @@
+diff --git a/src/sim3d/game/call3d.js b/src/sim3d/game/call3d.js
+--- a/src/sim3d/game/call3d.js
++++ b/src/sim3d/game/call3d.js
+@@ -85,6 +85,8 @@
+ import { createCrowd } from "../people/crowd.js";
+ import { createPlacePeople } from "../people/placePeople.js";
+ import { createSliceCall } from "../call/sliceCall.js";
++import { speedMphText } from "../call/hudText.js";
++import { partnerDriveOffered } from "../call/partnerDrive.js";
+ import { linkCall } from "../call/incidentLink.js";
+ import { createCallRadio } from "../../dispatch/radio/callRadio.js";
+ import { createRadioPanel } from "../../dispatch/radio/radioPanel.js";
+@@ -181,7 +183,7 @@
+ import { createCoopSeat } from "../coop/seat.js";
+ import { decodeModelImagesOffThread } from "../render/offThreadImages.js";
+ import { onSceneSpots, parkedPose } from "../call/onScene.js";
+-import { GRAVITY, MPH } from "../../world/units.js";
++import { GRAVITY } from "../../world/units.js";
+ 
+ /**
+  * Start the call. `params` takes the same keys the dev page reads from its query
+@@ -1074,8 +1076,10 @@
+         reason: "Not while the ambulance is rolling.", run: () => toggleFoot() });
+       if (interior && view === "cab") out.push({ id: "seatback", label: "Move to the attendant seat", run: () => { view = "back"; } });
+       if (interior && view === "back") out.push({ id: "seatcab", label: "Move to the driver's seat", run: () => { view = "cab"; } });
+-      if (transport) out.push({ id: "partner", label: () => (partnerDriver ? "Take the wheel back" : "Have your partner drive to the hospital"),
+-        run: () => togglePartnerDriving() });
++      if (transport && partnerDriveOffered({ partnerDriving: !!partnerDriver, patientAboard: transport.state.patientAboard,
++        transportPhase: transport.state.phase, cotHasPatient: !!cot?.state.patient, cotSite: cot?.state.site ?? null }))
++        out.push({ id: "partner", label: () => (partnerDriver ? "Take the wheel back" : "Have your partner drive to the hospital"),
++          run: () => togglePartnerDriving() });
+       // The only way to talk to them from a seat; on foot the player looks at them.
+       if (talk && partnerTalk && !PATROL) out.push({ id: "talk_partner", label: `Talk to ${partner.name}`, run: () => talk.show(mate()) });
+     }
+@@ -3012,7 +3016,6 @@
+       const look = walkUp.labelOf(pickCenter()?.pickedMesh ?? null);
+       apartment.gaze(look?.kind === "prop" ? look.id : null, dtS);
+     }
+-    const mph = veh.forwardSpeed() / MPH;
+     // The instrument panel: what the driver can read without taking their hands off the wheel. On
+     // foot there is nothing to read, so the box goes away rather than sitting there empty.
+     //
+@@ -3023,7 +3026,7 @@
+     if (hud) {
+       const driving = !foot.active;
+       const player = driving
+-        ? `${mph.toFixed(0)} mph  ${odometer.toFixed(1)} mi  ${veh.input.reverse ? "R" : "D"}${controls ? `  lights ${controls.state.lights ? "on" : "off"}  siren ${controls.state.siren}` : ""}`
++        ? `${speedMphText(veh.forwardSpeed())}  ${odometer.toFixed(1)} mi  ${veh.input.reverse ? "R" : "D"}${controls ? `  lights ${controls.state.lights ? "on" : "off"}  siren ${controls.state.siren}` : ""}`
+         : "";
+       const dev = devBridge
+         ? `${call ? `  [${call.state.phase}]` : ""}  Type ${TYPE}  contacts ${veh.state.contacts}  ${view}${freeLook ? "  look" : ""}${hover ? "  [hold] " + hover : ""}${menu.isOpen ? "  ring " + (menu.highlighted ?? "open") : selected ? "  at " + selected : ""}  fps ${engine.getFps().toFixed(0)}`
