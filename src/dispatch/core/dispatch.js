@@ -26,6 +26,7 @@ import { createHospitalBoard } from "../../hospital/status.js";
 import { trafficAt } from "../generate/clock.js";
 import { SIREN_TRAFFIC_SHARE } from "../generate/travel.js";
 import { INCIDENT_TYPES, PRIORITIES, UNIT_KINDS, UNIT_STATUS_LABELS } from "./types.js";
+import { HELICOPTER, airworthiness, airStateName } from "../air/specs.js";
 
 const copy = (x) => (x === undefined ? undefined : structuredClone(x));
 // Reported fields whose key is not the word a person would use.
@@ -47,6 +48,10 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   // so a saved shift restores it without storing anything extra.
   const hospitalBoard = createHospitalBoard(map, { startHour });
   const positions = new Map(), trips = new Map(), arriveListeners = new Set();
+  // Air units carry fuel and maintenance hours. Weather limits are read from the shift's weather.
+  const air = new Map(); // unit id -> { fuelL, maintenanceH, out }
+  const isAirKind = (u) => u?.kind === "helicopter";
+  const freshAir = () => ({ fuelL: HELICOPTER.fuelCapacityL, maintenanceH: 0, out: null });
   let now = saved?.now ?? 0;
 
   const post = (fact, body, t = now) => incident.post(`dispatch.${fact}`, { ...body, t }, t);
@@ -61,9 +66,56 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   for (const u of Object.values(data().roster)) {
     const home = geo.placeOf(unitState(u.id)?.at ?? u.home) ?? geo.placeOf(u.home);
     if (home) positions.set(u.id, { x: home.x, y: home.y });
+    if (isAirKind(u)) air.set(u.id, freshAir());
   }
   for (const [id, p] of saved?.positions ?? []) positions.set(id, { ...p });
   for (const [id, trip] of saved?.trips ?? []) trips.set(id, copy(trip));
+  for (const [id, st] of saved?.air ?? []) if (isAirKind(data().roster[id])) air.set(id, { ...freshAir(), ...copy(st) });
+  // A saved aircraft back at base with low fuel or an inspection due starts out of service.
+  for (const [id, st] of air) {
+    const u = data().roster[id], s = unitState(id);
+    if (!u || !isAirKind(u) || !s || s.at !== u.home || s.status !== "available") continue;
+    const low = st.fuelL <= HELICOPTER.reserveL ? "fuel" : st.maintenanceH >= HELICOPTER.maintenanceLimitH ? "maintenance" : null;
+    if (low) { st.out = low; setStatus(id, "unavailable", { at: s.at }, saved?.now ?? 0); }
+  }
+
+  // ---- Air units ----
+  function airState(unit) {
+    if (!isAirKind(data().roster[unit])) return null;
+    let st = air.get(unit);
+    if (!st) air.set(unit, (st = freshAir()));
+    const check = airworthiness(st, weatherNow());
+    return { ...st, ...check };
+  }
+  function airView(unit) {
+    const st = airState(unit);
+    if (!st) return null;
+    const state = st.out ?? airStateName(st, weatherNow());
+    return {
+      fuelL: Math.round(st.fuelL), fuelFraction: Number((st.fuelL / HELICOPTER.fuelCapacityL).toFixed(3)), reserveL: HELICOPTER.reserveL,
+      maintenanceH: Number(st.maintenanceH.toFixed(2)), maintenanceLimitH: HELICOPTER.maintenanceLimitH,
+      out: st.out, state, flyable: st.ok, reasons: st.reasons, weather: weatherNow(),
+      weatherOk: st.weather.ok, conditions: st.weather.conditions, limits: st.weather.limits,
+    };
+  }
+  /** Fill the tanks at the air base. Returns the air view, or null if the unit is not there. */
+  function refuel(unit, t = now) {
+    const u = need(data().roster, unit, "unit"), s = unitState(unit);
+    if (!isAirKind(u) || trips.has(unit) || s.at !== u.home) return null;
+    const st = air.get(unit) ?? freshAir(); air.set(unit, st);
+    st.fuelL = HELICOPTER.fuelCapacityL; st.out = null;
+    if (s.status === "unavailable") setStatus(unit, "available", { t });
+    return airView(unit);
+  }
+  /** Complete the inspection at the air base and put the aircraft back in service. */
+  function service(unit, t = now) {
+    const u = need(data().roster, unit, "unit"), s = unitState(unit);
+    if (!isAirKind(u) || trips.has(unit) || s.at !== u.home) return null;
+    const st = air.get(unit) ?? freshAir(); air.set(unit, st);
+    st.maintenanceH = 0; st.out = null;
+    if (s.status === "unavailable") setStatus(unit, "available", { t });
+    return airView(unit);
+  }
 
   // Whoever says a unit's status (this file, the 3D call's incidentLink.js, a crew), the incident
   // that unit is on hears it.
@@ -199,9 +251,16 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   const position = (unit) => copy(positions.get(unit) ?? null);
   /** Put a unit where something else is driving it (the player's rig). Cancels its trip. */
   function place(unit, p) { trips.delete(unit); positions.set(unit, { x: p.x, y: p.y }); }
-  /** Drive a unit to a building id (or a point). Returns { etaS, distM }, or null if cut off. */
+  /** Drive or fly a unit to a building id (or a point). Returns { etaS, distM }, or null if cut
+   * off (road closed) or, for the helicopter, below weather limits or not airworthy. */
   function drive(unit, to, { code3 = true } = {}) {
-    need(data().roster, unit, "unit");
+    const u = need(data().roster, unit, "unit");
+    if (isAirKind(u)) {
+      if (!airState(unit).ok) return null;
+      const p = geo.planAir(positions.get(unit), to);
+      trips.set(unit, { to, legs: p.legs, i: 0, s: 0, air: true });
+      return { etaS: p.etaS, distM: p.distM };
+    }
     const p = geo.plan(positions.get(unit), to, { code3 });
     if (!p) return null;
     trips.set(unit, { to, legs: p.legs, i: 0, s: 0 });
@@ -209,6 +268,8 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   }
   const stop = (unit) => trips.delete(unit);
   function eta(unit, to, opts) {
+    const u = data().roster[unit];
+    if (isAirKind(u)) return airState(unit).ok ? geo.planAir(positions.get(unit), to).etaS : null;
     return geo.plan(positions.get(unit), to, opts)?.etaS ?? null;
   }
   /** What is left of a unit's current trip: { to, etaS, points: [{x, y}] }, or null. */
@@ -225,6 +286,16 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     now = t;
     const arrived = [];
     for (const [unit, trip] of trips) {
+      if (trip.air) {
+        // Burn only while airborne: the remaining flight time, never the whole step after landing.
+        const at = trip.legs[trip.i];
+        let remain = at ? (at.len - trip.s) / at.speed : 0;
+        for (const l of trip.legs.slice(trip.i + 1)) remain += l.len / l.speed;
+        const flyDt = Math.min(dt, Math.max(0, remain));
+        const st = air.get(unit) ?? freshAir(); air.set(unit, st);
+        st.fuelL = Math.max(0, st.fuelL - flyDt * HELICOPTER.burnLph / 3600);
+        st.maintenanceH += flyDt / 3600;
+      }
       let left = dt;
       while (trip.i < trip.legs.length) {
         const l = trip.legs[trip.i], rest = (l.len - trip.s) / l.speed;
@@ -239,6 +310,13 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
       if (trip.i >= trip.legs.length) arrived.push({ unit, to: trip.to });
     }
     for (const a of arrived) trips.delete(a.unit);
+    // A helicopter back at base with no fuel reserve or an inspection due goes out of service.
+    for (const a of arrived) {
+      const u = data().roster[a.unit], st = air.get(a.unit);
+      if (!isAirKind(u) || !st || a.to !== u.home) continue;
+      const low = st.fuelL <= HELICOPTER.reserveL ? "fuel" : st.maintenanceH >= HELICOPTER.maintenanceLimitH ? "maintenance" : null;
+      if (low) { st.out = low; if (data().assigned[a.unit] == null) setStatus(a.unit, "unavailable", { at: a.to, t }); }
+    }
     for (const a of arrived) for (const fn of [...arriveListeners]) fn(a, t);
     return arrived;
   }
@@ -249,7 +327,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     const u = data().roster[id];
     if (!u) return null;
     const s = unitState(id);
-    return { ...copy(u), status: s.status, label: UNIT_STATUS_LABELS[s.status], at: s.at, incident: data().assigned[id] ?? null, pos: position(id) };
+    return { ...copy(u), status: s.status, label: UNIT_STATUS_LABELS[s.status], at: s.at, incident: data().assigned[id] ?? null, pos: position(id), air: airView(id) };
   }
   const units = () => Object.keys(data().roster).map(unitView);
   const call = (id) => copy(data().calls[id] ?? null);
@@ -339,7 +417,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
   }
 
   /** The shift as plain JSON-safe data: the incident state, the clock and where every unit is. */
-  const save = () => copy({ incident: incident.snapshot(), now, startHour, weather: weatherNow(), positions: [...positions], trips: [...trips] });
+  const save = () => copy({ incident: incident.snapshot(), now, startHour, weather: weatherNow(), positions: [...positions], trips: [...trips], air: [...air] });
 
   return {
     incident, map, geo, save,
@@ -351,6 +429,7 @@ export function createDispatch({ map, saved = null, incident = createIncident({ 
     ring, answer, hold, hangUp, line, heard,
     create, link, report, note, destination, close,
     assign, unassign, send, status: setStatus, outOfService, inService, mutualAid, released: (s) => RELEASED.includes(s),
+    airStatus: airView, refuel, service,
     radio,
     position, place, drive, stop, eta, tripOf, step, onArrive,
     units, unit: unitView, call, calls, incidents, incidentById, radioLog, recommend: recommendFor,

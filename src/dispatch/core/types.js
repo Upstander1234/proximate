@@ -61,6 +61,7 @@ export const UNIT_KINDS = {
   arff: { name: "Crash", agency: "fire", level: "BLS", equipment: ["Foam turret", "Forcible entry", "Trauma bag"] },
   lifeguardTruck: { name: "Lifeguard", agency: "fire", level: "BLS", equipment: ["Rescue boards", "AED", "Oxygen"] },
   qrv: { name: "QRV", agency: "ems", level: "BLS", equipment: ["AED", "Bag mask", "Oxygen"] },
+  helicopter: { name: "Air Medical", agency: "ems", level: "ALS", equipment: ["Stretcher", "Cardiac monitor", "Ventilator", "Flight medical kit"] },
 };
 
 /** What fills each need in INCIDENT_TYPES, best match first. */

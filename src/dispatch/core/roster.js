@@ -8,15 +8,16 @@ import { assignRoles } from "./crewRoles.js";
 /** The stations round the old core. They are booked first, so their unit numbers never move: saved
  * shifts and the 3D call's Medic 1 go by them. */
 export const CORE_STATIONS = ["ems-1", "ems-2", "ems-3", "fire-1", "fire-2", "fire-3", "police-hq", "police-east", "police-west"];
-// Helicopters, the rescue boat and campus carts are not here: units only drive the roads.
+// The helicopter is here: it flies point to point from the air base. The rescue boat and campus
+// carts are still not booked: they have no unit kind yet.
 const CREW_FROM = {
   ambALS: "ambALS", ambBLS: "ambBLS", engine: "engine", truck: "ladder", rescue: "rescue", patrol: "pd", supervisor: "supervisor",
   heavyRescue: "rescue", hazmat: "engine", swiftwater: "rescue", brush: "engine", waterTender: "engine", arff: "engine",
-  lifeguardTruck: "ambBLS", qrv: "campusEmr",
+  lifeguardTruck: "ambBLS", qrv: "campusEmr", helicopter: "flight",
 };
 
 export function crewFor(kind) {
-  return KINDS[CREW_FROM[kind]].crewFn(MODES.city).map((p) => ({ name: p.name, fullName: p.fullName, level: p.level }));
+  return KINDS[CREW_FROM[kind]].crewFn(MODES.city).map((p) => ({ name: p.name, fullName: p.fullName, level: p.level, ...(p.pilot ? { pilot: true } : {}) }));
 }
 
 export function unitRecord(kind, number, home) {

@@ -131,6 +131,8 @@ export const ALLOW_LIST = [
   "verifyMciIncident",            // mass casualty: incident state, controller and resource board
   "verifyMciResume",              // mass casualty: save, resume, old saves, many casualties
   "verifyMciWiring",              // mass casualty: console desk, shift session and 3D scene boards
+  // Air ambulance (wishlist W201 and W146):
+  "verifyAirAmbulance",           // air unit roster, fuel, maintenance, weather limits, flight and landing zone
 ];
 
 function parseArgs(argv) {

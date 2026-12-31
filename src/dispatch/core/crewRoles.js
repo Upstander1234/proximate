@@ -17,7 +17,14 @@ const levelN = (p) => LEVELS[p?.level]?.n ?? 0;
 export function assignRoles(personnel = []) {
   const crew = (personnel ?? []).filter(Boolean);
   if (!crew.length) return null;
-  const ranked = crew.map((p, i) => ({ p, i, n: levelN(p) })).sort((a, b) => b.n - a.n || a.i - b.i);
+  const pilot = crew.find((p) => p.pilot);
+  // An aircraft has a pilot and a medical crew. The pilot flies; the senior provider runs care.
+  const providers = crew.filter((p) => !p.pilot);
+  const ranked = providers.map((p, i) => ({ p, i, n: levelN(p) })).sort((a, b) => b.n - a.n || a.i - b.i);
+  if (pilot) {
+    const attendant = ranked[0]?.p.name ?? "the attendant";
+    return { attendant, pilot: pilot.name, driver: pilot.name, second: ranked[1]?.p.name ?? null, single: crew.length === 1, names: crew.map((p) => p.name ?? "unnamed") };
+  }
   const attendant = ranked[0].p.name ?? "the attendant";
   const driver = ranked[1]?.p.name ?? attendant;
   return { attendant, driver, single: ranked.length === 1, names: crew.map((p) => p.name ?? "unnamed") };

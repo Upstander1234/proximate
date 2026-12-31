@@ -188,7 +188,28 @@ function AnyUnit({ view, onAssign }) {
 
 const CLOSE_AS = ["Completed", "Cancelled by caller", "Duplicate", "No patient found", "Patient refused"];
 
-export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack }) {
+/** Landing zone work for an air medical call: pick, prepare, light, secure, talk down. */
+function AirLz({ incidentId, air, act }) {
+  const lz = air.lzFor(incidentId);
+  const zones = air.zones(incidentId);
+  const step = (fn) => act(() => { if (!fn()) throw new Error("That landing zone step is not ready."); });
+  const button = (label, fn) => <button type="button" className="dx-btn" onClick={() => step(() => fn(incidentId))}>{label}</button>;
+  return (
+    <div className="dx-pad" style={{ borderTop: "1px solid #263244" }}>
+      <div className="dx-dim">Landing zone: {lz?.zone ? `${lz.zone.name}, ${lz.stage}` : "none selected"}</div>
+      <div className="dx-line" style={{ flexWrap: "wrap", marginTop: 4 }}>
+        {!lz?.zone ? <button type="button" className="dx-btn" disabled={!zones.length} title={zones.length ? "Pick the nearest suitable open ground" : "No suitable landing zone near the scene"} onClick={() => step(() => air.pickZone(incidentId))}>Pick landing zone</button> : null}
+        {lz?.stage === "picked" ? button("Prepare", air.prepareLz) : null}
+        {lz?.stage === "prepared" ? button("Light", air.lightLz) : null}
+        {lz?.stage === "lit" ? button("Secure", air.secureLz) : null}
+        {lz?.stage === "secured" ? button("Talk down", air.talkDown) : null}
+        {lz?.stage === "cleared" ? <span className="dx-lime">Cleared to land</span> : null}
+      </div>
+    </div>
+  );
+}
+
+export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack, air = null }) {
   const [note, setNote] = useState("");
   const inc = incident;
   const unit = (id) => view.units.find((u) => u.id === id);
@@ -232,6 +253,7 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
           )) : null}
           {unsent ? <button type="button" className="dx-btn dx-go" onClick={() => act(() => dispatch.send(inc.id))}>Send units<kbd>F9</kbd></button> : null}
         </div>
+        {air && inc.open && assigned.some((u) => u.kind === "helicopter") ? <AirLz incidentId={inc.id} air={air} act={act} /> : null}
         {plan.reasons?.length ? <p className="dx-dim" style={{ margin: "6px 0 0" }}>{plan.reasons.join(". ")}.</p> : null}
         {plan.priority && plan.priority < inc.priority ? (
           <div className="dx-line" style={{ marginTop: 6 }}>
@@ -336,13 +358,16 @@ export function UnitRoster({ view, selected, onSelect, dispatch, act }) {
             {on ? (
               <span className="dx-dim" style={{ gridColumn: "1 / -1" }}>
                 {u.bound ? `Driving to ${u.bound}. ` : `At ${view.nameOf(u.at ?? u.home)}. `}Station: {view.nameOf(u.home)}.<br />
-                Crew: {u.personnel.map((p) => p.name).join(", ")}.<br />Carries: {u.equipment.join(", ")}.
+                Crew: {u.personnel.map((p) => p.name).join(", ")}.{u.roles?.pilot ? ` Pilot: ${u.roles.pilot}.` : ""}<br />Carries: {u.equipment.join(", ")}.
+                {u.air ? <><br />Air: {u.air.state}. Fuel {Math.round(u.air.fuelFraction * 100)} percent, maintenance {u.air.maintenanceH} of {u.air.maintenanceLimitH} hours. Weather: {u.air.weatherOk ? "within limits" : u.air.reasons.join(", ")}.</> : null}
               </span>
             ) : null}
           </button>
           {on ? (
             <div className="dx-pad dx-sel">
               <button type="button" className="dx-btn" disabled={!!u.incident} title={u.incident ? "This unit is on a call" : undefined} onClick={toggle}>{out ? "Put back in service" : "Take out of service"}</button>
+              {u.air ? <button type="button" className="dx-btn" disabled={!!u.incident} onClick={() => act(() => { if (!dispatch.refuel(u.id)) throw new Error(`${u.callsign} can only refuel at the air base.`); })}>Refuel</button> : null}
+              {u.air ? <button type="button" className="dx-btn" disabled={!!u.incident} onClick={() => act(() => { if (!dispatch.service(u.id)) throw new Error(`${u.callsign} can only be serviced at the air base.`); })}>Service</button> : null}
             </div>
           ) : null}
           </Fragment>
