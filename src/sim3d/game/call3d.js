@@ -204,6 +204,7 @@ import { publicUrl } from "../../publicUrl.js";
 import { createCoopSeat } from "../coop/seat.js";
 import { decodeModelImagesOffThread } from "../render/offThreadImages.js";
 import { onSceneSpots, parkedPose } from "../call/onScene.js";
+import { firstContact } from "../call/reportFields.js";
 import { GRAVITY } from "../../world/units.js";
 
 /**
@@ -283,7 +284,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // runs while the call is built), so reading it during setup never hits a dead zone.
   const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
   const SCEN_KEY = qs.get("scen") ?? (PLAYABLE.includes(qs.get("onscene")) ? qs.get("onscene") : "od");
-  const variantCode = savedCall?.variantCode ?? null;
+  const variantCode = savedCall?.variantCode ?? qs.get("case") ?? null;
   const sc = variantCode
     ? loadScenario(SCEN_KEY, { ...(SCEN_KEY === "od" ? { varyApartment: true } : {}), code: variantCode })
     : loadScenario(SCEN_KEY, SCEN_KEY === "od" ? { varyApartment: true } : undefined);
@@ -3008,6 +3009,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!patientRt) return null;
     const verdict = transportUi?.verdict ?? patientRt.conclude(transportUi?.impression ?? null);
     const kinds = (k) => callEvents.filter((e) => e.kind === k);
+    const disp = kinds("disposition");
+    const dispositionAt = disp.length ? Math.max(...disp.map((e) => e.t ?? 0)) : null;
     return {
       scen: sc.key, title: sc.name, complaint: staging.complaint, kind: patrol ? "patrol" : "ems",
       highAcuity: (sc.S.imps ?? []).some((code) => PI[code]?.base), // as the 2D game marks a call
@@ -3035,6 +3038,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       chart: transportUi?.chartReview ? { score: chartScore(transportUi.chartReview) } : null,
       treatments: [...kinds("dose"), ...kinds("procedure")].map((e) => e.id),
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60),
+      // The daily call's key times (call/dailyCall.js): dispatch, first contact, scene and hospital.
+      dispatchedAt: call?.state.dispatchedAt ?? null,
+      firstContactAt: firstContact(callEvents),
+      arrivedAt: call?.state.arrivedAt ?? patientRt?.state.onSceneAt ?? null,
+      leftAt: transport?.state.departedAt ?? dispositionAt ?? null,
+      hospitalAt: transport?.state.arrivedAt ?? null,
       // A player who reviews calls as a story is not shown a grade between them (shift/shiftPanel.js).
       review: transportUi?.reviewStyle ?? settings.get().callReview,
     };

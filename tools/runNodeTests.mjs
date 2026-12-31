@@ -206,6 +206,9 @@ export const ALLOW_LIST = [
   // Elderly bodies and saving a 3D call (W070, W044):
   "verifyElderlyBody",               // elderly body proportions, stoop, grey hair and skin in 3D calls
   "verifyCallSave",                  // save and resume a 3D call in progress
+  // Skills room and daily call:
+  "verifySkillsRoom",                // quiet practice room: notes and shared hands-on interaction wiring
+  "verifyDailyCall",                 // date-picked daily call, key times, share text and wiring
 ];
 
 function parseArgs(argv) {

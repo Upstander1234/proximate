@@ -8,7 +8,6 @@
 import { onKeysLost } from "../player/keyGuard.js";
 import { bvmQuality, VOL_LO, VOL_HI } from "../../call/bvmQuality.js";
 import { oximeterOffset, oximeterReading, CUFFS } from "../../call/measurement/biases.js";
-import { createManualBp } from "../../call/manualBp.js";
 import { airwayBlockReason } from "../../orderGates.js";
 import { ROLLABLE, ROLL_S, rollBlocked, sideOf } from "../../call/position.js";
 import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
@@ -32,6 +31,7 @@ import { createEars } from "./auscultate3d.js";
 import { createCompressions } from "./compressions.js";
 import { createStrokeCheck } from "./strokeCheck.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
+import { bpGaugeSvg, createManualBpHands } from "../interact/manualBpHands.js";
 
 const REACH_M = 1.8;
 // The bag fills 0.05 every 80 ms while squeezed, the same as the 2D minigame (0.625 per second).
@@ -59,9 +59,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   const dial = document.createElement("div");
   dial.dataset.bpGauge = "1";
   dial.style.cssText = css + "right:14px;bottom:130px;width:170px;display:none";
-  dial.innerHTML = gaugeSvg();
+  dial.innerHTML = bpGaugeSvg();
   document.body.append(feed, ox, dial);
-  const needle = dial.querySelector("[data-needle]");
 
   const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   function note(text) {
@@ -121,62 +120,18 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     addEventListener("keyup", (e) => { if (e.code === "Space" && cpr.on) cpr.up(); }, { signal });
   }
   // Manual blood pressure: a cuff of the size you picked, a bulb (hold H), a valve (hold V, with Shift
-  // wide open), a stethoscope you listen through, and M to note the number under the needle.
-  const cuffState = { bp: null, steth: false, last: 0, beat: 0, beats: 0 };
-  const held = new Set();
-  let audio = null;
-  const tap = () => {
-    cuffState.beats++;
-    const Ctx = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
-    if (!Ctx) return;
-    audio ??= new Ctx();
-    const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
-    osc.frequency.setValueAtTime(85, t); osc.frequency.exponentialRampToValueAtTime(60, t + 0.08);
-    gain.gain.setValueAtTime(0.5, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-    osc.connect(gain).connect(audio.destination); osc.start(t); osc.stop(t + 0.11);
-  };
-  const BP_KEYS = new Set(["KeyH", "KeyV", "ShiftLeft", "ShiftRight"]);
-  const markBp = () => {
-    if (!cuffState.bp) return;
-    const before = cuffState.bp.reading();
-    cuffState.bp.mark();
-    const r = cuffState.bp.reading();
-    if (r && !before) {
-      measured.bp = { value: r, at: now() };
-      note(`Blood pressure ${r} by cuff and stethoscope.`);
-    }
-  };
+  // wide open), a stethoscope you listen through, and M to note the number under the needle. The
+  // same interaction lives in ../interact/manualBpHands.js, which the skills room uses too.
+  const bpHands = createManualBpHands({
+    signal, now, dial, poss, getVitals: () => runtime.vitals,
+    say: (text) => note(text),
+    record: (kind, extra) => record(kind, extra),
+    onReading: (r) => { measured.bp = { value: r, at: now() }; note(`Blood pressure ${r} by cuff and stethoscope.`); },
+  });
+  const { put: putCuff, remove: removeCuff, update: updateBp } = bpHands;
   if (typeof addEventListener === "function") {
-    addEventListener("keydown", (e) => {
-      if (BP_KEYS.has(e.code)) held.add(e.code);
-      if (e.code === "KeyM" && !e.repeat) markBp();
-    }, { signal });
-    addEventListener("keyup", (e) => held.delete(e.code), { signal });
     // A release that will never arrive: let the bulb and valve go, and drop a half-made squeeze.
-    onKeysLost(() => { held.clear(); if (!bag.helper) bag.down = null; }, { signal });
-  }
-  const removeCuff = () => {
-    cuffState.bp = null; dial.style.display = "none";
-    note("Cuff off."); record("detach", { id: "bpcuff" });
-  };
-  const putCuff = (size) => {
-    cuffState.bp = createManualBp(size); cuffState.last = now(); dial.style.display = "block";
-    note(`${size[0].toUpperCase()}${size.slice(1)} cuff (${CUFFS[size].w} x ${CUFFS[size].l} cm) on ${poss} left upper arm.`);
-    record("attach", { id: "bpcuff", size });
-  };
-  function updateBp() {
-    const bp = cuffState.bp;
-    if (!bp) return;
-    const t = now(), dt = Math.max(0, Math.min(1, t - cuffState.last));
-    cuffState.last = t;
-    if (held.has("KeyH")) bp.pump(dt);
-    else if (held.has("KeyV")) bp.release(dt, held.has("ShiftLeft") || held.has("ShiftRight"));
-    needle.setAttribute("transform", `rotate(${-150 + bp.pressure} 85 85)`);
-    const v = runtime.vitals;
-    if (cuffState.steth && v.hr > 0 && t - cuffState.beat >= 60 / v.hr) {
-      cuffState.beat = t;
-      if (bp.audible(v)) tap();
-    }
+    onKeysLost(() => { if (!bag.helper) bag.down = null; }, { signal });
   }
 
   // The hands-on assessment. Every finding is the 2D exam library's, run through
@@ -217,14 +172,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       note(oxState.on ? `Pulse oximeter on ${poss} right index finger.` : "Pulse oximeter off.");
       record(oxState.on ? "attach" : "detach", { id: "pulseox" });
     } },
-    { id: "cuff", label: () => (cuffState.bp ? "Take the cuff off" : `Blood pressure cuff on ${poss} arm`),
+    { id: "cuff", label: () => (bpHands.cuffed ? "Take the cuff off" : `Blood pressure cuff on ${poss} arm`),
       // Which size is the player's call, from the arm in front of them.
-      children: () => (cuffState.bp ? [{ id: "cuff_off", label: "Take it off", run: removeCuff }]
+      children: () => (bpHands.cuffed ? [{ id: "cuff_off", label: "Take it off", run: removeCuff }]
         : Object.keys(CUFFS).map((k) => ({ id: `cuff_${k}`, label: `${k === "small" ? "Small adult" : k === "large" ? "Large adult" : "Adult"} cuff`, run: () => putCuff(k) }))) },
-    { id: "steth", label: () => (cuffState.steth ? `Stethoscope off ${poss} arm` : `Stethoscope to the crook of ${poss} elbow`), run: () => {
-      cuffState.steth = !cuffState.steth;
-      note(cuffState.steth ? `Stethoscope bell in the crook of ${poss} left elbow.` : "Stethoscope away.");
-    } },
+    { id: "steth", label: () => (bpHands.steth ? `Stethoscope off ${poss} arm` : `Stethoscope to the crook of ${poss} elbow`), run: () => bpHands.toggleSteth() },
     { id: "bvm", label: () => (bag.on ? "Take the mask off" : `Bag-valve-mask on ${poss} face`), run: () => {
       // Somebody awake and breathing well enough will not take a mask: the 2D game's own gate.
       const why = bag.on ? null : airwayBlockReason("bvm", { v: runtime.vitals, measuredSpo2: measured.spo2?.value });
@@ -763,7 +715,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     /** A partner put a device on: it is the same device, with the same error and delay. */
     deviceOn(id) {
       if (id === "pulseox" && !oxState.on) ACTIONS.find((a) => a.id === "ox").raw(); // the partner's hands, not the player's
-      if (id === "bpcuff" && !cuffState.bp) putCuff("adult");
+      if (id === "bpcuff" && !bpHands.cuffed) putCuff("adult");
     },
     /** A reading the partner called out goes on the same record as the player's own. */
     heard(readings) { for (const [k, value] of Object.entries(readings)) measured[k] = { value, at: now() }; },
@@ -788,7 +740,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     },
     bvm3d: null,
     /** What the hands are doing right now, for the animation. */
-    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, bagHelper: bag.on && bag.helper, gloves: ppe.gloves, compressing: cpr.on, push: cpr.push, airway: airwayHold, rolling: roll && roll.target, rollSide: roll && (sideOf(roll.target) ?? sideOf(runtime.position)) }; },
+    get hands() { return { ox: oxState.on, ...bpHands.hands, squeezing: bag.on && bag.down != null, bagHelper: bag.on && bag.helper, gloves: ppe.gloves, compressing: cpr.on, push: cpr.push, airway: airwayHold, rolling: roll && roll.target, rollSide: roll && (sideOf(roll.target) ?? sideOf(runtime.position)) }; },
     /**
      * Which way up the body is, and how far through a roll. people/peopleAnim.js turns the body by
      * `lean`; nothing else needs to know. `rollTick` is driven by game/call3d.js each frame.
@@ -813,20 +765,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     /** Where the exam has them sat forward, or null; game/call3d.js sits the body up to match. */
     get satForward() { return exam.satForward; },
     /** For checks: cuff pressure, what has been marked, and how many sounds have played. */
-    get bp() { return cuffState.bp && { pressure: cuffState.bp.pressure, ...cuffState.bp.marks, beats: cuffState.beats }; },
-    dispose() { feed.remove(); ox.remove(); dial.remove(); audio?.close(); } };
+    get bp() { return bpHands.value; },
+    dispose() { feed.remove(); ox.remove(); dial.remove(); bpHands.dispose(); } };
   return api;
-}
-
-/** A dial from 0 to 300 mmHg over 300 degrees, ticked every 10 and numbered every 40. */
-function gaugeSvg() {
-  const at = (mmHg, r) => { const a = (mmHg - 150) * Math.PI / 180; return [85 + r * Math.sin(a), 85 - r * Math.cos(a)]; };
-  let marks = "";
-  for (let p = 0; p <= 300; p += 2) {
-    const [x1, y1] = at(p, 78), [x2, y2] = at(p, p % 20 === 0 ? 66 : p % 10 === 0 ? 70 : 74);
-    marks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1b2226" stroke-width="${p % 20 === 0 ? 1.6 : 0.6}"/>`;
-    if (p % 40 === 0) { const [x, y] = at(p, 55); marks += `<text x="${x}" y="${y + 3}" font-size="9" text-anchor="middle" fill="#1b2226">${p}</text>`; }
-  }
-  return `<svg viewBox="0 0 170 170" width="170" height="170"><circle cx="85" cy="85" r="83" fill="#e9ecea" stroke="#2d3a40" stroke-width="3"/>${marks}
-    <line data-needle x1="85" y1="85" x2="85" y2="14" stroke="#b3261e" stroke-width="2" transform="rotate(-150 85 85)"/><circle cx="85" cy="85" r="5" fill="#2d3a40"/></svg>`;
 }

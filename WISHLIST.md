@@ -75,8 +75,6 @@ in this order:
 
 ### Feel of a call
 - Every procedure: your own hands, sounds, no prompts, mistakes matter. (The procedures already done by hand in 3D now have sounds; a new one brings its own.)
-- A skills room: practice one hands-on procedure outside a call.
-- A daily call that is the same for everyone, with a score to compare. Send a friend your grade and key times.
 
 ### Phone and iPad
 - Lighter models and faster loading. Models are compressed at build time; storing geometry as integers would roughly halve them again (144 MB in a trial) but changes node transforms and vertex types that the outfit, burn, hair and shears code rely on. WebP textures download smaller but use the same graphics memory.
