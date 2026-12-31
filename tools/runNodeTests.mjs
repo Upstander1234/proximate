@@ -140,6 +140,8 @@ export const ALLOW_LIST = [
   "verifyApparatusWiring",        // apparatus wired into fireground, session, radio and UI
   "verifyExtrication",            // scoop, board, head blocks, straps, vacuum mattress and KED rules
   "verifyExtricationPanel",       // extrication panel, review sentence and call3d wiring patch
+  "verifyFluids",                 // IV fluid bags, tubing, priming, drip, pressure bag and reset rules
+  "verifyFluidsPanel",            // IV fluid panel, review sentence and call3d wiring patch
 ];
 
 function parseArgs(argv) {

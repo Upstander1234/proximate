@@ -25,6 +25,10 @@ export const LOOSE = {
   ked: { w: 0.42, h: 0.6, d: 0.16, mass: 7 },
   headBlocks: { w: 0.36, h: 0.16, d: 0.2, mass: 1.5 },
   strapsPouch: { w: 0.26, h: 0.14, d: 0.18, mass: 2.5 },
+  // IV fluid line (ems/fluids/devices.js): sizes match sim3d/equipment/fluidsView.js.
+  ivBag: { w: 0.17, h: 0.3, d: 0.08, mass: 1.06 },
+  ivTubing: { w: 0.06, h: 0.6, d: 0.06, mass: 0.12 },
+  ivPressureBag: { w: 0.21, h: 0.35, d: 0.11, mass: 0.45 },
 };
 
 /** What the hands are finished with, at real size (world/spentItems.js). [A] */
