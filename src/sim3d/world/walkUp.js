@@ -175,7 +175,9 @@ export function buildWalkUp(ctx, plan) {
   for (const [floorKey, list] of Object.entries(plan.floors)) {
     const y = floorY(Number(floorKey));
     list.forEach((f, i) => {
-      box("finish", f.x0 + 0.04, f.x1 - 0.04, f.z0 + 0.04, f.z1 - 0.04, y, y + FLOOR_TOP + 0.0015 * i,
+      // Full rects, not inset: the hall, landing and half-landing patches meet edge to edge on
+      // the ground floor, and an inset left seams of bare ground between them.
+      box("finish", f.x0, f.x1, f.z0, f.z1, y, y + FLOOR_TOP + 0.0015 * i,
         `floor_${f.mat}`, FLOOR_HEX[f.mat] ?? C.wall, false);
     });
   }

@@ -27,7 +27,7 @@
 // Where a run of identical units is what a real room has (a wall cabinet over a counter, two bins
 // inside a street door), the model is tiled along the box's width, which is both what the thing
 // looks like and what keeps the distortion down.
-import { LoadAssetContainerAsync, TransformNode, Vector3 } from "@babylonjs/core";
+import { LoadAssetContainerAsync, TransformNode, Vector3, Color3 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { MODELS, CLUE_PROPS, CABINETS, cabinetStockFile, clueShows } from "./walkUpPropModels.js";
 import { publicUrl } from "../../publicUrl.js";
@@ -49,7 +49,7 @@ export async function dressWalkUp(scene, walkUp) {
   };
   const byId = new Map(walkUp.plan.props.map((q) => [q.id, q]));
   let dressed = 0;
-  for (const [id, [file, yawDeg, tiles]] of Object.entries(MODELS)) {
+  for (const [id, [file, yawDeg, tiles, style = {}]] of Object.entries(MODELS)) {
     const q = byId.get(id), host = walkUp.propMeshes.get(id);
     if (!q || !host) continue;
     let container;
@@ -75,19 +75,27 @@ export async function dressWalkUp(scene, walkUp) {
       fit.position.set(-q.w / 2 + tileW * (i + 0.5), -q.h / 2, 0);
       const scaler = new TransformNode(`scale_${id}${i}`, scene);
       scaler.parent = fit;
-      scaler.scaling.set(
-        (across ? q.d : tileW) / ext.x,
-        q.h / ext.y,
-        (across ? tileW : q.d) / ext.z,
-      );
+      const fitScale = [(across ? q.d : tileW) / ext.x, q.h / ext.y, (across ? tileW : q.d) / ext.z];
+      const k = style.uniform ? Math.min(...fitScale) : null;
+      scaler.scaling.set(k ?? fitScale[0], k ?? fitScale[1], k ?? fitScale[2]);
       m.parent = scaler;
       // Centered across, and standing on the box's floor rather than sunk through it.
       const mid = b.min.add(b.max).scale(0.5);
       m.position.subtractInPlace(new Vector3(mid.x, b.min.y, mid.z));
       // The model is what the player points at now, so it carries the piece's own label.
+      const tint = style.tint ? Color3.FromHexString(style.tint) : null;
+      const done = new Set();
       for (const mesh of m.getChildMeshes()) {
         mesh.isPickable = true;
         mesh.metadata = { ...mesh.metadata, prop: id, look: q.look ?? null };
+        if (tint && mesh.material && !done.has(mesh.material)) {
+          done.add(mesh.material);
+          mesh.material = mesh.material.clone(`${mesh.material.name}_${id}`);
+          if (mesh.material.albedoColor) mesh.material.albedoColor = tint;
+          if (mesh.material.diffuseColor) mesh.material.diffuseColor = tint;
+          mesh.material.roughness = 0.85;
+          mesh.material.metallic = 0;
+        }
       }
     }
     // The box stays: it is still the collider, and shoving still moves it and the model with it.

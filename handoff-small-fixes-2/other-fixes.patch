@@ -1,0 +1,345 @@
+diff --git a/FEATURES.md b/FEATURES.md
+index e8642d0f..0e5bc08b 100644
+--- a/FEATURES.md
++++ b/FEATURES.md
+@@ -135,6 +135,11 @@ automated tests or still renders, not yet played in a browser or on a phone.
+ - The speed readout shows 0 mph, never "-0 mph" (W018).
+ - Home addresses use a natural home description, such as "two-story home", instead of "(large home)" (W019).
+ - "Have your partner drive to the hospital" is offered only when a patient is in the ambulance or loaded on the cot, or when the partner already has the wheel (W007).
++- Letting go of the interaction menu key with nothing under the mouse closes the menu (W005).
++- Closing the interaction menu takes the mouse back for looking around (W004).
++- Aiming slightly off the patient still opens the patient's interaction menu, not only the bags (W003).
++- The two trash bins in the walk-up's front hall scale evenly and are tinted dark gray, so they look like bins rather than white pillars (W015).
++- The walk-up's floor finishes cover their whole plan rectangles, so no ground shows through the front hall floor (W016).
+ - Loading screens name the stage (study platform, Dispatch Center, building the call, preparing your character), show a bar that moves with time to 99% and never claims to be finished, the seconds waited, and after 15 seconds a note that the first load is longest. Screen readers hear only the stage and the slow note, with high-contrast and reduced-motion styles. Not browser-viewed.
+ - Story Mode saves and Scope of practice are their own lazy pages, so the start menu does not load the campaign, drug or scope lists until one is opened.
+ - Graphics quality lowers itself when the frame rate stays under 28 fps for two 3-second windows in a row (high to medium to low). It never raises, waits 8 seconds between steps, ignores frames longer than 250 ms, and a new choice in settings starts it over and stays the ceiling. The rule is unit-tested; the one rebuild hitch is not measured on a GPU.
+diff --git a/WISHLIST.md b/WISHLIST.md
+index ce07f75d..d6e3e8c6 100644
+--- a/WISHLIST.md
++++ b/WISHLIST.md
+@@ -30,9 +30,6 @@ been rechecked since.
+ - A full replay of the first call through to the chart, noting every problem.
+ 
+ Controls:
+-- Aiming slightly off the patient, holding Q offers only the bags.
+-- Closing that menu does not recapture the mouse.
+-- Releasing Q on nothing leaves the menu open.
+ - Walking and driving can stutter.
+ - No on screen hint to click to look, or how to answer dispatch.
+ 
+@@ -41,8 +38,6 @@ Menus:
+ 
+ Looks:
+ - About 36 frames per second at the station.
+-- Stretched trash bins look like white pillars in the front hall.
+-- Grass shows through the hall floor.
+ - Kit bags are plain boxes.
+ 
+ ## First: finish the move to 3D
+diff --git a/src/scripts/verifyMedicalMenu.mjs b/src/scripts/verifyMedicalMenu.mjs
+index c8397253..5fcce19d 100644
+--- a/src/scripts/verifyMedicalMenu.mjs
++++ b/src/scripts/verifyMedicalMenu.mjs
+@@ -354,7 +354,7 @@ check("one tap of Q closes a pinned ring", !flat.isOpen);
+ pinned(); key("keydown", "KeyQ"); flat.hover("Sound the air horn"); key("keyup", "KeyQ");
+ check("holding Q on a pinned ring takes the entry the mouse is moved to", !flat.isOpen && horn === 2);
+ key("keydown", "KeyQ"); key("keyup", "KeyQ");
+-check("a tap with nothing under the mouse still pins a ring that was closed", flat.isOpen);
++check("letting go of the key with nothing under the mouse closes the ring", !flat.isOpen);
+ flat.dispose();
+ ring.dispose();
+ 
+diff --git a/src/scripts/verifySmallFixes2.mjs b/src/scripts/verifySmallFixes2.mjs
+new file mode 100644
+index 00000000..fd78efa8
+--- /dev/null
++++ b/src/scripts/verifySmallFixes2.mjs
+@@ -0,0 +1,140 @@
++// verifySmallFixes2.mjs: small first-call fixes that can be checked in Node.
++//   W005 letting go of Q with nothing under the mouse closes the interaction menu
++//   W004 closing the menu calls onClosed so the call can take the mouse back
++//   W003 aim near the patient counts as aiming at the patient (src/sim3d/call/aimAssist.js)
++//   W015 the hall bins scale evenly and are tinted (src/sim3d/world/walkUpPropModels.js)
++//   W016 the walk-up floor finishes cover their full rectangles, with no seams of ground
++//   plus the call3d handoff patch and workflow shipped for the runner.
++//   node src/scripts/verifySmallFixes2.mjs
++import { readFileSync, existsSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { dirname, join } from "node:path";
++import { rayBoxT, pointOnRay, PATIENT_AIM_MARGIN, PATIENT_AIM_RANGE } from "../sim3d/call/aimAssist.js";
++import { MODELS } from "../sim3d/world/walkUpPropModels.js";
++
++const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
++const src = (rel) => readFileSync(join(ROOT, rel), "utf8");
++
++let pass = 0, fail = 0;
++const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
++const eq = (n, got, want) => check(n, got === want, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
++
++// ---- W003: aim close to the patient -------------------------------------------
++{
++  const min = { x: -0.3, y: 0, z: -0.9 }, max = { x: 0.3, y: 0.25, z: 0.9 };
++  const origin = { x: 0, y: 0.12, z: 3 };
++  const forward = { x: 0, y: 0, z: -1 };
++  // Dead on the box.
++  check("a ray through the patient box hits it", rayBoxT(origin, forward, min, max, 0) !== null);
++  // Slightly off to the side: misses the box itself, hits the grown box.
++  const offOrigin = { x: 0.45, y: 0.12, z: 3 };
++  const straight = rayBoxT(offOrigin, forward, min, max, 0);
++  const helped = rayBoxT(offOrigin, forward, min, max, PATIENT_AIM_MARGIN);
++  check("a ray just off the body misses the bare box", straight === null, String(straight));
++  check("and the same ray hits with aim help", helped !== null && helped > 0, String(helped));
++  // Clear miss stays a miss.
++  const away = { x: 0, y: 0, z: 1 };
++  check("aiming the other way is still a miss", rayBoxT(origin, away, min, max, PATIENT_AIM_MARGIN) === null);
++  // Behind the camera is not a hit.
++  check("a box behind the ray is not a hit", rayBoxT({ x: 0, y: 0.12, z: -5 }, forward, min, max, PATIENT_AIM_MARGIN) === null);
++  check("the hit point is on the ray at that distance", (() => {
++    const p = pointOnRay(offOrigin, forward, helped);
++    return Math.abs((p.x - offOrigin.x) * forward.x + (p.y - offOrigin.y) * forward.y + (p.z - offOrigin.z) * forward.z - helped) < 1e-9;
++  })());
++  check("the aim margin is small enough to stay near the patient", PATIENT_AIM_MARGIN > 0.1 && PATIENT_AIM_MARGIN <= 0.5, String(PATIENT_AIM_MARGIN));
++  check("the aim help reach is a few steps at most", PATIENT_AIM_RANGE >= 2 && PATIENT_AIM_RANGE <= 5, String(PATIENT_AIM_RANGE));
++}
++
++// ---- W005 and W004: the interaction ring --------------------------------------
++{
++  const listeners = {};
++  const el = (tag) => {
++    const e = {
++      tag, style: { cssText: "" }, dataset: {}, children: [], textContent: "", type: "",
++      clientWidth: 1600, clientHeight: 900, on: {}, parent: null,
++      append(...c) { for (const x of c) { x.parent = e; e.children.push(x); } },
++      remove() { const p = e.parent; if (p) p.children.splice(p.children.indexOf(e), 1); e.parent = null; },
++      addEventListener(type, fn) { (e.on[type] ??= []).push(fn); },
++      querySelector() { return { setAttribute() {} }; },
++    };
++    return e;
++  };
++  globalThis.document = { body: el("body"), createElement: el, pointerLockElement: null, exitPointerLock() {} };
++  globalThis.addEventListener = (type, fn) => { (listeners[type] ??= []).push(fn); };
++  const { createInteraction } = await import("../sim3d/ui/interact.js");
++
++  let closed = 0, ran = 0, callsAfterClose = [];
++  const ring = createInteraction({ host: globalThis.document.body, onClosed: () => { closed++; callsAfterClose.push(ran); } });
++  ring.addProvider(() => [{ id: "horn", label: "Sound the air horn", run: () => { ran++; } },
++    { id: "siren", label: "Siren: off", children: () => [{ id: "siren_off", label: "Off", run() {} }] }]);
++
++  // W005: held open, nothing hovered, release -> closed.
++  ring.open({}, "Light and siren head");
++  const tookNothing = ring.release();
++  check("releasing the key with nothing highlighted takes nothing", tookNothing === false);
++  check("and closes the ring instead of leaving it open", !ring.isOpen);
++  check("closing calls onClosed once", closed === 1, String(closed));
++
++  // Hovering an entry still commits on release, and onClosed runs after the entry.
++  ring.open({}, "Light and siren head");
++  ring.hover("Sound the air horn");
++  const took = ring.release();
++  check("releasing the key on an entry still runs it", took === true && ran === 1 && !ring.isOpen);
++  check("onClosed runs after the entry has run", callsAfterClose.at(-1) === 1, JSON.stringify(callsAfterClose));
++
++  // A branch still pins until a child is chosen.
++  ring.open({}, "Light and siren head");
++  ring.hover("Siren");
++  check("releasing over a branch leaves the ring open for its children", ring.release() === false && ring.isOpen);
++  ring.close();
++  check("closing a pinned ring calls onClosed too", closed === 3, String(closed));
++
++  // A pinned ring (held false) does not close on a stray release call.
++  ring.open({}, "Light and siren head", { held: false });
++  check("a pinned ring stays open when release is called while not held", ring.release() === false && ring.isOpen);
++  ring.close();
++
++  // source: the call3d patch recaptures the mouse and has aim help.
++  const patchFile = join(ROOT, "handoff-small-fixes-2/hook-edits-call3d.patch");
++  const flowFile = join(ROOT, ".github/workflows/apply-small-fixes-2-wiring.yml");
++  check("a small call3d patch and its workflow are shipped", existsSync(patchFile) && existsSync(flowFile));
++  if (existsSync(patchFile)) {
++    const p = readFileSync(patchFile, "utf8");
++    check("the patch imports the aim helper", /import \{ rayBoxT, pointOnRay, PATIENT_AIM_MARGIN, PATIENT_AIM_RANGE \} from "\.\.\/call\/aimAssist\.js"/.test(p));
++    check("the patch checks the patient box when the crosshair is near the patient",
++      /rayBoxT\(ray\.origin, ray\.direction, b\.min, b\.max, PATIENT_AIM_MARGIN\)/.test(p)
++      && /PATIENT_AIM_RANGE/.test(p) && /isUnder\(mesh, scenePeople\.patient\.root\)/.test(p));
++    check("the patch passes onClosed to the ring and recaptures the pointer lock",
++      /onClosed: \(\) => recaptureMouse\(\)/.test(p) && /requestPointerLock/.test(p)
++      && /lockedBeforeMenu/.test(p));
++    check("the patch records the lock before opening the ring", /lockedBeforeMenu = document\.pointerLockElement === canvas/.test(p));
++  }
++  if (existsSync(flowFile)) {
++    const f = readFileSync(flowFile, "utf8");
++    check("the workflow applies the patch on fix/small-fixes-2 and commits it",
++      /handoff-small-fixes-2\/hook-edits-call3d\.patch/.test(f)
++      && /ref: fix\/small-fixes-2/.test(f) && /git apply/.test(f) && /git push/.test(f));
++  }
++  ring.dispose();
++}
++
++// ---- W015: the hall bins ------------------------------------------------------
++{
++  const row = MODELS.binsHall;
++  check("the hall bins use the uniform scale option", row?.[3]?.uniform === true);
++  check("and a dark tint", row?.[3]?.tint === "#4A5054");
++  const props = src("src/sim3d/world/walkUpProps.js");
++  check("walkUpProps scales uniformly when asked", /style\.uniform \? Math\.min\(\.\.\.fitScale\)/.test(props));
++  check("walkUpProps applies the tint to the model's material", /albedoColor = tint/.test(props));
++}
++
++// ---- W016: no seams in the walk-up floor --------------------------------------
++{
++  const walkUp = src("src/sim3d/world/walkUp.js");
++  check("walk-up floor finishes span their whole plan rect",
++    /box\("finish", f\.x0, f\.x1, f\.z0, f\.z1,/.test(walkUp)
++    && !/box\("finish", f\.x0 \+ 0\.04/.test(walkUp));
++}
++
++console.log(`${pass} passed, ${fail} failed`);
++process.exit(fail ? 1 : 0);
+diff --git a/src/scripts/verifyWalkUpProps.mjs b/src/scripts/verifyWalkUpProps.mjs
+index 122c39e4..74e4ef54 100644
+--- a/src/scripts/verifyWalkUpProps.mjs
++++ b/src/scripts/verifyWalkUpProps.mjs
+@@ -42,14 +42,25 @@ check("the walk-up plan builds", !!plan);
+ const byId = new Map(plan.props.map((q) => [q.id, q]));
+ 
+ for (const [id, row] of Object.entries(MODELS)) {
+-  const q = byId.get(id);
++  const q = byId.get(id), style = row[3] ?? {};
+   check(`${id} is a piece the plan actually has`, !!q);
+   if (!q) continue;
+   check(`${id}'s model file is on disk`, existsSync(file(row[0])), `${row[0]}.glb`);
+   if (!existsSync(file(row[0]))) continue;
+-  const { spread } = fit(q, row);
+-  check(`${id} fills its box without reading as the wrong object`, spread <= MAX_DISTORTION + 1e-9,
+-    `${(spread * 100).toFixed(0)}% of ${(MAX_DISTORTION * 100).toFixed(0)}%  (${row[0]})`);
++  const { s, spread } = fit(q, row);
++  if (style.uniform) {
++    // Even scaling: one factor on all three axes, inside the box on every axis.
++    const k = Math.min(...s), [ex, ey, ez] = extentOf(row[0]);
++    const tileW = q.w / row[2];
++    check(`${id} scales evenly without stretching`, k > 0
++      && k * ex <= (row[1] % 180 !== 0 ? q.d : tileW) + 1e-6
++      && k * ey <= q.h + 1e-6 && k * ez <= (row[1] % 180 !== 0 ? tileW : q.d) + 1e-6,
++      `${k.toFixed(2)} on all axes`);
++    check(`${id} is tinted so it does not read as a pale pillar`, typeof style.tint === "string" && /^#[0-9A-Fa-f]{6}$/.test(style.tint), style.tint ?? "none");
++  } else {
++    check(`${id} fills its box without reading as the wrong object`, spread <= MAX_DISTORTION + 1e-9,
++      `${(spread * 100).toFixed(0)}% of ${(MAX_DISTORTION * 100).toFixed(0)}%  (${row[0]})`);
++  }
+   check(`${id} is tiled a whole number of times`, Number.isInteger(row[2]) && row[2] >= 1, `x${row[2]}`);
+   check(`${id} is turned by right angles`, row[1] === 0 || row[1] === 90 || row[1] === 180, `yaw ${row[1]}`);
+ }
+diff --git a/src/sim3d/call/aimAssist.js b/src/sim3d/call/aimAssist.js
+new file mode 100644
+index 00000000..90592c07
+--- /dev/null
++++ b/src/sim3d/call/aimAssist.js
+@@ -0,0 +1,38 @@
++// aimAssist.js: the interaction ring's aim help, as plain numbers so it checks in Node.
++//
++// The ring's target is the first mesh under the screen center. On a patient that is exact to
++// the pixel, so a crosshair a few centimeters off the body lands on the floor or the wall and
++// the patient's own actions never appear. This tests the aim ray against the patient's bounding
++// box grown by a small margin, so "close to the patient" counts as on the patient.
++//
++// Ray and box are plain { x, y, z } objects; dir must be a unit vector.
++
++/** The distance along the ray to the box grown by `margin`, or null when the ray misses it. */
++export function rayBoxT(origin, dir, min, max, margin = 0) {
++  let near = -Infinity, far = Infinity;
++  for (const a of ["x", "y", "z"]) {
++    const o = origin[a], d = dir[a], lo = min[a] - margin, hi = max[a] + margin;
++    if (Math.abs(d) < 1e-9) {
++      if (o < lo || o > hi) return null;
++      continue;
++    }
++    let t1 = (lo - o) / d, t2 = (hi - o) / d;
++    if (t1 > t2) [t1, t2] = [t2, t1];
++    if (t1 > near) near = t1;
++    if (t2 < far) far = t2;
++    if (near > far) return null;
++  }
++  if (far < 0) return null;
++  return near >= 0 ? near : far;
++}
++
++/** A point on the ray at distance `t`. */
++export function pointOnRay(origin, dir, t) {
++  return { x: origin.x + dir.x * t, y: origin.y + dir.y * t, z: origin.z + dir.z * t };
++}
++
++/** How far off the body still counts as aiming at the patient, in meters. [A] */
++export const PATIENT_AIM_MARGIN = 0.35;
++
++/** How far away the aim help still works, in meters. [A] */
++export const PATIENT_AIM_RANGE = 4;
+diff --git a/src/sim3d/ui/interact.js b/src/sim3d/ui/interact.js
+index 31d5c02e..3b3e9188 100644
+--- a/src/sim3d/ui/interact.js
++++ b/src/sim3d/ui/interact.js
+@@ -50,8 +50,10 @@ const val = (v, ctx) => (typeof v === "function" ? v(ctx) : v);
+  * signal: an AbortSignal that takes the listeners off again.
+  * list: draw one column of large rows that drills into branches, for a finger on a
+  *       phone or tablet, in place of the ring round the crosshair.
++ * onClosed: called once each time an open ring closes, after the entry's run has
++ *           finished, so the caller can take the mouse back for looking around.
+  */
+-export function createInteraction({ host = document.body, signal, list = false } = {}) {
++export function createInteraction({ host = document.body, signal, list = false, onClosed = null } = {}) {
+   ensureLook();
+   const wrap = document.createElement("div");
+   wrap.style.cssText = CSS.wrap;
+@@ -374,8 +376,9 @@ export function createInteraction({ host = document.body, signal, list = false }
+     if (val(node.disabled, state.ctx)) { state.highlight = node; draw(); return false; }
+     if (node.children) { highlight(node); return false; }
+     const ctx = state.ctx;
+-    close();
++    hide();
+     node.run?.(ctx);
++    onClosed?.();
+     return true;
+   }
+ 
+@@ -425,14 +428,16 @@ export function createInteraction({ host = document.body, signal, list = false }
+   }
+ 
+   /**
+-   * The key came back up: do whatever the mouse was put on. Letting go over
+-   * nothing, or over a branch, leaves the ring pinned so the player can still
+-   * reach a child. A tap of the key on a pinned ring, or Escape, closes it.
++   * The key came back up: do whatever the mouse was put on. Letting go over a
++   * branch leaves the ring pinned so the player can still reach a child. Letting
++   * go with nothing on the mouse closes the ring: it was held for nothing. A tap
++   * of the key on a pinned ring, or Escape, closes it too.
+    */
+   function release() {
+     if (!state.open) return false;
++    const wasHeld = state.held;
+     state.held = false;
+-    if (!state.moved) { if (state.grabbed) close(); return false; }
++    if (!state.moved) { if (wasHeld || state.grabbed) close(); return false; }
+     const h = state.highlight;
+     if (h && !h.children) return commit(h);
+     return false;
+@@ -478,12 +483,18 @@ export function createInteraction({ host = document.body, signal, list = false }
+     mark(parent, depth - 1);
+   }
+ 
+-  function close() {
++  function hide() {
++    const wasOpen = state.open;
+     stopDwell();
+     if (follow !== null) { globalThis.cancelAnimationFrame?.(follow); follow = null; }
+     state.open = false; state.held = false; state.path = []; state.kids = []; state.highlight = null;
+     clear();
+     wrap.style.display = "none";
++    return wasOpen;
++  }
++
++  function close() {
++    if (hide()) onClosed?.();
+   }
+ 
+   const onKey = (e) => { if (e.key === "Escape" && state.open) { e.preventDefault(); close(); } };
+*** End Patch

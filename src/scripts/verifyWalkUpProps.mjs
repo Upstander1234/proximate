@@ -42,14 +42,25 @@ check("the walk-up plan builds", !!plan);
 const byId = new Map(plan.props.map((q) => [q.id, q]));
 
 for (const [id, row] of Object.entries(MODELS)) {
-  const q = byId.get(id);
+  const q = byId.get(id), style = row[3] ?? {};
   check(`${id} is a piece the plan actually has`, !!q);
   if (!q) continue;
   check(`${id}'s model file is on disk`, existsSync(file(row[0])), `${row[0]}.glb`);
   if (!existsSync(file(row[0]))) continue;
-  const { spread } = fit(q, row);
-  check(`${id} fills its box without reading as the wrong object`, spread <= MAX_DISTORTION + 1e-9,
-    `${(spread * 100).toFixed(0)}% of ${(MAX_DISTORTION * 100).toFixed(0)}%  (${row[0]})`);
+  const { s, spread } = fit(q, row);
+  if (style.uniform) {
+    // Even scaling: one factor on all three axes, inside the box on every axis.
+    const k = Math.min(...s), [ex, ey, ez] = extentOf(row[0]);
+    const tileW = q.w / row[2];
+    check(`${id} scales evenly without stretching`, k > 0
+      && k * ex <= (row[1] % 180 !== 0 ? q.d : tileW) + 1e-6
+      && k * ey <= q.h + 1e-6 && k * ez <= (row[1] % 180 !== 0 ? tileW : q.d) + 1e-6,
+      `${k.toFixed(2)} on all axes`);
+    check(`${id} is tinted so it does not read as a pale pillar`, typeof style.tint === "string" && /^#[0-9A-Fa-f]{6}$/.test(style.tint), style.tint ?? "none");
+  } else {
+    check(`${id} fills its box without reading as the wrong object`, spread <= MAX_DISTORTION + 1e-9,
+      `${(spread * 100).toFixed(0)}% of ${(MAX_DISTORTION * 100).toFixed(0)}%  (${row[0]})`);
+  }
   check(`${id} is tiled a whole number of times`, Number.isInteger(row[2]) && row[2] >= 1, `x${row[2]}`);
   check(`${id} is turned by right angles`, row[1] === 0 || row[1] === 90 || row[1] === 180, `yaw ${row[1]}`);
 }

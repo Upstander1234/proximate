@@ -59,12 +59,11 @@ for (const want of ["Warning lights on", "Siren: off", "Sound the air horn", "Ge
   check(`the self ring offers "${want}"`, self.labels.some((l) => l.startsWith(want)), self.labels.join(" | "));
 }
 
-// 3. Letting go with the mouse on nothing does nothing, and leaves the ring up so
-// the player can still reach an entry.
+// 3. Letting go with the mouse on nothing does nothing, and closes the ring.
 await letGo(true);
 const afterNothing = await M(), s0 = await st();
 check("letting go on nothing runs nothing", s0.lights === false && s0.siren === "OFF");
-check("and leaves the ring up, no longer held", afterNothing.open === true && afterNothing.held === false);
+check("and closes the ring", afterNothing.open === false);
 await pg.keyboard.press("Escape");
 await pg.waitForTimeout(150);
 check("escape closes the ring", (await M()).open === false);

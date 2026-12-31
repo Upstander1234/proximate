@@ -30,9 +30,6 @@ been rechecked since.
 - A full replay of the first call through to the chart, noting every problem.
 
 Controls:
-- Aiming slightly off the patient, holding Q offers only the bags.
-- Closing that menu does not recapture the mouse.
-- Releasing Q on nothing leaves the menu open.
 - Walking and driving can stutter.
 - No on screen hint to click to look, or how to answer dispatch.
 
@@ -41,8 +38,6 @@ Menus:
 
 Looks:
 - About 36 frames per second at the station.
-- Stretched trash bins look like white pillars in the front hall.
-- Grass shows through the hall floor.
 - Kit bags are plain boxes.
 
 ## First: finish the move to 3D

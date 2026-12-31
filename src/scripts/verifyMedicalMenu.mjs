@@ -354,7 +354,7 @@ check("one tap of Q closes a pinned ring", !flat.isOpen);
 pinned(); key("keydown", "KeyQ"); flat.hover("Sound the air horn"); key("keyup", "KeyQ");
 check("holding Q on a pinned ring takes the entry the mouse is moved to", !flat.isOpen && horn === 2);
 key("keydown", "KeyQ"); key("keyup", "KeyQ");
-check("a tap with nothing under the mouse still pins a ring that was closed", flat.isOpen);
+check("letting go of the key with nothing under the mouse closes the ring", !flat.isOpen);
 flat.dispose();
 ring.dispose();
 

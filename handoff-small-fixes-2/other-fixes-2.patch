@@ -1,0 +1,125 @@
+diff --git a/src/sim3d/world/walkUp.js b/src/sim3d/world/walkUp.js
+index 2b52c73f..fef463cd 100644
+--- a/src/sim3d/world/walkUp.js
++++ b/src/sim3d/world/walkUp.js
+@@ -175,7 +175,9 @@ export function buildWalkUp(ctx, plan) {
+   for (const [floorKey, list] of Object.entries(plan.floors)) {
+     const y = floorY(Number(floorKey));
+     list.forEach((f, i) => {
+-      box("finish", f.x0 + 0.04, f.x1 - 0.04, f.z0 + 0.04, f.z1 - 0.04, y, y + FLOOR_TOP + 0.0015 * i,
++      // Full rects, not inset: the hall, landing and half-landing patches meet edge to edge on
++      // the ground floor, and an inset left seams of bare ground between them.
++      box("finish", f.x0, f.x1, f.z0, f.z1, y, y + FLOOR_TOP + 0.0015 * i,
+         `floor_${f.mat}`, FLOOR_HEX[f.mat] ?? C.wall, false);
+     });
+   }
+diff --git a/src/sim3d/world/walkUpPropModels.js b/src/sim3d/world/walkUpPropModels.js
+index aa93350d..15a0f376 100644
+--- a/src/sim3d/world/walkUpPropModels.js
++++ b/src/sim3d/world/walkUpPropModels.js
+@@ -20,12 +20,15 @@
+ export const MAX_DISTORTION = 0.25;
+ 
+ /**
+- * prop id -> [file, yaw in degrees, tiles along the box's width]. Yaw 90 turns the model so its own
++ * prop id -> [file, yaw in degrees, tiles along the box's width, options?]. Yaw 90 turns the model so its own
+  * x runs along the plan's depth, for the pieces the kit draws lengthways; 180 turns it round. The percentage is the
+- * measured distortion at that fit.
++ * measured distortion at that fit. Options: `uniform` scales every axis alike to fit inside the box
++ * (no stretch, for a piece whose box is bigger than the thing); `tint` sets the model's material color.
+  */
+ export const MODELS = {
+-  binsHall: ["library/furniture/trashcan", 0, 2],                   // 24%  "Two trash bins inside the street door"
++  // Two bins in the hall: scaled evenly, not stretched to the box, and tinted dark gray so they
++  // read as bins rather than pale pillars.
++  binsHall: ["library/furniture/trashcan", 0, 2, { uniform: true, tint: "#4A5054" }], // 0%, "Two trash bins inside the street door"
+   counter: ["library/furniture/kitchenSink", 90, 1],                // 22%  the tap end the look line stacks dishes at
+   stove: ["library/furniture/kitchenStove", 90, 1],                 // 17%
+   fridge: ["library/furniture/kitchenFridgeLarge", 0, 1],           // 18%
+diff --git a/src/sim3d/world/walkUpProps.js b/src/sim3d/world/walkUpProps.js
+index d09f67c7..664b51d6 100644
+--- a/src/sim3d/world/walkUpProps.js
++++ b/src/sim3d/world/walkUpProps.js
+@@ -27,7 +27,7 @@
+ // Where a run of identical units is what a real room has (a wall cabinet over a counter, two bins
+ // inside a street door), the model is tiled along the box's width, which is both what the thing
+ // looks like and what keeps the distortion down.
+-import { LoadAssetContainerAsync, TransformNode, Vector3 } from "@babylonjs/core";
++import { LoadAssetContainerAsync, TransformNode, Vector3, Color3 } from "@babylonjs/core";
+ import "@babylonjs/loaders/glTF";
+ import { MODELS, CLUE_PROPS, CABINETS, cabinetStockFile, clueShows } from "./walkUpPropModels.js";
+ import { publicUrl } from "../../publicUrl.js";
+@@ -49,7 +49,7 @@ export async function dressWalkUp(scene, walkUp) {
+   };
+   const byId = new Map(walkUp.plan.props.map((q) => [q.id, q]));
+   let dressed = 0;
+-  for (const [id, [file, yawDeg, tiles]] of Object.entries(MODELS)) {
++  for (const [id, [file, yawDeg, tiles, style = {}]] of Object.entries(MODELS)) {
+     const q = byId.get(id), host = walkUp.propMeshes.get(id);
+     if (!q || !host) continue;
+     let container;
+@@ -75,19 +75,27 @@ export async function dressWalkUp(scene, walkUp) {
+       fit.position.set(-q.w / 2 + tileW * (i + 0.5), -q.h / 2, 0);
+       const scaler = new TransformNode(`scale_${id}${i}`, scene);
+       scaler.parent = fit;
+-      scaler.scaling.set(
+-        (across ? q.d : tileW) / ext.x,
+-        q.h / ext.y,
+-        (across ? tileW : q.d) / ext.z,
+-      );
++      const fitScale = [(across ? q.d : tileW) / ext.x, q.h / ext.y, (across ? tileW : q.d) / ext.z];
++      const k = style.uniform ? Math.min(...fitScale) : null;
++      scaler.scaling.set(k ?? fitScale[0], k ?? fitScale[1], k ?? fitScale[2]);
+       m.parent = scaler;
+       // Centered across, and standing on the box's floor rather than sunk through it.
+       const mid = b.min.add(b.max).scale(0.5);
+       m.position.subtractInPlace(new Vector3(mid.x, b.min.y, mid.z));
+       // The model is what the player points at now, so it carries the piece's own label.
++      const tint = style.tint ? Color3.FromHexString(style.tint) : null;
++      const done = new Set();
+       for (const mesh of m.getChildMeshes()) {
+         mesh.isPickable = true;
+         mesh.metadata = { ...mesh.metadata, prop: id, look: q.look ?? null };
++        if (tint && mesh.material && !done.has(mesh.material)) {
++          done.add(mesh.material);
++          mesh.material = mesh.material.clone(`${mesh.material.name}_${id}`);
++          if (mesh.material.albedoColor) mesh.material.albedoColor = tint;
++          if (mesh.material.diffuseColor) mesh.material.diffuseColor = tint;
++          mesh.material.roughness = 0.85;
++          mesh.material.metallic = 0;
++        }
+       }
+     }
+     // The box stays: it is still the collider, and shoving still moves it and the model with it.
+diff --git a/tools/browser/verifyInteractRing.mjs b/tools/browser/verifyInteractRing.mjs
+index 4dd31618..9370aa80 100644
+--- a/tools/browser/verifyInteractRing.mjs
++++ b/tools/browser/verifyInteractRing.mjs
+@@ -59,12 +59,11 @@ for (const want of ["Warning lights on", "Siren: off", "Sound the air horn", "Ge
+   check(`the self ring offers "${want}"`, self.labels.some((l) => l.startsWith(want)), self.labels.join(" | "));
+ }
+ 
+-// 3. Letting go with the mouse on nothing does nothing, and leaves the ring up so
+-// the player can still reach an entry.
++// 3. Letting go with the mouse on nothing does nothing, and closes the ring.
+ await letGo(true);
+ const afterNothing = await M(), s0 = await st();
+ check("letting go on nothing runs nothing", s0.lights === false && s0.siren === "OFF");
+-check("and leaves the ring up, no longer held", afterNothing.open === true && afterNothing.held === false);
++check("and closes the ring", afterNothing.open === false);
+ await pg.keyboard.press("Escape");
+ await pg.waitForTimeout(150);
+ check("escape closes the ring", (await M()).open === false);
+diff --git a/tools/runNodeTests.mjs b/tools/runNodeTests.mjs
+index 5f7d69d4..d223697a 100644
+--- a/tools/runNodeTests.mjs
++++ b/tools/runNodeTests.mjs
+@@ -154,6 +154,8 @@ export const ALLOW_LIST = [
+   "verifyTestimony",               // witness and caller retelling rules, comparison and refusals (W237)
+   "verifyTestimonyPanel",          // testimony panel, review sentence and call3d wiring patch (W237)
+   "verifySmallFixes",              // small first-call fixes: speed readout, home address, partner drive (W007, W018, W019)
++  "verifySmallFixes2",             // small first-call fixes: menu close, mouse recapture, patient aim, bins, floor (W005, W004, W003, W015, W016)
++  "verifyWalkUpProps",             // walk-up furniture models measured against the plan, including the hall bins
+   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
+   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer
+ ];

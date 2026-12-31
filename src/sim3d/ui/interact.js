@@ -50,8 +50,10 @@ const val = (v, ctx) => (typeof v === "function" ? v(ctx) : v);
  * signal: an AbortSignal that takes the listeners off again.
  * list: draw one column of large rows that drills into branches, for a finger on a
  *       phone or tablet, in place of the ring round the crosshair.
+ * onClosed: called once each time an open ring closes, after the entry's run has
+ *           finished, so the caller can take the mouse back for looking around.
  */
-export function createInteraction({ host = document.body, signal, list = false } = {}) {
+export function createInteraction({ host = document.body, signal, list = false, onClosed = null } = {}) {
   ensureLook();
   const wrap = document.createElement("div");
   wrap.style.cssText = CSS.wrap;
@@ -374,8 +376,9 @@ export function createInteraction({ host = document.body, signal, list = false }
     if (val(node.disabled, state.ctx)) { state.highlight = node; draw(); return false; }
     if (node.children) { highlight(node); return false; }
     const ctx = state.ctx;
-    close();
+    hide();
     node.run?.(ctx);
+    onClosed?.();
     return true;
   }
 
@@ -425,14 +428,16 @@ export function createInteraction({ host = document.body, signal, list = false }
   }
 
   /**
-   * The key came back up: do whatever the mouse was put on. Letting go over
-   * nothing, or over a branch, leaves the ring pinned so the player can still
-   * reach a child. A tap of the key on a pinned ring, or Escape, closes it.
+   * The key came back up: do whatever the mouse was put on. Letting go over a
+   * branch leaves the ring pinned so the player can still reach a child. Letting
+   * go with nothing on the mouse closes the ring: it was held for nothing. A tap
+   * of the key on a pinned ring, or Escape, closes it too.
    */
   function release() {
     if (!state.open) return false;
+    const wasHeld = state.held;
     state.held = false;
-    if (!state.moved) { if (state.grabbed) close(); return false; }
+    if (!state.moved) { if (wasHeld || state.grabbed) close(); return false; }
     const h = state.highlight;
     if (h && !h.children) return commit(h);
     return false;
@@ -478,12 +483,18 @@ export function createInteraction({ host = document.body, signal, list = false }
     mark(parent, depth - 1);
   }
 
-  function close() {
+  function hide() {
+    const wasOpen = state.open;
     stopDwell();
     if (follow !== null) { globalThis.cancelAnimationFrame?.(follow); follow = null; }
     state.open = false; state.held = false; state.path = []; state.kids = []; state.highlight = null;
     clear();
     wrap.style.display = "none";
+    return wasOpen;
+  }
+
+  function close() {
+    if (hide()) onClosed?.();
   }
 
   const onKey = (e) => { if (e.key === "Escape" && state.open) { e.preventDefault(); close(); } };
