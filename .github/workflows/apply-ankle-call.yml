@@ -1,0 +1,26 @@
+name: apply-ankle-call
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/ankle-call
+      - name: Apply patch
+        shell: bash
+        run: |
+          cat .github/ankle-patch/c*.txt | tr -d '\n' | base64 -d | xz -d > /tmp/all.patch
+          git apply /tmp/all.patch
+      - name: Commit
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r .github/ankle-patch
+          git rm .github/workflows/apply-ankle-call.yml
+          git add -A
+          git commit -m "Add ankle-call leg exam and ice pack, and city seasons"
+          git push
