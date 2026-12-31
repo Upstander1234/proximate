@@ -6,6 +6,7 @@ What has been built. Everything still to do is in [WISHLIST.md](WISHLIST.md).
 automated tests or still renders, not yet played in a browser or on a phone.
 
 ## 3D call
+- The 3D call starts from the menu: the simulation clock is created before any setup step reads it. The weather log read the clock before it existed, which stopped every call started from the medical education screen with a script error. `verifyCallStartTdz.mjs` checks the setup order and the built call chunk, and `checkImportCycles.mjs` lists the call import graph cycles and fails on a risky one. Not browser-viewed after the fix.
 - The three-vehicle pileup shows all three patients. The pinned driver is yours; the back-seat passenger lies on the sidewalk and the second driver stands by the cars. Both are solid and breathe, and can be spoken to, asked about allergies and medicines, and looked over. The second unit takes them.
 - On outdoor calls the patient, bystander and other casualties are on top of the sidewalk, not about 15 cm into it (the sidewalk at the call address is built before anyone is placed).
 
