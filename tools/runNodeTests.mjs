@@ -72,6 +72,13 @@
 //     src/incident/testimony/story.js (pure).
 //   - verifyTestimonyPanel: the "What people said" panel driven with a fake DOM,
 //     plus the call review sentence and the call3d wiring patch and workflow.
+//
+// Added for the 3D call start crash (a temporal dead zone error in call3d.js):
+//   - checkImportCycles: static import graph from src/sim3d/game/call3d.js; lists
+//     every cycle and fails on a cycle that reads a cycled import at top level.
+//   - verifyCallStartTdz: setup order in buildCall3d (catches a const/let read
+//     before its declaration), the sim clock fix, and, when dist is built, loading
+//     the built call3d chunk in a Node harness with a stubbed DOM.
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -158,6 +165,8 @@ export const ALLOW_LIST = [
   "verifySmallFixes3",             // small first-call fixes: stutter, kit bags, first-call hints (W006, W017, W008)
   "verifySmallFixes4",             // small first-call fixes: station dispatch wait, unused files, station frame rate (W011, W096, W014)
   "verifyQuickWins1",              // quick wins 1: key times, soft objectives, CPR readout on the monitor (W032, W033, W030)
+  "checkImportCycles",             // 3D call import graph: cycles from the call entry, risky ones fail
+  "verifyCallStartTdz",            // 3D call start: no setup read before a later const/let, built chunk loads
   "verifyWalkUpProps",             // walk-up furniture models measured against the plan, including the hall bins
   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer

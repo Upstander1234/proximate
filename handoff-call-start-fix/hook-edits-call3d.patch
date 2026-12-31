@@ -1,0 +1,22 @@
+diff --git a/src/sim3d/game/call3d.js b/src/sim3d/game/call3d.js
+index b5929a9e..2f9a80b6 100644
+--- a/src/sim3d/game/call3d.js
++++ b/src/sim3d/game/call3d.js
+@@ -261,6 +261,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+   const ON_SCENE = qs.has("onscene") && !PATROL;
+   // Dev only: ?timescale=N runs the whole sim N times faster (for automated checks).
+   const TIME_SCALE = Math.max(0.1, Math.min(20, Number(qs.get("timescale") ?? 1)));
++  // The sim clock is made here, before the setup code below can read it (the weather log
++  // runs while the call is built), so reading it during setup never hits a dead zone.
++  const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
+   const SCEN_KEY = qs.get("scen") ?? (PLAYABLE.includes(qs.get("onscene")) ? qs.get("onscene") : "od");
+   const sc = loadScenario(SCEN_KEY);
+   if (coop?.patientName) sc.name = coop.patientName; // a name drawn at random has to be the host's
+@@ -2724,7 +2727,6 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+   const roadBlocks = world ? createRoadBlockView(scene, MAP, incident, { hour: CALL_HOUR }) : null;
+   const fireView = world ? createFireView(scene, world, incident, { lite: !!touch, range: () => pause.distance }) : null;
+   if (qs.has("fire")) fireView?.start(qs.get("fire"), { near: { x: chassis.position.x, y: chassis.position.z }, avoid: [MAP.callAddress], t: -120 });
+-  const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
+   let padAt = performance.now();
+   // The dispatch record: when each status happened and what the odometer read. [G] The truck's
+   // reading when the shift starts.
