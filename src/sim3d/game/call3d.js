@@ -78,6 +78,7 @@ import { spawnPerson, randomLook, EMS_UNIFORM } from "../people/person.js";
 import { mulberry32 } from "../../mapGraph.js";
 import { createSimClock } from "../../call/simClock.js";
 import { buildWorld } from "../world/buildWorld.js";
+import { seasonOf } from "../world/seasons.js";
 import { gameMap } from "../world/maps/gameMap.js";
 import { createTraffic, buildRoadGraph, route, tripPolyline } from "../traffic/traffic.js";
 import { createAutoDriver, roadUnder, trimStart } from "../vehicle/autoDriver.js";
@@ -277,7 +278,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Loading stages for Sim3dMode's bar (ui/loadStages.js): city, models, props, lights, first draw.
   const progress = createCallLoadProgress(onLoad);
   progress.begin("city");
-  const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true, defer: true }) : null;
+  const season = seasonOf(qs.get("season"));
+  const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true, defer: true, season }) : null;
   await world?.prime((done, total) => progress.part(total ? done / total : 1));
   if (!world) {
     const ground = MeshBuilder.CreateBox("ground", { width: 600, height: 1, depth: 600 }, scene);

@@ -65,8 +65,12 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     const scen = chosen ?? recase?.scen ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
     const params = onScene ? { scen, onscene: "1" } : { scen };
     // ?fire: a building fire near where the call starts (world/fire.js), to see and try it.
-    const fire = new URLSearchParams(location.search).get("fire");
+    const query = new URLSearchParams(location.search);
+    const fire = query.get("fire");
     if (fire !== null) params.fire = fire;
+    // ?season=spring|summer|autumn|winter fixes the world's season for a call, as ?case fixes the call.
+    const season = query.get("season");
+    if (season !== null) params.season = season;
     if (!chosen) params.board = "wait";
     else if (board) Object.assign(params, { at: "board", dispatch: "8" }); // s from the pick to the tones [G]
     // Picked at the board: the scene is built again around that call.

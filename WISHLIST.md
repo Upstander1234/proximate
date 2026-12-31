@@ -174,7 +174,6 @@ Seen in a click-through on Dec 22 and not fixed:
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes are still in the log lines of the physiology engine (src/physio, src/physiology.js) and in src/data/procedures.js.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
-- Ankle call: no leg exam or ice.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
@@ -624,7 +623,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Homes and shops that keep hours: dark houses at night, crowded streets at school pickup.
 - Night calls where people answer half asleep.
 - Heat waves, cold snaps and storms that change which calls come in on a 3D shift.
-- Seasons on trees, lawns and sidewalks.
 - Road work and double parked cars that force you to park farther away and carry gear.
 
 ### Sound

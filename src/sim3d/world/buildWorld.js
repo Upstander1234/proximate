@@ -19,6 +19,7 @@ import { toonMaterial } from "../render/toon.js";
 import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { dressFoliage } from "../render/foliage.js";
 import { treePieces } from "./trees.js";
+import { DEFAULT_SEASON, seasonLook, seasonOf, sidewalkDress } from "./seasons.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { edPieces } from "./edRoom.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface, STATION_H } from "./interiors.js";
@@ -133,7 +134,8 @@ function distToSegment(x, y, a, b) {
   return Math.hypot(x - a.x - dx * t, y - a.y - dy * t);
 }
 
-export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, preload = 300, parked = false, defer = false } = {}) {
+export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, preload = 300, parked = false, defer = false, season = DEFAULT_SEASON } = {}) {
+  const SEASON = seasonOf(season), LOOK = seasonLook(SEASON);
   const root = new TransformNode(`world_${map.id}`, scene);
   const nodeById = new Map(map.nodes.map((n) => [n.id, n]));
   const mats = new Map();
@@ -147,6 +149,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       // Indoor floor finishes lie millimeters over the ground, one quad too big to interpolate depth
       // that finely: without a pull toward the eye the grass shows through them at a low angle.
       if (key.startsWith("floor_")) { m.zOffset = -2; m.zOffsetUnits = -16; }
+      // The lawn and the paving take one seasonal tint; winter paving is also smoother (wet sheen).
+      if (key === "ground") m.albedoColor = new Color3(...LOOK.lawnFilter);
+      if (key === "sidewalk") { m.albedoColor = new Color3(...LOOK.sidewalkTint); m.roughness = LOOK.sidewalkRoughness; }
       mats.set(key, m);
     }
     return mats.get(key);
@@ -162,6 +167,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const r = FAMILY_RESPONSE[key];
       if (r) { m.roughness = r[0]; m.metallic = r[1]; }
       dressFoliage(scene, key, m);
+      if (key === "fx_leaf") m.albedoColor = new Color3(...LOOK.leafFilter);
+      if (key === "fx_needle") m.albedoColor = new Color3(...LOOK.needleFilter);
+      if (key === "fx_frond") m.albedoColor = new Color3(...LOOK.frondFilter);
       mats.set(key, m);
     }
     return mats.get(key);
@@ -381,6 +389,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
               if (run.width < 0.05) continue;
               const q = at((run.from + run.to) / 2, side * (width / 2 + run.width / 2)), long = run.to - run.from;
               batchBox(q.x, (CURB_H + lift) / 2, q.y, run.width, CURB_H + lift, long, rotY, "sidewalk", PALETTE.sidewalk);
+              // What the season leaves on the paving: autumn leaves or winter snow, merged into the
+              // same street batch and streamed with it. None in spring or summer.
+              const dress = sidewalkDress(SEASON, long, run.width,
+                seeded(hashSeed(`sd|${r.e.id}|${side}|${run.from.toFixed(2)}|${run.to.toFixed(2)}`)));
+              if (dress.length) {
+                colored.add(dress.map((d) => ({ k: d.k, c: d.color,
+                  b: [d.x0, d.x1, CURB_H + lift + 0.002, CURB_H + lift + 0.008, d.z0, d.z1] })), { x: q.x, y: q.y }, rotY);
+              }
               // The collider also covers the curb, 0.08 m out into the road.
               const c = at((run.from + run.to) / 2, side * (width / 2 + run.width / 2 - (run.width < SIDEWALK_W ? 0.04 : 0)));
               const cw = run.width + (run.width < SIDEWALK_W ? 0.08 : 0.16);
@@ -559,7 +575,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const turned = Math.abs(Math.sin(fp.rot ?? 0)) > 0.7;
     const w = turned ? fp.d : fp.w, d = turned ? fp.w : fp.d;
     const [mat, color] = bld.park === "plaza" ? ["plaza", PALETTE.sidewalk]
-      : bld.park === "encampment" ? ["dirt", "#8A7D66"] : ["grass", "#6F8F55"];
+      : bld.park === "encampment" ? ["dirt", "#8A7D66"] : ["grass", LOOK.parkGrass];
     add(flatBox(`park_${bld.id}`, pos.x, pos.y, d, w, 0, LAND_Y, 0), mat, color);
     const scatter = () => ({ x: pos.x + (rnd() - 0.5) * (w - 4), z: pos.y + (rnd() - 0.5) * (d - 4) });
     if (bld.park === "encampment") {
@@ -991,7 +1007,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       if (knocked.has(propKey(p))) return;
       if (KNOCKABLE[p.k]) light.push(p);
       count++;
-      (p.fill ? fill : batch).add(propPieces(p), { x: p.x, y: p.z }, p.rotY);
+      (p.fill ? fill : batch).add(propPieces(p, SEASON), { x: p.x, y: p.z }, p.rotY);
       const s = p.solid ?? SOLID[p.k];
       const at = p.solidAt ?? { x: p.x, y: p.z };
       if (s) solid(`scol_${p.k}`, at.x + (s[3] ?? 0) * Math.sin(p.rotY), CURB_Y + s[1] / 2, at.y + (s[3] ?? 0) * Math.cos(p.rotY), s[0], s[1], s[2], p.rotY);
@@ -1046,7 +1062,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   /** A knocked prop as its own mesh on a node at the middle of its base, ready to be given weight. */
   function loosen(p) {
     const spec = KNOCKABLE[p.k], batch = makeBatch((k) => k, tint);
-    batch.add(propPieces(p), { x: 0, y: 0 }, 0);
+    batch.add(propPieces(p, SEASON), { x: 0, y: 0 }, 0);
     const node = new TransformNode(`knocked_${p.k}`, scene);
     node.parent = root;
     node.position.set(p.x + spec.cx * Math.cos(p.rotY), CURB_Y, p.z - spec.cx * Math.sin(p.rotY));
@@ -1544,7 +1560,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const r of geo.farmland ?? []) pieces(r, "farm", (a, b, c, d) => {
       for (let x = a, k = Math.floor(a / 60); x < c; x = Math.min(c, (k + 1) * 60), k++) {
         // Laid in squares: a strip hundreds of meters long showed through the road across it.
-        for (let z = b; z < d; z += FIELD_CELL) patch(x, z, Math.min(c, (k + 1) * 60), Math.min(d, z + FIELD_CELL), LAND_Y, k % 2 ? "field" : "fallow", k % 2 ? PALETTE.field : PALETTE.fallow);
+        for (let z = b; z < d; z += FIELD_CELL) patch(x, z, Math.min(c, (k + 1) * 60), Math.min(d, z + FIELD_CELL), LAND_Y, k % 2 ? "field" : "fallow", k % 2 ? LOOK.field : LOOK.fallow);
       }
     });
     // Woodland: [G] about one tree to 500 m^2 (open oak woodland), at most 120 a chunk.
@@ -1586,7 +1602,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   /** A park or woodland tree, built with its chunk and lighter than a street's: seen from far off. */
   function plantTree(x, z, rnd) {
     const kind = ["maple", "maple", "zelkova", "pear", "pine"][Math.floor(rnd() * 5)];
-    colored.add(treePieces(kind, rnd, { s: 0.85 + rnd() * 0.4, lod: true }), { x, y: z }, rnd() * Math.PI * 2);
+    colored.add(treePieces(kind, rnd, { s: 0.85 + rnd() * 0.4, lod: true, season: SEASON }), { x, y: z }, rnd() * Math.PI * 2);
     deferBox("scol_tree", x, 1, z, 0.35, 2, 0.35, 0);
   }
   function tree(x, z, rnd) {
@@ -1747,7 +1763,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       await nextTurn();
     }
   }
-  return { knock, root, prime, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, inBuilding, groundAt, addGround: (fn) => raised.push(fn), pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
+  return { knock, root, prime, season: SEASON, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, inBuilding, groundAt, addGround: (fn) => raised.push(fn), pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
     // Which buildings are furnished right now, and who decides.
     doors,
     /** The built walk-up in a building, while its fit-out is up: its doors, props and stairs. */

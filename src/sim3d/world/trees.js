@@ -1,18 +1,21 @@
 // trees.js: the city's trees and shrubs as pieces for ./detailMesh.js: tapered trunks and limbs in
 // bark, and crowns of cut-out leaf cards (textures from tools/textures/makeTreeTextures.py, dressed
-// by ../render/foliage.js). No Babylon here, so shapes can be checked in Node.
+// by ../render/foliage.js). No Babylon here, so shapes can be checked in Node. Leaf tints follow
+// ./seasons.js; broadleaf trees and shrubs are bare in winter.
 //
 // Sizes are [A] ordinary established street and yard trees: street trees 7 to 9 m tall with a 4 to
 // 5 m spread and the crown lifted to about 2.5 m over the walk (usual municipal clearance is 8 ft),
 // pines to about 9 m, fan and feather palms 8 to 11 m, shrubs under 1 m. Card counts are [G].
 
 /** The widest a crown reaches from its trunk, so planners can keep them out of walls. */
+import { DEFAULT_SEASON, seasonLook, seasonOf } from "./seasons.js";
+
 export const CROWN_MAX = 2.5;
 
 const BARK = "fx_bark", LEAF = "fx_leaf", NEEDLE = "fx_needle", FROND = "fx_frond";
 // Vertex colors multiply the textures, so these stay near white.
-const LEAF_TINTS = ["#FFFFFF", "#E4F2D0", "#FFF2C8", "#D6EADA", "#F2FFE0"];
 const BARK_TINTS = ["#FFFFFF", "#E8DCD0", "#D8D8D8"];
+const leafTint = (look, rnd) => look.leafTints[Math.floor(rnd() * look.leafTints.length)];
 const TAU = Math.PI * 2;
 
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -84,9 +87,10 @@ function crown(out, c, r, n, size, rnd) {
 // ---- kinds ----
 
 /** Trunk to a fork, then limbs up into the crown. Returns the pieces. */
-function broadleaf(rnd, { fork, center, radii, limbs, cards, size, trunk }, { base, s, lean, lod }) {
+function broadleaf(rnd, { fork, center, radii, limbs, cards, size, trunk }, { base, s, lean, lod, season }) {
+  const look = seasonLook(season), bare = look.bare;
   const bark = meshPiece(BARK, BARK_TINTS[Math.floor(rnd() * BARK_TINTS.length)]);
-  const leaves = meshPiece(LEAF, LEAF_TINTS[Math.floor(rnd() * LEAF_TINTS.length)]);
+  const leaves = bare ? null : meshPiece(LEAF, leafTint(look, rnd));
   const up = Math.sqrt(s);
   const r = [radii[0] * s, radii[1] * up, radii[2] * s];
   const c = [(rnd() - 0.5) * 0.3, base + fork + (center - fork) * up, lean + (rnd() - 0.5) * 0.3];
@@ -100,9 +104,18 @@ function broadleaf(rnd, { fork, center, radii, limbs, cards, size, trunk }, { ba
     const mid = [top[0] + (end[0] - top[0]) * 0.35, top[1] + (end[1] - top[1]) * 0.55, top[2] + (end[2] - top[2]) * 0.35];
     limb(bark, top, mid, trunk * 0.6, trunk * 0.42, 5);
     limb(bark, mid, end, trunk * 0.42, trunk * 0.14, 4);
+    if (bare) {
+      // Winter: a few smaller branches reach out where the leaves would be.
+      for (let k = 0; k < 2; k++) {
+        const f = k ? 0.72 : 0.42, turn2 = t + (k ? 0.55 : -0.55);
+        const from = [top[0] + (end[0] - top[0]) * f, top[1] + (end[1] - top[1]) * f, top[2] + (end[2] - top[2]) * f];
+        const tip = [end[0] + Math.cos(turn2) * 0.45, end[1] + 0.25 + rnd() * 0.35, end[2] + Math.sin(turn2) * 0.45];
+        limb(bark, from, tip, trunk * 0.18, trunk * 0.05, 4);
+      }
+    }
   }
-  crown(leaves, c, r, lod ? Math.ceil(cards / 3) : cards, size * up * (lod ? 1.7 : 1), rnd);
-  return [bark, leaves];
+  if (leaves) crown(leaves, c, r, lod ? Math.ceil(cards / 3) : cards, size * up * (lod ? 1.7 : 1), rnd);
+  return leaves ? [bark, leaves] : [bark];
 }
 
 const SHAPES = {
@@ -112,8 +125,8 @@ const SHAPES = {
   apple: { fork: 1.3, center: 2.9, radii: [1.7, 1.5, 1.7], limbs: 4, cards: 48, size: 0.95, trunk: 0.11 },
 };
 
-function pine(rnd, { base, s, lod }) {
-  const bark = meshPiece(BARK, "#C9B7A8"), leaves = meshPiece(NEEDLE, LEAF_TINTS[Math.floor(rnd() * 2)]);
+function pine(rnd, { base, s, lod, season }) {
+  const look = seasonLook(season), bark = meshPiece(BARK, "#C9B7A8"), leaves = meshPiece(NEEDLE, look.needleTints[Math.floor(rnd() * look.needleTints.length)]);
   const tall = (6 + rnd() * 3) * Math.sqrt(s), wide = (1.6 + rnd() * 0.5) * s;
   limb(bark, [0, base, 0], [0, base + tall * 0.55, 0], 0.17, 0.1, 6);
   limb(bark, [0, base + tall * 0.55, 0], [0, base + tall * 0.95, 0], 0.1, 0.02, 4, tall * 0.55);
@@ -134,8 +147,8 @@ function pine(rnd, { base, s, lod }) {
   return [bark, leaves];
 }
 
-function palm(rnd, { base, lean }) {
-  const bark = meshPiece(BARK, "#E8D8C0"), leaves = meshPiece(FROND, "#FFFFFF");
+function palm(rnd, { base, lean, season }) {
+  const look = seasonLook(season), bark = meshPiece(BARK, "#E8D8C0"), leaves = meshPiece(FROND, look.frondTints[Math.floor(rnd() * look.frondTints.length)]);
   const tall = 7.5 + rnd() * 2.5, bend = [(rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7 + lean];
   const at = (f) => [bend[0] * f * f, base + tall * f, bend[1] * f * f];
   limb(bark, at(0), at(0.06), 0.3, 0.2, 7);
@@ -166,16 +179,25 @@ function palm(rnd, { base, lean }) {
  *   base: the height of the ground it stands on; s: scales the spread; lean: m the crown sits
  *   toward +z; lod: a lighter build for trees only seen from far off.
  */
-export function treePieces(kind, rnd, { base = 0, s = 1, lean = 0, lod = false } = {}) {
-  const opts = { base, s, lean, lod };
+export function treePieces(kind, rnd, { base = 0, s = 1, lean = 0, lod = false, season = DEFAULT_SEASON } = {}) {
+  const opts = { base, s, lean, lod, season: seasonOf(season) };
   if (kind === "pine") return pine(rnd, opts);
   if (kind === "palm") return palm(rnd, opts);
   return broadleaf(rnd, SHAPES[kind] ?? SHAPES.maple, opts);
 }
 
-/** A low shrub about `r` m round, sitting on height y at (x, z). */
-export function shrubPieces(rnd, x, y, z, r) {
-  const leaves = meshPiece(LEAF, LEAF_TINTS[Math.floor(rnd() * LEAF_TINTS.length)]);
+/** A low shrub about `r` m round, sitting on height y at (x, z). Bare twigs in winter. */
+export function shrubPieces(rnd, x, y, z, r, season = DEFAULT_SEASON) {
+  const look = seasonLook(season);
+  if (look.bare) {
+    const twigs = meshPiece(BARK, BARK_TINTS[Math.floor(rnd() * BARK_TINTS.length)]);
+    for (let i = 0; i < 5; i++) {
+      const a = rnd() * TAU, len = r * (0.7 + rnd() * 0.5);
+      limb(twigs, [x, y, z], [x + Math.cos(a) * len * 0.7, y + len * 0.7, z + Math.sin(a) * len * 0.7], r * 0.09, r * 0.025, 4);
+    }
+    return twigs;
+  }
+  const leaves = meshPiece(LEAF, leafTint(look, rnd));
   crown(leaves, [x, y + r * 0.75, z], [r * 1.15, r, r * 1.15], 18, r * 1.25, rnd);
   return leaves;
 }

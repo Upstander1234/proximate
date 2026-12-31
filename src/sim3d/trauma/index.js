@@ -9,6 +9,8 @@ import { createSplintTool } from "./splint.js";
 import { createCollarTool } from "./collar.js";
 import { createSealTool } from "./seal.js";
 import { createShearsTool } from "./shears.js";
+import { createIcePack } from "./icePack.js";
+import { ankleIceAction } from "../call/ankleExam.js";
 import { giveDose } from "../../physiology.js";
 import { remeasure, woundSite, surfaceHits } from "./sites.js";
 import { bleedingWounds, packable, splintable, sealable, cuttable, collarIndicated, COLLAR_HEIGHTS, LIMBS, SITE_NAME } from "./rules.js";
@@ -21,6 +23,8 @@ import { bleedingWounds, packable, splintable, sealable, cuttable, collarIndicat
 export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, crew = null, signal, onSpent }) {
   const wounds = bleedingWounds(runtime.patient?._conditions);
   const fractures = splintable(runtime.patient?._conditions, runtime.scenario?.S?.condition);
+  const ice = ankleIceAction(runtime.scenario?.S?.condition);
+  let icePack = null;
   const blood = createBlood({ scene, patient, wounds });
   const closeUp = createCloseUp({ scene, canvas, handsOn, signal, patient });
   const tools = new Map();   // one per wound and kind, so a half-packed wound stays half packed
@@ -178,8 +182,22 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     });
   }
 
+  /** The cold pack on the ankle: one treatment step, then the wrapped pack stays on the ankle. */
+  function applyIce() {
+    if (!ice || done.has("ice:legR")) return;
+    done.add("ice:legR");
+    sceneUi.record("procedure", { id: "ice", site: "right ankle" });
+    sceneUi.note(ice.note);
+    icePack ??= createIcePack({ scene, patient });
+    icePack.place();
+  }
+
+  function ices() {
+    return ice && !done.has("ice:legR") ? [{ id: "trauma_ice_legR", label: ice.label, run: applyIce }] : [];
+  }
+
   function entries() {
-    return [...cuts(), ...bleeds(), ...seals(), ...splints(), ...collars()];
+    return [...cuts(), ...bleeds(), ...seals(), ...splints(), ...ices(), ...collars()];
   }
 
   function bleeds() {
@@ -206,6 +224,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     get active() { return closeUp.active; },
     update(dt) {
       closeUp.update(dt);
+      icePack?.update();
       const held = closeUp.tool?.kind === "tq" ? closeUp.tool : null;
       for (const w of wounds) blood.stop(w.loc, held?.loc === w.loc && held.occluding);
       blood.update(dt, { bleeding: runtime.patient?.activeBleedRate ?? 0, visible: patient.root.isEnabled() });
@@ -214,6 +233,6 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     /** For checks: the wounds, the open tool and a way to open one. */
     wounds, open, close: closeUp.end,
     get tool() { return closeUp.tool; },
-    dispose() { closeUp.dispose(); for (const t of tools.values()) t.dispose(); blood.dispose(); },
+    dispose() { closeUp.dispose(); for (const t of tools.values()) t.dispose(); icePack?.dispose(); blood.dispose(); },
   };
 }

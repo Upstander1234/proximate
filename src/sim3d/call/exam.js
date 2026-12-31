@@ -26,6 +26,7 @@ import { HEART_SPOTS, heartWords } from "./auscultate3d.js";
 import { crewHands } from "./edBay.js";
 import { skinByTouch, TOO_DIM } from "./patientLight.js";
 import { burnFinding } from "../people/burns.js";
+import { ankleLegSteps } from "./ankleExam.js";
 
 /**
  * The survey, in the order it is done, and the body region each step examines.
@@ -128,6 +129,28 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
   const s = runtime.state;
   const probes = () => scenOf(s)?.probes ?? {};
   const done = new Set();
+
+  /** The ankle call's extra leg exam: static findings on the right leg, in the survey's own style. */
+  function legAct(step) {
+    done.add(step.id);
+    note(step.text);
+    record("finding", { what: step.id, text: step.text, ...(step.find ? { find: step.find } : {}) });
+    return { id: step.id, say: step.text };
+  }
+  const legExam = () => {
+    const steps = ankleLegSteps(runtime.scenario?.S?.condition);
+    if (!steps.length) return [];
+    const allDone = () => steps.every((x) => done.has(x.id));
+    return [{
+      id: "sweep_leg_exam",
+      label: () => `Examine the leg above the ankle${allDone() ? " (done)" : ""}`,
+      children: () => steps.map((step) => ({
+        id: `sweep_${step.id}`,
+        label: () => `${step.label}${done.has(step.id) ? " (done)" : ""}`,
+        run: () => (!takes || takes(`sweep_${step.id}`, () => legAct(step)) === "now" ? legAct(step) : null),
+      })),
+    }];
+  };
 
   /** Run one 2D act and tell the player what it found. */
   function act(a) {
@@ -379,6 +402,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
             // Priced as the skin check (./examTime.js).
             run: () => (!takes || takes("sweep_skin", () => lookAtSkin(r.region)) === "now" ? lookAtSkin(r.region) : null),
           }] : []),
+          ...(r.region === "legR" ? legExam() : []),
           ...acts.map((a) => ({
             id: `sweep_${a.id}`,
             label: () => `${a.label}${done.has(a.id) ? " (done)" : ""}`,
