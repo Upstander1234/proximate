@@ -115,7 +115,8 @@ import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
 import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
 import { attachBurns } from "../people/burns.js";
 import { spawnPlaceScene } from "../world/places/placeScene.js";
-import { PLACES, streetFrame } from "../world/places/registry.js";
+import { PLACES, placeFrame } from "../world/places/registry.js";
+import { createCh1Cards } from "../ui/ch1Cards.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { createBodycam } from "../render/bodycam.js";
 import { createTalkVoice } from "../call/talkVoice.js";
@@ -274,7 +275,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // runs while the call is built), so reading it during setup never hits a dead zone.
   const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
   const SCEN_KEY = qs.get("scen") ?? (PLAYABLE.includes(qs.get("onscene")) ? qs.get("onscene") : "od");
-  const sc = loadScenario(SCEN_KEY);
+  const sc = loadScenario(SCEN_KEY, SCEN_KEY === "od" ? { varyApartment: true } : undefined);
   if (coop?.patientName) sc.name = coop.patientName; // a name drawn at random has to be the host's
   // The city is the default; ?map=slice is the small test map, ?world=lot the flat test lot.
   // A case staged somewhere other than the flat is called to that place (../world/places/).
@@ -475,13 +476,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The call address is pinned: its rooms stay built however far the player drives,
   // because the patient is in one of them. Every other building is furnished
   // when the player comes near it and dropped again behind them.
-  world?.interiors.pin(MAP.callAddress);
-  const house = world?.rooms.get(MAP.callAddress);
+  if (MAP.callAddress) world?.interiors.pin(MAP.callAddress);
+  const house = MAP.callAddress ? world?.rooms.get(MAP.callAddress) : null;
   const place = MAP.callPlace ? PLACES[MAP.callPlace] : null;
   if (place) {
-    // A place with an inside uses the built rooms' frame; one outside, the one facing its street.
+    // A place with an inside uses the built rooms' frame; a ground place its own; otherwise the street.
     const frame = place.layout && house ? { X: house.local.X, Z: house.local.Z, rotY: house.rotY, toW: house.toW }
-      : streetFrame(MAP, MAP.buildings.find((b) => b.id === MAP.callAddress));
+      : placeFrame(MAP, place, MAP.buildings.find((b) => b.id === MAP.callAddress));
     const door = frame.toW(0, 0);
     world?.chunks.settle(door.x, door.y); // the sidewalk is only known once its chunk is built
     Object.assign(scenePeople, await spawnPlaceScene(scene, place, frame, sc, { rng, floorAt: (x, z) => world?.pavementAt(x, z) ?? 0 }));
@@ -555,7 +556,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // written against, and the flat at the top of it is cramped and full of somebody's things. The
   // search layer owns what the crew do in there (look, open, go through, shove, move the patient);
   // this module only tells it where the player is and hands its answers to the ring.
-  const walkUp = world?.walkUp?.(MAP.callAddress) ?? null;
+  const walkUp = MAP.callAddress ? world?.walkUp?.(MAP.callAddress) ?? null : null;
   // The furniture is drawn as boxes by walkUp.js and then dressed in real models (CC0 Kenney
   // kit) by world/walkUpProps.js. The boxes stay as the colliders; only the look changes.
   if (walkUp) await dressWalkUp(scene, walkUp);
@@ -1267,7 +1268,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     ]);
     createPoliceView(scene, { spot, routes, rng: mulberry32(SEED + 203),
       enter: () => {
-        world.doors.openBuilding(MAP.callAddress);
+        if (MAP.callAddress) world.doors.openBuilding(MAP.callAddress);
         if (walkUp.setDoor("apt2a", true, foot.active ? foot.position : null)) apartment.setDoor?.("apt2a", true);
       },
       arrived: () => police.secure(),
@@ -1301,7 +1302,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       path.map((q) => { const w = walkUp.worldAt(q.x, q.z, 0); return { x: w.x, y: q.y, z: w.z }; })) : [];
     const spot = curbSpot(RESPONDERS[kind].size.len);
     createPoliceView(scene, { kind, spot, routes, rng: mulberry32(SEED + 206 + i),
-      enter: () => world.doors.openBuilding(MAP.callAddress),
+      enter: () => { if (MAP.callAddress) world.doors.openBuilding(MAP.callAddress); },
       blocked: (x, z) => foot.active && Math.hypot(foot.position.x - x, foot.position.z - z) < RESPONDERS[kind].size.len / 2 + 0.5,
     }).then((v) => { if (!ac.signal.aborted) backupViews[kind] = v; }, (e) => console.warn(`${kind} view`, e));
   }
@@ -2056,7 +2057,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const talk = sceneUi ? createTalkBox({ canvas, onSay: (text, to) => (to.id === "partner" ? tellPartner(text) : sceneUi.ask(text, { toBystander: to.id === "bystander" })) }) : null;
   const talkEntries = (to, distance) => [{ id: `talk_${to.id}`, label: `Talk to ${to.name}`,
     ...(distance > HEARING_M ? { disabled: true, reason: "Too far to talk." } : {}), run: () => talk.show(to) }];
-  const bystander = { id: "bystander", name: `the ${staging.bystander.label}` };
+  const bystander = staging.bystander ? { id: "bystander", name: `the ${staging.bystander.label}` } : null;
   // The other patients at a call with more than one (../people/casualties.js): spoken to and looked
   // over with the scenario's own words for them.
   if (sceneUi) menu.addProvider((ctx) => {
@@ -2654,6 +2655,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (partnerPerson) partnerPerson.root.position.x = -0.46;
   }
   const curb = patrol ? curbStop(MAP, MAP.callAddress) : null;
+  // Chapter 1's coaching cards over a 3D PATROL call. The layer hides itself while the ring or
+  // another panel is up, and sits at the top-left, away from the patient and the ring.
+  const ch1Cards = call && PATROL && !BYSTANDER ? createCh1Cards() : null;
   const emsRoute = () => { const poly = routeTo(curb.node, null); return poly ? endAtCurb(poly, curb) : null; };
   const emsStuck = createStuckWatch(); // the crew walk the rest if the truck cannot get there
   const patrolHooks = patrol && {
@@ -2692,7 +2696,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (d.id !== "apt2a" && def?.room !== sc.staging.room) continue;
         walkUp.setDoor(d.id, true); apartment.setDoor?.(d.id, true);
       }
-      world.doors.openBuilding(MAP.callAddress);
+      if (MAP.callAddress) world.doors.openBuilding(MAP.callAddress);
       // On foot, facing the patient and looking down at them.
       foot.enter({ x: me.x, y: me.y, z: me.z }, Math.atan2(pt.x - me.x, pt.z - me.z));
       foot.pitch = -Math.atan2(1.4, Math.hypot(pt.x - me.x, pt.z - me.z));
@@ -2705,7 +2709,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     } else if (scenePeople.crew) {
       // A call somewhere else: the place says where the crew stand.
       const { patient: pt, player: me, partner: mate, monitor: mine, bags, lookY } = scenePeople.crew;
-      world.doors.openBuilding(MAP.callAddress);
+      if (MAP.callAddress) world.doors.openBuilding(MAP.callAddress);
       foot.enter({ x: me.x, y: me.y, z: me.z }, Math.atan2(pt.x - me.x, pt.z - me.z));
       foot.pitch = -Math.atan2(me.y + foot.eyeM - lookY, Math.hypot(pt.x - me.x, pt.z - me.z));
       foot.aim();
@@ -3288,6 +3292,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     callNotesPanel.update({ show: !!call && !foot.active && call.state.phase !== "available",
       address: call?.address ?? "", lines: call?.notes?.() ?? [] });
+    ch1Cards?.update({
+      show: !!call && call.state.phase === "onScene",
+      busy: pause.open || !!board?.open || menu.isOpen || !!talk?.open || !!transportUi?.screen || fineWork(),
+    });
     tutorial?.update({
       call: call.state.phase, transport: transport?.state.phase ?? null, onFoot: foot.active,
       hasBag: bagsOnMe().length > 0, cot: cot?.state.site ?? null, cotHasPatient: !!cot?.state.patient, partnerDriving: !!partnerDriver,
@@ -3312,6 +3320,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (devBridge) window.__proximate3d = { seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
+  if (devBridge) window.__proximate3d.ch1Cards = ch1Cards;
 
   function dispose() {
     ac.abort();
@@ -3326,7 +3335,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => playerLight?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
+      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

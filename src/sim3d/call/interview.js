@@ -17,9 +17,10 @@ import { planAnswer } from "../../dialogue/questionIntents.js";
  */
 export function interview(state, v, text, sc, { toBystander = false, reassured = 1 } = {}) {
   const { pr, Subj, Poss, S, staging } = sc;
-  const who = staging.bystander.label;
   const awake = v._cons === "awake";
   const out = [];
+  if (toBystander && !staging.bystander) return [{ say: "There is no one else here to ask.", unmatched: true }];
+  const who = staging.bystander?.label ?? "caller";
   if (!toBystander && !awake) return [{ say: "Patient is unable to respond." }];
   // Where the scenario wrote the history as somebody else's account, it stays theirs.
   const collateral = !!staging.collateral;

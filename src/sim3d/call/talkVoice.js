@@ -17,13 +17,13 @@ import { nightTalkManner } from "./nightDoor.js";
 export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 1, output, onLine, onSpeak, hour = 12 }) {
   const speaker = createSpeaker({ config, output, onPlay: onLine, onSpeak });
   const { S, staging, key, sex, age, pr } = scenario;
-  const label = (who) => (who === "bystander" ? staging.bystander.label.replace(/^./, (c) => c.toUpperCase()) : "Patient");
+  const label = (who) => (who === "bystander" ? (staging.bystander?.label ?? "caller").replace(/^./, (c) => c.toUpperCase()) : "Patient");
   const profile = (who) => voiceFor(key, who, who === "bystander" ? "male" : sex);
   const recent = [];
   let filler = 0, ready = false;
 
   const sheet = (toBystander) => buildFactSheet({ probes: S.probes, state: runtime.state, vitals: runtime.vitals, name: runtime.state.patientName,
-    age, sex, complaint: staging.complaint, speaker: toBystander ? staging.bystander.label : "patient", toBystander });
+    age, sex, complaint: staging.complaint, speaker: toBystander ? (staging.bystander?.label ?? "caller") : "patient", toBystander });
 
   function say(list, { toBystander = false } = {}) {
     const who = toBystander ? "bystander" : "patient";
@@ -33,7 +33,7 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
       if (!text) continue;
       // [G] inverse distance from arm's length, never silent in the same room
       speaker.say(text, profile(who), { gain: Math.max(0.15, Math.min(1, 1.2 / Math.max(1, d))), manner: toBystander ? nightTalkManner(hour) : sheet(false).manner, who: label(who) });
-      recent.push(`${who === "patient" ? "You" : staging.bystander.label}: ${text}`);
+      recent.push(`${who === "patient" ? "You" : (staging.bystander?.label ?? "caller")}: ${text}`);
     }
   }
 
@@ -59,6 +59,7 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
     if (!c.voice || ready || !runtime.state.patientName) return;
     ready = true;
     for (const who of ["patient", "bystander"]) {
+      if (who === "bystander" && !staging.bystander) continue;
       const lines = [...STOCK, ...FILLERS];
       for (const q of LIKELY_QUESTIONS) {
         // Asked of a copy, so nothing is marked as heard.

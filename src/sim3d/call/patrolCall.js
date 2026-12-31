@@ -41,8 +41,9 @@ const SIDEWALK_M = 1.25; // [A] the middle of a sidewalk past the curb, as the p
 export function patrolStart(map, addressId) {
   const bld = map.buildings.find((b) => b.id === addressId);
   const nodes = new Map(map.nodes.map((n) => [n.id, n]));
-  const goal = nodes.get(bld.node);
-  const target = { x: goal.x + (bld.offset?.dx ?? 0), y: goal.y - (bld.offset?.dy ?? 0) };
+  const ground = !bld && map.callGround ? map.callGround : null;
+  const goal = ground ? nodes.get(ground.node) : nodes.get(bld.node);
+  const target = ground ? { ...ground.center } : { x: goal.x + (bld.offset?.dx ?? 0), y: goal.y - (bld.offset?.dy ?? 0) };
   const adj = new Map();
   for (const e of map.edges) {
     if (!nodes.has(e.from) || !nodes.has(e.to)) continue;
@@ -81,7 +82,8 @@ export function patrolStart(map, addressId) {
   const along = Math.min(8, L / 2), side = (e.widthM ?? 8) / 2 + SIDEWALK_M;
   // The sidewalk on one side of that road: (ux, uy) turned a quarter, past the half width.
   const x = at.x + ux * along + uy * side, y = at.y + uy * along - ux * side;
-  return { x, z: y, yaw: Math.atan2(target.x - x, target.y - y), walkM: best.d };
+  const walkM = best.d + (ground ? ground.walkM : 0);
+  return { x, z: y, yaw: Math.atan2(target.x - x, target.y - y), walkM };
 }
 
 // [G] A unit that has stopped moving for this long has got as far as it is going to: at once if it
@@ -109,8 +111,13 @@ export function createStuckWatch() {
  *   arrived()    true once the unit is parked at the address
  * The state's phase runs walking, waiting, rolling, takeover, over.
  */
-export function createPatrolResponse({ log = [], emsDelayS = ch1EmsArrivalSeconds() } = {}) {
-  const state = { phase: "walking", emsDelayS, dueAt: null, rollAt: null, rolledAt: null, takeoverAt: null };
+/** Chapter 1's senior crew member takes over with this line, at the moment the unit is on scene. */
+export const PATROL_SENIOR = "Pat";
+export const patrolTakeoverLine = (name = PATROL_SENIOR) =>
+  `${name} arrives from County EMS, takes over the patient, and tells you to manage bystanders. "I've got the patient. Keep an eye on the family." Thanks for the good work. Call over.`;
+
+export function createPatrolResponse({ log = [], emsDelayS = ch1EmsArrivalSeconds(), senior = PATROL_SENIOR } = {}) {
+  const state = { phase: "walking", emsDelayS, senior, dueAt: null, rollAt: null, rolledAt: null, takeoverAt: null };
   const note = (t, text) => log.push({ t, text });
   function update(t, { onScene, etaS, roll, arrived }) {
     if (state.phase === "walking" && onScene()) {
@@ -129,7 +136,7 @@ export function createPatrolResponse({ log = [], emsDelayS = ch1EmsArrivalSecond
     if (state.phase === "rolling" && arrived()) {
       state.takeoverAt = t;
       state.phase = "takeover";
-      note(t, "County EMS is on scene. The crew takes over the patient and asks you to look after the family. Thanks for the good work, call over.");
+      note(t, patrolTakeoverLine(state.senior));
     }
     if (state.phase === "takeover" && t - state.takeoverAt >= TAKEOVER_S) state.phase = "over";
   }
@@ -144,6 +151,7 @@ export function createPatrolResponse({ log = [], emsDelayS = ch1EmsArrivalSecond
 export function curbStop(map, addressId) {
   const bld = map.buildings.find((b) => b.id === addressId);
   const nodes = new Map(map.nodes.map((n) => [n.id, n]));
+  if (!bld && map.callGround) return { node: map.callGround.node, x: map.callGround.roadPoint.x, y: map.callGround.roadPoint.y };
   const n = nodes.get(bld.node);
   const c = bld.pos ?? { x: n.x + (bld.offset?.dx ?? 0), y: n.y - (bld.offset?.dy ?? 0) };
   let best = { x: n.x, y: n.y, d: Math.hypot(c.x - n.x, c.y - n.y) };

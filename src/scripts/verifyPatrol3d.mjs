@@ -112,7 +112,7 @@ ok(Number.isFinite(ss.x) && Number.isFinite(ss.z), "the small test map has a sta
   ok(draws.every((x) => x >= 60 && x <= 180), "the delay is Chapter 1's own one to three minutes");
 }
 ok(Math.abs(emsEtaS(1100) - 100) < 1e-9, "the drive estimate is length over the average speed");
-ok([...PATROL_KIT].every((id) => ["rouse", "gloves", "airway"].includes(id)) && !PATROL_KIT.has("bvm") && !PATROL_KIT.has("narcan") && !PATROL_KIT.has("ox"),
+ok([...PATROL_KIT].every((id) => ["rouse", "gloves", "airway", "cpr"].includes(id)) && !PATROL_KIT.has("bvm") && !PATROL_KIT.has("narcan") && !PATROL_KIT.has("ox"),
   "the backpack holds gloves and nothing from the ambulance");
 
 // ── A truck that cannot get there ─────────────────────────────────────────

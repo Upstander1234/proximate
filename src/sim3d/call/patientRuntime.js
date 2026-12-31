@@ -56,7 +56,8 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   // Who called 911 beyond their label (call/callerRole.js): drawn from the scenario key and how
   // often this caller has been met, unless a role is passed in. Mostly laypeople, sometimes first
   // aid trained, a nurse or an off-duty medic.
-  const family = createFamily({ label: sc.staging.bystander.label, pr, fears: sc.staging.fears, past: callerPast,
+  const hasCaller = !!sc.staging.bystander;
+  const family = createFamily({ label: sc.staging.bystander?.label ?? "caller", pr, fears: sc.staging.fears, past: callerPast,
     role: callerRole ?? callerRoleForCall(sc.key ?? "call", callerPast?.met ?? 0) });
   // What the scene has not been told yet: vomiting, waking, going back under, refusing.
   const changes = [];
@@ -155,15 +156,15 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     const answering = late && !doorAnswered;
     const waited = near ? s.t - doorAt : 0;
     const answerNow = answering && near && waited >= doorAnswerDelayS(hour, () => 0.5);
-    const f = family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld),
-      canHear: near && !(late && !doorAnswered), seizing: !!pat.seizing });
-    pres.family = { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering };
+    const f = hasCaller ? family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld),
+      canHear: near && !(late && !doorAnswered), seizing: !!pat.seizing }) : null;
+    pres.family = f ? { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering } : null;
     // The first time the crew are there to be told, what they missed; it stands in for any reaction.
-    const missed = near && (!answering || answerNow)
+    const missed = hasCaller && near && (!answering || answerNow)
       ? family.recap(answering ? { greeting: nightDoorGreeting(hour, (sc.key ?? "").length + family.label.length) } : {})
       : null;
     if (answerNow) doorAnswered = true;
-    const say = missed ?? f.say;
+    const say = hasCaller ? (missed ?? f.say) : null;
     if (say) changes.push({ kind: "bystanderSays", say: `${family.label.toUpperCase()}: ${say}` });
   }
 

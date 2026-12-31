@@ -71,13 +71,16 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   }
   const face = attachPatientBody(pt, { limbs: false });
 
-  const by = await spawnPerson(scene, { ...randomLook(rng), build: "a" }, { name: "bystander" });
-  by.setPose("stand");
-  by.root.rotationQuaternion = null;
-  // A case staged for a place, played on a map without it (?map=slice), has no such room.
-  const spot = house[sc.staging.bystander.room] ?? house.living;
-  by.root.position.set(spot.x, FLOOR, spot.y);
-  by.root.rotation.y = house.rotY - Math.PI / 2;
+  let by = null;
+  if (sc.staging.bystander) {
+    by = await spawnPerson(scene, { ...randomLook(rng), build: "a" }, { name: "bystander" });
+    by.setPose("stand");
+    by.root.rotationQuaternion = null;
+    // A case staged for a place, played on a map without it (?map=slice), has no such room.
+    const spot = house[sc.staging.bystander.room] ?? house.living;
+    by.root.position.set(spot.x, FLOOR, spot.y);
+    by.root.rotation.y = house.rotY - Math.PI / 2;
+  }
 
   // The body's own posture rules (pose.js) know four: a seat is an edge, as the bed's is, and
   // lying on the sofa is lying on a bed.

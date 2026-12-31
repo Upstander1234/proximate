@@ -5,7 +5,7 @@ import { MIN_W as WALK_UP_MIN_W, MIN_D as WALK_UP_MIN_D } from "../walkUpPlan.js
 import { buildCityMap } from "./cityMap.js";
 import { SLICE_MAP } from "./sliceMap.js";
 import { walkWorld, planDoor } from "../doors.js";
-import { applyPlaces } from "../places/registry.js";
+import { applyPlaces, groundAccess, PLACES } from "../places/registry.js";
 
 // The seed of the drawing on the preview page (sim3d-map.html?map=city3d).
 const CITY_SEED = 1;
@@ -59,5 +59,8 @@ export function gameMap(id = "city", place = null) {
   home.footprint = { ...(quarterTurns % 2 ? { w: d, d: w } : { w, d }), rot: rot + quarterTurns * (Math.PI / 2) };
   applyPlaces(map, new Set([house.id, home.id]));
   const site = place ? map.sites[place] : null;
-  return { ...map, callAddress: site ?? house.id, callPlace: site ? place : null, hospitalId: hospital.id, homeStation: home.id };
+  const def = place ? PLACES[place] : null;
+  const access = def?.ground && !site ? groundAccess(map, def) : null;
+  const callGround = access ? { ...access, name: def.name, place } : null;
+  return { ...map, callAddress: site ?? (callGround ? null : house.id), callPlace: site || callGround ? place : null, callGround, hospitalId: hospital.id, homeStation: home.id };
 }

@@ -195,6 +195,10 @@ export const ALLOW_LIST = [
   "verifyAirwayLabelsGrip",        // airway labels upright and not mirrored; BVM grip ribs irregular and deterministic
   "verifyPatientRoll",             // lying patient rolls about the spine, smoothly, left/right as decided, logroll visible
   "verifyCallExposure",            // shoes off, clothes cut or removed in 3D, cut refused over a treated wound
+  // Apartment variety, beach call and Chapter 1 coaching (W043, W055, W084):
+  "verifyApartmentVariety",        // who is in the flat and what they know on the first apartment call
+  "verifyBeachCall",               // reachable coastal beach call, sand access path and walking distance
+  "verifyCh1Coaching",             // Chapter 1 coaching cards and senior crew takeover line in 3D
 ];
 
 function parseArgs(argv) {

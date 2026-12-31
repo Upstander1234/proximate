@@ -6,6 +6,8 @@
 //   building: which building on the city map it takes: { kind, use, minW, minD, floors, awayM }.
 //     Outdoors also { curbMin, curbMax }: how far from the wall to the road; anySide: any wall that
 //     far from one will do (a side yard on a corner lot), not only the wall nearest a road.
+//   ground: { x, y, r } for a call on open land with no building (the beach): the nearest road
+//     point is its access point, and groundFrame() gives the frame and the walking distance.
 //   layout(X, Z): the floor plan (walls, floors, rooms), for a place with an inside. Without one
 //     the building keeps its own plan and the place is outside it, in streetFrame()'s frame: +x is
 //     the side facing the nearest road, so things stand beyond x = X, on the sidewalk or lot.
@@ -92,6 +94,57 @@ export function streetFrame(map, b, range = b.placeRange) {
 }
 
 /**
+ * The access to a ground place: the nearest point on a road (the roadhead where the crew
+ * park), the walking distance from there to the sand, and the path between them. Null when
+ * the map has no roads.
+ */
+export function groundAccess(map, place) {
+  const g = place?.ground;
+  if (!g) return null;
+  const nodes = new Map(map.nodes.map((n) => [n.id, n]));
+  let best = null;
+  for (const e of map.edges) {
+    if (e.type === "highway" || e.type === "ramp") continue;
+    const a = nodes.get(e.from), b = nodes.get(e.to);
+    if (!a || !b) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((g.x - a.x) * dx + (g.y - a.y) * dy) / L2));
+    const x = a.x + t * dx, y = a.y + t * dy, d = Math.hypot(g.x - x, g.y - y);
+    if (!best || d < best.d || (d === best.d && e.id < best.edge)) {
+      best = { x, y, d, edge: e.id, road: e.name,
+        node: Math.hypot(a.x - x, a.y - y) <= Math.hypot(b.x - x, b.y - y) ? a.id : b.id };
+    }
+  }
+  if (!best) return null;
+  const center = { x: g.x, y: g.y };
+  const roadPoint = { x: best.x, y: best.y };
+  const walkM = Math.hypot(center.x - roadPoint.x, center.y - roadPoint.y);
+  return { center, roadPoint, node: best.node, road: best.road, edge: best.edge, walkM,
+    path: [{ ...roadPoint }, { ...center }], radius: g.r };
+}
+
+/**
+ * The frame of a ground place: local +x points from the sand toward the roadhead, so the
+ * sand access path runs from the patient out to the road. curb is the walking distance.
+ */
+export function groundFrame(map, place) {
+  const access = groundAccess(map, place);
+  if (!access) return null;
+  const { center, roadPoint, walkM } = access;
+  const ux = (roadPoint.x - center.x) / (walkM || 1), uy = (roadPoint.y - center.y) / (walkM || 1);
+  const rotY = Math.atan2(-uy, ux);
+  const cos = Math.cos(rotY), sin = Math.sin(rotY);
+  const toW = (x, z) => ({ x: center.x + x * cos + z * sin, y: center.y - x * sin + z * cos });
+  const r = place.ground.r ?? 20;
+  return { X: r, Z: r, rotY, toW, curb: walkM, walkM, ground: access };
+}
+
+/** The frame for either kind of place: a ground place's own, or the street frame of its building. */
+export function placeFrame(map, place, building) {
+  return place?.ground ? groundFrame(map, place) : streetFrame(map, building);
+}
+
+/**
  * Give each place its building: the free one of the asked kind whose distance from the station is
  * nearest awayM, in the old core. Sets map.sites { placeId: buildingId }.
  */
@@ -101,6 +154,7 @@ export function applyPlaces(map, taken = new Set()) {
   const at = (b) => b.pos ?? nodes.get(b.node);
   map.sites = {};
   for (const p of Object.values(PLACES)) {
+    if (p.ground) continue; // a ground place takes no building
     const want = p.building;
     const off = (b) => Math.abs(Math.hypot(at(b).x - station.x, at(b).y - station.y) - want.awayM);
     const fits = map.buildings.filter((b) => !b.region && !taken.has(b.id) && b.kind === want.kind && (!want.use || b.use === want.use) && b.footprint
