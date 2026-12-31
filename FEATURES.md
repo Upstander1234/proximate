@@ -132,7 +132,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
 - Leave in the pause menu asks before it leaves.
 - Keys in the pause menu lists the walking, driving and radio keys (with a keyboard), including P to skip the wait for the call to come in (W012).
-- The character screen's Start button stays fixed at the top of the side panel while the choices scroll below it, in wide and portrait layouts. Not browser-viewed (W010).
+- The character screen's Start button stays fixed at the top of the side panel while the choices scroll below it, in wide and portrait layouts. Its width fits its label instead of filling the row, so it stays inside the viewport at 320, 375, 432 and 900 px wide, including the co-op partner character screen. Not browser-viewed (W010).
 - The speed readout shows 0 mph, never "-0 mph" (W018).
 - Home addresses use a natural home description, such as "two-story home", instead of "(large home)" (W019).
 - "Have your partner drive to the hospital" is offered only when a patient is in the ambulance or loaded on the cot, or when the partner already has the wheel (W007).
@@ -177,6 +177,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - `?onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
 - Medical Education Mode in 3D: pick any written case (grouped by body system, with search and random), or go on shift. Cases not staged by hand are placed in the flat from their own description. A picked case has the 2D controls over the 3D view (the Full controls button, or K) on the same patient, at the level you choose.
+- Phone-width HUD layout on the 3D call: the Full controls (K) button sits at the top right under the weather box and bodycam stamp, clear of the minimap and other top-left scene controls; the bodycam stamp sits below the weather box so the two no longer overlap. Not browser-viewed.
 - Medical Education Mode search matches title, id, condition key, scenario key and body system, splits camelCase keys into words, prefix-matches every query word, and treats OD and overdose as the same. "overdose" finds the overdose cases; a search with no matches says so (W009).
 - The call board on the day room wall of EMS Station 1 (Medical Education Mode): build a case from any conditions, age and gender as in the 2D builder, or draw a random, medical or trauma call, or a healthy test patient. On shift, the tones wait until you pick there. Checked in a headless browser only.
 - The case builder (call board and 2D) offers every condition it can run, grouped, each with a name and a dispatch line: 191 of 192. The 3D call board sets the burned area of a thermal burn (the 2D builder uses 30%).
@@ -373,6 +374,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A recommendation lists the hospitals by drive time, those equipped for the report first (trauma, stroke, cardiac, children).
 - The shift has a time of day and weather (`createDispatch({ startHour, weather })`): rush hour, rain and fog slow every drive and ETA, less for lights and siren.
 - Dispatch Center on the start menu (`src/dispatch/ui/`): a 3D room with a video wall and your console, and a workstation with the phone lines and interview, CAD incident list, record and timeline, unit recommendations and assignment, a live map of the city and its units, the unit roster and the radio. F2 answers, F4 holds, F8 saves the incident, F9 sends the units, Esc looks around the room. Test: `src/scripts/verifyDispatchUi.mjs`.
+- The Dispatch Center 3D room opens in third person: the camera starts behind and above the seated player dispatcher, looking toward the console and video wall, instead of at seated eye height. Not browser-viewed.
+- The Dispatch Center bottom HUD gives clear space between a ringing-line prompt and the help plate below it.
 - Click a unit on the roster to take it out of service or put it back. A unit on a call stays in service until it is taken off; one on its way home finishes the drive and is not sent anywhere until it is put back.
 - AI crews for every unit (`src/dispatch/radio/`): they copy the page, turn out, drive the roads, report what they find, ask for help or a destination, transport and return, and answer the dispatcher on the radio. Test: `src/scripts/verifyDispatchRadio.mjs`.
 - Dispatch radio on a 3D call (X, or "Radio dispatch" on your own ring): the page is spoken, you send status, typed or held-to-talk reports and police requests, and all of it is filed with the incident. Browser check: `tools/browser/verifyDispatchRadio3d.mjs`.

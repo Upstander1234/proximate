@@ -5,8 +5,9 @@ import { Engine, Scene, UniversalCamera, HemisphericLight, PointLight, Vector3, 
 import { spawnPerson, randomLook } from "../../sim3d/people/person.js";
 import { mulberry32 } from "../../mapGraph.js";
 
-const EYE = new Vector3(0, 1.28, -0.22);          // seated eye height at a 0.75 m desk
-const AHEAD = new Vector3(0, 1.1, 1.1);
+// Third person: behind and above the dispatcher seated at the player's console, looking toward the desk.
+const CAM = new Vector3(0, 1.72, -2.25);
+const AHEAD = new Vector3(0, 1.05, 0.85);
 const FOV = 1.02, LOOK_YAW = 2.6, LOOK_PITCH = 0.55;
 
 /** Screen ids, each with its texture size in px. The caller supplies a paint function for each. */
@@ -111,11 +112,12 @@ export async function createDispatchRoom(canvas, { onPick = () => {}, onReady = 
     box("legsZ", 0.07, 0.05, 0.62, x, 0.06, z, mat("#1B1C1F"));
   };
   console_("mine", 0, 0, true);
+  chair(0, 0);
   const others = [[-3.4, 0.2], [3.4, 0.2], [-1.8, -2.6], [1.8, -2.6]];
   others.forEach(([x, z], i) => console_(`desk${i}`, x, z, false));
   others.forEach(([x, z]) => chair(x, z));
 
-  const camera = new UniversalCamera("seat", EYE.clone(), scene);
+  const camera = new UniversalCamera("seat", CAM.clone(), scene);
   camera.minZ = 0.05; camera.fov = FOV; camera.inputs.clear();
   camera.setTarget(AHEAD.clone());
   const home = camera.rotation.clone();
@@ -150,11 +152,12 @@ export async function createDispatchRoom(canvas, { onPick = () => {}, onReady = 
 
   engine.runRenderLoop(() => scene.render());
 
-  // The other dispatchers, at the consoles beside and behind the player. The room works without them.
+  // The player and the other dispatchers, at the consoles. The room works without them.
   const rng = mulberry32(911);
-  Promise.all(others.map(async ([x, z], i) => {
+  const seats = [[0, 0, "dispatcherMine"], ...others.map(([x, z], i) => [x, z, `dispatcher${i}`])];
+  Promise.all(seats.map(async ([x, z, name]) => {
     const look = { ...randomLook(rng), role: "ems" };
-    const p = await spawnPerson(scene, look, { name: `dispatcher${i}` });
+    const p = await spawnPerson(scene, look, { name });
     // Thigh underside on the 0.5 m seat.
     p.root.position.set(x, 0.505 - p.seatDrop, z + 0.02);
     p.root.rotation.set(0, Math.PI, 0);

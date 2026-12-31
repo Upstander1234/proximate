@@ -33,7 +33,8 @@ export function createOverlayHost({ url, label = "Controls", onMessage = null, o
   panel.append(bar, frame);
   const toggle = button(`${label} (K)`);
   toggle.dataset.overlayToggle = "1";
-  toggle.style.cssText += ";position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top, 0px));z-index:59;white-space:nowrap";
+  // Top right, under the weather box and the bodycam stamp, clear of the top left scene controls.
+  toggle.style.cssText += ";position:fixed;right:12px;left:auto;transform:none;top:calc(108px + env(safe-area-inset-top, 0px));z-index:59;white-space:nowrap";
   parent.append(toggle, panel);
 
   let open = false;
