@@ -1,0 +1,28 @@
+diff --git a/src/sim3d/game/call3d.js b/src/sim3d/game/call3d.js
+index cc27ff90..b5929a9e 100644
+--- a/src/sim3d/game/call3d.js
++++ b/src/sim3d/game/call3d.js
+@@ -164,6 +164,7 @@ import { vehicleStart, normalizeCondition } from "../vehicle/readiness.js";
+ import { fuelFrac, fuelIsEmpty, fuelIsLow } from "../vehicle/fuel.js";
+ import { LEVELS } from "../../scope.js";
+ import { createTransportUi } from "../call/transportUi.js";
++import { softStateFrom } from "../call/softObjectives.js";
+ import { capacity } from "../call/refusal.js";
+ import { deathIndicated } from "../call/deathForm.js";
+ import { clockHM } from "../call/callClock.js";
+@@ -2412,6 +2413,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
+     refusalNow: () => ({ capacity: capacity(patientRt.vitals, patientRt.patient), refusing: !!patientRt.refusal?.refusing }),
+     note: (text) => sceneUi.note(text.replace(/&/g, "&amp;").replace(/</g, "&lt;")),
+     startHour: CALL_HOUR, cad: () => tripLog, partnerName: partnerPerson ? partner?.name ?? null : null,
++    // W032 key times, W030 hands-off time, W033 soft objectives: read at the debrief from the
++    // call's own record, the protocol file's targets and the state the scene already has.
++    onSceneAt: () => patientRt?.state.onSceneAt ?? call?.state.arrivedAt ?? null,
++    handsOffS: () => (cardiac?.cpr?.seen ? cardiac.cpr.handsOffS : null),
++    softState: () => softStateFrom({
++      events: callEvents, report: transport.report ?? "",
++      doorsClosed: doors ? ["driver", "passenger", "rearDriver", "rearCurb", "side"].every((id) => !doors.isOpen(id)) : null,
++      dependent: staging.dependent ?? null,
++    }),
+     lifeNow: () => {
+       const v = patientRt.vitals;
+       return { pulse: hasPulse(v), breathing: (v.rr ?? 0) > 0, reactive: patientRt.pres.pupilReact > 0.1 };

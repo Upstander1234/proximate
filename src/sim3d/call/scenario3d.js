@@ -39,7 +39,9 @@ export const STAGING = {
   // the history: it answers the wrong fear.
   // In the walk-up he is found on the front hall floor, not in the flat upstairs: the first call has no
   // stairs to get him down. The words of the scenario still say bathroom; 3D says where by showing it.
-  od: { room: "hall", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" }, withhold: ["sample"], fears: ["dying", "legal"] },
+  // dependent: optional soft objective (W033). The friend in the hall is the one to ask to look
+  // after the patient's pet before the crew leaves with the patient.
+  od: { room: "hall", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" }, withhold: ["sample"], fears: ["dying", "legal"], dependent: "pet" },
   // Untreated she arrests about four minutes from the start the scenario describes, which is the
   // state the crew walks in on. So her clock waits for them.
   respArrest: { startsAtArrival: true, room: "bedroom", posture: "bed", collateral: true, complaint: "found unresponsive, barely breathing", bystander: { label: "family member", room: "hall" } },

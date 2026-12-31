@@ -13,6 +13,8 @@ import { parseRadioReport, reportGaps } from "./radioReport.js";
 import { answerable, bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
 import { judgeReportGaps } from "./radioGrade.js";
 import { REVIEW_STYLES, callMoments, callStory, clockText, givenText, plain, readingText, readingsAt, transportMoments } from "./review.js";
+import { keyTimeRows, keyTimeText } from "./keyTimes.js";
+import { evaluateSoftObjectives, softObjectiveLines } from "./softObjectives.js";
 import { scoreHandoff, handoffLines } from "./handoffScore.js";
 import { blankRefusal, canFile, offerPen, reviewRefusal, refusalLines, ORIENTATION } from "./refusalForm.js";
 import { createFormFields } from "../ui/formFields.js";
@@ -48,7 +50,8 @@ function speechRecognizer() {
 export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body, ready = () => true, notes = () => "",
   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
-  cad = () => ({}), partnerName = null }) {
+  cad = () => ({}), partnerName = null,
+  onSceneAt = () => null, handsOffS = () => null, softState = () => ({}) }) {
   ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
@@ -376,7 +379,13 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const chosen = impressions.find((i) => i.code === pick.value);
     const r = conclude?.(chosen?.code ?? null);
     judged = r ?? null; impression = chosen?.code ?? null;
-    review = { d, also, verdict: judged, chosen: chosen?.label ?? null, moments: callMoments(events, { pr: patient.pr, also }) };
+    // Key times (W032) and the CPR hands-off total (W030): targets from the Northwood protocol file.
+    const disp = events.filter((e) => e.kind === "disposition");
+    const dispositionAt = disp.length ? Math.max(...disp.map((e) => e.t ?? 0)) : null;
+    const leftAt = transport.state.departedAt ?? dispositionAt ?? transport.state.loadedAt ?? null;
+    const keyTimes = keyTimeRows({ events, arrivedAt: onSceneAt(), leftAt, handsOffS: handsOffS() });
+    const soft = evaluateSoftObjectives(softState());
+    review = { d, also, verdict: judged, chosen: chosen?.label ?? null, moments: callMoments(events, { pr: patient.pr, also }), keyTimes, soft };
     step = 0;
     show("debrief", "The call", "", "Close", () => { if (!disposition) transport.clear(now()); openChart(); });
     renderReview();
@@ -392,6 +401,9 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
         ...(r.died && r.cause ? [plain(r.cause)] : []), ...(r.notes ?? []).map(plain)].join("\n"));
     }
     sections.push(`On the call\n${d.text}`);
+    if (review.keyTimes?.length) sections.push(`Key times\n${keyTimeText(review.keyTimes)}`);
+    const softLines = softObjectiveLines(review.soft ?? []);
+    if (softLines) sections.push(`Soft objectives\n${softLines}`);
     const readings = Object.entries(observed() ?? {})
       .map(([k, v]) => `${readingText(k, v.value)}${v.at != null ? `, last read at ${clockText(v.at)}` : ""}`);
     sections.push(`What you measured\n${readings.length ? readings.join("\n") : "No vitals were taken."}`);

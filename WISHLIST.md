@@ -61,10 +61,7 @@ in this order:
 
 ## 1. Quick wins
 
-- CPR readout on the monitor once the pads are on, as on a real defibrillator: depth and rate, an optional metronome, and the time your hands were off the chest in the call review.
 - Rough driving with a patient aboard, what is left: the monitor trace shakes and a blood pressure reading can fail.
-- Key times in the call review (first breath, naloxone, first shock, 12-lead, scene time), each beside a target from the Northwood protocol file.
-- Optional extras on a call that the review notices, like soft objectives in Ready or Not: bringing the medicine bottles, locking up, finding someone to look after a child or a pet.
 
 ## 2. Looks
 

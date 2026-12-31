@@ -85,6 +85,10 @@ export function createCompressions({ runtime, now, record, note, fitness = 10 })
     /** Pushing now, not just resting your hands there. */
     get moving() { return on && (downAt != null || now() - lastPress < REST_S); },
     get stamina() { return stamina; },
+    /** Depth of the last compression, cm; 0 before the first one. */
+    get depth() { return release.cm; },
+    /** Compressions a minute over the recent window, or null before there are enough presses. */
+    get rate() { return compressionRate(stamps, now() * 1000); },
     /** How far the hands are pushed in right now, m: down with the press, back up on the release. */
     get push() {
       if (!on) return 0;

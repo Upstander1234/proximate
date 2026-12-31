@@ -10,6 +10,7 @@ import { toonMaterial, applyToon } from "../render/toon.js";
 import { publicUrl } from "../../publicUrl.js";
 import { createMonitorLogic, ecgSample, plethSample, capnoSample, bagCapnoSample, pacedSample } from "./monitorLogic.js";
 import { CHARGE_S, PACE_RATE, hasRWave } from "./cardiacLogic.js";
+import { METRONOME_RATE } from "../call/cprFeedback.js";
 import { LOOSE, RELEASE_M } from "../../world/gravity.js";
 import { CARRIED, HANDLE_Y } from "../people/holdCase.js";
 
@@ -80,7 +81,7 @@ function buildModel(scene, root) {
 
 /** Synthesized tones: one short tone per pulse, and the medium-priority alarm burst. */
 function createTones({ getCtx, gain }) {
-  let nextAlarm = 0;
+  let nextAlarm = 0, nextMetronome = 0;
   function tone(hz, start, dur, level) {
     const ctx = getCtx();
     if (!ctx || ctx.state === "closed") return;
@@ -100,6 +101,13 @@ function createTones({ getCtx, gain }) {
     /** The capacitor filling: a tone that climbs for the whole charge. */
     charge() { for (let i = 0; i < CHARGE_S * 4; i++) tone(420 + i * 30, i * 0.25, 0.2, 0.12); },
     ready() { [0, 0.18, 0.36, 0.54].forEach((s) => tone(1320, s, 0.12, 0.35)); },
+    /** The CPR metronome: a short click at METRONOME_RATE a minute while `on`. */
+    metronome(on, t) {
+      if (!on) { nextMetronome = 0; return; }
+      if (t < nextMetronome) return;
+      nextMetronome = t + 60 / METRONOME_RATE;
+      tone(1000, 0, 0.035, 0.14);
+    },
     /** Call every frame with sim time; sounds three rising tones every 7 s while `on`. */
     alarm(on, t) {
       if (!on) { nextAlarm = 0; return; }
@@ -263,7 +271,23 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
       label(text, 8, 266, 40);
       c.font = "bold 14px monospace";
       if (r && !r.failed && !sc.nibp.inflating) c.fillText(`(${r.map})`, 230, 286);
-      if (sc.nibp.every) c.fillText(`every ${sc.nibp.every} min`, 260, 254);
+      if (sc.nibp.every) c.fillText(`every ${sc.nibp.every} min`, 60, 252);
+    }
+    // CPR readout (W030): depth and rate, the metronome state, and the total time hands were
+    // off the chest, once the pads are on and compressions are under way.
+    if (extra.cpr?.active) {
+      const cp = extra.cpr;
+      c.fillStyle = "#0B1A12"; c.fillRect(298, 240, 208, 60);
+      c.strokeStyle = "#38E06A"; c.lineWidth = 1; c.strokeRect(298, 240, 208, 60);
+      c.fillStyle = "#38E06A"; label("CPR", 304, 244, 15);
+      c.fillStyle = cp.metronome ? "#E0B63A" : "#8A8F94";
+      label(cp.metronome ? "METRO ON" : "METRO OFF", 408, 246, 13);
+      c.fillStyle = "#FFFFFF";
+      const d = cp.depthCm == null ? "--" : cp.depthCm.toFixed(1);
+      const r = cp.rateMin == null ? "--" : String(Math.round(cp.rateMin));
+      label(`D ${d}cm  R ${r}/min`, 304, 262, 13);
+      const h = Math.max(0, Math.round(cp.handsOffS ?? 0));
+      label(`Hands off ${Math.floor(h / 60)}:${String(h % 60).padStart(2, "0")}`, 304, 278, 13);
     }
     tex.update();
   }
@@ -341,6 +365,7 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
         if (extra.charging && !wasCharging) tones.charge();
         if (extra.ready && !wasReady) tones.ready();
         wasCharging = !!extra.charging; wasReady = !!extra.ready;
+        if (extra.cpr) tones.metronome(!!(extra.cpr.metronome && extra.cpr.active), t);
         tones.alarm(f.audible, t);
       }
       return f;

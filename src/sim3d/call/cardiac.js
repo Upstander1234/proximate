@@ -8,6 +8,7 @@
 // the patient.
 import { shockResultLine } from "../../displayRules.js";
 import { createCardiacLogic, ENERGIES, PACE_CAPTURE_MA, PACE_RATE, PACE_STEPS_MA } from "../equipment/cardiacLogic.js";
+import { createCprFeedback } from "./cprFeedback.js";
 
 /** How long the partner waits after "Clear!" with nothing charged. [A] AHA: pauses under 10 s. */
 const CLEAR_S = 8;
@@ -24,6 +25,7 @@ export const PAD_PLACES = {
 export function createCardiac({ monitor, runtime, sceneUi, partner = null, events, say, now,
   atPatient = () => true }) {
   const device = createCardiacLogic();
+  const feedback = createCprFeedback();
   const { pr, Subj, Poss } = runtime.scenario;
   const L = monitor?.logic ?? null;
   const t = () => now();
@@ -175,6 +177,13 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
     else if (!want && on) runtime.dropProc("pacing");
   }
 
+  /** The CPR metronome on the monitor: an optional click at 110 a minute while pads are on. */
+  function toggleMetronome() {
+    const on = feedback.toggleMetronome();
+    say(on ? "The CPR metronome starts ticking." : "The CPR metronome is off.");
+    return true;
+  }
+
   /** "Clear!": the partner takes their hands off and so do you. */
   function clear() {
     say(`YOU: "Clear!"`);
@@ -218,6 +227,7 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
       ...PACE_STEPS_MA.map((ma) => ({ id: `mon_pace_${ma}`, label: `${PACE_RATE}/min at ${ma} mA`, disabled: off, reason: DARK, run: () => pace(ma) })),
     ] },
     { id: "mon_clear", label: `Call "Clear!"`, run: clear },
+    { id: "mon_metronome", label: () => (feedback.metronome ? "CPR metronome off" : "CPR metronome on"), run: toggleMetronome },
   ];
   const PROMPTS = {
     motion: `MONITOR: "Motion detected. Stop CPR."`,
@@ -242,6 +252,15 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
     reconcilePacing();
     if (events_.length) partnerStands();
     const h = sceneUi?.hands ?? {};
+    const playerCpr = !!sceneUi?.cpr?.on;
+    const partnerCpr = !!partner?.compressing;
+    feedback.tick(t(), {
+      pads: has("pads"),
+      compressing: partnerCpr || !!sceneUi?.cpr?.moving,
+      partner: partnerCpr && !sceneUi?.cpr?.moving,
+      depthCm: playerCpr ? sceneUi.cpr.depth : null,
+      rateMin: playerCpr ? sceneUi.cpr.rate : null,
+    });
     return {
       bag: sceneUi?.bagging ? { squeezing: !!h.squeezing } : null,
       paceMa: device.state.paceMa,
@@ -250,12 +269,14 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
       status: device.status(),
       charging: !!device.state.charge && !device.state.charge.ready,
       ready: !!device.state.charge?.ready,
+      cpr: feedback.readout(),
     };
   }
 
   return {
     device, sensorEntries, keyEntries, update, unhook,
-    padsOn, padsOff, capnoToggle, analyze, energy, charge, sync, shock, pace, clear,
+    padsOn, padsOff, capnoToggle, analyze, energy, charge, sync, shock, pace, clear, toggleMetronome,
     get padPlace() { return padPlace; },
+    get cpr() { return feedback.readout(); },
   };
 }

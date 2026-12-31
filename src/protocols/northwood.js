@@ -153,6 +153,22 @@ const NEWBORN_NEEDS_EPI = (ctx) => {
   return ctx.s.t - last >= 180;
 };
 
+/**
+ * Key time targets for the call review (W032, W030), in seconds on the call's own clock.
+ * The twelve-lead target is the one the ecg12Cardiac rule below already states ("within ten
+ * minutes"); the rest are the same set's own aims for a resuscitation and a scene, kept here so
+ * the review reads its targets from the protocol file and never hard-codes them. [G] marks a
+ * number with no printed source in the protocol set.
+ */
+export const KEY_TIME_TARGETS = {
+  firstBreath: 120,   // [G] first breath given, within 2 minutes of the start
+  naloxone: 300,      // [G] naloxone given, within 5 minutes
+  firstShock: 180,    // [G] first shock, within 3 minutes
+  twelveLead: 600,    // twelve-lead taken, within 10 minutes: ecg12Cardiac's own note
+  sceneTime: 600,     // [G] scene time, within 10 minutes
+  handsOff: 60,       // [G] total time hands were off the chest, at most 60 seconds
+};
+
 export default {
   id: "northwood",
   name: "Northwood EMS Protocols",
