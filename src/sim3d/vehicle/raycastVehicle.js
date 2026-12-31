@@ -20,7 +20,7 @@
 // Evidence tags per proposal 7.3a: every parameter in AMBULANCE_TYPE_III is
 // marked [E] evidence-based, [A] approximation, or [G] gameplay abstraction.
 
-import { Vector3, Quaternion, PhysicsBody, PhysicsMotionType, PhysicsShapeBox, PhysicsRaycastResult } from "@babylonjs/core";
+import { Vector3, Quaternion, Matrix, PhysicsBody, PhysicsMotionType, PhysicsShapeBox, PhysicsRaycastResult } from "@babylonjs/core";
 import { createTireSkid, stepTireSkid } from "./skid.js";
 import { loadedMassProperties, boxLoad } from "./load.js";
 import { createWheelDamage, applyKerbStrike, KERB, wheelGripFactor, rollingResistanceFactor, pullFactor, repairWheel } from "./damage.js";
@@ -153,6 +153,7 @@ export const AMBULANCE_TYPE_II = {
 export const AMBULANCE_TYPES = { I: AMBULANCE_TYPE_I, II: AMBULANCE_TYPE_II, III: AMBULANCE_TYPE_III };
 
 const UP = new Vector3(0, 1, 0);
+const Z_AXIS = new Vector3(0, 0, 1);
 const tmp = { r: new PhysicsRaycastResult() };
 
 /**
@@ -214,13 +215,27 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
 
   const wm = () => { mesh.computeWorldMatrix(true); return mesh.getWorldMatrix(); };
 
+  // Scratch vectors for step() and the speed getters. The truck is stepped at a fixed 60 Hz even
+  // while the player is on foot, and each step used to allocate a few dozen temporary vectors
+  // (clones, scales, the steering rotation's Quaternion and Matrix), thousands of short-lived
+  // objects a second that brought the garbage collector in as a hitch in both walking and
+  // driving. Every temporary is now one of these, reused each step.
+  const S = {
+    v: new Vector3(), omega: new Vector3(), up: new Vector3(), fwd: new Vector3(),
+    com: new Vector3(), reachUp: new Vector3(), from: new Vector3(), to: new Vector3(),
+    hit: new Vector3(), n: new Vector3(), rArm: new Vector3(), vp: new Vector3(),
+    fw: new Vector3(), side: new Vector3(), F: new Vector3(), tmp: new Vector3(),
+    qSteer: new Quaternion(), steerMat: new Matrix(),
+  };
+  const RAY = { collideWith: groundMask };
+
   function step(dt) {
     const M = wm();
-    const up = Vector3.TransformNormal(UP, M).normalize();
-    const fwdChassis = Vector3.TransformNormal(new Vector3(0, 0, 1), M).normalize();
-    const v = body.getLinearVelocity();
-    const omega = body.getAngularVelocity();
-    const comWorld = Vector3.TransformCoordinates(comLocal, M);
+    const up = S.up; Vector3.TransformNormalToRef(UP, M, up); up.normalize();
+    const fwdChassis = S.fwd; Vector3.TransformNormalToRef(Z_AXIS, M, fwdChassis); fwdChassis.normalize();
+    const v = S.v; body.getLinearVelocityToRef(v);
+    const omega = S.omega; body.getAngularVelocityToRef(omega);
+    const comWorld = S.com; Vector3.TransformCoordinatesToRef(comLocal, M, comWorld);
     const speedFwd = Vector3.Dot(v, fwdChassis);
 
     // Steering: analog input maps straight to the wheel angle; keyboard input
@@ -239,24 +254,31 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
 
     const pe = scene.getPhysicsEngine();
     const reach = p.restLength + p.wheelRadius;
+    const reachUp = S.reachUp; reachUp.copyFrom(up).scaleInPlace(reach);
+    // The steering rotation is the same for both front wheels, so build it once per step.
+    if (state.steerAngle !== 0) {
+      Quaternion.RotationAxisToRef(up, state.steerAngle, S.qSteer);
+      S.qSteer.toRotationMatrix(S.steerMat);
+    }
     let contacts = 0;
     // Pre-pass: this step's compression for every wheel, so the anti-roll
     // bar compares both sides of an axle at the same instant.
     for (const wh of wheels) {
-      const from = Vector3.TransformCoordinates(wh.local, M);
-      pe.raycastToRef(from, from.subtract(up.scale(reach)), tmp.r, { collideWith: groundMask });
-      wh.pre = tmp.r.hasHit ? Math.max(0, reach - Vector3.Distance(from, tmp.r.hitPointWorld)) : 0;
+      Vector3.TransformCoordinatesToRef(wh.local, M, S.from);
+      S.to.copyFrom(S.from).subtractInPlace(reachUp);
+      pe.raycastToRef(S.from, S.to, tmp.r, RAY);
+      wh.pre = tmp.r.hasHit ? Math.max(0, reach - Vector3.Distance(S.from, tmp.r.hitPointWorld)) : 0;
     }
     let skidWheels = 0;
     for (const wh of wheels) {
-      const from = Vector3.TransformCoordinates(wh.local, M);
-      const to = from.subtract(up.scale(reach));
-      pe.raycastToRef(from, to, tmp.r, { collideWith: groundMask });
+      Vector3.TransformCoordinatesToRef(wh.local, M, S.from);
+      S.to.copyFrom(S.from).subtractInPlace(reachUp);
+      pe.raycastToRef(S.from, S.to, tmp.r, RAY);
       if (!tmp.r.hasHit) { wh.contact = false; wh.compression = 0; wh.fz = 0; wh.skidding = false; wh.prevCompression = null; continue; }
       contacts++;
-      const hit = tmp.r.hitPointWorld.clone();
-      const n = tmp.r.hitNormalWorld.clone().normalize();
-      const dist = Vector3.Distance(from, hit);
+      const hit = S.hit.copyFrom(tmp.r.hitPointWorld);
+      const n = S.n.copyFrom(tmp.r.hitNormalWorld).normalize();
+      const dist = Vector3.Distance(S.from, hit);
       const compression = Math.max(0, reach - dist);
       // Kerb strike: the ground contact jumps up under a rolling wheel by more than a
       // bump (damage.js). The impact speed follows from the height of the step climbed.
@@ -272,8 +294,8 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
         }
       }
       wh.prevCompression = compression;
-      const rArm = hit.subtract(comWorld);
-      const vp = v.add(Vector3.Cross(omega, rArm));
+      const rArm = S.rArm.copyFrom(hit).subtractInPlace(comWorld);
+      const vp = S.vp; Vector3.CrossToRef(omega, rArm, vp); vp.addInPlace(v);
       const compVel = -Vector3.Dot(vp, up); // + when the corner moves toward the ground
       // Anti-roll bar: resists the difference in compression across the axle.
       const partner = wheels[wheels.indexOf(wh) ^ 1];
@@ -282,12 +304,11 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
       wh.contact = true; wh.compression = compression; wh.fz = fz;
 
       // Wheel heading on the ground plane.
-      let fw = fwdChassis.clone();
-      if (wh.front && state.steerAngle !== 0) {
-        fw = Vector3.TransformNormal(fw, rotationAbout(up, state.steerAngle));
-      }
-      fw = fw.subtract(n.scale(Vector3.Dot(fw, n))).normalize();
-      const side = Vector3.Cross(n, fw).normalize(); // +right in Babylon's left-handed frame
+      const fw = S.fw.copyFrom(fwdChassis);
+      if (wh.front && state.steerAngle !== 0) Vector3.TransformNormalToRef(fwdChassis, S.steerMat, fw);
+      S.tmp.copyFrom(n).scaleInPlace(Vector3.Dot(fw, n));
+      fw.subtractInPlace(S.tmp).normalize();
+      const side = S.side; Vector3.CrossToRef(n, fw, side); side.normalize(); // +right in Babylon's left-handed frame
       const vLong = Vector3.Dot(vp, fw);
       const vLat = Vector3.Dot(vp, side);
 
@@ -347,7 +368,9 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
       const mag = Math.hypot(fLong, fLat);
       if (mag > cap && mag > 0) { fLong *= cap / mag; fLat *= cap / mag; }
 
-      const F = n.scale(fz).add(fw.scale(fLong)).add(side.scale(fLat));
+      const F = S.F.copyFrom(n).scaleInPlace(fz);
+      S.tmp.copyFrom(fw).scaleInPlace(fLong); F.addInPlace(S.tmp);
+      S.tmp.copyFrom(side).scaleInPlace(fLat); F.addInPlace(S.tmp);
       body.applyForce(F, hit);
     }
     state.skidWheels = skidWheels;
@@ -357,25 +380,26 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
 
     // Aerodynamic drag at the center of mass.
     const vMag = v.length();
-    if (vMag > 0.01) body.applyForce(v.scale(-0.5 * p.airDensity * p.dragCdA * vMag), comWorld);
+    if (vMag > 0.01) {
+      S.tmp.copyFrom(v).scaleInPlace(-0.5 * p.airDensity * p.dragCdA * vMag);
+      body.applyForce(S.tmp, comWorld);
+    }
 
     state.contacts = contacts;
     // Published chassis acceleration (world frame), for the call runtime.
-    state.accel.copyFrom(v.subtract(state.lastVel).scale(1 / Math.max(dt, 1e-6)));
+    S.tmp.copyFrom(v).subtractInPlace(state.lastVel).scaleInPlace(1 / Math.max(dt, 1e-6));
+    state.accel.copyFrom(S.tmp);
     state.lastVel.copyFrom(v);
-  }
-
-  function rotationAbout(axis, angle) {
-    const q = Quaternion.RotationAxis(axis, angle);
-    const mat = new (mesh.getWorldMatrix().constructor)();
-    q.toRotationMatrix(mat);
-    return mat;
   }
 
   return {
     body, mesh, state, input, step, params: p,
-    speed: () => body.getLinearVelocity().length(),
-    forwardSpeed: () => Vector3.Dot(body.getLinearVelocity(), Vector3.TransformNormal(new Vector3(0, 0, 1), wm()).normalize()),
+    speed: () => { body.getLinearVelocityToRef(S.v); return S.v.length(); },
+    forwardSpeed: () => {
+      Vector3.TransformNormalToRef(Z_AXIS, wm(), S.fwd); S.fwd.normalize();
+      body.getLinearVelocityToRef(S.v);
+      return Vector3.Dot(S.v, S.fwd);
+    },
     restHeight: centerY,
     /**
      * Change what the truck carries: { cot, patient, attendant, bags } flags, a ready

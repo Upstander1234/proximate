@@ -140,6 +140,9 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Aiming slightly off the patient still opens the patient's interaction menu, not only the bags (W003).
 - The two trash bins in the walk-up's front hall scale evenly and are tinted dark gray, so they look like bins rather than white pillars (W015).
 - The walk-up's floor finishes cover their whole plan rectangles, so no ground shows through the front hall floor (W016).
+- Walking and driving no longer stutter from garbage collection: the fixed-step traffic and truck updates reuse scratch objects instead of allocating every step (W006). Not measured in a browser.
+- The kit bags are soft rounded medical bags with a lid and zipper, two webbing straps, a grab handle and a white medical cross, in red for trauma, green for airway and orange for the drug box (W017). Not browser-viewed.
+- On the first call, two small on-screen hints say to click the view to look around and that P answers the call now; each disappears once used, and neither takes the pointer (W008). Not browser-viewed.
 - Loading screens name the stage (study platform, Dispatch Center, building the call, preparing your character), show a bar that moves with time to 99% and never claims to be finished, the seconds waited, and after 15 seconds a note that the first load is longest. Screen readers hear only the stage and the slow note, with high-contrast and reduced-motion styles. Not browser-viewed.
 - Story Mode saves and Scope of practice are their own lazy pages, so the start menu does not load the campaign, drug or scope lists until one is opened.
 - Graphics quality lowers itself when the frame rate stays under 28 fps for two 3-second windows in a row (high to medium to low). It never raises, waits 8 seconds between steps, ignores frames longer than 250 ms, and a new choice in settings starts it over and stays the ceiling. The rule is unit-tested; the one rebuild hitch is not measured on a GPU.

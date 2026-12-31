@@ -30,15 +30,12 @@ been rechecked since.
 - A full replay of the first call through to the chart, noting every problem.
 
 Controls:
-- Walking and driving can stutter.
-- No on screen hint to click to look, or how to answer dispatch.
 
 Menus:
 - Loading takes about 40 seconds, and dispatch waits another 90.
 
 Looks:
 - About 36 frames per second at the station.
-- Kit bags are plain boxes.
 
 ## First: finish the move to 3D
 
