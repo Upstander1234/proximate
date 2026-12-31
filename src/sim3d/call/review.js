@@ -116,6 +116,7 @@ function sentence(e, pr) {
       if (e.id === "suction") return `You suctioned ${poss} mouth.`;
       if (e.id === "directPressure") return `You held pressure on the wound on ${poss} ${SITE_NAME[e.site] ?? "body"}.`;
       if (e.id === "tq") return `You put a tourniquet on ${poss} ${SITE_NAME[e.site] ?? "limb"}.`;
+      if (e.id === "tqTime") return `You wrote ${e.clock} on the tourniquet on ${poss} ${SITE_NAME[e.site] ?? "limb"}.`;
       if (e.id === "cspine") return `You had your partner hold ${poss} head in line.`;
       if (e.id === "cCollar") return e.headMoved ? `You put a neck collar on ${obj}, and ${poss} head moved because nobody was holding it.` : `You put a neck collar on ${obj}.`;
       if (e.id === "shears") return `You cut ${poss} clothing open over the ${e.site} wound.`;

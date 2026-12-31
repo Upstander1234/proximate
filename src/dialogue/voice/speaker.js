@@ -89,7 +89,7 @@ export function createSpeaker({ config, base = `${BASE}voice/`, onPlay, onSpeak,
             if (!buf) continue;
             onPlay?.(parts[i], who);
             if (!air) { air = through?.() ?? null; air?.start(); }
-            await play(buf, { gain: gain * config.get().voiceVolume, rate: manner.drowsy ? 0.9 : 1, node: air?.node });
+            await play(buf, { gain: gain * config.get().voiceVolume, rate: manner.slow ? 0.82 : manner.drowsy ? 0.9 : 1, node: air?.node });
             if (manner.breathless && i < ready.length - 1) await new Promise((r) => setTimeout(r, GAP_S * 1000));
           }
         } finally { air?.end(); }

@@ -505,7 +505,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Fit a mechanical CPR device without long pauses.
 - Cold packs or ice water cooling for heat stroke, warm blankets and heat packs for cold.
 - Soft restraints under protocol, with circulation checks and a chart entry.
-- Write the time on a tourniquet with a marker.
 - Count compressions and breaths aloud with your partner when you share them.
 - A shock while someone is still touching the patient has consequences.
 
@@ -590,7 +589,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Moving and transporting
 
 - Load the cot into its floor mount until it latches; an unlatched cot rolls.
-- Choose who rides in the back and who drives.
 - Gather wires, oxygen tubing and lines before a move so nothing snags.
 - Curbs, gravel, grass and door sills that can stop or tip a rolling cot.
 - Rechecks on the way are up to you; nothing reminds you, and the review shows the gaps.
@@ -614,7 +612,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### City and time
 
 - Homes and shops that keep hours: dark houses at night, crowded streets at school pickup.
-- Night calls where people answer half asleep.
 - Heat waves, cold snaps and storms that change which calls come in on a 3D shift.
 - Road work and double parked cars that force you to park farther away and carry gear.
 

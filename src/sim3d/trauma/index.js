@@ -14,6 +14,7 @@ import { ankleIceAction } from "../call/ankleExam.js";
 import { giveDose } from "../../physiology.js";
 import { remeasure, woundSite, surfaceHits } from "./sites.js";
 import { bleedingWounds, packable, splintable, sealable, cuttable, collarIndicated, COLLAR_HEIGHTS, LIMBS, SITE_NAME } from "./rules.js";
+import { markTourniquet, tourniquetMarkNote, tourniquetCheckNote } from "./tqTime.js";
 
 /**
  * gate(item): why the thing cannot be done for want of its bag, or null (call/loadCarry.js ids).
@@ -29,6 +30,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   const closeUp = createCloseUp({ scene, canvas, handsOn, signal, patient });
   const tools = new Map();   // one per wound and kind, so a half-packed wound stays half packed
   const done = new Set();    // "press:legR", "pack:legR", "tq:legR"
+  const tqMarks = new Map(); // wound loc -> { at, clock } written on the tourniquet
   const spine = collarIndicated(runtime.patient?._conditions);
   // Which collar setting this neck takes, drawn as in the 2D procedure.
   const neckSize = Math.floor(Math.random() * COLLAR_HEIGHTS.length);
@@ -64,6 +66,31 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     sceneUi.record("procedure", { id: "tq", site: wound.loc });
     blood.cover(wound.loc);
     sceneUi.note(`The rod is in its clip. Nothing more comes from the ${SITE_NAME[wound.loc]} wound.`);
+  }
+
+  /** Write the call's clock time on a tourniquet that is already on. */
+  function markTq(wound) {
+    const name = SITE_NAME[wound.loc] ?? "limb";
+    const mark = markTourniquet(runtime.state.t, runtime.hour ?? 12);
+    tqMarks.set(wound.loc, mark);
+    tools.get(`tq:${wound.loc}`)?.mark?.(mark.clock);
+    sceneUi.record("procedure", { id: "tqTime", site: wound.loc, clock: mark.clock, markedAt: mark.at });
+    sceneUi.note(tourniquetMarkNote(name, mark.clock));
+  }
+
+  /** Read the marked time and how long it has been on. */
+  function checkTq(wound) {
+    const mark = tqMarks.get(wound.loc);
+    if (!mark) return;
+    sceneUi.note(tourniquetCheckNote(SITE_NAME[wound.loc] ?? "limb", mark, runtime.state.t));
+  }
+
+  function tqTimes() {
+    return wounds.filter((w) => done.has(`tq:${w.loc}`)).map((w) => {
+      const name = SITE_NAME[w.loc] ?? "limb";
+      if (!tqMarks.has(w.loc)) return { id: `trauma_tq_time_${w.loc}`, label: `Write the time on the ${name} tourniquet`, run: () => markTq(w) };
+      return { id: `trauma_tq_check_${w.loc}`, label: `Check the ${name} tourniquet time`, run: () => checkTq(w) };
+    });
   }
 
   function splinted(limb) {
@@ -197,7 +224,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   }
 
   function entries() {
-    return [...cuts(), ...bleeds(), ...seals(), ...splints(), ...ices(), ...collars()];
+    return [...cuts(), ...bleeds(), ...tqTimes(), ...seals(), ...splints(), ...ices(), ...collars()];
   }
 
   function bleeds() {
