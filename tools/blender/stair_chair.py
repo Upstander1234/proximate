@@ -22,8 +22,8 @@
 #   ChairFootrest   rotates about its own hinge at the front of the seat pan
 #   ChairTopHandle  translates up the back frame, stowed to extended
 #   ChairLiftBar    translates forward (-y) out of the front of the frame
-#   ChairTracks     rotates about the hinge at the top of the back frame, stowed flat against
-#                   the frame to deployed at TRACK_RAKE_DEG off it
+#   ChairTracks     rotates about the hinge at the lower rear of the back frame, stowed flat
+#                   against the frame running upward, deployed at TRACK_RAKE_DEG off it
 #   ChairStraps     shown only while the patient is strapped in
 #
 # Two measured figures, both checked by src/scripts/verifyStairChair.mjs against the modules
@@ -60,7 +60,9 @@ REAR_WHEEL_R = 0.075
 CASTER_R = 0.040
 TRACK_LEN = 0.66       # two tread diagonals of a 0.19 / 0.25 stair; see the header
 TRACK_W = 0.09
-TRACK_TOP_Z = 0.88     # the hinge at the top of the back frame
+TRACK_HINGE_Z = 0.22   # the hinge at the lower rear of the back frame (real tracked chair)
+# The hinge sits low so the back frame stands about 17 degrees from vertical on a 37 degree
+# flight (docs/design/animation_reference/stair_carry.md); the rails run up the frame from it.
 UPRIGHT_X = 0.24       # the back frame uprights, inside the 0.52 m width
 
 reset_scene()
@@ -156,17 +158,17 @@ for side, x in (("L", -0.21), ("R", 0.21)):
 origin_at(join("ChairLiftBar", lift), 0, SEAT_FRONT - 0.04, 0.30)
 
 # ---- the belt tracks, stowed flat against the back frame ------------------------------------------
-# Each belt runs down the back frame from the hinge, so swinging the pair out about that hinge
-# lays them along the nosings. Built stowed, which is how the chair arrives.
+# Each belt runs up the back frame from the lower rear hinge, so swinging the pair out about that
+# hinge lays them along the nosings. Built stowed, which is how the chair arrives.
 tracks = []
 for side, x in (("L", -0.20), ("R", 0.20)):
     tracks.append(box(f"Belt_{side}", x - TRACK_W / 2, x + TRACK_W / 2, BACK_Y + 0.020, BACK_Y + 0.044,
-                      TRACK_TOP_Z - TRACK_LEN, TRACK_TOP_Z, M["belt"], 0.004))
+                      TRACK_HINGE_Z, TRACK_HINGE_Z + TRACK_LEN, M["belt"], 0.004))
     # A lighter tread edge each side of the belt, so the direction of travel reads at a glance.
     for edge, ex in ((0, x - TRACK_W / 2), (1, x + TRACK_W / 2 - 0.008)):
         tracks.append(box(f"Tread_{side}{edge}", ex, ex + 0.008, BACK_Y + 0.044, BACK_Y + 0.050,
-                          TRACK_TOP_Z - TRACK_LEN, TRACK_TOP_Z, M["tread"], 0.002))
-origin_at(join("ChairTracks", tracks), 0, BACK_Y + 0.030, TRACK_TOP_Z)
+                          TRACK_HINGE_Z, TRACK_HINGE_Z + TRACK_LEN, M["tread"], 0.002))
+origin_at(join("ChairTracks", tracks), 0, BACK_Y + 0.030, TRACK_HINGE_Z)
 
 # ---- the straps: two chest straps that cross, one leg strap ----------------------------------------
 straps = []

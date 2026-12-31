@@ -4,9 +4,11 @@ What `src/sim3d/people/stairCarry.js`, the `carry` job in `partnerMover.js` and 
 work lab (`sim3d-work.html?task=stairchair`) are built from. Reference footage is outside the repo and never
 committed; this file has the video id, times and the numbers read from it.
 
-The stair chair itself (`equipment/stairChair.js`, its model and view) is not in the call yet. This is the body
-for when it is: the feet landing on the treads, the hips riding the flight and the two arms down to the top
-handle. Nothing in the call starts it.
+The stair chair itself (`equipment/stairChair.js`, its model and view) is in the call now: the tracks hinge at
+its lower rear at 36 degrees, `idealTilt` puts it about 17 degrees from vertical on a 37 degree flight, the
+extended top handle reaches the measured carry hold, and `equipment/stairChairCall.js` walks a walk-up
+patient through seating, straps and a tracked descent. The bodies are the feet landing on the treads, the
+hips riding the flight and the two arms down to the top handle.
 
 ## Reference
 
@@ -56,29 +58,26 @@ straight to reach at all, and 0.90 to 0.97 was measured. So the forward reach (0
 ## Where the chair has to be (a finding for when it joins the call)
 
 With the hands where the video puts them, the top handle has to be 0.72 m above the pitch line under the carrier and
-0.13 m ahead of the hips. The chair as modeled does not get there: standing on the nosings at `stairChair.js`'s own
-`idealTilt` (43 degrees back on a 37 degree flight) with its handle at the hands' distance, its handle bar is
-0.82 m **below** where the hands are (`sim3d-work.html?task=stairchair&chair=1`, `__work.chairLab.handleGap`). With the
-tracks laid on the nosings the back frame lies almost along the flight, so the handle is nearly on the stairs.
-The chair in the video sits more upright than the stairs, which puts the handle high. One of three things has to
-give when the chair is wired in: the idealTilt rule, the handle's height on the back frame, or the carrier's hold
-(bent over, which the video does not show).
+0.13 m ahead of the hips. This was the finding that the old model could not meet: with its tracks hung from the top
+of the back frame at a 10 degree rake, `idealTilt` asked for 43 degrees back and the handle bar sat 0.82 m below the
+hands. It is fixed: the model's tracks hinge at the lower rear (`TRACK_HINGE_Z` in `tools/blender/stair_chair.py`),
+`TRACK_RAKE_DEG` is 36, `idealTilt` comes out at 16.8 degrees on this flight (just above `TIP_DEG` = 15, as it
+should be: more upright and it tips forward), and the extended handle (`HANDLE_RISE` = 0.20 m) sits within 1 mm of
+the measured palms. `verifyStairChair.mjs` measures that gap out of the `.glb` and the carry pose.
 
 A second look, from the tracked-chair video `ceLw5yTkG8g` (186 to 190 s, a rider going down a 37 degree flight): the back
 post of the real chair leans about 12 degrees from vertical in the image, and the handrail, which runs along the pitch line,
 reads 46 degrees against a true 37. Both lie in the plane of the flight, so the camera's angle to that plane (cos = 37/46
 in tangents, about 43 degrees) stretches both the same way; undone, the back is about 17 degrees from vertical (a few
-degrees either side: one frame, hand-read). The chair sits far more upright than the 43 degrees our `idealTilt` asks for,
-and its operator holds a handle at about the rider's mid back. That points at the third option: the model's tracks hang
-behind the back frame from a hinge at its top (`tools/blender/stair_chair.py`, `TRACK_TOP_Z`), so they can only lie on the
-nosings when the frame is nearly along the stairs. The real chair's tracks are at the lower rear and meet the nosings
-about 35 degrees off the back (90 - 37 - 17 = 36). Wiring the chair in wants the tracks moved down and the rake raised to
-that, which is a change to the model and to `TRACK_RAKE_DEG` together; `idealTilt` then comes out near 17, just above
-`TIP_DEG` (15), which is as it should be (more upright and it tips forward).
+degrees either side: one frame, hand-read). The real chair's tracks are at the lower rear and meet the nosings about
+35 degrees off the back (90 - 37 - 17 = 36), and its operator holds a handle at about the rider's mid back, which is
+where the extended handle now lands.
 
 ## Wiring
 
-`mover.update(dt, { player, work: { carry } })` with `carry = { origin, yaw, steps, rise, run, hands }`: `origin` the
+In a walk-up call the chair stands at the head of the top flight (`plan.stairHead`), and the patient's ring offers
+seating them in it (`equipment/stairChairCall.js`), the chest and leg straps, the top handle and tracks, and the
+carry down each flight to the ground floor. `mover.update(dt, { player, work: { carry } })` with `carry = { origin, yaw, steps, rise, run, hands }`: `origin` the
 first tread's middle on the pitch line, `yaw` the way down, `steps` how far into the flight (fractional), and
 `hands` the two world points the palms go to (the chair's handle grips, or `carryHands()` in the root frame until
 the chair is there). The caller owns where the flight is; the mover puts the body there and shows it stepping.

@@ -107,6 +107,12 @@ import { createFireView } from "../world/fire.js";
 import { createPoliceResponse } from "../call/police.js";
 import { officerRoutes, hallRoutes } from "../people/policeRoute.js";
 import { createPoliceView, RESPONDERS } from "../people/policeView.js";
+import { createStairChair } from "../equipment/stairChair.js";
+import { createStairChairView } from "../equipment/stairChairView.js";
+import { createStairChairCall, CARRY_RATE } from "../equipment/stairChairCall.js";
+import { createPileupPatients, PILEUP_IDS } from "../call/pileupPatients.js";
+import { descent, carryHands } from "../people/stairCarry.js";
+import { setActivePatient } from "../../physiology.js";
 import { createBackup } from "../call/backup.js";
 import { createMedicalControl } from "../call/medicalControl.js";
 import { knownContext } from "../call/partnerProtocol.js";
@@ -664,12 +670,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // the ground-level placement in call/callStage.js cannot know. `up` is how high the body's own
   // root sits above that storey's floor, worked out from the same hip and seat figures callStage
   // uses, so a sitter is on the cushion and not through it.
+  let stairChair = null;   // the stair chair model/state on the top landing, once the chair block below builds it
   const placePatient = () => {
-    if (onBay || cot?.state.patient) return;   // on the cot or the hospital's bed: that carries the body now
+    if (onBay || cot?.state.patient || stairChair?.state.patient) return;   // on the cot, the stair chair or the hospital's bed: that carries the body now
     const q = apartment.patient;
-    const at = bodyRoot(q, sc.sex === "female" ? "b" : "a");
+    const build = sc.sex === "female" ? "b" : "a";
+    const at = bodyRoot(q, build);
     const w = walkUp.worldAt(at.x, at.z, q.floor);
-    scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0), w.z);
+    const child = scenePeople.patient.child;
+    // A child is built smaller: keep the hips on the seat and the trunk on the floor rather than
+    // the adult offsets sinking through them.
+    const lift = child ? (q.lying ? child.bodyHalf - BODY_HALF : (q.up ? 0 : (build === "b" ? 0.849 : 0.9) * (1 - child.heightScale))) : 0;
+    scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0) + lift, w.z);
     const anim = scenePeople.body?.anim;
     if (anim) anim.hostRolls = true;   // this places the root every frame, so the roll is added here and not written by the body
     const root = scenePeople.patient.root;
@@ -678,13 +690,114 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // Roll about the body's own long axis, before the lying pitch: head and limbs follow the root.
       const lq = lyingQuat(walkUp.rotY + at.yaw, rollAngle);
       root.rotationQuaternion = new Quaternion(lq[0], lq[1], lq[2], lq[3]);
-      root.position.y += rollLift(rollAngle, BODY_HALF, 0.2);
+      root.position.y += rollLift(rollAngle, child?.bodyHalf ?? BODY_HALF, 0.2);
     } else {
       root.rotationQuaternion = null;
       root.rotation.set(0, walkUp.rotY + at.yaw, 0);
     }
   };
   if (apartment && walkUp && scenePeople.patient) placePatient();
+  // ---- the stair chair on the top landing (W042) -------------------------------------------------
+  // The chair stands open at the head of the unit's flight when the call is upstairs. The patient's
+  // ring seats them in it, does the straps and swings the tracks out; the carry walks the chair
+  // and the carrier body down each of the storey's two flights to the street floor.
+  let stairChairView = null, stairChairCall = null;
+  let chairFloor = apartment?.patient.floor ?? 1;
+  let chairLeg = 0;
+  const chairFlight = () => {
+    const id = chairLeg === 0 ? `f${chairFloor - 1}b` : `f${chairFloor - 1}a`;
+    return walkUp?.plan.flights.find((f) => f.id === id) ?? walkUp?.plan.flights[0] ?? null;
+  };
+  const chairYawFor = (leg) => (house?.rotY ?? 0) + (leg === 0 ? -Math.PI / 2 : Math.PI / 2);
+  const chairLocalPoint = (leg, p) => {
+    const plan = walkUp?.plan;
+    if (!plan) return { x: 0, y: 0, z: 0 };
+    const f = chairFlight();
+    if (leg === 0) {
+      const slot = plan.slotB, zc = (slot[0] + slot[1]) / 2;
+      const topX = plan.core.x1, botX = plan.half.x1;
+      const x = p <= 0.15 ? plan.rooms.stairHead.x + (topX - plan.rooms.stairHead.x) * (p / 0.15)
+        : topX + (botX - topX) * ((p - 0.15) / 0.85);
+      const y = p <= 0.15 ? f.base + plan.stairs.stepsPerFlight * plan.stairs.rise
+        : f.base + plan.stairs.stepsPerFlight * plan.stairs.rise * (1 - (p - 0.15) / 0.85);
+      return { x, y, z: zc };
+    }
+    const slot = plan.slotA, zc = (slot[0] + slot[1]) / 2;
+    const topX = plan.half.x1, botX = plan.core.x1;
+    const u = Math.max(0, Math.min(1, p));
+    const x = topX + (botX - topX) * u;
+    const y = f.base + plan.stairs.stepsPerFlight * plan.stairs.rise * (1 - u);
+    return { x, y, z: zc };
+  };
+  const placeChairAt = (leg, p) => {
+    if (!walkUp || !stairChairView) return;
+    const q = chairLocalPoint(leg, p);
+    const w = walkUp.worldAt(q.x, q.z, 0);
+    stairChairView.place(w.x, w.z, chairYawFor(leg), w.y + q.y);
+  };
+  const chairCarry = () => {
+    if (!stairChairCall || stairChairCall.phase !== "descending" || !walkUp) return null;
+    const plan = walkUp.plan, f = chairFlight();
+    if (!f) return null;
+    const q = chairLocalPoint(chairLeg, 0.02);
+    const w = walkUp.worldAt(q.x, q.z, 0);
+    const yaw = chairYawFor(chairLeg);
+    const steps = Math.max(0, Math.min(plan.stairs.stepsPerFlight, stairChair.state.step + stairChair.state.progress));
+    const origin = { x: w.x, y: w.y + q.y, z: w.z };
+    const d = descent(steps, { rise: plan.stairs.rise, run: plan.stairs.run });
+    const rx = origin.x + Math.sin(yaw) * d.root.fwd, rz = origin.z + Math.cos(yaw) * d.root.fwd, ry = origin.y + d.root.up;
+    const hands = carryHands().map(([x, y, z]) => ({
+      x: rx + x * Math.cos(yaw) + z * Math.sin(yaw), y: ry + y, z: rz - x * Math.sin(yaw) + z * Math.cos(yaw),
+    }));
+    return { origin, yaw, steps, rise: plan.stairs.rise, run: plan.stairs.run, hands };
+  };
+  if (walkUp && apartment && scenePeople.patient && chairFloor > 0) {
+    stairChair = createStairChair({ rise: walkUp.plan.stairs.rise, run: walkUp.plan.stairs.run });
+    Object.assign(stairChair.state, { open: true });
+    stairChairView = await createStairChairView(scene, { lightDir: new Vector3(-0.4, -1, 0.3) });
+    stairChairCall = createStairChairCall({ chair: stairChair, steps: walkUp.plan.stairs.stepsPerFlight,
+      rise: walkUp.plan.stairs.rise, run: walkUp.plan.stairs.run, rate: CARRY_RATE,
+      onEvent: (ev) => { if (ev.type === "jolt" && stairChair.state.patient) patientRt?.jolted(ev.hard); },
+      onLeg: (leg) => { if (leg === 0) { chairLeg = 1; say("The chair reaches the half landing."); } else say("The chair is down on the street floor."); } });
+    placeChairAt(0, 0);
+  }
+  function seatInStairChair() {
+    if (!stairChair || !stairChairCall || !scenePeople.patient) return;
+    if (stairChair.state.patient) { say("Somebody is already in the stair chair."); return; }
+    const pt = scenePeople.patient;
+    const cons = patientRt?.pres?.cons ?? patientRt?.vitals?._cons ?? "awake";
+    const r = stairChairCall.seat({ massKg: patientRt?.state?.weight ?? 75, cons });
+    if (!r.ok) { say(r.why); return; }
+    pt.root.parent = stairChairView.host;
+    pt.root.rotationQuaternion = null;
+    pt.root.rotation.set(0, Math.PI, 0);
+    pt.root.position.set(0, 0.48 - 0.9 * (pt.child?.heightScale ?? 1), -0.06);
+    pt.setPose("sit");
+    scenePeople.body?.anim?.setPosture("bedSit");
+    say(`You seat the patient in the stair chair.`);
+    callEvents.push({ t: clock.simTime, kind: "stairChair", id: "seated" });
+  }
+  function beginChairCarry() {
+    if (!stairChairCall) return;
+    const r = stairChairCall.start();
+    if (!r.ok) { say(r.why); return; }
+    placeChairAt(chairLeg, 0);
+    say("You tip the chair back on its tracks and start down the flight.");
+    callEvents.push({ t: clock.simTime, kind: "stairChair", id: "descend", leg: chairLeg });
+  }
+  function stepStairChair(dt) {
+    if (!stairChair) return;
+    if (!stairChairCall) return;
+    if (stairChairCall.phase === "descending") {
+      stairChairCall.update(dt);
+      const f = chairFlight();
+      const frac = f ? Math.max(0, Math.min(1, stairChair.state.step / f.steps)) : 0;
+      placeChairAt(chairLeg, frac);
+    } else {
+      stairChair.update(dt, { tilt: stairChair.state.tilt, rate: 0 });
+    }
+    stairChairView?.sync(stairChair);
+  }
   let satAs = null;   // the posture the exam has them sat forward in, as last put on the body
   // The person who called is on the landing outside the door, not in the room. With the patient down
   // in the front hall, they wait just inside the street door.
@@ -1102,7 +1215,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   /** Feet toward the foot end, head at +z (the model's head end), on whatever height the deck is at. */
   function setOnCot(pt) {
     const rollAngle = scenePeople.body?.anim?.rollAngle ?? 0;
-    pt.root.position.set(0, cotDeckH + BODY_HALF + rollLift(rollAngle, BODY_HALF, 0.2), -STATURE[sc.sex === "female" ? "b" : "a"] / 2);
+    const ch = pt.child, bh = ch?.bodyHalf ?? BODY_HALF;
+    const stat = STATURE[sc.sex === "female" ? "b" : "a"] * (ch?.heightScale ?? 1);
+    pt.root.position.set(0, cotDeckH + bh + rollLift(rollAngle, bh, 0.2), -stat / 2);
     // A turn onto a side is about the body's own long axis, so it goes on before the lying-down pitch.
     const lq = lyingQuat(0, rollAngle);
     pt.root.rotationQuaternion = new Quaternion(lq[0], lq[1], lq[2], lq[3]);
@@ -2058,24 +2173,146 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const talkEntries = (to, distance) => [{ id: `talk_${to.id}`, label: `Talk to ${to.name}`,
     ...(distance > HEARING_M ? { disabled: true, reason: "Too far to talk." } : {}), run: () => talk.show(to) }];
   const bystander = staging.bystander ? { id: "bystander", name: `the ${staging.bystander.label}` } : null;
-  // The other patients at a call with more than one (../people/casualties.js): spoken to and looked
-  // over with the scenario's own words for them.
+  // ---- the stair chair on the top landing: seat, straps, tracks and the carry down a flight ----
+  if (stairChair && stairChairCall) menu.addProvider((ctx) => {
+    if (ctx.self || !ctx.onFoot || !scenePeople.patient) return [];
+    if (!ctx.mesh || !isUnder(ctx.mesh, scenePeople.patient.root)) return [];
+    if ((apartment?.patient.floor ?? 1) > 0 && chairFloor > 0) {
+      const s = stairChair.state, moving = stairChairCall.phase === "descending";
+      const near = ctx.distance > (sceneUi?.reach ?? 1.8) ? { disabled: true, reason: "Step up to them first." } : {};
+      if (!s.patient) return [{ id: "stair_seat", label: "Seat the patient in the stair chair", ...near,
+        disabled: !s.open, reason: "The chair is folded.", run: () => seatInStairChair() }];
+      const out = [];
+      const act = (part, value, onLabel, offLabel) => ({ id: `stair_${part}`, label: s[part] === value ? offLabel : onLabel,
+        disabled: moving, reason: "Not while it is moving.",
+        run: () => { const before = s[part]; const r = stairChair.set(part, before === value ? (part === "footrest" ? "up" : part === "topHandle" ? "stowed" : part === "liftBar" ? "in" : "stowed") : value); if (r.why) say(r.why); } });
+      out.push({ id: "stair_chest", label: s.straps.chest ? "Unbuckle the chest straps" : "Do the chest straps",
+        disabled: moving, reason: "Not while it is moving.",
+        run: () => { const r = stairChairCall.strap("chest", !s.straps.chest); if (r.why) say(r.why); else { say(s.straps.chest ? "You buckle the chest straps." : "You undo the chest straps."); callEvents.push({ t: clock.simTime, kind: "stairChair", id: "straps", chest: s.straps.chest, legs: s.straps.legs }); } } });
+      out.push({ id: "stair_legs", label: s.straps.legs ? "Unbuckle the leg straps" : "Do the leg straps",
+        disabled: moving, reason: "Not while it is moving.",
+        run: () => { const r = stairChairCall.strap("legs", !s.straps.legs); if (r.why) say(r.why); else { say(s.straps.legs ? "You buckle the leg straps." : "You undo the leg straps."); callEvents.push({ t: clock.simTime, kind: "stairChair", id: "straps", chest: s.straps.chest, legs: s.straps.legs }); } } });
+      if (s.footrest !== "down") out.push(act("footrest", "down", "Put the footrest down", "Stow the footrest"));
+      if (s.topHandle !== "extended") out.push(act("topHandle", "extended", "Extend the top handle", "Stow the top handle"));
+      if (s.tracks !== "deployed") out.push(act("tracks", "deployed", "Swing the tracks out", "Fold the tracks back"));
+      if (moving) out.push({ id: "stair_carry", label: "Carrying down the flight", disabled: true, reason: "The chair is moving." });
+      else if (stairChairCall.phase === "landed") out.push({ id: "stair_carry", label: "Carry it down the next flight",
+        disabled: stairChairCall.state.leg >= 1, reason: "The chair is down on the street floor.",
+        run: () => { const r = stairChairCall.nextLeg(); if (!r.ok) { say(r.why); return; } beginChairCarry(); } });
+      else out.push({ id: "stair_carry", label: "Carry the patient down the flight",
+        disabled: !(s.straps.chest && s.straps.legs && s.topHandle === "extended" && s.tracks === "deployed"),
+        reason: "Do the straps, extend the top handle and swing the tracks out first.", run: () => beginChairCarry() });
+      return out;
+    }
+    return [];
+  });
+
+  // ---- the pileup's other two patients as full patients, and the second ambulance that takes them ----
+  // Their own readings, notes, treatment (by switching the engine's active patient) and moves onto a
+  // backboard, cot and the second unit; the unit is drawn at the curb with policeView.js.
+  let pileup = null, pileupView = null, pileupSpot = null;
+  const pileupCas = [];
+  const pileupSupports = new Map();
+  if (scenePeople.casualties && patientRt && sc.S.patients) {
+    const roster = patientRt.state._roster ?? [];
+    const want = PILEUP_IDS.filter((id) => sc.S.patients.some((p) => p.id === id));
+    for (const c of scenePeople.casualties.list) if (want.includes(c.id)) pileupCas.push(c);
+    if (want.length >= 2 && pileupCas.length === want.length) {
+      pileupSpot = curbSpot(RESPONDERS.ambulance.size.len);
+      pileup = createPileupPatients({
+        ids: want, names: Object.fromEntries(pileupCas.map((c) => [c.id, c.name])),
+        now: () => clock.simTime,
+        activate: (id) => setActivePatient(patientRt.state, id),
+        readingOf: (id) => roster.find((e) => e.id === id)?.patient?.vitals() ?? null,
+        record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
+        note: say,
+      });
+      pileup.dispatch(clock.simTime);
+      createPoliceView(scene, { kind: "ambulance", spot: pileupSpot, routes: [], rng: mulberry32(SEED + 211),
+        blocked: (x, z) => foot.active && Math.hypot(foot.position.x - x, foot.position.z - z) < RESPONDERS.ambulance.size.len / 2 + 0.5,
+      }).then((v) => { if (!ac.signal.aborted) pileupView = v; }, (e) => console.warn("second ambulance view", e));
+    }
+  }
+  function pileupBase(x, z) { return world?.pavementAt?.(x, z) ?? 0; }
+  function placePileupCasualty(cas, kind) {
+    const sp = pileupSpot ?? { x: 0, z: 0, yaw: 0 };
+    const side = cas.id === "yellow" ? 0 : 1;
+    const rx = sp.x + Math.cos(sp.yaw) * (1.7 + side * 0.9) - Math.sin(sp.yaw) * (side * 2.1);
+    const rz = sp.z - Math.sin(sp.yaw) * (1.7 + side * 0.9) - Math.cos(sp.yaw) * (side * 2.1);
+    const base = pileupBase(rx, rz), board = kind === "board";
+    let mesh = pileupSupports.get(cas.id);
+    if (!mesh) {
+      mesh = MeshBuilder.CreateBox(`pileup_${cas.id}_${kind}`, { width: board ? 0.48 : 0.58, height: board ? 0.05 : 0.5, depth: board ? 1.85 : 1.9 }, scene);
+      const mat = new StandardMaterial(`pileup_${cas.id}_${kind}_mat`, scene);
+      mat.diffuseColor = Color3.FromHexString(board ? "#C9A44C" : "#2A3B52");
+      mesh.material = mat; mesh.isPickable = false;
+      pileupSupports.set(cas.id, mesh);
+    }
+    mesh.setEnabled(true);
+    mesh.position.set(rx, base + (board ? 0.03 : 0.25), rz);
+    mesh.rotation.y = sp.yaw;
+    cas.detached = true; cas.lying = true;
+    const root = cas.root;
+    root.parent = null;
+    root.position.set(rx - Math.sin(sp.yaw) * 0.05, base + (board ? 0.06 + BODY_HALF : 0.5 + BODY_HALF), rz - Math.cos(sp.yaw) * 0.05);
+    const lq = lyingQuat(sp.yaw, 0);
+    root.rotationQuaternion = new Quaternion(lq[0], lq[1], lq[2], lq[3]);
+    cas.person.setPose("stand");
+  }
+  function stepPileup(dt) {
+    if (!pileup) return;
+    pileup.update(clock.simTime);
+    pileupView?.update(dt);
+  }
   if (sceneUi) menu.addProvider((ctx) => {
     const who = !ctx.self && ctx.onFoot && ctx.mesh ? scenePeople.casualties?.of(ctx.mesh) : null;
     if (!who) return [];
     const Who = who.name[0].toUpperCase() + who.name.slice(1);
+    const care = pileup?.has(who.id) ? pileup.get(who.id) : null;
     const ask = (id, probe) => {
       const heard = sc.S.probes?.[probe]?.({ ...patientRt.state, activePatientId: who.id });
       if (!heard?.say) return;
       say(`${Who}: ${heard.say}`);
       callEvents.push({ t: clock.simTime, kind: "casualty", id, who: who.name, text: heard.say });
+      if (care) pileup.note(who.id, heard.say);
     };
     const near = (distance, reason) => (ctx.distance > distance ? { disabled: true, reason } : {});
-    return [
+    const out = [
       { id: `casualty_talk_${who.id}`, label: `Talk to ${who.name}`, ...near(HEARING_M, "Too far to talk."), run: () => ask("talk", "history") },
       { id: `casualty_history_${who.id}`, label: "Ask about allergies and medicines", ...near(HEARING_M, "Too far to talk."), run: () => ask("history", "sample") },
       { id: `casualty_look_${who.id}`, label: `Look ${who.name} over`, ...near(sceneUi.reach, "Step up to them first."), run: () => ask("look", "skin") },
     ];
+    if (care) {
+      const wrapActions = (list) => list.map((a) => {
+        const b = { ...a };
+        if (typeof a.run === "function") b.run = () => { const r = pileup.activate(who.id); if (!r.ok) { say(r.why); return; } a.run(); };
+        if (a.children) {
+          const kids = () => (typeof a.children === "function" ? a.children() : a.children) ?? [];
+          b.children = () => wrapActions(kids());
+        }
+        return b;
+      });
+      out.push({ id: `casualty_treat_${who.id}`, label: `Treat ${who.name}`, ...near(sceneUi.reach, "Step up to them first."),
+        children: () => wrapActions(sceneUi.actions()) });
+      out.push({ id: `casualty_vitals_${who.id}`, label: `Take ${who.name}'s vitals`, ...near(sceneUi.reach, "Step up to them first."),
+        run: () => { const r = pileup.read(who.id); if (!r.ok && r.why) say(r.why); } });
+      const st = care.status;
+      if (st === "scene" || st === "board" || st === "cot") {
+        out.push({ id: `casualty_board_${who.id}`, label: st === "board" ? "Already on the backboard" : `Move ${who.name} onto a backboard`,
+          ...near(sceneUi.reach, "Step up to them first."), disabled: st === "board", reason: "They are already on the backboard.",
+          run: () => { const r = pileup.move(who.id, "board"); if (!r.ok) { say(r.why); return; } placePileupCasualty(who, "board"); } });
+        out.push({ id: `casualty_cot_${who.id}`, label: st === "cot" ? "Already on the cot" : `Move ${who.name} onto a cot`,
+          ...near(sceneUi.reach, "Step up to them first."), disabled: st === "cot", reason: "They are already on the cot.",
+          run: () => { const r = pileup.move(who.id, "cot"); if (!r.ok) { say(r.why); return; } placePileupCasualty(who, "cot"); } });
+      }
+      const unitHere = pileup.unit.phase === "here";
+      out.push({ id: `casualty_load_${who.id}`, label: `Load ${who.name} into the second ambulance`,
+        ...near(sceneUi.reach, "Step up to them first."),
+        disabled: !(unitHere && (st === "board" || st === "cot")), reason: !unitHere ? "The second ambulance is not here yet." : "Move them onto a board or cot first.",
+        run: () => { const r = pileup.load(who.id, clock.simTime); if (!r.ok) { say(r.why); return; } who.root.setEnabled(false); const sup = pileupSupports.get(who.id); if (sup) sup.setEnabled(false);
+          if (r.leaves) pileupView?.depart(); } });
+    }
+    return out;
   });
   menu.addProvider((ctx) => {
     const by = scenePeople.bystander;
@@ -2517,7 +2754,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           hands: onPatient.hands, key: onPatient.key, prefer: onPatient.prefer, compress: onPatient.compress, near: onPatient.near, turn: onPatient.turn };
       }
       const p = foot.active ? foot.position : null;
-      work = helpWork() ?? work;
+      work = chairCarry() ?? helpWork() ?? work;
       handsOn = mover.update(dt, { player: p, work, speaking: clock.simTime < partnerTalksUntil });
       partnerHandsOn = !!handsOn;
       if (!p && partner.job) partner.cancel();
@@ -3049,6 +3286,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       trafficView.sync();
     }
     parkedCars?.sync();
+    stepStairChair(n / 60);
+    stepPileup(n / 60);
     if (patientRt && call.state.phase !== "available") {
       // The caller only asks a crew who could answer (call/family.js).
       const caller = scenePeople.bystander?.root.getAbsolutePosition();

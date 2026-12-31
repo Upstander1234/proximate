@@ -12,7 +12,7 @@
 //   ChairFootrest   origin at the front of the seat rails; swings up to stow
 //   ChairTopHandle  origin at its stowed height; slides up the back frame
 //   ChairLiftBar    origin at its stowed position; slides forward (+z) out of the frame
-//   ChairTracks     origin at the top of the back frame; swings out to lie on the nosings
+//   ChairTracks     origin at the lower rear of the back frame; swings out to lie on the nosings
 //   ChairStraps     shown while the patient is strapped in
 //
 // src/scripts/verifyStairChair.mjs holds those seven names against the model's own, so a rename on
@@ -20,7 +20,7 @@
 import "@babylonjs/loaders/glTF";
 import { ImportMeshAsync, TransformNode } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
-import { TRACK_RAKE_DEG, NODES } from "./stairChair.js";
+import { TRACK_RAKE_DEG, NODES, HANDLE_RISE } from "./stairChair.js";
 import { publicUrl } from "../../publicUrl.js";
 
 const RAD = Math.PI / 180;
@@ -28,8 +28,6 @@ const RAD = Math.PI / 180;
 const SEAT_FOLD = Math.PI / 2;
 /** Stowed: the footrest swings up against the front legs, a little past vertical so it latches. */
 const FOOT_STOW = 1.75;
-/** How far the top handle rises out of the back frame, in meters. Our design, with the model. */
-export const HANDLE_RISE = 0.22;
 /** How far the foot lift bar pulls forward out of the frame, in meters. Our design. */
 export const LIFT_OUT = 0.18;
 
@@ -69,7 +67,9 @@ export async function createStairChairView(scene, { url = publicUrl("/models/sta
     // The tracks swing out off the back frame by the rake the rules measure a descent against.
     const trackK = chair.busy === "tracks_deployed" ? k : chair.busy === "tracks_stowed" ? 1 - k
       : (s.tracks === "deployed" ? 1 : 0);
-    if (node.ChairTracks) node.ChairTracks.rotation.x = -TRACK_RAKE_DEG * RAD * trackK;
+    // The hinge is at the lower rear and the tracks run up the back frame when stowed, so a
+    // positive turn swings their upper end back away from the frame, onto the nosings.
+    if (node.ChairTracks) node.ChairTracks.rotation.x = TRACK_RAKE_DEG * RAD * trackK;
     if (node.ChairStraps) node.ChairStraps.setEnabled(!!s.patient && (s.straps.chest || s.straps.legs));
     // The whole chair tilts back about the line between its rear wheels, which is where
     // ChairFrame's own origin is, so this is the same pivot the descent rules reason about.

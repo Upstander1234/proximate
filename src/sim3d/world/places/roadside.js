@@ -43,8 +43,8 @@ const SETUPS = {
       cone(S, SPOT + 5.6), cone(S, SPOT - 12),
     ]),
     others: [
-      { id: "yellow", name: "the back-seat passenger", gender: "female", posture: "supine", x: S - 0.9, z: SPOT - 3.6, face: [0, -1] },
-      { id: "green", name: "the second car's driver", gender: "male", posture: "stand", x: S - 0.6, z: SPOT + 4.2, face: [-0.4, -1] },
+      { id: "yellow", name: "the back-seat passenger", gender: "female", age: 45, posture: "supine", x: S - 0.9, z: SPOT - 3.6, face: [0, -1] },
+      { id: "green", name: "the second car's driver", gender: "male", age: 26, posture: "stand", x: S - 0.6, z: SPOT + 4.2, face: [-0.4, -1] },
     ],
   }),
   unsafeSceneAssault: (S) => inLane(S, 1, [car(S, SPOT - 4.3), car(S, SPOT + 4.3, "suv")]),

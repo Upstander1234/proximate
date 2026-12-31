@@ -18,6 +18,7 @@ import { attachPatientBody } from "../../people/patientBody.js";
 import { createPeopleAnim } from "../../people/peopleAnim.js";
 import { createHandsOn } from "../../people/handsOn.js";
 import { spawnCasualties } from "../../people/casualties.js";
+import { statureFor } from "../../people/childBody.js";
 import { savedLook, DEFAULT_LOOK } from "../../ui/customize.js";
 
 const BODY_HALF = 0.09;               // [A] as call/callStage.js
@@ -159,7 +160,9 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   // The patient.
   const spot = stage.patient, posture = sc.staging.posture ?? spot.posture, lying = LYING.has(posture);
   const female = sc.sex === "female", build = female ? "b" : "a";
-  const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient" });
+  const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient", age: sc.age });
+  const child = pt.child, bodyHalf = child?.bodyHalf ?? BODY_HALF;
+  const halfStat = statureFor(1.75, child) / 2, hip = HIP[build] * (child?.heightScale ?? 1);
   pt.root.rotationQuaternion = null;
   // The rig faces its own -z at yaw 0. Lying (pitched 90 degrees) its head points to +z, and
   // `face` then says which way the head lies from the feet.
@@ -171,18 +174,18 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     pt.root.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), rotY + Math.atan2(fx, fz))
       .multiply(Quaternion.RotationAxis(Vector3.Right(), Math.PI / 2)).multiply(Quaternion.RotationAxis(Vector3.Up(), -roll));
     // On a side the body rests on a shoulder and a hip, so its middle is higher.
-    pt.root.position.y = at(spot).y + seatH + BODY_HALF + (SIDE_HALF - BODY_HALF) * Math.abs(Math.sin(roll));
+    pt.root.position.y = at(spot).y + seatH + bodyHalf + (SIDE_HALF - BODY_HALF + (BODY_HALF - bodyHalf)) * Math.abs(Math.sin(roll));
   }
   if (lying) {
     pt.setPose("stand");
     // `spot` is the middle of the body; the root is at the feet.
-    const p = at({ x: spot.x - fx * 0.85, z: spot.z - fz * 0.85 }, seatH + BODY_HALF);
+    const p = at({ x: spot.x - fx * halfStat, z: spot.z - fz * halfStat }, seatH + bodyHalf);
     pt.root.position.set(p.x, p.y, p.z);
     layDown();
   } else {
     const upright = posture === "stand";
     pt.setPose(upright ? "stand" : onFloor ? "floorSit" : "sit");
-    const p = at(spot, upright ? 0 : seatH + BODY_HALF - HIP[build]);
+    const p = at(spot, upright ? 0 : seatH + bodyHalf - hip);
     pt.root.position.set(p.x, p.y, p.z);
     pt.root.rotation.set(0, yawTo(spot.face) + Math.PI, 0);
     facing = new Vector3(Math.sin(yawTo(spot.face)), 0, Math.cos(yawTo(spot.face)));

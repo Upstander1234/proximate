@@ -75,7 +75,6 @@ in this order:
 
 ### Feel of a call
 - Every procedure: your own hands, sounds, no prompts, mistakes matter. (The procedures already done by hand in 3D now have sounds; a new one brings its own.)
-- Stair chair: it is built but not in the call. Needs straps, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it. The real chair sits about 17 degrees from vertical on a 37 degree flight with its tracks at the lower rear; the model hangs them from the top of the back frame, so the model's tracks and `TRACK_RAKE_DEG` need to change together (docs/design/animation_reference/stair_carry.md). Both rescuers' bodies are done (carrier and foot end).
 - Save a 3D call in progress and resume it after a reload (dispatch shifts already do).
 - A skills room: practice one hands-on procedure outside a call.
 - A daily call that is the same for everyone, with a score to compare. Send a friend your grade and key times.
@@ -86,8 +85,6 @@ in this order:
 
 ### Calls and places
 - Calls happen dynamically, and almost every one is unique.
-- Every case now runs in 3D. Children are shown adult size.
-- The pileup's back-seat passenger and second driver can be spoken to and looked over, but not treated or moved, and no second ambulance is drawn taking them.
 - The case builder still does not offer `neonatalSepsis`, which needs a newborn (the builder's youngest age is 1).
 - Choking cannot be cleared in 3D (no back blows, thrusts or Magill forceps), so shifts do not draw the two choking calls at Larkspur Grill; Medical Education Mode runs them.
 

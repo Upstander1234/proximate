@@ -21,8 +21,13 @@ import { GRAVITY } from "../../world/units.js";
 export const UNFOLD_S = 2.5, TRACKS_S = 1;
 /** The chair's own mass, kg (class-typical, approximate). */
 export const CHAIR_KG = 15;
-/** Angle between the tracks and the back frame, our design (no anchor). */
-export const TRACK_RAKE_DEG = 10;
+/** Angle between the tracks and the back frame, from the tracked-chair reference: 90 - 37 - 17 = 36
+ * (docs/design/animation_reference/stair_carry.md). */
+export const TRACK_RAKE_DEG = 36;
+/** How far the top handle slides up the back frame to where the carrier's hands hold it, m.
+ * Set against the measured carry hold: at idealTilt the extended handle sits within 1 mm of the
+ * palms (verifyStairChair.mjs measures the gap out of the model and the carry pose). */
+export const HANDLE_RISE = 0.2;
 /** Within this many degrees of the stair's pitch, both ends of each track ride the nosings (no anchor). */
 export const TRACK_TOL_DEG = 6;
 /** Tilted back less than this on a flight, the chair's weight is ahead of its front contact (no anchor). */

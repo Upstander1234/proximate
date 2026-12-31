@@ -199,6 +199,10 @@ export const ALLOW_LIST = [
   "verifyApartmentVariety",        // who is in the flat and what they know on the first apartment call
   "verifyBeachCall",               // reachable coastal beach call, sand access path and walking distance
   "verifyCh1Coaching",             // Chapter 1 coaching cards and senior crew takeover line in 3D
+  // Stair chair in the call, pileup's other patients and child bodies (W042, W054, W053):
+  "verifyStairChairCall",           // stair chair call flow: seat, straps, tracks, carry down flights
+  "verifyPileupPatients",           // pileup other two as full patients and the second ambulance taking them
+  "verifyChildBody",                // child body size and proportions in 3D calls
 ];
 
 function parseArgs(argv) {

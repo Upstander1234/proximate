@@ -65,9 +65,13 @@ export async function createPoliceView(scene, { kind = "police", spot, routes, r
     officers.push({ p, path: routes[i], next: 1, wait: (i * BEHIND_M) / WALK, phase: 0, in: false, done: false, idle: i * IDLE_APART_S });
   }
   const fx = Math.sin(spot.yaw), fz = Math.cos(spot.yaw);
-  let t = 0, told = false, opened = false;
+  let t = 0, told = false, opened = false, leaving = null, gone = false;
 
   return {
+    /** Drive away again, with lights still going: the second ambulance leaving with its patients. */
+    depart() { if (!leaving) leaving = { t: 0 }; },
+    get leaving() { return !!leaving; },
+    get gone() { return gone; },
     /** One frame, dt in seconds. */
     update(dt) {
       t += dt;
@@ -75,6 +79,15 @@ export async function createPoliceView(scene, { kind = "police", spot, routes, r
       const left = Math.max(0, 1 - t / DRIVE_S), back = DRIVE_FROM_M * left * left;
       holder.position.set(spot.x - fx * back, 0, spot.z - fz * back);
       holder.rotation.y = spot.yaw;
+      if (leaving) {
+        leaving.t += dt;
+        const away = DRIVE_FROM_M * Math.min(1, leaving.t / DRIVE_S) ** 2;
+        holder.position.set(spot.x - fx * away, 0, spot.z - fz * away);
+        const beat = Math.floor(leaving.t * 4) % 2;
+        lamps.forEach((l, i) => l.m.emissiveColor.copyFrom(l.rgb).scaleToRef(i === beat ? 1 : 0.15, l.m.emissiveColor));
+        if (leaving.t >= DRIVE_S) { gone = true; root.setEnabled(false); }
+        return;
+      }
       const beat = Math.floor(t * 4) % 2;
       lamps.forEach((l, i) => l.m.emissiveColor.copyFrom(l.rgb).scaleToRef(i === beat ? 1 : 0.15, l.m.emissiveColor));
       if (t < DRIVE_S) return;
