@@ -66,8 +66,11 @@ export function leaveDrive({ peakWithdrawal = 0, withdrawal = 0, reassured = 0 }
  * The patient's own running state about going or staying. Reads the engine every tick and nothing
  * else; `reassure()` is called when the player actually says something that lands.
  */
-export function createRefusal() {
+export function createRefusal({ openness = 0 } = {}) {
   const track = { peakWithdrawal: 0, reassured: 0, refusedAt: null, consentedAt: null };
+  // W170: patients who know the crew are more open to care and refuse less; a poor standing
+  // makes a refusal a little more likely. Default 0 keeps every existing call unchanged.
+  const refuseAt = Math.max(0.2, Math.min(0.85, REFUSE_AT + Math.max(-1, Math.min(1, Number(openness) || 0)) * 0.15));
 
   /**
    * @param {object} v   published vitals
@@ -85,7 +88,7 @@ export function createRefusal() {
       // He cannot decide, so whatever he was saying a moment ago does not stand. A refusal is not
       // a latch: a patient who refuses and then goes back under is a patient who is going.
       if (track.refusedAt != null) { track.refusedAt = null; changed = true; }
-    } else if (drive > REFUSE_AT) {
+    } else if (drive > refuseAt) {
       state = "refusing";
       if (track.refusedAt == null) { track.refusedAt = t; changed = true; }
     } else if (track.refusedAt != null) {

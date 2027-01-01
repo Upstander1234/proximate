@@ -1,6 +1,6 @@
 // supervisor.js: a supervisor who sometimes rides along to evaluate the shift (W358).
 // Pure text and data, built from the call result, timeline and review fields the call already records.
-import { rateCall, shiftScore, VITALS_ASKED } from "../shift/shiftScore.js";
+import { rateCall, shiftScore, gradeOf, VITALS_ASKED } from "../shift/shiftScore.js";
 
 export const SUPERVISOR_ROLE = Object.freeze({ id: "supervisor", label: "your supervisor", front: true });
 
@@ -94,8 +94,12 @@ function transportLine(result) {
 }
 
 /** The supervisor's short signed evaluation for one call, from what the call recorded. */
-export function supervisorEvaluation(result = {}) {
-  const rating = rateCall(result);
+export function supervisorEvaluation(result = {}, { strict = result.supervisorStrict ?? 0.5 } = {}) {
+  const base = rateCall(result);
+  // W170: strict 0..1, neutral at 0.5. A supervisor with a poor view of the player grades harder.
+  const lean = Math.max(-1, Math.min(1, (Number(strict) - 0.5) * 2));
+  const overall = Math.max(0, Math.min(100, Math.round(base.overall - lean * 10)));
+  const rating = { ...base, overall, grade: gradeOf(overall) };
   const lines = [
     sceneSafetyLine(result),
     patientContactLine(result),
@@ -108,7 +112,7 @@ export function supervisorEvaluation(result = {}) {
 }
 
 /** The end-of-shift signed evaluation over every call the supervisor watched. */
-export function supervisorShiftEvaluation(results = []) {
+export function supervisorShiftEvaluation(results = [], { strict = [...results].reverse().find((r) => r?.reputation?.effects)?.reputation?.effects?.supervisorStrict ?? 0.5 } = {}) {
   const watched = results.filter((r) => r?.supervisor);
   if (!watched.length) return null;
   const n = watched.length;
@@ -119,7 +123,10 @@ export function supervisorShiftEvaluation(results = []) {
   const matched = watched.filter((r) => r.impression && r.correct).length;
   const refused = watched.reduce((sum, r) => sum + (r.treatmentRefusals?.length ?? 0), 0);
   const handedOver = watched.filter((r) => r.handoff).length;
-  const score = shiftScore(watched);
+  const base = shiftScore(watched);
+  const lean = Math.max(-1, Math.min(1, (Number(strict) - 0.5) * 2));
+  const overall = Math.max(0, Math.min(100, Math.round(base.overall - lean * 10)));
+  const score = { ...base, overall, grade: gradeOf(overall) };
   const lines = [
     `Scene safety: ${exposures ? `${plural(exposures, "exposure")} across ${plural(n, "call")}.` : `no exposures across ${plural(n, "call")}.`}`,
     `Patient contact: a full set of vitals on ${fullVitals} of ${plural(n, "call")}; ${plural(findings, "finding")} recorded.`,

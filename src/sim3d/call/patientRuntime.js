@@ -17,6 +17,7 @@ import { createFamily } from "./family.js";
 import { callerRoleForCall } from "./callerRole.js";
 import { isLateNightHour, doorAnswerDelayS, nightDoorGreeting } from "./nightDoor.js";
 import { traitsFor } from "../people/npcLives.js";
+import { createPreArrivalFirstAid } from "./civilianReactions.js";
 
 const STEP = 0.1;
 
@@ -34,7 +35,7 @@ const shared = (host) => new Proxy({}, {
  * the full controls) the state and the engine's steps belong to it: this reads the same patient, and
  * what the player's hands do is written into it.
  */
-export function createPatientRuntime(scenario = "od", { host = null, callerPast = null, callerRole = null, hour = 12, callerLife = null, callerRecord = null } = {}) {
+export function createPatientRuntime(scenario = "od", { host = null, callerPast = null, callerRole = null, hour = 12, callerLife = null, callerRecord = null, reputation = null } = {}) {
   const sc = typeof scenario === "string" ? loadScenario(scenario) : scenario;
   const { S, pr, Subj, Poss } = sc;
   const s = host ? shared(host) : { scen: sc.custom ? "custom" : sc.key, customParams: sc.custom, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
@@ -53,14 +54,23 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1, signs: null, retch: 0 };
   // A6. The patient's own position on going or staying, and the person who called it in. Both read
   // the engine (through patientSigns) and neither writes to it.
-  const refusal = createRefusal();
+  // W170: a patient group's standing moves how open they are to the crew and to staying for care.
+  const patientOpen = Math.max(-1, Math.min(1, Number(reputation?.patientOpen) || 0));
+  const refusal = createRefusal({ openness: patientOpen });
   // Who called 911 beyond their label (call/callerRole.js): drawn from the scenario key and how
   // often this caller has been met, unless a role is passed in. Mostly laypeople, sometimes first
   // aid trained, a nurse or an off-duty medic.
   const hasCaller = !!sc.staging.bystander;
+  const roleId = callerRole ?? callerRoleForCall(sc.key ?? "call", callerPast?.met ?? 0);
   const callerTraits = callerLife ? traitsFor(callerLife, callerRecord ?? callerPast) : null;
+  if (callerTraits && patientOpen) {
+    callerTraits.trust = { ...callerTraits.trust, ems: Math.max(0, Math.min(1, (callerTraits.trust?.ems ?? 0.5) + patientOpen * 0.2)) };
+  }
   const family = createFamily({ label: sc.staging.bystander?.label ?? "caller", pr, fears: sc.staging.fears, past: callerPast,
-    traits: callerTraits, role: callerRole ?? callerRoleForCall(sc.key ?? "call", callerPast?.met ?? 0) });
+    traits: callerTraits, role: roleId });
+  // W382: first aid a civilian with first-aid knowledge starts from dispatch, before the crew arrive.
+  const preFirstAid = callerTraits?.firstAid ?? (roleId === "layperson" ? 0.2 : roleId === "firstAid" ? 0.65 : 0.8);
+  const preArrival = hasCaller ? createPreArrivalFirstAid({ role: roleId, firstAid: preFirstAid, now: () => s.t }) : null;
   // What the scene has not been told yet: vomiting, waking, going back under, refusing.
   const changes = [];
   let seenVomits = 0, wasAwake = null, refusalState = "quiet";
@@ -128,6 +138,11 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     // A6: everything the body SHOWS, worked out from engine fields only (patientSigns.js).
     const signs = patientSigns(v, pat, { airwayHeld });
     pres.signs = signs;
+    // W382: before the crew arrive, the person with first-aid knowledge starts what they know.
+    if (preArrival && s.onSceneAt == null) {
+      const started = preArrival.update(signs, s.t, { bleeding: !!pat.bleeding, arrest: signs.breathing === "none" || v.rr === 0, seizing: !!pat.seizing });
+      if (started) pres.firstAid = started;
+    }
     // Retching: a short pulse the animation decays, started by the engine's own stomach emptying.
     pres.retch = Math.max(0, pres.retch - dt / 4);
     pres.jerk = Math.max(0, (pres.jerk ?? 0) - dt * 3); // the jump of a shock (call/cardiac.js)
@@ -168,14 +183,18 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
       bleeding: !!pat.bleeding, hasAed: !!sceneContext.hasAed, pressureHeld: !!sceneContext.pressureHeld,
       people: sceneContext.people, safe: sceneContext.safe, policeHere: !!sceneContext.policeHere,
       shielded: !!sceneContext.shielded, backedOut: !!sceneContext.backedOut }) : null;
-    pres.family = f ? { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering,
-      reaction: f.reaction, action: f.action, line: f.actionLine,
+    const pre = preArrival?.active;
+    const preAction = pre && !preArrival.taken && pre.kind !== "call" && s.onSceneAt != null
+      ? { kind: pre.kind, movement: pre.movement, target: pre.target, quality: pre.quality, line: pre.line, fromPreArrival: true } : null;
+    pres.family = f ? { panic: f.panic, wantDistance: preAction && ["compress", "holdPressure"].includes(preAction.kind) ? 0.8 : f.wantDistance, interfering: f.interfering,
+      reaction: f.reaction, action: preAction ?? f.action, line: preAction ? null : f.actionLine,
       shielded: !!sceneContext.shielded, backedOut: !!sceneContext.backedOut } : null;
     // Movement and action first, then the short line: the scene reads this as an action before speech.
-    const actionKey = f?.action ? `${f.reaction}:${f.action.kind}` : null;
+    const shownAction = pres.family?.action ?? f?.action;
+    const actionKey = shownAction ? `${pres.family?.reaction ?? f?.reaction}:${shownAction.kind}` : null;
     if (near && actionKey && actionKey !== lastCivilianAction) {
       lastCivilianAction = actionKey;
-      changes.push({ kind: "civilianAction", who: family.label, reaction: f.reaction, action: f.action, line: f.actionLine });
+      changes.push({ kind: "civilianAction", who: family.label, reaction: pres.family?.reaction ?? f.reaction, action: shownAction, line: preAction ? null : f.actionLine });
     } else if (!near) lastCivilianAction = null;
     // The first time the crew are there to be told, what they missed; it stands in for any reaction.
     const missed = hasCaller && near && (!answering || answerNow)
@@ -352,6 +371,9 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     holdingAirway: (on) => { airwayHeld = !!on; },
     /** The player is, or is not, within earshot of the caller (family.js). */
     hearingCaller: (on) => { crewNear = !!on; },
+    /** W382: what the civilian did before arrival, ready for the handover action once on scene. */
+    firstAidHandover: () => (s.onSceneAt == null ? null : preArrival?.handover() ?? null),
+    takeFirstAidHandover: (t = s.t) => preArrival?.take(t) ?? null,
     /** W139: how many people are around and whether the scene looks safe. */
     setSceneContext: (o = {}) => { sceneContext = { ...sceneContext, ...o }; },
     /**

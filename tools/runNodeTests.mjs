@@ -252,6 +252,9 @@ export const ALLOW_LIST = [
   "verifyLiftCount",
   "verifyFireCrewJobs",        // call3d and setup modules read no const/let before its declaration
   "verifyNpcLives",             // NPC lives: routines, seeded determinism, trust changing choices, familiar responder (W140)
+  "verifyCallSources",          // dispatch call sources: pendant, alarm company, care home nurse, clinic receptionist
+  "verifyReputationGroups",     // player reputation per group and its effects on patients, coworkers, supervisors, hospitals, community
+  "verifyFirstAidHandover",     // first aid before EMS arrives and the handover action
 ];
 
 function parseArgs(argv) {

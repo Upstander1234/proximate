@@ -318,7 +318,6 @@ Stations (checked Dec 29):
 - A complete equipment inventory system, including restocking, missing supplies, expiration dates and equipment checks. Pack your own kit bags. Kits per person, vehicle and station, with inspection, calibration, faults, damage, loss, cleaning, recalls, compatibility, borrowing, buying and delivery. Station supply orders and storage.
 - Station readiness checks: the truck walk-around and fuel fill before a shift, and the EMS Station 1 readiness board, are built. Still left: bay and locker assignments, station cleaning, repairs and day room activities.
 - A persistent world where incidents, relationships, injuries and community events can have consequences across multiple shifts. Closed roads and damage that stay until repaired, injuries and fatigue that carry over, staff leaving or transferring, changing hospital load and call volume, neighborhoods recovering, news coverage, investigations, commendations and discipline, a kept response history.
-- Player reputation should vary between patients, coworkers, supervisors, hospitals and the community.
 - Players should be able to observe and learn from other professions before choosing a career path.
 - Case challenges: a short curated set of cases on one complaint, such as chest pain.
 - A scenario editor that lets players create incidents using locations, patients, injuries, personnel, equipment and environmental conditions. Covers building a custom call. Also bystanders, witnesses, vehicles, responders, weather, time, traffic, closures, fire, caller lines, escalation, objectives, hospitals and endings, with sharing, import and export, ratings, difficulty and random variations.
@@ -521,7 +520,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Dispatch and radio
 
 - Read the address back, ask for the cross street, apartment number and gate code, and catch mistakes.
-- Calls from medical alert pendants, alarm companies, care homes and clinics, each talking differently.
 - Radio habits that are scored: wait for the tone, say who you are calling, keep it short, read back orders.
 
 ### Partners and other crews
@@ -615,7 +613,6 @@ Nothing of a police career is in the story yet.
 - Calm talk comes first, and any use of force is reviewed afterward.
 - Reports written from what you actually saw, checked against your body camera.
 - Days in court where your report and camera footage are questioned.
-- First aid on scene before EMS arrives, then handing over to the crew you used to work on.
 - Moving up: traffic, K9, detective or tactical medic, each with its own requirements.
 
 ### Review and learning

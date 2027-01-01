@@ -120,7 +120,7 @@ import { createPlayerLight } from "../call/playerLight.js";
 import { FLASHLIGHT_KEY } from "../call/flashlight.js";
 import { createRadioPanel } from "../../dispatch/radio/radioPanel.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
-import { createRunMemory, recordMemory, readRunMemory, greetingFor, obeyDelay, memoryPast, outcomeOf, RUN_MEMORY_FIELD } from "../people/runMemory.js";
+import { createRunMemory, recordMemory, readRunMemory, greetingFor, obeyDelay, memoryPast, outcomeOf, RUN_MEMORY_FIELD, reputationEffects, reputationDeltaForCall, recordReputation, reputationSummary, seedReputation } from "../people/runMemory.js";
 import { reactTo } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
 import { createFireView } from "../world/fire.js";
@@ -514,6 +514,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const casualtyId = `${SCEN_KEY}@${MAP.callAddress}`;
   // What people other than the caller remember from earlier calls, saved with the run's call state.
   const runMemory = createRunMemory(savedCall?.patient?.[RUN_MEMORY_FIELD] ?? null);
+  // W170: the player's group reputation is kept on this browser between calls. A resumed call
+  // keeps the copy saved with it; a fresh call starts from the browser's profile.
+  const REPUTATION_KEY = "proximate.reputation.v1";
+  const savedReputation = () => { try { return JSON.parse(localStorage.getItem(REPUTATION_KEY) ?? "null"); } catch { return null; } };
+  const keepReputation = (rep) => { try { localStorage.setItem(REPUTATION_KEY, JSON.stringify(rep)); } catch { /* private window or full */ } };
+  if (!savedCall?.patient?.[RUN_MEMORY_FIELD]?.reputation) seedReputation(runMemory.state, savedReputation());
+  const repStart = reputationEffects(runMemory.state);
   // The partner's habits, pet peeves and mood, carried with the run beside the relation memory.
   let partnerMood = createPartnerMood({ seed: SEED + 101, saved: savedCall?.patient?.partnerMood ?? null });
   const partnerMistakeRng = mulberry32(SEED + 307);
@@ -587,7 +594,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   progress.begin("props");
   await new Promise((resolve) => setTimeout(resolve, 0));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
-  const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: pastFor(callerMemId), callerRecord, callerLife, hour: CALL_HOUR }) : null;
+  const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: pastFor(callerMemId), callerRecord, callerLife, hour: CALL_HOUR, reputation: repStart }) : null;
   if (patientRt) patientRt.hour = CALL_HOUR; // what the patient says when asked the time
   if (patientRt) patientRt.state[RUN_MEMORY_FIELD] = runMemory.state; // saved with the call inside the run
   if (patientRt) patientRt.state.partnerMood = partnerMood;
@@ -2541,14 +2548,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // W301: jobs the player can give the bystander. They walk to the place, do the job, and say what
   // they are doing; a job they cannot do gets a short refusal, and clearing the call or taking the
   // item back ends it.
+  // W170: the community's standing makes a bystander quicker to help or slower to move.
+  const repSpeed = Math.max(0, Math.min(1, 0.5 + 0.5 * repStart.bystanderSpeed));
   const bystanderJobs = createBystanderJobs({
     spareHands: () => !["compress", "holdPressure"].includes(patientRt?.pres?.family?.action?.kind),
     atDoor: () => call?.state.phase !== "available",
     itemAvailable: () => true, medsAvailable: () => true, now: () => clock.simTime,
-    // Trust in EMS and the person's own obedience set whether they will help, and how soon.
-    willing: () => !callerPerson || callerPerson.familiar || (callerPerson.trust?.ems ?? 0.5) >= 0.22,
-    obeyDelay: () => !callerPerson ? 0 : (callerPerson.familiar ? callerPerson.obeyDelay : 0)
-      + Math.max(0, (0.6 - (callerPerson.obey ?? 0.6)) * 3 + (0.5 - (callerPerson.trust?.ems ?? 0.5)) * 2),
+    // Trust in EMS, the community standing and the person's own obedience set whether they will help, and how soon.
+    willing: () => repSpeed >= 0.65 || !callerPerson || callerPerson.familiar || (callerPerson.trust?.ems ?? 0.5) >= 0.22,
+    obeyDelay: () => Math.max(0, (!callerPerson ? 0 : (callerPerson.familiar ? callerPerson.obeyDelay : 0)
+      + Math.max(0, (0.6 - (callerPerson.obey ?? 0.6)) * 3 + (0.5 - (callerPerson.trust?.ems ?? 0.5)) * 2))
+      + (0.5 - repSpeed) * 3),
     rng: bystanderMistakeRng,
     mistake: (jobId, st) => rollMistake({ role: "bystander", panic: patientRt?.family?.panic ?? 0,
       mood: moodOf(partnerMood), near: st.near ?? true, hearing: 1, running: false, languageMismatch: 0 }, bystanderMistakeRng),
@@ -2721,6 +2731,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ctx.distance > HEARING_M) return [{ id: "bystander_jobs_far", label: "Ask them for a hand", disabled: true, reason: "Get closer to talk." }];
     const who = bystanderLabel;
     const out = [];
+    // W382: the civilian hands over what they did and what they saw before the crew arrived.
+    const firstAid = patientRt?.firstAidHandover?.();
+    if (firstAid) out.push({ id: "bystander_first_aid", label: "Take the first-aid handover",
+      run: () => {
+        const h = patientRt.takeFirstAidHandover(clock.simTime);
+        if (!h) return;
+        sceneUi?.note(`The ${who} stands up. ${who.toUpperCase()}: "${h.line}"`);
+        sceneUi?.record?.("firstAid", { who: "bystander", action: h.action, quality: h.quality?.level ?? null });
+        callEvents.push({ t: clock.simTime, kind: "firstAidHandover", who, action: h.action, what: h.whatTheyDid, saw: h.whatTheySaw, quality: h.quality?.level ?? null, line: h.line });
+      } });
     if (bystanderJobs.active) out.push({ id: "bystander_job_end",
       label: bystanderJobs.active.item ? "Take the item back" : "Tell them that is enough",
       run: () => { const r = bystanderJobs.takeBack(); lastJobPhase = null;
@@ -2863,7 +2883,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Who turns up today. Drawn off the seed on its own stream, not the shared one, so the same
   // seed is the same partner whatever else in the scene has asked for a random number since.
   const partner = patientRt
-    ? createPartner({ state: patientRt.state, name: coop?.session.peer?.name ?? crewmate?.name, person: crewmate?.person ?? partnerStats(mulberry32(SEED + 101)) })
+    ? createPartner({ state: patientRt.state, name: coop?.session.peer?.name ?? crewmate?.name, person: crewmate?.person ?? partnerStats(mulberry32(SEED + 101)),
+      backup: 0.5 + 0.5 * repStart.coworkerBackup })
     : null;
   // Pads, shocks, pacing and capnography (../call/cardiac.js).
   cardiac = monitor && patientRt && sceneUi ? createCardiac({
@@ -2910,7 +2931,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const patientSpine = () => scenePeople.patient?.joints.Spine.getAbsolutePosition();
   // The seated partner gestures for as long as their line takes to say (partnerMover.js `speaking`).
   // Timed here, not from the people at the scene, so it also works before anyone is on scene.
-  let partnerTalksUntil = 0, partnerOrders = 0, partnerGreeted = false, memoryRecorded = false;
+  let partnerTalksUntil = 0, partnerOrders = 0, partnerGreeted = false, memoryRecorded = false, reputationRecorded = false;
   let partnerPending = [];
   const partnerSays = (r) => {
     if (!r?.say) return;
@@ -3333,9 +3354,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     refusalNow: () => ({ capacity: capacity(patientRt.vitals, patientRt.patient), refusing: !!patientRt.refusal?.refusing }),
     note: (text) => sceneUi.note(text.replace(/&/g, "&amp;").replace(/</g, "&lt;")),
     startHour: CALL_HOUR, cad: () => tripLog, partnerName: partnerPerson ? partner?.name ?? null : null,
-    greeting: () => greetingFor(readRunMemory(runMemory.state, `ed:${transport?.hospital?.id ?? "hospital"}`), { role: "ed" }),
+    greeting: () => greetingFor(readRunMemory(runMemory.state, `ed:${transport?.hospital?.id ?? "hospital"}`), { role: "ed", warmth: repStart.edWarmth }),
     rideAlong: () => rideGuest,
     supervisor: () => (supervisorGuest ? callResult()?.supervisor ?? null : null),
+    reputation: () => callResult()?.reputation ?? null,
     // W032 key times, W030 hands-off time, W033 soft objectives: read at the debrief from the
     // call's own record, the protocol file's targets and the state the scene already has.
     onSceneAt: () => patientRt?.state.onSceneAt ?? call?.state.arrivedAt ?? null,
@@ -3609,6 +3631,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // A player who reviews calls as a story is not shown a grade between them (shift/shiftPanel.js).
       review: transportUi?.reviewStyle ?? settings.get().callReview,
     };
+    if (!reputationRecorded) {
+      reputationRecorded = true;
+      recordReputation(runMemory.state, reputationDeltaForCall(result, rateCall(result)));
+      keepReputation(runMemory.state.reputation);
+      patientRt.state[RUN_MEMORY_FIELD] = runMemory.state;
+    }
+    result.reputation = reputationSummary(runMemory.state);
+    result.supervisorStrict = repStart.supervisorStrict;
     if (supervisorGuest) result.supervisor = supervisorEvaluation(result);
     return result;
   }

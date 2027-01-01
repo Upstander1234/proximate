@@ -54,8 +54,12 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
   // call/partnerTraits.js turns the same two into a pace and a readiness to speak up. Left out, it
   // is the median medic the 3D call had before any of this (partnerTraits.js's DEFAULT_PERSON), so
   // every call already calibrated against that one is unmoved.
-  person = DEFAULT_PERSON } = {}) {
+  person = DEFAULT_PERSON, backup = 0.5 } = {}) {
   const c = { id: "partner", name, level, ...DEFAULT_PERSON, ...person };
+  // W170: the crew's standing with coworkers moves how reliably the partner backs the player up.
+  const support = Math.max(-1, Math.min(1, (Number(backup) - 0.5) * 2));
+  if (support) c.morale = Math.max(0, Math.min(1, (c.morale ?? 0.6) + support * 0.25));
+  let backedOut = false;
   const run = createCrewTask();
   state.crew ??= [c];
   state.cBusy ??= {};
@@ -120,6 +124,7 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
 
   return {
     name,
+    get backsUp() { return support; },
     // Who the partner is, for anything that reads their traits (partnerTalk.js's volunteer gap).
     // The same object fleet.js's failChance sees, so one partner cannot be two different medics.
     get person() { return c; },
@@ -128,6 +133,12 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
     order(id) {
       const why = refusal(id);
       if (why) return say(`"${why}"`, "warn");
+      // A partner who does not back the player up declines one non-emergency order; compressions
+      // and the bag still come first.
+      if (support <= -0.5 && !backedOut && !["cpr", "bvm"].includes(id)) {
+        backedOut = true;
+        return say('"Not this one. You take it."', "warn");
+      }
       if (FETCH.has(id)) {
         const f = FETCH.get(id);
         job = { task: { id, name: f.name, fetch: true }, left: Infinity };

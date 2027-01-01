@@ -7,16 +7,98 @@
 export const RUN_MEMORY_FIELD = "relationMemory";
 export const MEMORY_OUTCOMES = Object.freeze(["calm", "rough", "refusal", "save", "loss"]);
 export const MEMORY_SERVICES = Object.freeze(["ems", "fire", "police"]);
+// W170: the player's standing with each group, kept beside the per-person trust numbers in the
+// same run memory. A group starts neutral at 50 and moves with what the player actually did.
+export const REPUTATION_GROUPS = Object.freeze(["patients", "coworkers", "supervisors", "hospitals", "community"]);
+export const REPUTATION_START = 50;
+export const REPUTATION_LATE_RESPONSE_S = 480; // [G] eight minutes from dispatch to arrival
 const OUTCOME_LABEL = {
   calm: "a calm one", rough: "a rough one", refusal: "a refusal", save: "a save", loss: "a loss",
 };
+const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
+const clampRep = (x) => Math.max(0, Math.min(100, Math.round(x)));
 
-const blank = () => ({ version: 1, people: {} });
+const blank = () => ({ version: 1, people: {}, reputation: {} });
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const clean = (store) => {
   if (!store || typeof store !== "object" || store.version !== 1 || typeof store.people !== "object" || !store.people) return blank();
+  if (!store.reputation || typeof store.reputation !== "object") store.reputation = {};
+  for (const g of REPUTATION_GROUPS) if (!Number.isFinite(store.reputation[g])) store.reputation[g] = REPUTATION_START;
   return store;
 };
+
+/** The player's reputation with each group, 0..100, neutral at 50. Missing groups start neutral. */
+export function reputationOf(store) {
+  const s = clean(store);
+  return Object.fromEntries(REPUTATION_GROUPS.map((g) => [g, clampRep(s.reputation[g])]));
+}
+
+/** Replace saved group values without touching the people records. */
+export function seedReputation(store, values) {
+  const s = clean(store);
+  if (!values || typeof values !== "object") return reputationOf(s);
+  for (const g of REPUTATION_GROUPS) if (Number.isFinite(values[g])) s.reputation[g] = clampRep(values[g]);
+  return reputationOf(s);
+}
+
+/** Add deltas from one call to the player's group reputation. */
+export function recordReputation(store, deltas = {}) {
+  const s = clean(store);
+  for (const g of REPUTATION_GROUPS) if (Number.isFinite(deltas[g])) s.reputation[g] = clampRep(s.reputation[g] + deltas[g]);
+  return reputationOf(s);
+}
+
+/**
+ * What each group's standing does, as signed numbers about neutral. Higher is always the warmer
+ * or easier end: patients more open, a coworker backs you up more, a supervisor grades easier,
+ * an ED handover is smoother, a bystander is quicker to help. supervisorStrict is the one inverted
+ * value, 0..1, so it can be handed straight to supervisorEvaluation as strictness.
+ */
+export function reputationEffects(store) {
+  const r = reputationOf(store);
+  const norm = (g) => clamp((r[g] - REPUTATION_START) / 50, -1, 1);
+  return {
+    patientOpen: norm("patients"),
+    coworkerBackup: norm("coworkers"),
+    supervisorStrict: clamp(0.5 - norm("supervisors") * 0.4),
+    edWarmth: norm("hospitals"),
+    bystanderSpeed: norm("community"),
+  };
+}
+
+/**
+ * The deltas one finished call leaves on the five groups, from what is already on its result:
+ * a good call, treatment or transport refusals, roughness or an exposure, a death, and a late
+ * arrival. Nothing here reads physiology or invents a fact.
+ */
+export function reputationDeltaForCall(result = {}, rating = null) {
+  const deltas = Object.fromEntries(REPUTATION_GROUPS.map((g) => [g, 0]));
+  const add = (g, n) => { deltas[g] += n; };
+  const grade = rating?.grade ?? null;
+  const good = grade ? grade === "A" || grade === "B"
+    : !!(result.correct && !result.died && result.handoff && !(result.stuck?.length));
+  if (good) { add("patients", 1); add("coworkers", 2); add("supervisors", 2); add("hospitals", 2); add("community", 1); }
+  const rough = (result.stuck?.length ?? 0) > 0 || result.rough === true;
+  if (rough) { add("patients", -1); add("coworkers", -2); add("supervisors", -3); add("hospitals", -2); add("community", -2); }
+  const refused = (result.treatmentRefusals?.length ?? 0) > 0 || result.disposition === "refused";
+  if (refused) { add("patients", -2); add("coworkers", -1); add("supervisors", -1); add("community", -1); }
+  if (result.died) { add("patients", -2); add("coworkers", -1); add("supervisors", -2); add("hospitals", -2); add("community", -1); }
+  const response = result.dispatchedAt != null && result.arrivedAt != null ? Math.max(0, result.arrivedAt - result.dispatchedAt) : null;
+  const late = result.late === true || (response != null && response > (result.responseTargetS ?? REPUTATION_LATE_RESPONSE_S));
+  if (late) { add("patients", -1); add("coworkers", -1); add("supervisors", -3); add("hospitals", -1); add("community", -1); }
+  return deltas;
+}
+
+/** One player-facing line for the shift debrief and the call review. */
+export function reputationLine(store) {
+  const r = reputationOf(store);
+  return `Reputation: patients ${r.patients}, coworkers ${r.coworkers}, supervisors ${r.supervisors}, hospitals ${r.hospitals}, community ${r.community}.`;
+}
+
+/** Plain snapshot for a call result and its shift screens. */
+export function reputationSummary(store) {
+  return { groups: reputationOf(store), effects: reputationEffects(store), line: reputationLine(store) };
+}
 
 export function createRunMemory(initial = null) {
   const state = clean(initial);
@@ -106,7 +188,13 @@ export function familiarResponder(record) {
 }
 
 /** How they greet the player on the next meeting, or "" for a stranger. */
-export function greetingFor(record, { name = "", role = "npc" } = {}) {
+export function greetingFor(record, { name = "", role = "npc", warmth = null } = {}) {
+  // W170: the player's standing with hospitals moves the ED handoff tone even for a first meeting.
+  if (role === "ed" && warmth != null) {
+    const w = Math.max(-1, Math.min(1, Number(warmth) || 0));
+    if (w >= 0.35) return record?.met ? "Good to see you again. We're ready for your handoff." : "Welcome in. We're ready for your handoff.";
+    if (w <= -0.35) return record?.met ? "You again. Keep it short and have your numbers ready." : "Hand over when you're ready.";
+  }
   if (!record?.met) return "";
   const a = memoryAttitude(record);
   const last = record.outcomes?.at(-1) ?? null;

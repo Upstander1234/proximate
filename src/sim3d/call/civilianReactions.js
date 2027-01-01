@@ -232,6 +232,105 @@ export function createCivilianReactions({ role = "layperson", rng = Math.random 
   return { update, talkRound, getPast, reset, get current() { return current; }, get talkedRound() { return talkedRound; }, get gotPast() { return gotPast; } };
 }
 
+/** W382: the quality a civilian's own first-aid knowledge allows, good to poor. */
+export function firstAidQuality(role = "layperson", kind = "still", firstAid = null) {
+  const trained = isTrained(role, firstAid);
+  const skill = firstAid != null && Number.isFinite(Number(firstAid)) ? clamp01(Number(firstAid)) : (trained ? 0.75 : 0.25);
+  if (trained && skill >= 0.6) return { level: "good", label: "steady", score: 0.9, depth: "good", rate: "good", spot: kind === "compress" ? "center of the chest" : "on the wound" };
+  if (trained || skill >= 0.4) return { level: "fair", label: "uncertain", score: 0.55, depth: "fair", rate: "uneven", spot: kind === "compress" ? "near the center of the chest" : "on the wound" };
+  return { level: "poor", label: "rough", score: 0.25, depth: "shallow", rate: "uneven", spot: kind === "compress" ? "too low on the chest" : "beside the wound" };
+}
+
+/** Only what the person can see, before the crew arrive: no history, readings or diagnosis. */
+export function firstAidSaw(signs = {}, extra = {}) {
+  const out = [];
+  const breathing = signs.breathing ?? null;
+  if (extra.arrest || breathing === "none") out.push("They were not breathing.");
+  else if (breathing === "shallow" || signs.rate === "slow") out.push("Their breathing was slow and shallow.");
+  else if (breathing === "labored") out.push("They were working hard to breathe.");
+  if (signs.awake === false) out.push("They would not wake up.");
+  else if (signs.awake === true) out.push("They were awake.");
+  if (extra.bleeding) out.push("There was blood on them.");
+  if (signs.seizing || extra.seizing) out.push("They were shaking all over.");
+  if (signs.cyanosis === "severe" || signs.cyanosis === "mild") out.push("Their lips looked gray.");
+  return out.length ? out.join(" ") : "I could not tell what was wrong.";
+}
+
+/** What a civilian starts before EMS arrives, chosen from what they can see and their own training. */
+export function preArrivalAction(state = {}) {
+  const { signs = {}, role = "layperson", firstAid = null, bleeding = false, arrest = false, seizing = false } = state;
+  const trained = isTrained(role, firstAid);
+  const skill = firstAid != null && Number.isFinite(Number(firstAid)) ? clamp01(Number(firstAid)) : (trained ? 0.75 : 0.25);
+  const extra = { bleeding, arrest, seizing };
+  const saw = firstAidSaw(signs, extra);
+  const out = (kind, movement, target, what) => {
+    const quality = firstAidQuality(role, kind, firstAid);
+    const handoverLine = `${what} ${saw}`.trim();
+    return { kind, movement, target, what, saw, quality, handoverLine,
+      line: kind === "compress" ? (trained ? "I know CPR. I'm starting compressions." : "I'll push on their chest.")
+        : kind === "holdPressure" ? (trained ? "I'll hold pressure on that." : "I'll put my hand on it.")
+          : kind === "recovery" ? "I'll roll them onto their side."
+            : kind === "still" ? "I'll keep them still."
+              : "I've called 911. I don't know CPR." };
+  };
+  if (arrest || signs.breathing === "none") {
+    if (trained) return out("compress", "kneel at the patient's chest", "patient", "I pushed on their chest until you got here.");
+    return out("call", "stay by the door with the phone", "door", "I called 911, but I do not know CPR.");
+  }
+  if (bleeding && (trained || skill >= 0.2)) return out("holdPressure", "kneel and put a hand on the wound", "patient", "I kept pressure on it until you got here.");
+  if (signs.awake === false) {
+    if (trained || skill >= 0.35) return out("recovery", "roll the patient onto their side", "patient", "I rolled them onto their side.");
+    return out("call", "stay by the door with the phone", "door", "I called 911, but I did not know what to do.");
+  }
+  if (signs.awake === true) return out("still", "kneel beside the patient and keep them still", "patient", "I kept them still and told them not to move.");
+  return null;
+}
+
+/**
+ * State for the first aid a civilian starts before the crew arrive. It latches the first action
+ * they know, keeps what they saw, and offers a handover action once the crew are with them.
+ */
+export function createPreArrivalFirstAid({ role = "layperson", firstAid = null, now = () => 0 } = {}) {
+  const state = { active: null, startedAt: null, taken: false, handedOverAt: null };
+  function update(signs = {}, t = now(), extra = {}) {
+    if (state.active || state.taken) return null;
+    const action = preArrivalAction({ signs, ...extra, role, firstAid });
+    if (!action) return null;
+    state.active = { ...action, startedAt: t };
+    state.startedAt = t;
+    return { ...state.active };
+  }
+  function handover() {
+    if (!state.active || state.taken) return null;
+    const a = state.active;
+    return { kind: "handover", action: a.kind, movement: "stand up and tell you what happened", target: "you",
+      what: a.what, saw: a.saw, quality: a.quality, line: a.handoverLine,
+      whatTheyDid: a.what, whatTheySaw: a.saw, startedAt: state.startedAt };
+  }
+  function take(t = now()) {
+    const h = handover();
+    if (!h) return null;
+    state.taken = true;
+    state.handedOverAt = t;
+    return h;
+  }
+  return { update, handover, take, state,
+    get active() { return state.active ? { ...state.active } : null; },
+    get taken() { return state.taken; },
+    get startedAt() { return state.startedAt; } };
+}
+
+/** Player-facing first-aid handover text for the W073 check. */
+export const FIRST_AID_LINES = Object.freeze([
+  "I pushed on their chest until you got here.",
+  "I kept pressure on it until you got here.",
+  "I rolled them onto their side.",
+  "I kept them still and told them not to move.",
+  "They were not breathing.",
+  "They would not wake up.",
+  "There was blood on them.",
+]);
+
 /**
  * Two family members on the same call. They can choose differently; one then overrules the
  * other. A trained helper willing to act wins an urgent, safe disagreement; otherwise rank

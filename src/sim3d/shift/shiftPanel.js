@@ -62,6 +62,7 @@ export function createShiftPanel({ mount = document.body } = {}) {
         lines.push("", ...reviewLines(result));
       }
       if (result.supervisor?.text) lines.push("", "Supervisor evaluation", result.supervisor.text);
+      if (result.reputation?.line) lines.push("", result.reputation.line);
       if (result.rideAlong?.line) lines.push("", result.rideAlong.line);
       // A multi-patient scene brings its triage tags and transport order (mci/scene.js).
       if (result.mci?.lines?.length) lines.push("", "Triage and transport order at the scene:", ...result.mci.lines);
@@ -221,6 +222,8 @@ export function createShiftPanel({ mount = document.body } = {}) {
         lines.push("", "Major incidents in this shift:");
         for (const r of scenes) lines.push("", [r.title, r.complaint].filter(Boolean).join(", "), ...r.mci.lines);
       }
+      const lastRep = [...results].reverse().find((r) => r?.reputation?.line);
+      if (lastRep) lines.push("", lastRep.reputation.line);
       const supervisor = supervisorShiftEvaluation(results);
       if (supervisor?.text) lines.push("", "Supervisor evaluation", supervisor.text);
       const dirty = results.filter((r) => r.rigCleaning?.handedDirty);

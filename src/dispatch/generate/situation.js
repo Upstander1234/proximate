@@ -5,6 +5,7 @@ import { SCEN } from "../../data/scenarios.js";
 import { NAME_POOL } from "../../names.js";
 import { scenarioSex } from "../../physio/patient.js";
 import { incidentTypeOf } from "./callTypes.js";
+import { sourceForCall } from "../caller/sources.js";
 
 const from = (list, rng) => list[Math.floor(rng() * list.length)];
 
@@ -88,14 +89,21 @@ export function situationOf(call, { building, point, rng }) {
   const relation = written && !(child && written === "self") ? written
     : child ? (call.place === "school" ? "teacher" : from(["mother", "father"], rng))
       : from(RELATION_AT[call.place] ?? ["bystander"], rng);
-  const name = relation === "self" && patient ? patient.name
+  // W309: a call from a care home or clinic has its own desk on the line, and some home calls
+  // come from a pendant or an alarm company. The source is drawn from the call alone.
+  const source = sourceForCall({ call, place: call.place, scen: call.scen, relation, seed: `${call.scen ?? "call"}:${building}` });
+  const callerRelation = source === "person" ? relation
+    : source === "careHome" || source === "clinic" ? "staff" : "bystander";
+  const name = source === "person" ? (relation === "self" && patient ? patient.name
+    : from(NAME_POOL.filter((n) => n.name !== patient?.name), rng).name)
     : from(NAME_POOL.filter((n) => n.name !== patient?.name), rng).name;
   return {
     at: building, type: incidentTypeOf(call.scen, call.nature), scen: call.scen, patients: call.truth.patients,
     patient, hazards: hazardsOf(call, S),
     caller: {
-      name, relation, phone: `555-01${String(Math.floor(rng() * 100)).padStart(2, "0")}`,
-      persona: personaOf({ relation, scen: call.scen, nature: call.nature, tag: call.place, hour: call.hour }, rng),
+      name, relation: callerRelation, phone: `555-01${String(Math.floor(rng() * 100)).padStart(2, "0")}`,
+      ...(source !== "person" ? { source } : {}),
+      persona: personaOf({ relation: callerRelation, scen: call.scen, nature: call.nature, tag: call.place, hour: call.hour }, rng),
       location: rng() < (VAGUE_AT[call.place] ?? 0.03) ? "vague" : "exact",
     },
     ali: aliOf(point.x, point.y, call.place, rng),

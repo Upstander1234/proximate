@@ -55,6 +55,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
   cad = () => ({}), partnerName = null, rideAlong = () => null, supervisor = () => null,
+  reputation = () => null,
   onSceneAt = () => null, handsOffS = () => null, softState = () => ({}), greeting = () => "",
   getGrade = () => null, storage = null }) {
   const runStore = storage ?? runStorage();
@@ -440,6 +441,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const guestLine = rideAlongNote(rideAlong?.());
     if (guestLine) sections.push(`Ride-along\n${guestLine}`);
     if (review.supervisor?.text) sections.push(`Supervisor\n${review.supervisor.text}`);
+    const rep = reputation?.();
+    if (rep?.line) sections.push(rep.line);
     if (disposition) return sections.join("\n\n");
     sections.push(`Your report\n${transport.report ?? "You gave none."}`);
     if (handoffScore) sections.push(handoffLines(handoffScore).join("\n"));
