@@ -1,7 +1,7 @@
 // DispatchCenter.jsx: the playable communications center, opened from the start menu. A 3D room
 // (room3d.js) with the dispatcher's workstation over it: phone and interview, incident records,
 // the live map, the unit roster and the radio, all on one dispatch shift (../session.js).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import "./dispatch.css";
 import { createDispatchSession } from "../session.js";
 import { loadShift, keepShift, dropShift } from "../store.js";
@@ -11,6 +11,9 @@ import { prepareMap } from "./mapView.js";
 import { viewOf, clockText } from "./view.js";
 import { createRinger } from "./ringer.js";
 import { CallQueue, CallTalk, IncidentList, IncidentRecord, UnitRoster, RadioPanel } from "./panels.jsx";
+import { planDeskCall3d, deskOutcomePatch, deskOutcomeText } from "../deskCall3d.js";
+
+const DeskCall3d = lazy(() => import("./DeskCall3d.jsx"));
 import MciPanel from "./MciPanel.jsx";
 import FireCommandPanel from "./FireCommandPanel.jsx";
 import PoliceBoard from "./PoliceBoard.jsx";
@@ -42,6 +45,8 @@ export default function DispatchCenter({ onExit }) {
   const [focus, setFocus] = useState(null);
   const [speed, setSpeed] = useState(1);
   const [note, setNote] = useState("");
+  const [desk3d, setDesk3d] = useState(null); // { incidentId, plan } while a desk call is open in 3D
+  const desk3dRef = useRef(false);
   const [mciOpen, setMciOpen] = useState(false); // the major incident desk (MciPanel.jsx) is up
   const mciOpenRef = useRef(false); // read by the key handler below
   const [cmdOpen, setCmdOpen] = useState(false); // the fireground command board (FireCommandPanel.jsx) is up
@@ -127,7 +132,7 @@ export default function DispatchCenter({ onExit }) {
     const tick = () => {
       const now = performance.now();
       s.t += Math.min(1, (now - s.last) / 1000) * s.speed; s.last = now;
-      shift.step(s.t);
+      if (!desk3dRef.current) shift.step(s.t);
       const v = read(shift.dispatch);
       ringer.tick(s.speed > 0 && v.live.some((c) => c.state === "ringing"), settings.get().masterVolume);
       soundMayday(shift.fireground?.fireAlarm?.(), now);
@@ -225,13 +230,35 @@ export default function DispatchCenter({ onExit }) {
     if (id) { setSelected({ kind: "call", id }); setTimeout(() => input.current?.focus(), 0); }
   };
 
+  const take3d = (id) => {
+    if (!shift) return;
+    try {
+      const d = shift.dispatch;
+      const plan = planDeskCall3d(d.incidentById(id), { scen: d.truth(id)?.scen ?? null, hour: d.hour });
+      desk3dRef.current = true;
+      setDesk3d({ incidentId: id, plan });
+    } catch (e) { setNote(e.message ?? String(e)); }
+  };
+  const finish3d = (result) => {
+    const open = desk3d;
+    desk3dRef.current = false;
+    setDesk3d(null);
+    if (!open || !shift) return;
+    try {
+      const d = shift.dispatch, patch = deskOutcomePatch(result);
+      d.note(open.incidentId, patch.note ?? deskOutcomeText(null));
+      if (patch.close) d.close(open.incidentId, patch.close);
+    } catch (e) { setNote(e.message ?? String(e)); }
+    read(shift.dispatch);
+  };
+
   const keys = useRef({});
   useEffect(() => { keys.current = { call, incident, answer, act, showMci, showCmd, showPolice }; });
   useEffect(() => {
     if (!shift) return;
     const down = (e) => {
       const k = keys.current, v = viewRef.current;
-      if (!v) return;
+      if (!v || desk3dRef.current) return;
       // The major incident desk has the keyboard while it is up; Esc closes it.
       if (mciOpenRef.current) {
         if (e.code === "Escape") { k.showMci(false); e.preventDefault(); }
@@ -343,11 +370,16 @@ export default function DispatchCenter({ onExit }) {
             </div>
             <div className="dx-col">
               <IncidentList view={view} incident={incident} onSelect={select} />
-              <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} onCallBack={callBack} air={shift.air} fireground={shift.fireground} pursuits={shift.pursuits} crews={shift.crews} />
+              <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} onCallBack={callBack} air={shift.air} fireground={shift.fireground} pursuits={shift.pursuits} crews={shift.crews} onTake3d={take3d} />
               <UnitRoster view={view} selected={picked} onSelect={select} dispatch={shift.dispatch} act={act} fireground={shift.fireground} stops={shift.stops} crews={shift.crews} />
             </div>
           </div>
         </div>
+      ) : null}
+      {desk3d ? (
+        <Suspense fallback={<div className="dx-hud"><div className="dx-plate">Opening the call in 3D...</div></div>}>
+          <DeskCall3d plan={desk3d.plan} onDone={finish3d} />
+        </Suspense>
       ) : null}
     </div>
   );

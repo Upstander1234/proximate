@@ -322,7 +322,7 @@ function ApparatusCheck({ unit, fireground, act }) {
   );
 }
 
-export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack, air = null, fireground = null, pursuits = null, crews = null }) {
+export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack, air = null, fireground = null, pursuits = null, crews = null, onTake3d = null }) {
   const [note, setNote] = useState("");
   const inc = incident;
   const unit = (id) => view.units.find((u) => u.id === id);
@@ -421,6 +421,11 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
           </div>
         ) : null}
         {inc.open ? <AnyUnit view={view} onAssign={assign} /> : null}
+        {inc.open && inc.address && onTake3d ? (
+          <div style={{ marginTop: 6 }}>
+            <button type="button" className="dx-btn dx-go" title="Play this call in the 3D world with AI crews" onClick={() => onTake3d(inc.id)}>Take in 3D</button>
+          </div>
+        ) : null}
       </div>
       {inc.open ? <IncidentForm key={inc.id} dispatch={dispatch} incident={inc} call={call} nearest={nearest} formRef={formRef} act={act} onMade={() => {}} /> : null}
       {Object.keys(inc.reported).length ? (

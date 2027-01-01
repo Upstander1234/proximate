@@ -1,4 +1,6 @@
 
+import { planShiftText } from "../shiftTexts.js";
+
 const INITIAL_DAY = 1; // The campaign begins on day 1.
 const INITIAL_HOUR = 0; // Midnight is the safe fallback for old saves.
 const INITIAL_MOOD = 60; // life.js initializes mood to 60.
@@ -585,15 +587,35 @@ export const hooks = {
   week(g) {
     return withPhone(g, phoneOf(g));
   },
-  callDone(g, info, rng = Math.random) {
-    void info;
-    void rng;
-    return withPhone(g, phoneOf(g));
+  callDone(g, info) {
+    const phone = phoneOf(g);
+    const plan = planShiftText(g, { ...(info || {}), source: info?.source || null }, phone.contacts);
+    if (!plan) return withPhone(g, phone);
+    const next = makeMessage(g, phone, {
+      type: "shift_text", contactId: plan.contact.id, body: plan.body,
+      options: [
+        option("thanks", "Send a quick thanks", "standard", { closeness: 2, mood: 1 }),
+        option("later", "Say you will text later", "standard", { closeness: 0, mood: 0 }),
+        option("ghost", "Leave them on read", "ghost", { closeness: GHOST_CLOSENESS_LOSS, mood: GHOST_MOOD_CHANGE }),
+      ],
+    });
+    const kept = withPhone(next, phoneOf(next));
+    return { ...kept, life: { ...kept.life, shiftTexts: plan.memory } };
   },
-  shiftDone(g, jobId, rng = Math.random) {
-    void jobId;
-    void rng;
-    return withPhone(g, phoneOf(g));
+  shiftDone(g, jobId) {
+    const phone = phoneOf(g);
+    const plan = planShiftText(g, { source: "shift", jobId, overtime: (g.life?.onShift?.overtime || 0) > 0 || !!g.life?.payStub?.overtimeHours }, phone.contacts);
+    if (!plan) return withPhone(g, phone);
+    const next = makeMessage(g, phone, {
+      type: "shift_text", contactId: plan.contact.id, body: plan.body,
+      options: [
+        option("thanks", "Send a quick thanks", "standard", { closeness: 2, mood: 1 }),
+        option("later", "Say you will text later", "standard", { closeness: 0, mood: 0 }),
+        option("ghost", "Leave them on read", "ghost", { closeness: GHOST_CLOSENESS_LOSS, mood: GHOST_MOOD_CHANGE }),
+      ],
+    });
+    const kept = withPhone(next, phoneOf(next));
+    return { ...kept, life: { ...kept.life, shiftTexts: plan.memory } };
   },
 };
 

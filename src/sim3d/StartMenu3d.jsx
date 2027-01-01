@@ -30,6 +30,7 @@ const ScopePage = lazy(() => import("./menu/ScopePage.jsx"));
 const ScopeEditor3d = lazy(() => import("./menu/ScopeEditor3d.jsx"));
 const CareerScreen = lazy(() => import("./menu/CareerScreen.jsx"));
 const SkillsRoom3d = lazy(() => import("./SkillsRoom3d.jsx"));
+const PhysicalAbility3d = lazy(() => import("./fitness/PhysicalAbility3d.jsx"));
 
 const HOW = [
   ["The clock never stops", "You have one pair of hands. While they are busy, the illness keeps going. The patient's clock starts when you reach them, not at the tones."],
@@ -146,6 +147,7 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
   if (screen === "shift") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.shift} />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
   if (screen === "daily") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.shift} />}><Sim3dMode daily onExit={title} /></Suspense>;
   if (screen === "skills") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.scene} />}><SkillsRoom3d onExit={title} /></Suspense>;
+  if (screen === "fitness") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.scene} />}><PhysicalAbility3d onExit={title} /></Suspense>;
   if (screen === "coop") return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.coop} />}><CoopMode onBack={title} /></Suspense>;
   if (screen === "story" && story) return <Suspense fallback={<LoadingScreen label={LOAD_LABELS.story} />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
 
@@ -169,6 +171,7 @@ export default function StartMenu3d({ account = null, onStudy, startShift = fals
             <button className="px-cta" onClick={() => setScreen("coop")}>Co-op: two players<span className="px-cta-badge">{WIP_LABEL}</span></button>
             <button className="px-cta" onClick={() => setScreen("daily")}>Daily call</button>
             <button className="px-cta" onClick={() => setScreen("skills")}>Skills room</button>
+            <button className="px-cta" onClick={() => setScreen("fitness")}>Physical ability test</button>
           </div>
           <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
             Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.
