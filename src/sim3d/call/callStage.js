@@ -92,7 +92,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   // lying on the sofa is lying on a bed.
   const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, legUp: !!sc.staging.legUp });
   // body.update drives the face and chest, then everyone's posture.
-  const body = { info: face.info, look: look.info, anim, update(pres, dt, ctx) { face.update(pres, dt); look.update(pres, dt); anim.update(pres, dt, ctx); } };
+  const body = { info: face.info, look: look.info, anim, update(pres, dt, ctx) { anim.update(pres, dt, ctx); face.update(pres, dt); look.update(pres, dt); } };
 
   const handsOn = createHandsOn({ scene, patient: pt, skin: (savedLook() ?? DEFAULT_LOOK).skin });
 

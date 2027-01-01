@@ -260,6 +260,9 @@ export const ALLOW_LIST = [
   "verifyThirdPartyHistory",    // neighbour, coworker or carer account on scene beside the family's
   "verifyCommunicationBarriers", // hearing, language and confusion barriers and ways round them
   "verifyVoiceQuality",         // breathless, slurred, hoarse, faint and weak voices from call state
+  "verifyShortPhrases",         // two or three words between breaths, longer as the patient improves
+  "verifySleepyPatient",        // drowsy patients wake by name or touch, fade, lose and recover an answer
+  "verifyPatientFaces",         // pain, fear, confusion, relief and eyes that follow the responder
   "verifyPlacesWithHours",      // homes and shops keep hours, school pickup crowds
 ];
 

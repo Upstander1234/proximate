@@ -211,7 +211,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   // The other patients, where the call has more than one.
   const casualties = stage.others ? await spawnCasualties(scene, stage.others, { at, yawTo, collider, rng }) : null;
   const body = { info: face.info, anim, update(pres, dt, ctx) {
-    face.update(pres, dt); anim.update(pres, dt, ctx);
+    anim.update(pres, dt, ctx); face.update(pres, dt);
     casualties?.update(dt, ctx?.rt?.state._roster);
     if (lying && !pt.root.parent) layDown(anim.rollAngle);   // once on the cot, the cot carries them
     if (raisedAt && by) { const q = by.root.position; q.y = standW(q.x, q.z); } // they step about, up and down with the floor

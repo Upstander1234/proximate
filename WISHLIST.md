@@ -442,7 +442,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Pulling at the mask or wires, trying to stand, wandering off the cot.
 - Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
 - Wanting to be covered when clothes are opened, and asking for a blanket or water.
-- Sleepy patients who need waking again and again on the way in.
 
 ### Hands and procedures
 
@@ -557,7 +556,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### What you see
 
-- Faces that show pain, fear, confusion and relief, with eyes that follow you.
 - Tears, sweat that beads and runs, and color that returns as they improve.
 - A side of the chest that does not rise when the case calls for it.
 - Gloves that get bloody, clothes that get wet, dirty and creased.

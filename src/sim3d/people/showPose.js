@@ -34,11 +34,24 @@ export function showArms(pose, show) {
 // A drooping corner shows a little even at rest, and fully when the other side lifts. [G]
 const REST_DROOP = 0.45;
 
+// Expression shapes from the existing mouth corners. [G] by eye, presentation only.
+const FACE_MOUTH = {
+  pain: { L: -0.9, R: -0.9 },
+  fear: { L: -0.3, R: -0.3 },
+  confusion: { L: 0.45, R: -0.35 },
+  relief: { L: 0.55, R: 0.55 },
+};
+
 /** Each mouth corner, -1 (fully drooped) to 1 (fully lifted). */
-export function mouthAt(show, stroke) {
+export function mouthAt(show, stroke, face = null) {
   const asked = show?.kind === "smile" ? smooth(show.t) * (1 - smooth(show.t - SMILE_S + 1)) : 0;
   const smile = show?.kind === "smile" && show.locked ? 0 : asked;
   const out = { L: smile, R: smile };
+  const shape = FACE_MOUTH[face];
+  if (shape) {
+    if (asked === 0) { out.L = shape.L; out.R = shape.R; }
+    else { out.L += shape.L * 0.35; out.R += shape.R * 0.35; }
+  }
   if (stroke?.droop) out[stroke.side === "left" ? "L" : "R"] = -(REST_DROOP + (1 - REST_DROOP) * asked);
   return out;
 }

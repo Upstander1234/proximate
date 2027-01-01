@@ -114,7 +114,7 @@ export function attachPatientLook(person) {
   function update(pres, dt = 0) {
     if (pres.show) pres.show.t += dt;
     if (pres.signs) paint(pres.signs);
-    mouth(mouthAt(pres.show, pres.stroke));
+    mouth(mouthAt(pres.show, pres.stroke, pres.expression));
   }
   const first = body[0];
   return { update, info: { skin: skin.length, lips: first?.lips.length ?? 0, tips: first?.tips.length ?? 0, corner: first?.corners.L.length ?? 0 } };

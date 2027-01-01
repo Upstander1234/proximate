@@ -10,6 +10,9 @@
 //   weak        a systolic pressure below 90, the same low-pressure line partnerTalk.js uses
 export const BREATHLESS_RR = 28;
 export const BREATHLESS_SPO2 = 90;
+// More severe working to breathe: shorter two-word phrases, then three as they improve.
+export const BREATHLESS_SEVERE_RR = 36;
+export const BREATHLESS_SEVERE_SPO2 = 85;
 export const WEAK_SBP = 90;
 export const AIRWAY_FLUID = 0.4;
 
@@ -32,10 +35,19 @@ export function voiceQualities({ vitals = {}, signs = {}, patient = {} } = {}) {
   return out;
 }
 
+/** Words allowed in one breathless phrase from the same existing readings. Zero means no cap. */
+export function breathPhraseWords(input = {}) {
+  if (!voiceQualities(input).breathless) return 0;
+  const { vitals = {}, signs = {} } = input;
+  const rr = Number(vitals.rr ?? signs.rr ?? 0);
+  const spo2 = vitals.spo2 ?? signs.spo2;
+  return rr >= BREATHLESS_SEVERE_RR || (spo2 != null && spo2 < BREATHLESS_SEVERE_SPO2) ? 2 : 3;
+}
+
 /** Speaker manner for the voice qualities: booleans, rate, volume and names for checks. */
 export function voiceMannerFor(input = {}) {
   const q = voiceQualities(input);
-  const manner = { ...q, qualities: Object.keys(q) };
+  const manner = { ...q, qualities: Object.keys(q), phraseWords: breathPhraseWords(input) };
   if (q.slurred) { manner.slow = true; manner.rate = 0.76; }
   else if (q.faint) { manner.slow = true; manner.rate = 0.82; }
   else if (q.weak) { manner.rate = 0.88; manner.volume = 0.72; }

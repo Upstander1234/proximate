@@ -67,7 +67,7 @@ ok("the speaker lowers gain and rate and leaves gaps from the manner",
   speaker.includes("const air = manner.faint ? 0.5") && speaker.includes("gain * air")
   && speaker.includes("manner.rate") && speaker.includes("const gap = manner.breathless ? GAP_S")
   && speaker.includes("manner.slurred || manner.faint || manner.weak"));
-ok("line chunking accepts the new flags without changing ordinary calls", /export function chunks\(text, \{ breathless = false, slurred = false, faint = false, weak = false \}/.test(lines));
+ok("line chunking accepts the new flags without changing ordinary calls", /export function chunks\(text, \{ breathless = false, slurred = false, faint = false, weak = false, phraseWords = 0 \}/.test(lines));
 
 // ---- wired to existing call state, fact guard, no physiology ------------------------------------
 const talk = read("../sim3d/call/talkVoice.js"), module = read("../sim3d/call/voiceQuality.js");

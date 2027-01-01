@@ -206,11 +206,11 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   }
 
   /** Tap and shout. Returns what the player sees, derived from consciousness. */
-  function rouse() {
+  function rouse(holdS = 2.5) {
     const c = v._cons;
     const es = pr.plural ? "" : "s";
     if (c === "awake") return `${Subj} look${es} at you.`;
-    if (c === "drowsy" || c === "confused") { pres._rousedUntil = s.t + 2.5; return `${Subj} groan${es}. ${Poss} eyes flutter open, then drift shut.`; }
+    if (c === "drowsy" || c === "confused") { pres._rousedUntil = s.t + Math.max(0.5, Number(holdS) || 2.5); return `${Subj} groan${es}. ${Poss} eyes flutter open, then drift shut.`; }
     return "No response.";
   }
 

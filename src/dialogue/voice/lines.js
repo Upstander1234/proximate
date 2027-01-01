@@ -10,10 +10,18 @@ export function spokenPart(say) {
   return m ? m[1].trim() : null;
 }
 
-/** Sentence by sentence; a breathless, slurred, faint or weak voice also breaks at commas. */
-export function chunks(text, { breathless = false, slurred = false, faint = false, weak = false } = {}) {
+/** Sentence by sentence; a breathless, slurred, faint or weak voice also breaks at commas. A
+ * breathless voice with phraseWords also breaks long phrases at that many words. */
+export function chunks(text, { breathless = false, slurred = false, faint = false, weak = false, phraseWords = 0 } = {}) {
   const short = breathless || slurred || faint || weak;
-  return String(text).split(short ? /(?<=[.!?,;])\s+/ : /(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+  const parts = String(text).split(short ? /(?<=[.!?,;])\s+/ : /(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+  if (!breathless || !(phraseWords > 0)) return parts;
+  const out = [];
+  for (const part of parts) {
+    const words = part.split(/\s+/).filter(Boolean);
+    for (let i = 0; i < words.length; i += phraseWords) out.push(words.slice(i, i + phraseWords).join(" "));
+  }
+  return out;
 }
 
 /** One person, one voice, the same every time the scenario is played. */
