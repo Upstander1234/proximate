@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           P=handoff-staged-scenes/part
-          cat ${P}-aa ${P}-ab ${P}-ac ${P}-ad1 ${P}-ad2 ${P}-ae1 ${P}-ae2 ${P}-af1 ${P}-af2 ${P}-ag1 ${P}-ag2 | tr -d '\n' | base64 -d | xz -d > /tmp/change.patch
+          cat ${P}-aa ${P}-ab ${P}-ac ${P}-adi ${P}-ad1 ${P}-ad2 ${P}-ae1 ${P}-ae2 ${P}-af1 ${P}-af2 ${P}-ag1 ${P}-ag2 | tr -d '\n' | base64 -d | xz -d > /tmp/change.patch
           git apply --check /tmp/change.patch
           git apply /tmp/change.patch
       - run: |
