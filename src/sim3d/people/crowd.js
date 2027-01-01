@@ -3,6 +3,7 @@
 // Pure logic, no Babylon (call3d.js poses the people), so it checks in Node.
 
 import { WALK_CYCLE_M } from "./clipPose.js";
+import { isOnStreet } from "./npcLives.js";
 
 const WALKABLE = new Set(["arterial", "local", "lane", "shoppingStreet"]);
 export const WALK_IN = 1.75;      // m in from the curb: clear of the lamps, trees and benches (world/streetscape.js)
@@ -26,7 +27,7 @@ const ROOM = 3;                   // m clear each way where someone is put down,
  * the curb, and turns round where it leaves no way past.
  * A walker is { x, z, yaw, phase, v }, on the sidewalk (height 0.15 m).
  */
-export function createCrowd({ roads, rng, count, focus, inBuilding = () => false }) {
+export function createCrowd({ roads, rng, count, focus, inBuilding = () => false, lives = null, hour = 12 }) {
   const usable = roads.filter((r) => WALKABLE.has(r.e.type) && !r.e.bridge && Math.hypot(r.b.x - r.a.x, r.b.y - r.a.y) > 30);
   let near = [], at = null;
   function list(f) {
@@ -35,6 +36,8 @@ export function createCrowd({ roads, rng, count, focus, inBuilding = () => false
     near = usable.filter((r) => segDist(f.x, f.z, r) < REACH);
   }
   function place(w, f, unseen, look) {
+    // A walker's own routine decides whether they are on the street at this hour.
+    if (w.life && !isOnStreet(w.life, hour)) { w.road = null; return false; }
     for (let tries = 0; tries < 24 && near.length; tries++) {
       const r = near[Math.floor(rng() * near.length)];
       const dx = r.b.x - r.a.x, dy = r.b.y - r.a.y, L = Math.hypot(dx, dy);
@@ -73,7 +76,8 @@ export function createCrowd({ roads, rng, count, focus, inBuilding = () => false
   list(focus);
   const walkers = [];
   for (let i = 0; i < count; i++) {
-    const w = { v: 1.1 + rng() * 0.4, dir: rng() < 0.5 ? 1 : -1, phase: rng(), road: null };
+    const life = lives ? (Array.isArray(lives) ? lives[i] : lives instanceof Map ? lives.get(i) : lives[i]) ?? null : null;
+    const w = { v: 1.1 + rng() * 0.4, dir: rng() < 0.5 ? 1 : -1, phase: rng(), road: null, life };
     place(w, focus, false);
     walkers.push(w);
   }
@@ -85,6 +89,7 @@ export function createCrowd({ roads, rng, count, focus, inBuilding = () => false
     list(f);
     for (let i = 0; i < walkers.length; i++) {
       const w = walkers[i];
+      if (w.life && !isOnStreet(w.life, hour)) { w.road = null; continue; }
       if (!w.road) { place(w, f, true, look); continue; }
       const r = react?.(w, i, dt);
       w.stance = r?.stance ?? "walk";

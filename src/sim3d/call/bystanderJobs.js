@@ -32,7 +32,8 @@ const walkLine = (job) => `I'm going to ${job.place}.`;
  * @param {() => number} [opts.now] scene clock, seconds
  */
 export function createBystanderJobs({ spareHands = () => true, atDoor = () => true, itemAvailable = () => true,
-  medsAvailable = () => true, now = () => 0, walkSeconds = 2.5, jobSeconds = 8, mistake = null, rng = Math.random } = {}) {
+  medsAvailable = () => true, now = () => 0, walkSeconds = 2.5, jobSeconds = 8, mistake = null, rng = Math.random,
+  willing = () => true, obeyDelay = () => 0 } = {}) {
   let active = null;
   let status = "idle";
   let ended = null;
@@ -43,6 +44,8 @@ export function createBystanderJobs({ spareHands = () => true, atDoor = () => tr
     if (!job) return { ok: false, why: "unknown job", line: "I don't know what you want me to do." };
     if (active) return { ok: false, why: "busy", line: "I'm already doing something." };
     if (state.callCleared) return { ok: false, why: "call over", line: "The call's over." };
+    const will = state.willing ?? willing();
+    if (will === false) return { ok: false, why: "distrust", line: "I don't know you. I'm not doing that." };
     const hands = state.hasSpareHands ?? spareHands();
     const door = state.atDoor ?? atDoor();
     const item = state.itemAvailable ?? itemAvailable();
@@ -72,10 +75,11 @@ export function createBystanderJobs({ spareHands = () => true, atDoor = () => tr
       if (wrong) { mistaken = { kind: "wrongItem", asked: job.item, did: wrong }; line = `I picked up the ${ITEM_NAMES[wrong]} instead.`; }
     }
     const t = now();
+    const delay = Math.max(0, Number(state.obeyDelay ?? obeyDelay()) || 0);
     active = {
       id: job.id, label: job.label, place: job.place,
       item: mistaken?.kind === "wrongItem" ? mistaken.did : (job.item ?? null),
-      phase: "walking", startedAt: t, arriveAt: t + walkSeconds, doneAt: t + walkSeconds + jobSeconds,
+      phase: "walking", startedAt: t, arriveAt: t + walkSeconds + delay, doneAt: t + walkSeconds + delay + jobSeconds,
       movement: `walk to ${job.place}`, line: line ?? walkLine(job), lineAfterAction: true, doing: job.label,
       ...(mistaken ? { mistaken } : {}),
     };

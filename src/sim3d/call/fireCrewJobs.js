@@ -52,7 +52,7 @@ export function fireCrewCan(job) {
  * outside the crew's scope.
  */
 export function createFireCrewJob({ now = () => 0, note = () => {}, record = () => {}, onStart = () => {}, onDone = () => {}, rng = Math.random } = {}) {
-  const state = { job: null, since: null, doneAt: null, phase: "idle", chosenBy: "protocol", body: null };
+  const state = { job: null, since: null, doneAt: null, phase: "idle", chosenBy: "protocol", body: null, waited: false, cool: false };
   let current = null;
 
   function start(desired, sceneState = {}) {
@@ -64,9 +64,22 @@ export function createFireCrewJob({ now = () => 0, note = () => {}, record = () 
     }
     const spec = FIRE_JOBS[job];
     state.job = job; state.since = now(); state.phase = "working"; state.body = job;
-    state.doneAt = state.since + spec.seconds * (0.9 + rng() * 0.2);
+    state.waited = false; state.cool = false;
+    const trust = Number.isFinite(sceneState.serviceTrust) ? sceneState.serviceTrust : null;
+    let factor = 0.9 + rng() * 0.2;
+    // A person who had a bad run with this service is cool with the crew: they will not let them
+    // through the way they would for a trusted crew, so a job that needs their cooperation takes
+    // longer. Protocol still picks the job; this only changes how long the job runs.
+    if (trust != null) {
+      if (trust < 0.35 && ["door", "lift", "gear"].includes(job)) {
+        factor *= 1.5;
+        state.waited = true; state.cool = true;
+        note(`The ${sceneState.label ?? "bystander"} steps in front of the crew. Engine crew: "We'll wait them out."`);
+      } else if (trust >= 0.65 || sceneState.familiar) factor *= 0.85;
+    }
+    state.doneAt = state.since + spec.seconds * factor;
     note(spec.radio);
-    record("fireJob", { id: job, phase: "start", radio: spec.radio });
+    record("fireJob", { id: job, phase: "start", radio: spec.radio, waited: state.waited });
     current = { job, spec };
     onStart(job, sceneState);
     return job;

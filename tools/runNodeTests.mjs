@@ -251,6 +251,7 @@ export const ALLOW_LIST = [
   "verifyKeepSceneExit",
   "verifyLiftCount",
   "verifyFireCrewJobs",        // call3d and setup modules read no const/let before its declaration
+  "verifyNpcLives",             // NPC lives: routines, seeded determinism, trust changing choices, familiar responder (W140)
 ];
 
 function parseArgs(argv) {

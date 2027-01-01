@@ -128,7 +128,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   let homeRoom = world.rooms.get(homeId);
   let furnished = await furnishApartment(scene, homeRoom);
   // People at places, as in a shift (../people/placePeople.js). Home is the player's own, so nobody else is put in it.
-  const placePeople = createPlacePeople(scene, world, { skip: () => [homeId] });
+  const placePeople = createPlacePeople(scene, world, { skip: () => [homeId], hour: () => g.life.hour, seed: 7 });
 
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
     invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry,

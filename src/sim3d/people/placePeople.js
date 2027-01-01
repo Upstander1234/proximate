@@ -8,6 +8,7 @@ import { SIT_IDLE } from "./clipPose.js";
 import { standIdle } from "./standIdle.js";
 import { placeSpots, toMap } from "./placeSpots.js";
 import { SCRUBS } from "./bayLayout.js";
+import { createLives, presentAt } from "./npcLives.js";
 
 const NEAR = 35;      // [G] m: buildings this near the eye have their people
 const FAR = 45;       // [G] m: past this they are taken out again
@@ -36,6 +37,18 @@ function lookFor(role, rng, shirt, type) {
   return look;
 }
 
+/** What kind of workplace this building is, for the lives model. */
+function workKindFor(rec) {
+  const plan = rec.layout?.plan;
+  if (rec.type === "hospital") return "hospital";
+  if (["store", "counter", "market"].includes(plan) || rec.type === "business" || rec.type === "skyscraper") return "shop";
+  if (["station", "quarters", "crewRoom"].includes(plan) || rec.type === "emsStation" || rec.type === "fireStation") return "station";
+  if (rec.type === "school" || rec.type === "university") return "school";
+  return "office";
+}
+
+const STAFF_ROLES = new Set(["clerk", "staff", "triage", "nurse", "crew", "coworker"]);
+
 function remove(q) {
   const own = new Set(q.person.root.getChildMeshes(false).map((m) => m.material).filter((m) => m?.name.startsWith(`${q.name}_`)));
   q.person.dispose();
@@ -44,9 +57,10 @@ function remove(q) {
 
 /** skip: building ids that are staged some other way (the call address, the player's home), or a
  *  function returning them where they can change (Story Mode's moving day). */
-export function createPlacePeople(scene, world, { skip = [] } = {}) {
+export function createPlacePeople(scene, world, { skip = [], hour = 12, seed = 7 } = {}) {
   const people = new Map(); // building id -> [{ person, name, x, z, heading, turn }]
   const skippedNow = () => new Set(typeof skip === "function" ? skip() : skip);
+  const hourNow = () => (typeof hour === "function" ? hour() : hour);
   let frame = 0, t = 0, loading = false, gone = false;
 
   const away = (rec, eye) => Math.hypot(rec.pos.x - eye.x, rec.pos.y - eye.z) - Math.min(rec.fp.w, rec.fp.d) / 2;
@@ -54,13 +68,25 @@ export function createPlacePeople(scene, world, { skip = [] } = {}) {
   async function fill(id, rec) {
     loading = true;
     const rng = seeded(hash(id)), shirt = SHOP_SHIRTS[hash(id) % SHOP_SHIRTS.length];
+    const spots = placeSpots(rec.layout, rng);
+    // Each spot is an existing place-person record. Their own routine decides whether they are
+    // in this building at this hour: staff at work, residents home and awake, customers out.
+    const records = spots.map((spot, i) => {
+      const record = { id: `place:${id}:${i}`, role: spot.role, label: spot.role, building: id };
+      if (spot.role === "resident") record.homeBuilding = id;
+      if (STAFF_ROLES.has(spot.role)) { record.workKind = workKindFor(rec); record.workplace = id; }
+      return record;
+    });
+    const lives = createLives({ seed: seed + hash(id), hour: hourNow(), records });
     const list = [];
     try {
-      for (const [i, spot] of placeSpots(rec.layout, rng).entries()) {
+      for (const [i, spot] of spots.entries()) {
+        const life = lives.list()[i];
+        if (!presentAt(life, hourNow(), { buildingId: id, role: spot.role })) continue;
         const name = `staff_${id}_${i}`;
         const look = lookFor(spot.role, rng, shirt, rec.type);
         const person = await spawnPerson(scene, look, { name });
-        const q = { person, name, role: spot.role, seat: spot.seat, turn: 0, offset: rng() * 14, ...toMap(spot, rec.pos, rec.rotY) };
+        const q = { person, name, role: spot.role, seat: spot.seat, turn: 0, offset: rng() * 14, life, displayName: life?.name ?? null, ...toMap(spot, rec.pos, rec.rotY) };
         person.root.position.set(q.x, spot.seat ? spot.seat - person.seatDrop : 0, q.z);
         person.root.rotationQuaternion = null;
         person.root.rotation.set(0, q.heading + Math.PI, 0); // the model faces local -z at yaw 0

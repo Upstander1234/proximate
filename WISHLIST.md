@@ -270,7 +270,6 @@ Rough names only; check the code before building, since some have shipped.
 - Technical rescue incidents involving ropes, confined spaces, heights, machinery and unstable structures. Also water rescue, hazards, fire standby and mass casualty. Kinds: high and low angle, trench, collapse, machinery, elevator, escalator, tower, crane, mine, tunnel, cave, ice, flood, swiftwater, boat, shore, cliff, mountain and wilderness search with dogs. Gear: tripod, winches, rope and haul systems, harnesses, baskets, gas monitors, listening devices and search cameras, air supply, shoring and struts, lifting bags.
 
 ### People and AI
-- NPCs should have individual schedules, jobs, homes, relationships and daily routines. Also personalities, first-aid knowledge, risk tolerance, trust in each service and responder, and recognizing familiar responders.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.
 - Responders should have individual skill levels, experience, fatigue, stress and procedural competence. Also certifications and specialties, morale, friendships and disagreements, injury and illness, and mistakes.
