@@ -7,6 +7,7 @@ import { DynamicTexture, StandardMaterial, MeshBuilder, Color3, Vector3, VertexB
 import { buildRoadGraph, route, tripPolyline } from "../traffic/traffic.js";
 import { clockHM } from "./callClock.js";
 import { speedMphText } from "./hudText.js";
+import { playServiceTone } from "../audio/serviceTone.js";
 
 
 /** Nearest node by straight distance. */
@@ -27,7 +28,7 @@ function nearestNode(map, x, y) {
  * setDispatchAt(t): when the call comes, in the same seconds as t (update's clock). The station
  * sets it once it is ready instead of a fixed wait from page load; Infinity waits for P or the board.
  */
-export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null, startHour = 14, notes = null }) {
+export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null, startHour = 14, notes = null, service = "ems" }) {
   const g = buildRoadGraph(map);
   const bld = map.buildings.find((b) => b.id === address);
   const ground = !bld ? map.callGround ?? null : null;
@@ -70,19 +71,13 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
   }
 
   function tones() {
-    // Two-tone alert (Motorola Quik Call style pairs run 1 s + 3 s); a short
-    // alert-tone pair is used here until recorded dispatch audio exists. [A]
+    // Each service has its own synthesized alert rhythm and pitch (audio/serviceTone.js). The page
+    // comes over the radio when the sound stage is up, otherwise straight to the speakers.
     const audioCtx = audio();
     if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const air = radio(); // the page comes over the radio, where the sound stage is up
-    air?.hold(2.1);
-    const level = air ? 0.05 : 0.12; // the radio's own chain and the mixer bring it back up
-    [[853.2, 0, 1.0], [960, 1.0, 2.0]].forEach(([hz, a, b]) => {
-      const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
-      o.frequency.value = hz; gn.gain.setValueAtTime(0, now + a);
-      gn.gain.linearRampToValueAtTime(level, now + a + 0.02); gn.gain.setValueAtTime(level, now + b - 0.02); gn.gain.linearRampToValueAtTime(0, now + b);
-      o.connect(gn).connect(air?.input ?? audioCtx.destination); o.start(now + a); o.stop(now + b + 0.05);
+    const air = radio();
+    playServiceTone(audioCtx, service, air?.input ?? audioCtx.destination, {
+      level: air ? 0.05 : 0.12, at: audioCtx.currentTime, hold: (seconds) => air?.hold(seconds),
     });
   }
 

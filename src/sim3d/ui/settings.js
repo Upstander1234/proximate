@@ -38,6 +38,8 @@ export const SPEC = {
   sirenVolume: { group: "audio", label: "Siren volume", min: 0, max: 1, step: 0.05, def: 1 },
   ambientVolume: { group: "audio", label: "Engine and street volume", min: 0, max: 1, step: 0.05, def: 0.8 },
   monitorVolume: { group: "audio", label: "Monitor volume", min: 0, max: 1, step: 0.05, def: 0.8 },
+  // Where the crew radio is: in an earpiece, or out loud so people nearby hear the traffic.
+  radioMode: { group: "audio", label: "Radio", choices: ["earpiece", "speaker"], labels: { earpiece: "Earpiece", speaker: "Out loud" }, def: "earpiece" },
   // Off by default: the owner's notes have no score under a call (owner, 2026-12-21: music is a setting).
   backgroundMusic: { group: "audio", label: "Background music", toggle: true, def: false },
   musicVolume: { group: "audio", label: "Music volume", min: 0, max: 1, step: 0.05, def: 0.5 },

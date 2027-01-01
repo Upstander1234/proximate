@@ -11,6 +11,7 @@ import { SHIFT_LEVELS, RIGS, rigName, rigAllowed, DEPARTMENTS, departmentOf, dep
 import { checkReadiness, readinessLine, normalizeCondition, fillTank, needsFuel } from "../vehicle/readiness.js";
 import { rigHandover } from "./rigHandover.js";
 import { stationReadiness } from "./stationReadiness.js";
+import { studentResetPatch } from "../call/studentRole.js";
 
 const REACH_M = 2.5;  // arm's length plus a step, as far as the ring's other furniture
 const BAY_DEPTH_M = 8; // quarters take the last 8 m of the plan (world/interiors.js `quarters`)
@@ -73,6 +74,18 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
       label: k === setup.get().rig ? `${rigName(k)} (signed on)` : rigName(k),
       ...(rigAllowed(k, setup.get().level) ? {} : { disabled: true, reason: "Your certification cannot lead that crew." }),
       run: () => sign({ rig: k }) })) });
+  // The player can sign on as crew or ride along as a student for the shift. A student watches
+  // and carries bags until the partner clears them for patient contact (call/studentRole.js).
+  const roleNode = () => {
+    const riding = !!setup.get().student;
+    const pick = (student, line) => () => { setup.set(studentResetPatch(student)); say(line); };
+    return { id: "signon_role", label: `Shift role: ${riding ? "Student ride-along" : "Crew"}`,
+      children: () => [
+        { id: "signon_role_crew", label: riding ? "Crew" : "Crew (signed on)", run: pick(false, "You sign on as crew.") },
+        { id: "signon_role_student", label: riding ? "Student ride-along (signed on)" : "Ride along as a student",
+          run: pick(true, "You sign on as a student. Watch and carry the bags until your partner clears you for patient contact.") },
+      ] };
+  };
 
   // The walk-around before the shift (vehicle/readiness.js): what passes and what needs fixing,
   // and the station's fuel pump. What it finds is stored on the shift setup, so the truck in
@@ -97,7 +110,7 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
     /** A ring provider (ui/interact.js). */
     actions(ctx) {
       if (ctx.self || !ctx.onFoot || !open()) return [];
-      if (lookingAt(lockers)) return [levelNode(), deptNode()];
+      if (lookingAt(lockers)) return [levelNode(), deptNode(), roleNode()];
       if (openShelves && lookingAt(shelves)) return [{ id: "signon_shelves", label: "Stock your bags", run: openShelves }];
       return ctx.distance <= REACH_M && isTruck(ctx.mesh) ? [rigNode(), handoverNode(), checkNode(), fuelNode()] : [];
     },

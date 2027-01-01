@@ -267,6 +267,10 @@ export const ALLOW_LIST = [
   "verifySleepyPatient",        // drowsy patients wake by name or touch, fade, lose and recover an answer
   "verifyPatientFaces",         // pain, fear, confusion, relief and eyes that follow the responder
   "verifyPlacesWithHours",      // homes and shops keep hours, school pickup crowds
+  // Station life, radio volume and student ride-along.
+  "verifyServiceTones",          // service alert tones, station lights, bunk rest and meal cooling
+  "verifyRadioVolume",           // radio earpiece or out loud, nearby listeners and the call note
+  "verifyStudentRide",           // riding along as a student, bags and watched call before patient contact
 ];
 
 function parseArgs(argv) {

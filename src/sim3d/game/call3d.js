@@ -199,6 +199,11 @@ import { createSceneUi } from "../call/sceneUi.js";
 import { createShiftSetup, gateByScope, gateByStock, spendItem, topUp, itemUsed } from "../shift/shiftSetup.js";
 import { createShelfPanel } from "../shift/shelfPanel.js";
 import { createStationSignOn } from "../shift/stationSignOn.js";
+import { createStationLife, foodStageLabel } from "../shift/stationLife.js";
+import { createStationLifeView } from "../world/stationLifeView.js";
+import { serviceForScenario, SERVICE_LABELS } from "../audio/serviceTone.js";
+import { normalizeRadioMode, nextRadioMode, radioModeLabel, radioNote, radioReach, radioInRange } from "../call/radioMode.js";
+import { studentState, studentRefusal, studentBagPatch, studentCallPatch, studentClearPatch, gateStudentActions } from "../call/studentRole.js";
 import { hangReadinessBoard } from "../shift/readinessBoard.js";
 import { stationReadiness } from "../shift/stationReadiness.js";
 import { createHospitalBoard } from "../../hospital/status.js";
@@ -558,13 +563,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const callAccessPlan = accessPlan(SCEN_KEY);
   const callAccess = createAccessState({ plan: callAccessPlan, now: () => clock.simTime });
   const extraCallNotes = [];
+  // The call notes carry where the radio was set (radioMode.js); the line follows every change.
+  const radioNoteAt = extraCallNotes.push(radioNote(settings.get().radioMode)) - 1;
   let accessCodesGiven = false;
   const entryGate = createDoorGate({ id: "entry", locked: !!callAccessPlan.entry, code: callAccessPlan.entry?.code,
     codeKind: callAccessPlan.entry?.kind, knownCode: () => callAccess.knownCode("entry"), occupant: false, now: () => clock.simTime });
   const flatGate = createDoorGate({ id: "apt2a", locked: !!callAccessPlan.flat, code: callAccessPlan.flat?.code,
     codeKind: callAccessPlan.flat?.kind, knownCode: () => callAccess.knownCode("flat"), occupant: true, now: () => clock.simTime });
+  const callService = serviceForScenario(sc, qs.get("service"));
   const call = world ? createSliceCall(scene, {
-    startHour: CALL_HOUR,
+    startHour: CALL_HOUR, service: callService,
     map: MAP, scenario: sc.S, address: MAP.callAddress,
     mdtMesh: model ? scene.meshes.find((m) => /Int_Screen/.test(m.material?.name ?? "")) ?? null : null,
     // From the station the player gets time to look round before the tones drop [G], timed from
@@ -664,6 +672,64 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
   const noteScene = (text) => { if (text) { if (sceneUi) sceneUi.note(text); else say(text); } };
   const recordCall = (kind, extra) => { if (sceneUi) sceneUi.record(kind, extra); else callEvents.push({ t: clock.simTime, kind, ...extra }); };
+  /** Change the radio setting in the call, keep the notes in step, and record the moment. */
+  function setRadioMode(mode, announce = true) {
+    const next = normalizeRadioMode(mode);
+    if (next === settings.get().radioMode) return false;
+    if (!settings.set("radioMode", next)) return false;
+    extraCallNotes[radioNoteAt] = radioNote(next);
+    const text = radioNote(next);
+    callEvents.push({ t: clock.simTime, kind: "radioMode", mode: next, text });
+    if (announce) say(text);
+    return true;
+  }
+  function toggleRadioMode() { return setRadioMode(nextRadioMode(settings.get().radioMode)); }
+  /** The radio is out loud: nearby people hear the line and answer with their own reactions. */
+  function radioHeard(text) {
+    if (normalizeRadioMode(settings.get().radioMode) !== "speaker" || !foot.active) return false;
+    const line = String(text ?? "").trim();
+    if (!line) return false;
+    const speaker = { x: foot.position.x, y: foot.position.y - foot.eyeM, z: foot.position.z };
+    const point = (node) => {
+      const p = node?.root?.getAbsolutePosition?.() ?? node?.getAbsolutePosition?.() ?? null;
+      return p ? { x: p.x, y: p.y, z: p.z, present: true } : null;
+    };
+    const patient = point(scenePeople.patient), family = point(scenePeople.bystander), third = point(scenePeople.thirdParty);
+    const crowdPoints = (crowd?.walkers ?? []).map((w) => ({ x: w.x, y: speaker.y, z: w.z, present: true }));
+    const reach = radioReach({ mode: "speaker", speaker, people: {
+      patient: patient && { ...patient, present: patientRt?.vitals?._cons === "awake" },
+      family: family && { ...family, present: !callerAway() },
+      bystanders: [...(third ? [third] : []), ...crowdPoints],
+    } });
+    let heard = 0;
+    if (reach.patient && sceneUi?.hearRadio && sceneUi.hearRadio(line)) heard += 1;
+    if (reach.family && patientRt?.family?.hearRadio && patientRt.family.hearRadio(line, clock.simTime)) heard += 1;
+    if (reach.bystanders > 0) {
+      if (third && radioInRange(speaker, third)) third.heardRadio = { text: line, at: clock.simTime };
+      for (const w of crowd?.walkers ?? []) if (radioInRange(speaker, { x: w.x, y: speaker.y, z: w.z })) w.heardRadio = { text: line, at: clock.simTime };
+      noteScene(reach.bystanders === 1 ? "A bystander nearby hears the radio traffic." : `${reach.bystanders} bystanders nearby hear the radio traffic.`);
+      heard += 1;
+    }
+    if (heard) callEvents.push({ t: clock.simTime, kind: "radioHeard", text: "Radio traffic was heard by people nearby.",
+      patient: !!reach.patient, family: !!reach.family, bystanders: reach.bystanders });
+    return heard > 0;
+  }
+  function studentNow() {
+    return shift ? studentState(shift.get()) : { riding: false, bags: 0, calls: 0, cleared: false };
+  }
+  function studentLocked() { return !!studentRefusal(studentNow()); }
+  function gateForStudent(list) {
+    const why = studentRefusal(studentNow());
+    return why ? gateStudentActions(list, why) : list;
+  }
+  function clearStudent() {
+    if (!shift || !studentNow().riding) return false;
+    shift.set(studentClearPatch());
+    const who = partner?.name;
+    say(who ? `${who} says, "You're cleared. You can touch the patient now."` : "Your partner clears you for patient contact.");
+    callEvents.push({ t: clock.simTime, kind: "studentClear", text: "Your partner cleared you for patient contact." });
+    return true;
+  }
   // W192: the scene jobs around the patient, on the street the call building fronts.
   const sceneWork = call && incident && !PATROL ? createSceneWork({ incident,
     edges: MAP.callAddress ? frontEdges(MAP, buildingPlace(MAP, MAP.callAddress)) : [],
@@ -1618,6 +1684,50 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     isTruck: (m) => !!m && isUnder(m, chassis) }) : null;
   if (signOn) menu.addProvider((ctx) => signOn.actions(ctx));
 
+  // The station between calls: bunks to rest on, a meal on the day room table, and the ceiling
+  // lamps that a service alert tone switches on. Rules in shift/stationLife.js.
+  const stationLife = home ? createStationLife({ now: () => clock.simTime }) : null;
+  const stationLifeView = home && stationLife ? createStationLifeView(scene, home, stationLife) : null;
+  const stationBunks = (() => {
+    if (!home) return [];
+    const { X, Z } = home.local, q = X - 8, out = [];
+    let id = 0;
+    for (let x = q + 1.3; x < X - 1.2; x += 2.4) { const w = home.toW(x, -Z + 1.1); out.push({ id: id++, lx: x, lz: -Z + 1.1, x: w.x, z: w.y }); }
+    return out;
+  })();
+  let restSpot = null;
+  function standFromBunk(silent = false) {
+    const spot = restSpot;
+    restSpot = null;
+    foot.setPace(null);
+    if (spot) foot.enter(spot, spot.yaw);
+    if (!silent) say("You get up from the bunk.");
+    return !!spot;
+  }
+  function lieOnBunk(bunk) {
+    if (!stationLife || !bunk || restSpot) return false;
+    restSpot = { x: foot.position.x, y: foot.position.y - foot.eyeM, z: foot.position.z, yaw: foot.yaw };
+    stationLife.rest(bunk.id);
+    foot.setPace(0);
+    const head = home.toW(bunk.lx, bunk.lz - 0.55);
+    foot.camera.position.set(head.x, 0.82, head.y);
+    foot.pitch = 0.45; foot.aim();
+    say("You lie down on the bunk to rest.");
+    return true;
+  }
+  function getUpFromBunk(silent = false) {
+    if (!stationLife?.resting()) return false;
+    stationLife.getUp();
+    return standFromBunk(silent);
+  }
+  function stationAlert(service) {
+    if (!stationLife) return;
+    const wasResting = stationLife.resting();
+    const result = stationLife.alert(service, clock.simTime);
+    if (wasResting || result.woke) standFromBunk(true);
+    say(`Station alert: ${SERVICE_LABELS[result.service] ?? "EMS"} tone. The station lights come on.${wasResting ? " You get up from the bunk." : ""}`);
+  }
+
   // Someone at the station sometimes asks to ride along. Your answer decides whether they are
   // in the front passenger seat in the cab, and the call review notes they were aboard.
   const supervisorRole = home && !PATROL && !ON_SCENE && !coop ? supervisorOffer(SEED) : null;
@@ -1683,8 +1793,25 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Yourself and the seat you are in.
   menu.addProvider((ctx) => {
     if (!ctx.self) return [];
-    const out = [{ id: "watch", label: "Check your watch", run: () => say(`Your watch reads ${clockHM(CALL_HOUR, clock.simTime)}.`) }];
+    const out = [{ id: "watch", label: "Check your watch", run: () => say(`Your watch reads ${clockHM(CALL_HOUR, clock.simTime)}.`) },
+      { id: "radio_mode", label: () => `Radio: ${radioModeLabel(settings.get().radioMode)} (switch to ${radioModeLabel(nextRadioMode(settings.get().radioMode)).toLowerCase()})`,
+        run: () => toggleRadioMode() }];
     if (ctx.onFoot) {
+      if (stationLife) {
+        const nearBunk = stationBunks.find((b) => Math.hypot(foot.position.x - b.x, foot.position.z - b.z) < 2.0);
+        if (stationLife.resting()) out.push({ id: "bunk_getup", label: "Get up from the bunk", run: () => getUpFromBunk() });
+        else if (nearBunk) out.push({ id: "bunk_rest", label: "Lie down on the bunk to rest", run: () => lieOnBunk(nearBunk) });
+        const table = home.toW((home.local.X - 8) + 3.5, 9);
+        if (Math.hypot(foot.position.x - table.x, foot.position.z - table.y) < 2.4) {
+          const stage = stationLife.foodStage(clock.simTime);
+          if (stage) out.push({ id: "meal_eat", label: `Eat the meal (${foodStageLabel(stage)})`,
+            run: () => { stationLife.eatFood(); say(`You eat the ${foodStageLabel(stage)} meal.`); } });
+          else out.push({ id: "meal_place", label: "Put a hot meal on the table",
+            run: () => { stationLife.placeFood(clock.simTime); say("You set a hot meal on the day room table."); } });
+        }
+        out.push({ id: "station_lights", label: () => `${stationLife.lightsOn() ? "Switch off" : "Switch on"} the station lights`,
+          run: () => { const on = stationLife.setLights(!stationLife.lightsOn()); say(on ? "You switch the station lights on." : "You switch the station lights off."); } });
+      }
       const d = doorPoint(), p = foot.position;
       if (!BYSTANDER) out.push({ id: "getin", label: START_BACK ? "Get in the ambulance" : `Get in the ${MY_DOOR}'s seat`,
         disabled: Math.hypot(p.x - d.x, p.z - d.z) > 2.0, reason: `You are not at the ${MY_DOOR}'s door.`,
@@ -2056,6 +2183,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!canCarry(bagsOnMe(), key)) { say("Your hands are full."); return false; }
     handsOnBag(bag, true);
     bag.carry(); say(`You pick up the ${bagName(key).toLowerCase()}.`);
+    const student = studentNow();
+    if (student.riding) { const patch = studentBagPatch(student); if (patch) shift?.set(patch); }
     return true;
   }
   /** Your hands on the bag's handle, called while the bag stands where the hands meet it. */
@@ -2566,7 +2695,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ctx.self || !ctx.onFoot) return [];
     if (!(atRear(3) || (underCot(ctx.mesh) && ctx.distance < 2.5))) return [];
     const st = cot.state;
-    return [
+    return gateForStudent([
       { id: "cot_move", label: () => (st.site === "mount" ? "Pull the cot out of the mount" : "Load the cot into the mount"),
         run: () => cotAction("KeyU") },
       { id: "cot_up", label: "Raise the cot", run: () => cotAction("BracketRight") },
@@ -2586,7 +2715,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         { id: "cot_elevator_ride", label: "Take the cot through the small elevator",
           run: () => takeCotThroughSmallElevator() },
       ] : []),
-    ];
+    ]);
   });
 
   // The receiving bay's bed: raise, lower, rails and the slide across. call/bayMove.js holds the glue, edBay.js the rules.
@@ -2636,16 +2765,28 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // What is above the certification signed on with, or used up, stays on the ring, greyed out.
     // The trauma bag's own list is in here too, so its seal, collar and splint run out like the rest.
     const gated = shift ? gateByStock(gateByScope(own, signedLevel(), activeScope()), shift.get()) : own;
-    return guardActions(gated, guardTreatmentRefusal);
+    return guardPatientActions(gated);
+  }
+  function guardPatientActions(gated) {
+    const block = studentRefusal(studentNow());
+    if (!block) return guardActions(gated, guardTreatmentRefusal);
+    return gateStudentActions(guardActions(gated, guardTreatmentRefusal), block);
   }
   // The monitor's own sensors, once it is on the floor: each goes where it sticks on the body.
-  const monitorSensors = () => (!monitor || monitor.where !== "down" ? [] : shift ? gateByScope(monitorEntries(), signedLevel(), activeScope()) : monitorEntries());
+  const monitorSensors = () => {
+    if (!monitor || monitor.where !== "down") return [];
+    const list = shift ? gateByScope(monitorEntries(), signedLevel(), activeScope()) : monitorEntries();
+    return gateForStudent(list);
+  };
   const monitorGroup = () => (monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorSensors }] : []);
   // Extrication devices on the patient, with plain labels and their live state.
-  const extricationGroup = () => (extrication && !PATROL && extrication.actions().length ? [{
-    id: "extrication", label: "Extrication devices",
-    children: () => extrication.actions().map((a) => ({ ...a, run: () => { const r = a.run(); syncExtrication(); return r; } })),
-  }] : []);
+  const extricationGroup = () => {
+    if (!extrication || PATROL || !extrication.actions().length) return [];
+    return gateForStudent([{
+      id: "extrication", label: "Extrication devices",
+      children: () => extrication.actions().map((a) => ({ ...a, run: () => { const r = a.run(); syncExtrication(); return r; } })),
+    }]);
+  };
   // A device on a patient blocks the moves that need the patient free (ems/extrication/kit.js).
   function gateExtrication(list) {
     if (!extrication || extrication.patientFree()) return list;
@@ -2659,10 +2800,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return list.map(wrap);
   }
   // IV line actions on the patient, with plain labels and their live state.
-  const fluidsGroup = () => (fluids && !PATROL && fluids.actions().length ? [{
-    id: "fluids", label: "IV fluids",
-    children: () => fluids.actions().map((a) => ({ ...a, run: () => { const r = a.run(); syncFluids(); return r; } })),
-  }] : []);
+  const fluidsGroup = () => {
+    if (!fluids || PATROL || !fluids.actions().length) return [];
+    return gateForStudent([{
+      id: "fluids", label: "IV fluids",
+      children: () => fluids.actions().map((a) => ({ ...a, run: () => { const r = a.run(); syncFluids(); return r; } })),
+    }]);
+  };
   // Where each body part is on screen, for the dot the ring puts on it. A joint and a point in
   // its own frame (x to the patient's left, z out of the front), meters. [A]
   const AREA_POINTS = {
@@ -2705,7 +2849,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const handover = hand ? [{ id: "first_responder_handover", label: `Take the handover from the ${hand.who}`,
       run: () => { const h = firstResponder.take(clock.simTime); if (!h) return; sceneUi?.note(h.line); } }] : [];
     // Dots on the body first; talk, the paperwork and your partner go in the row under them.
-    return [...medical.group(own, areaOnScreen), ...talk, ...handover, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
+    return [...medical.group(own, areaOnScreen), ...talk, ...handover, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner",
+      children: studentLocked() ? () => [{ id: "partner_clear", label: "Ask your partner to clear you for patient contact", run: clearStudent }] : partnerEntries }] : [])];
   });
   const bystanding = BYSTANDER && sceneUi && scenePeople.patient ? createBystander({
     patient: scenePeople.patient, shade: scenePeople.shade, you: () => foot.position, pronouns: pr, note: (text) => sceneUi.note(text), moved: () => patientRt.moveToShade(),
@@ -2769,8 +2914,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if ((apartment?.patient.floor ?? 1) > 0 && chairFloor > 0) {
       const s = stairChair.state, moving = stairChairCall.phase === "descending";
       const near = ctx.distance > (sceneUi?.reach ?? 1.8) ? { disabled: true, reason: "Step up to them first." } : {};
-      if (!s.patient) return [{ id: "stair_seat", label: "Seat the patient in the stair chair", ...near,
-        disabled: !s.open, reason: "The chair is folded.", run: () => seatInStairChair() }];
+      if (!s.patient) return gateForStudent([{ id: "stair_seat", label: "Seat the patient in the stair chair", ...near,
+        disabled: !s.open, reason: "The chair is folded.", run: () => seatInStairChair() }]);
       const out = [];
       const act = (part, value, onLabel, offLabel) => ({ id: `stair_${part}`, label: s[part] === value ? offLabel : onLabel,
         disabled: moving, reason: "Not while it is moving.",
@@ -2790,8 +2935,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         run: () => { const r = stairChairCall.nextLeg(); if (!r.ok) { say(r.why); return; } beginChairCarry(); } });
       else out.push({ id: "stair_carry", label: "Carry the patient down the flight",
         disabled: !(s.straps.chest && s.straps.legs && s.topHandle === "extended" && s.tracks === "deployed"),
-        reason: "Do the straps, extend the top handle and swing the tracks out first.", run: () => beginChairCarry() });
-      return out;
+        reason: "Do the straps, extend the top handle and swing the tracks out first.",         run: () => beginChairCarry() });
+      return gateForStudent(out);
     }
     return [];
   });
@@ -2901,7 +3046,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         run: () => { const r = pileup.load(who.id, clock.simTime); if (!r.ok) { say(r.why); return; } who.root.setEnabled(false); const sup = pileupSupports.get(who.id); if (sup) sup.setEnabled(false);
           if (r.leaves) pileupView?.depart(); } });
     }
-    return out;
+    const watchOnly = /^casualty_(talk|history|look)_/;
+    const why = studentRefusal(studentNow());
+    return [...out.filter((a) => watchOnly.test(a.id)),
+      ...(why ? gateStudentActions(out.filter((a) => !watchOnly.test(a.id)), why) : out.filter((a) => !watchOnly.test(a.id)))];
   });
   menu.addProvider((ctx) => {
     const by = scenePeople.bystander;
@@ -3279,9 +3427,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         partnerSpeaks([partner.stopBagging()]); return true;
       },
     }),
-    actions: () => [...gateExtrication(patientOwn()), ...monitorGroup(), ...extricationGroup(), ...fluidsGroup()],
+    actions: () => gateForStudent([...gateExtrication(patientOwn()), ...monitorGroup(), ...extricationGroup(), ...fluidsGroup()]),
     // The same things that keep the ring from reaching the patient.
     blocked: () => {
+      const studentWhy = studentRefusal(studentNow());
+      if (studentWhy) return studentWhy;
       const at = patientSpine(), p = foot.position;
       // From the attendant's seat the whole of them on the cot is in reach, as it is on the ring.
       const seated = !foot.active && view === "back" && !!cot?.state.patient && !onBay;
@@ -3612,6 +3762,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       senses.radio?.chirp();
       voice?.speaker.say(line, voiceFor(sc.key, "hospital", "female"),
         { who: transport.hospital?.name ?? "Hospital", through: () => senses.radio?.transmission() ?? null });
+      radioHeard(line);
     },
   }) : null;
 
@@ -3635,6 +3786,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onLine: (line) => {
       say(`Medical control: "${line.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);
       voice?.speaker.say(line, voiceFor(sc.key, "hospital", "female"), { who: "Medical control", through: () => senses.radio?.transmission() ?? null });
+      radioHeard(line);
     },
   }) : null;
   fieldRadio = call && transport && !PATROL ? createCallRadio({
@@ -3643,6 +3795,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onLine: (line) => {
       say(`Dispatch: "${line.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);
       voice?.speaker.say(line, voiceFor(sc.key, "dispatch", "female"), { who: "Dispatch", through: () => senses.radio?.transmission() ?? null });
+      radioHeard(line);
     },
   }) : null;
   // A partner who hates having their radio answered for them notices when the player keys it.
@@ -3833,6 +3986,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // happened in their sight is passed in; the record is plain state and rides with the call save.
     if (!memoryRecorded) {
       memoryRecorded = true;
+      const student = studentNow();
+      if (student.riding) { const patch = studentCallPatch(student); if (patch) shift?.set(patch); }
       const outcome = outcomeOf({ died: !!verdict?.died || transportUi?.disposition === "deceased",
         refusal: !!(transport?.state?.refusal?.refusal || patientRt.refusal?.refusing), saved: !!verdict?.correct, rough: kinds("safety").length > 0 });
       const at = clock.simTime, asked = transportUi?.bayAsked ?? [];
@@ -4040,7 +4195,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (t != null && tripLog.times[id] == null) { tripLog.times[id] = t; tripLog.miles[id] = odometer; }
     }
   }
-  let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
+  let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0, stationAlerted = false;
   let knownTold = false, chartNoticeShown = false;
   let loadKey = "", fuelWarned = false, lastHospital = transport?.hospital?.id ?? null, lastRadio = null;
   const wheelNames = { FL: "left front", FR: "right front", RL: "left rear", RR: "right rear" };
@@ -4294,6 +4449,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       say(fuelIsEmpty(veh.state.fuel) ? "The engine stops: the tank is empty." : "The low fuel light comes on.");
     }
     if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
+    if (stationLife?.resting()) {
+      const bunk = stationBunks.find((b) => b.id === stationLife.bunk());
+      if (bunk && home) { const head = home.toW(bunk.lx, bunk.lz - 0.55); foot.camera.position.set(head.x, 0.82, head.y); foot.aim(); }
+    }
     third.update(n / 60);
     pushCot(n / 60);
     settleCot(n / 60);
@@ -4458,6 +4617,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const amb = { x: chassis.position.x, y: chassis.position.z, vx: lv.x, vy: lv.z };
       // A volunteer's response is their own walk: the call tracks the player, not the truck.
       call.update(n / 60, clock.simTime, patrol ? { x: foot.position.x, y: foot.position.z, vx: 0, vy: 0 } : amb);
+      if (stationLife && !stationAlerted && call.state.phase !== "available") { stationAlerted = true; stationAlert(callService); }
       giveAccessCodes();
       if (!chartNoticeShown && call.state.phase !== "available" && sceneUi) {
         chartNoticeShown = true;
@@ -4613,6 +4773,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         shelter: heard.room === "open" || heard.room === "street" || earsIn ? 0 : 1 });
     }
     interiorLights?.update(dtS);
+    stationLifeView?.update(dtS, clock.simTime);
     let indoors = 0;
     if (roomTone) {
       // How far inside the player is: the building's own walls are what quiet the street, so this is
@@ -4722,7 +4883,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
   if (devBridge) window.__proximate3d = { loose, looseRoots, patientAnswerPrompt, mechView, seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, patientCard, knownPerson, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, sceneExit, liftCount, fireCrew, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }), callerLife, callerPerson };
-  if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
+  if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation, stationLife, stationLifeView, setRadioMode, toggleRadioMode, radioHeard, clearStudent, studentNow });
   if (devBridge) window.__proximate3d.rail = rail;
   if (devBridge) window.__proximate3d.ch1Cards = ch1Cards;
 
@@ -4741,7 +4902,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
-      () => ambient?.dispose(), () => sceneWorkView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
+      () => ambient?.dispose(), () => stationLifeView?.dispose?.(), () => sceneWorkView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

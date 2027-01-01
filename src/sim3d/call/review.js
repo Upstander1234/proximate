@@ -220,6 +220,9 @@ function sentence(e, pr) {
     case "sceneWork": return e.text ?? "";
     case "doorAccess": return e.text ?? "";
     case "sceneAccess": return e.text ?? "";
+    case "radioMode": return e.text ?? "";
+    case "radioHeard": return e.text ?? "";
+    case "studentClear": return e.text ?? "";
     default: return "";
   }
 }
