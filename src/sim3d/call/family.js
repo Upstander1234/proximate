@@ -128,6 +128,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     // What they have watched since they called, until they have told the crew (recap()).
     watched: { first: null, last: null, stopped: false, woke: false, fit: false, blue: false },
     recapped: false,
+    away: false,              // W310: out of the room on an errand, not there to ask or to react
   };
   const Subj = pr.subj[0].toUpperCase() + pr.subj.slice(1);
   const Poss = pr.poss[0].toUpperCase() + pr.poss.slice(1);
@@ -143,6 +144,9 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     if (!state.recapped && t >= SETTLE_S) watch(signs, t, seizing);
     const dt = Math.max(0, Math.min(1, t - (state._at ?? t)));
     state._at = t;
+    // W310: while the caller is out of the room they see nothing, ask nothing and say nothing.
+    if (state.away) return { say: null, panic: state.panic, wantDistance: STAND_BACK_M, interfering: false,
+      reaction: null, action: null, actionLine: null, reactionState: null };
 
     // What they are looking at. A layperson reads three things off a body: is the chest moving, has
     // the color gone, and does he answer.

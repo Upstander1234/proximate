@@ -26,6 +26,7 @@ import { isPoliceOnly } from "../police/patrolTypes.js";
 import { responseModeOf } from "../core/response.js";
 import { welfareText } from "../core/timers.js";
 import { AI_CREW_STEPS, guardAiCrewAction } from "../../call/aiCrew.js";
+import { rollMistake, omitStep } from "../../sim3d/call/npcMistake.js";
 
 const ACK_S = [4, 10], TURNOUT_S = [20, 50], REPLY_S = [3, 6], ON_SCENE_S = [2, 4];
 const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
@@ -38,7 +39,8 @@ const FIRE_S = [600, 900];
 const FIRE_POLL_S = 15; // how often a crew at a recorded fire looks to see whether it is still burning
 const POLICE_HOLD_S = 30; // [G] how often an officer holding a police-only call checks for its outcome
 
-export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = patientFor, saved = null } = {}) {
+export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = patientFor, saved = null, mistakeRng = null } = {}) {
+  const mRng = mistakeRng ?? rng;
   const crews = new Map(); // unit id -> what that crew is doing
   const calls = new Map(); // incident id -> { patient, made, madeAt, arrivedAt, taken, updates }
   const queue = [];        // what is due: { at, seq, job, args, unit, gen } (names, so it can be saved)
@@ -145,13 +147,33 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     then(c, between(SCENE_S), "decide");
   }
 
-  function report(c) {
+  function report(c, { repeat = false } = {}) {
     guardAiCrewAction("report");
     const rt = callOf(c.incident).patient;
     if (!rt) return;
     c.found = findingsOf(rt, dispatch.unit(c.id));
-    c.lastSaid = c.found.text;
-    own(c, () => c.radio.report(c.found.text, c.found.info));
+    let text = c.found.text;
+    // W144: another unit can leave a step out of a report. The first report is filed once; asking
+    // again gives the full report and names the correction. It never invents a reading or a fact.
+    if (!c.reportChecked) {
+      c.reportChecked = true;
+      const mis = rollMistake({ role: "otherUnit", panic: 0, mood: "steady", near: false, hearing: 1,
+        running: false, languageMismatch: 0 }, mRng);
+      if (mis?.kind === "omitStep") {
+        const steps = text.replace(/\.$/, "").split(", ");
+        const picked = omitStep(steps, mRng);
+        if (picked.omitted) {
+          c.reportMistake = { kind: "omitStep", omitted: picked.omitted, fixed: false };
+          c.omittedText = `${picked.kept.join(", ")}.`;
+        }
+      }
+    }
+    if (c.reportMistake && !c.reportMistake.fixed) {
+      if (repeat) { c.reportMistake.fixed = true; text = `Correction, ${c.found.text}`; }
+      else text = c.omittedText;
+    }
+    c.lastSaid = text;
+    own(c, () => c.radio.report(text, c.found.info));
   }
 
   /** What an ambulance crew asks for once they have seen the patient. */
@@ -366,7 +388,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     if (heard.ask === "repeat") return say(c.lastSaid ?? "Nothing further.");
     if (heard.ask === "eta" || heard.ask === "location") return say(eta());
     if (heard.ask === "status") return say(withPatient && c.found ? `${where()} ${c.found.text}` : eta());
-    if (heard.ask === "patient") return withPatient ? report(c) : say("We are not with a patient.");
+    if (heard.ask === "patient") return withPatient ? report(c, { repeat: true }) : say("We are not with a patient.");
     if (heard.ask === "destination") {
       if (!c.incident || !withPatient) return say("Copy.");
       // The crew answers by going: recording it turns them (see dispatch.destination above).

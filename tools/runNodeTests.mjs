@@ -242,6 +242,10 @@ export const ALLOW_LIST = [
   "verifyPartnerFatigue",              // partner tires on compressions, asks to swap at two minutes (W314)
   "verifyAiCrewGuard",                 // AI crews assess and transport only, treatment verbs refused (W151)
   "verifyNpcMemory",                   // partner, ED staff, patient and neighbor memory saved with the run (W138)
+  // W319, W144, W310: partner habits and mood, NPC mistakes, caller leaving the patient.
+  "verifyPartnerMoods",                 // partner habits, pet peeves, mood drift and between-call talk (W319)
+  "verifyNpcMistake",                   // NPC mistake chance and kinds, recoverable, no invented facts (W144)
+  "verifyCallerLeave",                  // caller leaves the patient, is out of the room, and returns (W310)
 ];
 
 function parseArgs(argv) {

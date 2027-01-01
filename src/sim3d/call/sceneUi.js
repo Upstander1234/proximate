@@ -23,6 +23,7 @@ import { reassuresPatient } from "./refusal.js";
 import { orientationAsked, orientationAnswer } from "./refusalForm.js";
 import { hasPulse } from "../equipment/monitorLogic.js";
 import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
+import { rollMistake, wrongNumber } from "./npcMistake.js";
 import { signsLine } from "./patientSigns.js";
 import { createInjuryRepeat } from "./injuryRepeat.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
@@ -43,7 +44,7 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null, rng = Math.random }) {
   const { pr } = runtime.scenario;
   const toneState = createToneState();
   const poss = pr.poss;
@@ -598,6 +599,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const who = toBystander ? "bystander" : "patient";
     const whoLabel = toBystander ? (runtime.scenario.staging.bystander?.label ?? "caller").toUpperCase() : "PATIENT";
+    // W310: the caller is not in the room. Nothing reaches them and they do not answer.
+    if (toBystander && runtime.family?.state?.away) {
+      const out = `The ${whoLabel.toLowerCase()} is out of the room.`;
+      note(out);
+      return [{ say: out, outOfRoom: true }];
+    }
     const saidTone = toneState.hear(who, tone ?? toneState.tone);
     talk?.setManner?.(who, saidTone.manner);
     const canReact = toBystander ? !!runtime.scenario.staging.bystander : runtime.vitals._cons === "awake";
@@ -646,6 +653,29 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       ? placeOrTime.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }))
       : interview(runtime.state, runtime.vitals, q, runtime.scenario,
         { toBystander, reassured: runtime.family ? runtime.family.reassured : 1 });
+    // W144: a caller can repeat the patient's age wrongly. It is a wrong number from the age they
+    // already gave, never a new reading or a new history. Asking again gets a correction.
+    if (toBystander && /\b(age|how old)\b/i.test(q) && runtime.scenario.age != null) {
+      const age = runtime.scenario.age;
+      if (ageWrong != null) {
+        heard = heard.map((h) => {
+          const fix = (s) => s?.replace(String(ageWrong), String(age)).replace(/: "/, ': "Sorry, I misspoke. ');
+          return { ...h, ...(h.say ? { say: fix(h.say) } : {}), ...(h.find ? { find: fix(h.find) } : {}) };
+        });
+        ageWrong = null;
+      } else if (heard.length) {
+        const mis = rollMistake({ role: "family", panic: runtime.family?.panic ?? 0, mood: "steady", near: true,
+          hearing: 1, running: false, languageMismatch: 0 }, rng);
+        if (mis?.kind === "wrongNumber") {
+          const bad = wrongNumber(age);
+          if (bad !== age) {
+            ageWrong = bad;
+            heard = heard.map((h) => ({ ...h, ...(h.say ? { say: h.say.replace(String(age), String(bad)) } : {}),
+              ...(h.find ? { find: h.find.replace(String(age), String(bad)) } : {}) }));
+          }
+        }
+      }
+    }
     // Nothing the patient themselves said (the script had no line for it): they answer the plain question.
     if (oriented.length && !heard.some((h) => h.say?.startsWith("PATIENT:"))) heard = oriented.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }));
     // A line that was not a history question gets taken in, not met with "I don't know".
@@ -665,7 +695,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     return heard;
   }
   let talk = null;
-  let askedAllergies = false, askedEdDrugs = false;
+  let askedAllergies = false, askedEdDrugs = false, ageWrong = null;
   /** Nitroglycerin spray (../interact/nitroSession.js): asked to open up, then what each press did. */
   /** The auto-injector (../interact/epiSession.js): fired, a dud, into the thumb, taken out. */
   function epiFired() { note(runtime.vitals._cons === "awake" ? `It clicks against ${poss} thigh. ${Subj} flinch${pr.plural ? "" : "es"}.` : `It clicks against ${poss} thigh.`); }

@@ -274,7 +274,6 @@ Rough names only; check the code before building, since some have shipped.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.
 - Responders should have individual skill levels, experience, fatigue, stress and procedural competence. Also certifications and specialties, morale, friendships and disagreements, injury and illness, and mistakes.
-- NPCs should be able to make mistakes, misunderstand instructions and communicate incomplete or inaccurate information.
 
 ### Dispatch center, still to do
 
@@ -525,7 +524,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 - Read the address back, ask for the cross street, apartment number and gate code, and catch mistakes.
 - Calls from medical alert pendants, alarm companies, care homes and clinics, each talking differently.
-- A caller who has to leave the patient to unlock the door or put the dog away.
 - Radio habits that are scored: wait for the tone, say who you are calling, keep it short, read back orders.
 
 ### Partners and other crews
@@ -534,7 +532,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Fire crews who hold the head, lift, carry gear, force doors or take over compressions.
 - Police or fire who got there first may have started CPR or given naloxone, and hand over what they did.
 - Care home and clinic staff who hand you a transfer packet, sometimes with old or missing information.
-- A partner with habits, moods and pet peeves who talks between calls.
 
 ### Moving and transporting
 
