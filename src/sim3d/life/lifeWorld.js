@@ -30,6 +30,7 @@ import { lecturesFor } from "../../education/lectures.js";
 import { STARTING_MONEY } from "../../campaign/core.js";
 import { PLAYABLE } from "../call/scenario3d.js";
 import { qaReview } from "../shift/shiftScore.js";
+import { probationState, probationSummaryLines, signOffProbation } from "../../campaign/probation.js";
 
 // The clock is handed to advance() in steps this long. advance() copies the life
 // state every call, so once a frame is wasteful; three game minutes keeps the
@@ -153,8 +154,9 @@ export const playableCalls = (jobId) => callPool(jobId).filter((s) => PLAYABLE.i
  * address (call/patrolSites.js). The address comes from the page's own time, which the save keeps,
  * so a call reopened after a reload is where it was.
  */
-export const callParams = (pending) => ({ scen: pending.scen,
-  ...(patrolJob(pending.jobId) ? { unit: "patrol", site: Math.floor((pending.t ?? 0) * 997) } : {}) });
+export const callParams = (pending, extra = {}) => ({ scen: pending.scen,
+  ...(patrolJob(pending.jobId) ? { unit: "patrol", site: Math.floor((pending.t ?? 0) * 997) } : {}),
+  ...(pending.jobId ? { jobId: pending.jobId } : {}), ...extra });
 
 function shiftEntry(g, jobId) {
   const job = JOBS[jobId];
@@ -213,6 +215,14 @@ export function firePage(g) {
 export function closeCall(g, { callHours, correct = null, died = false, result = null } = {}) {
   const pending = g.life?.pendingCall;
   let n = g;
+  // Probation sign-offs: only work done correctly with a partner or supervisor watching counts.
+  if (result?.probation?.jobId) {
+    const signed = signOffProbation(n, result.probation.jobId, result.probation.done || [], { witness: !!result.probation.witness });
+    if (signed.newly.length) {
+      n = signed.g;
+      result.probation.signed = signed.newly;
+    }
+  }
   // A shift's call result is kept until the shift ends, for its QA review (shift/shiftScore.js qaReview).
   if (result && pending?.source === "shift") {
     const log = g.life.shiftLog3d?.jobId === pending.jobId ? g.life.shiftLog3d : { jobId: pending.jobId, day: g.life.day, calls: [] };
@@ -241,8 +251,19 @@ export function reviewIfShiftOver(g) {
 export function dueReview(g) {
   const r = g.life?.qaReview3d;
   if (!r || r.seen) return null;
-  return { id: "qaReview3d", title: "Shift review", lines: [{ text: `A note from ${r.reviewer}, about your shift.` },
-    ...r.paragraphs.map((text) => ({ who: "reviewer", name: r.reviewer[0].toUpperCase() + r.reviewer.slice(1), text }))] };
+  const lines = [{ text: `A note from ${r.reviewer}, about your shift.` },
+    ...r.paragraphs.map((text) => ({ who: "reviewer", name: r.reviewer[0].toUpperCase() + r.reviewer.slice(1), text }))];
+  const stub = g.life?.payStub;
+  if (stub && (!r.jobId || stub.jobId === r.jobId) && (stub.day == null || stub.day === r.day)) {
+    lines.push({ text: `Pay stub: ${stub.name || "Shift"}, day ${stub.day}.` });
+    lines.push({ text: `Regular: ${stub.regularHours} hours at $${Number(stub.regularRate).toFixed(2)}, $${Number(stub.regularPay).toFixed(2)}.` });
+    if (stub.overtimeHours > 0) {
+      lines.push({ text: `Overtime: ${stub.overtimeHours} hours at $${Number(stub.overtimeRate).toFixed(2)}, $${Number(stub.overtimePay).toFixed(2)}.` });
+    }
+    lines.push({ text: `Total pay: $${Number(stub.total).toFixed(2)}.` });
+  }
+  for (const text of probationSummaryLines(probationState(g, r.jobId))) lines.push({ text });
+  return { id: "qaReview3d", title: "Shift review", lines };
 }
 
 /** g with the review marked read. */

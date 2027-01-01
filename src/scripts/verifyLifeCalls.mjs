@@ -91,7 +91,9 @@ pendingAtEnd = { ...pendingAtEnd, life: { ...pendingAtEnd.life, onShift: { ...pe
 pendingAtEnd = advance(pendingAtEnd, pendingAtEnd.life.onShift.end - now(pendingAtEnd) + 1);
 ok(pendingAtEnd.life.onShift && pendingAtEnd.money === 250, "a pending call prevents pay after shift end");
 pendingAtEnd = finishLifeCall(pendingAtEnd, { correct: false, died: false, callHours: 0.25 });
-ok(!pendingAtEnd.life.onShift && pendingAtEnd.money === 250 + pay, "finishing the pending call at shift end pays once");
+const overtimePay = JOBS.ems911.pay * 1.5 * 2; // call plus turnover ends 2 h past shift end
+ok(!pendingAtEnd.life.onShift && Math.abs(pendingAtEnd.money - (250 + pay + overtimePay)) < 0.01,
+  "finishing the pending call past shift end pays regular plus overtime once");
 
 const shiftCall = { ...g, life: { ...g.life, pendingCall: { scen: "chest", source: "shift", jobId: "ems911", t: 1, loc: "ems4" } } };
 ok(declineCall(shiftCall) === shiftCall, "shift calls cannot be declined");

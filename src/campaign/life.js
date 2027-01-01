@@ -1037,12 +1037,32 @@ export function waitForCall(g) {
   return advance(g, Math.max(0, (page?.t ?? shift.end) - now));
 }
 
+// Time and a half past the shift's end. [A] A design estimate for the opening weeks.
+export const OVERTIME_RATE = 1.5;
+
 export function settleShiftIfOver(g) {
   const shift = g.life?.onShift;
-  if (!shift || g.life.pendingCall || g.life.day * 24 + g.life.hour < shift.end) return g;
+  if (!shift) return g;
+  const nowHour = g.life.day * 24 + g.life.hour;
+  // A call still open at the end of the shift keeps the clock running and puts the crew on overtime.
+  if (g.life.pendingCall && nowHour >= shift.end && !shift.overtimeNoted) {
+    const life = { ...g.life, onShift: { ...shift, overtimeNoted: true },
+      log: [...(g.life.log || []), { day: g.life.day, hour: g.life.hour,
+        text: "You are on overtime. The shift ends when this call is cleared." }] };
+    return { ...g, life };
+  }
+  if (g.life.pendingCall || nowHour < shift.end) return g;
   const job = JOBS[shift.jobId];
   const incomeMult = scale(g, "income"); // difficulty: income multiplier for wages
-  const wage = job.pay * job.hours * incomeMult;
+  const overtimeHours = Math.max(0, shift.overtime || 0);
+  const regularRate = job.pay * incomeMult;
+  const overtimeRate = job.pay * OVERTIME_RATE * incomeMult;
+  const regularPay = regularRate * job.hours;
+  const overtimePay = overtimeRate * overtimeHours;
+  const wage = cents(regularPay + overtimePay);
+  const payStub = { day: g.life.day, jobId: shift.jobId, name: job.name, regularHours: job.hours,
+    regularRate: cents(regularRate), regularPay: cents(regularPay), overtimeHours: cents(overtimeHours),
+    overtimeRate: cents(overtimeRate), overtimePay: cents(overtimePay), total: wage };
   const career = { ...(g.life.career || {}), [shift.jobId]: Math.min(60, ((g.life.career || {})[shift.jobId] || 0) + 2) };
   let n = { ...g, life: { ...g.life, onShift: null, career, workedToday: true } };
   // a quiet shift (no page was run) leaves a short account; a shift with calls already has them
@@ -1051,7 +1071,16 @@ export function settleShiftIfOver(g) {
     n = logActivityNotes(n, { activity: `shift:${shift.jobId}`, day: Math.floor(start / 24), hour: start - Math.floor(start / 24) * 24,
       hours: job.hours, quiet: true });
   }
-  const paid = applyEffects(n, { money: wage, burnout: 5 }, `Shift over. Paid $${Math.round(wage)}.`);
+  let paid = n;
+  if (overtimeHours > 0) {
+    const log = [...(paid.life.log || []), { day: paid.life.day, hour: paid.life.hour,
+      text: `Overtime: ${cents(overtimeHours)} hours at $${overtimeRate.toFixed(2)} an hour.` }];
+    paid = { ...paid, life: { ...paid.life, log } };
+  }
+  const payLog = [...(paid.life.log || []), { day: paid.life.day, hour: paid.life.hour,
+    text: `Pay stub: $${cents(regularPay).toFixed(2)} regular${overtimeHours > 0 ? ` plus $${cents(overtimePay).toFixed(2)} overtime` : ""}, $${wage.toFixed(2)} total.` }];
+  paid = { ...paid, life: { ...paid.life, log: payLog, payStub } };
+  paid = applyEffects(paid, { money: wage, burnout: 5 }, `Shift over. Paid $${wage.toFixed(2)}.`);
   return shiftDone({ ...applyWageSweep(paid, wage), fatigue: n.fatigue }, shift.jobId);
 }
 
@@ -1066,7 +1095,10 @@ export function finishLifeCall(g, { correct, died, callHours } = {}) {
     const career = { ...(n.life.career || {}), [pending.jobId]: Math.min(60, ((n.life.career || {})[pending.jobId] || 0) + 1) };
     const pages = shift.pages.map((page) => page.scen === pending.scen && page.t === pending.t
       ? { ...page, done: true } : page);
-    n = { ...n, life: { ...n.life, onShift: { ...shift, pages }, career, callsRun: (n.life.callsRun || 0) + 1 } };
+    // Extra time is all the work past the shift's end, kept on the shift until it settles.
+    const nowAfter = n.life.day * 24 + n.life.hour;
+    const overtime = Math.max(shift.overtime || 0, Math.max(0, nowAfter - shift.end));
+    n = { ...n, life: { ...n.life, onShift: { ...shift, pages, overtime }, career, callsRun: (n.life.callsRun || 0) + 1 } };
     if (died && JOBS[pending.jobId]?.drugTest) {
       const result = drugTest(n, { employer: JOBS[pending.jobId].employer, kind: "post" });
       if (result.positive.length) {

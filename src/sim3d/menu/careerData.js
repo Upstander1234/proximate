@@ -8,6 +8,7 @@
 import { storySlots } from "./frontDoor.js";
 import { careerOverview, TRACKS } from "../../campaign/career.js";
 import { JOBS, CERT_NAME, LEVEL_NAME, PATHS, levelN } from "../../campaign/life.js";
+import { probationState } from "../../campaign/probation.js";
 import { listSaves, loadSave } from "../../saves.js";
 import { PARTNERS, partnerNotes, savedPartnerId } from "../../call/partnerRoster.js";
 
@@ -93,7 +94,7 @@ export function careerScreenModel(state, opts = {}) {
       pathShort: path?.short || "",
     },
     topJob,
-    jobs: ov.jobs,
+    jobs: ov.jobs.map((j) => ({ ...j, probation: j.track ? probationState(state, j.id) : null })),
     duties: ov.duties,
     certs: ov.certs,
     open,
