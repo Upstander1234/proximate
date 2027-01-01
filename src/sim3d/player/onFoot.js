@@ -17,7 +17,7 @@ export const STEP_GROUP = 2;
 const HEAD_YAW = 2.4, PITCH_MAX = 1.45;
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
-export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, invertY = () => false, tapToHurry = () => false } = {}) {
+export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, invertY = () => false, tapToHurry = () => false, freePointer = () => false } = {}) {
   scene.collisionsEnabled = true;
   scene.gravity = new Vector3(0, -GRAVITY / 60, 0); // per-frame units for camera gravity
   let eyeM = EYE_HEIGHT_M; // standing eye height; setEyeHeight fits it to the player's body
@@ -75,7 +75,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     turn(e.movementX, e.movementY);
   };
   addEventListener("mousemove", onMove, { signal });
-  canvas.addEventListener("click", () => { if (active && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); }, { signal });
+  canvas.addEventListener("click", () => { if (active && !freePointer() && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); }, { signal });
 
   function enter(at, facingYaw) {
     knelt = null;

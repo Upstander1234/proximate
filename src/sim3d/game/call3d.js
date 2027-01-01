@@ -23,6 +23,8 @@
 // A game controller works all of it (ui/gamepad.js): right trigger throttle, left trigger
 // brake then reverse, left stick steers or walks, right stick looks.
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText, applyViewSettings } from "../ui/settings.js";
+import { bindHeldKeys } from "../ui/heldKeys.js";
+import { rideAlongOffer, rideAlongAsk, rideAlongNote, partnerSeatSlot, rideAlongSeat } from "../call/rideAlongChoice.js";
 import { rateCall } from "../shift/shiftScore.js";
 import { createScopeChoice } from "../scope/scopeChoice.js";
 import { getScope } from "../../scopes/index.js";
@@ -249,6 +251,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (e.target?.closest?.("input, textarea, select, button, [contenteditable]")) return;
     e.stopImmediatePropagation();
   }, { capture: true });
+  // The hold or latch setting for every held key (ui/heldKeys.js); sees keys before the game does.
+  bindHeldKeys({ settings, enabled: () => !paused(), signal: ac.signal });
   // Two players (../coop/): the guest sits in the partner's seat and follows the host's call.
   const coopSeat = coop ? createCoopSeat(coop) : null;
   const GUEST = coop?.role === "guest";
@@ -434,6 +438,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const rng = mulberry32(SEED);
   let partnerPerson = null, seatPartner = null;
   let partnerAtWheel = START_BACK;
+  let rideGuest = null; // { id, label } after the player says yes at the station
   const partnerSeatX = () => (partnerAtWheel ? -0.46 : 0.46);
   // Who the player picked on the start menu (call/partnerRoster.js). Story and test calls pick
   // nobody, and get the partner drawn off the seed below.
@@ -449,8 +454,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     seatPartner = () => {
       partner.root.parent = model.host;
       partner.root.rotationQuaternion = null;
-      partner.root.rotation.set(0, 0, 0);
-      partner.root.position.set(partnerSeatX(), SEAT.top - seatDrop, SEAT.back + 0.12);
+      const slot = partnerSeatSlot({ partnerAtWheel, hasGuest: !!rideGuest });
+      if (slot === "back") {
+        // The ride-along has the front passenger seat; the partner sits in the back of the cab.
+        partner.root.rotation.set(0, Math.PI, 0);
+        partner.root.position.set(-0.45, FLOOR_H + 0.37, 0.40);
+      } else {
+        partner.root.rotation.set(0, 0, 0);
+        partner.root.position.set(partnerSeatX(), SEAT.top - seatDrop, SEAT.back + 0.12);
+      }
       partner.setPose("sit");
     };
     partnerPerson = partner;
@@ -934,7 +946,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const keys = new Set();
   // On foot: F gets out at the driver's door, and back in when standing at it.
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
-    invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry });
+    invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry,
+    freePointer: () => settings.get().oneHanded !== "off" });
   if (world) foot.setGround((x, z, feetY) => scenePeople.groundAt?.(x, z, feetY) ?? world.groundAt(x, z, feetY) ?? world.pavementAt(x, z));
   // C while on foot: see yourself from behind (player/thirdPerson.js).
   // look: the player body to show (a life save's own, in its work clothes); by default the browser's, on duty.
@@ -1044,7 +1057,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // In the cab a click takes the mouse for steering, in the back for looking about (on foot,
   // onFoot.js does this).
   canvas.addEventListener("click", (e) => {
-    if (touch || e.pointerType === "touch" || foot.active) return;
+    if (touch || e.pointerType === "touch" || foot.active || settings.get().oneHanded !== "off") return;
     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
   }, { signal: ac.signal });
   bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: panelOpen });
@@ -1344,6 +1357,43 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     open: () => (patientRt?.state.onSceneAt ?? null) == null && flat(chassis.position, { x: home.rig.x, z: home.rig.y }) < 3,
     isTruck: (m) => !!m && isUnder(m, chassis) }) : null;
   if (signOn) menu.addProvider((ctx) => signOn.actions(ctx));
+
+  // Someone at the station sometimes asks to ride along. Your answer decides whether they are
+  // in the front passenger seat in the cab, and the call review notes they were aboard.
+  const rideOffer = home && !PATROL && !ON_SCENE && !coop ? rideAlongOffer(SEED) : null;
+  let rideGuestDecided = false, rideGuestPerson = null;
+  const placeRideGuest = () => {
+    if (!model || !rideGuestPerson) return;
+    const s = rideAlongSeat();
+    rideGuestPerson.root.parent = model.host;
+    rideGuestPerson.root.rotationQuaternion = null;
+    rideGuestPerson.root.rotation.set(0, 0, 0);
+    rideGuestPerson.root.position.set(s.x, SEAT.top - (rideGuestPerson.seatDrop ?? 0.76), SEAT.back + 0.12);
+    rideGuestPerson.setPose("sit");
+  };
+  async function acceptRideAlong(role) {
+    rideGuestDecided = true; rideGuest = role;
+    say(`You tell ${role.label} they can ride along.`);
+    if (!model) return;
+    try {
+      const p = await spawnPerson(scene, randomLook(mulberry32(SEED + 303)), { name: "ride_along" });
+      if (ac.signal.aborted) { p.dispose(); return; }
+      rideGuestPerson = p;
+      placeRideGuest();
+      if (mover?.mode === "seat") seatPartner();
+    } catch (err) { console.warn("[3d] ride along", err); }
+  }
+  function declineRideAlong(role) {
+    rideGuestDecided = true; rideGuest = null;
+    say(`You tell ${role.label} they cannot ride along today.`);
+  }
+  if (rideOffer) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot || rideGuestDecided || (patientRt?.state.onSceneAt ?? null) != null) return [];
+    return [
+      { id: "ride_yes", label: `Let ${rideOffer.label} ride along`, run: () => { acceptRideAlong(rideOffer); } },
+      { id: "ride_no", label: `Tell ${rideOffer.label} no`, run: () => declineRideAlong(rideOffer) },
+    ];
+  });
 
   // Short in the bags, with spares on the truck: top up at an open door.
   if (shift) menu.addProvider((ctx) => (ctx.self && ctx.onFoot && throughOpenDoor() && topUp(shift.get())
@@ -2461,6 +2511,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const mine = GUEST ? home.crew : home.dayRoom;
     foot.enter(at ?? { x: mine.x, z: mine.y }, at?.yaw ?? outYaw);
     mover?.place(home.crew.x, home.crew.y, outYaw);
+    if (signOn) say(signOn.handover());
+    if (rideOffer) say(rideAlongAsk(rideOffer));
   }
   const patientSpine = () => scenePeople.patient?.joints.Spine.getAbsolutePosition();
   // The seated partner gestures for as long as their line takes to say (partnerMover.js `speaking`).
@@ -2828,6 +2880,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     refusalNow: () => ({ capacity: capacity(patientRt.vitals, patientRt.patient), refusing: !!patientRt.refusal?.refusing }),
     note: (text) => sceneUi.note(text.replace(/&/g, "&amp;").replace(/</g, "&lt;")),
     startHour: CALL_HOUR, cad: () => tripLog, partnerName: partnerPerson ? partner?.name ?? null : null,
+    rideAlong: () => rideGuest,
     // W032 key times, W030 hands-off time, W033 soft objectives: read at the debrief from the
     // call's own record, the protocol file's targets and the state the scene already has.
     onSceneAt: () => patientRt?.state.onSceneAt ?? call?.state.arrivedAt ?? null,
@@ -3028,6 +3081,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       vitals: { ...patientRt.vitals }, measured: Object.keys(sceneUi?.observed() ?? {}),
       handoff: !!transport?.report, findings: kinds("finding").length,
       testimony: testimony?.report() ?? null,
+      rideAlong: rideGuest ? { id: rideGuest.id, label: rideGuest.label, line: rideAlongNote(rideGuest) } : null,
       // The weather hazard while the call ran, its world effects and its plain review sentence.
       weather: riskPanel ? { ...senses.hazardState(), next: senses.nextWeatherKind(),
         review: weatherReviewLine(senses.hazardState(), call?.state.arrivedAt != null ? Math.max(0, clock.simTime - call.state.arrivedAt) : 0) } : null,
@@ -3096,6 +3150,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       bag: !!sceneUi?.bagging && !h?.bagHelper,
       radio: !!transportUi && transport.state.phase === "transporting",
       talk: canTalk(),
+      holdToggle: settings.get().holdKeys === "toggle",
       flashOn: playerLight.on,
     };
   };
@@ -3112,10 +3167,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     },
   });
   ac.signal.addEventListener("abort", () => padUi.dispose());
-  const touchUi = touch ? createTouchControls({
+  const touchUi = createTouchControls({
     canvas,
+    touchDevice: touch,
     // The 12-lead close-up has its own strip to tap, so no touch buttons over it.
-    context: () => (ecg12?.hands?.active ? { ...inputContext(), blocked: true } : inputContext()),
+    // A computer keeps them hidden unless the one-handed layout is turned on.
+    context: () => {
+      if (!touch && settings.get().oneHanded === "off") return { blocked: true };
+      return ecg12?.hands?.active ? { ...inputContext(), blocked: true } : inputContext();
+    },
     move: (v) => {
       foot.setStick(foot.active ? v : { x: 0, y: 0 });
       drive = foot.active ? { x: 0, y: 0 } : v;
@@ -3131,7 +3191,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     actions: inputActions,
     // A phone lets sound start, or start again, only from a finger.
     onGesture: () => { startSound(); if (!pause.open) { controls?.audioCtx?.resume?.(); ownAudio?.resume?.(); } },
-  }) : null;
+  });
   // With the patient aboard the way is to the hospital; before that it is the call's own route.
   let toHospital = null, toHospitalAt = -Infinity;
   const carrying = () => transport && (transport.state.phase === "loading" || transport.state.phase === "transporting");

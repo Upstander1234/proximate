@@ -52,6 +52,7 @@ export function createShiftPanel({ mount = document.body } = {}) {
         // What the call asked of the crew, and what to take from it.
         lines.push("", ...reviewLines(result));
       }
+      if (result.rideAlong?.line) lines.push("", result.rideAlong.line);
       // A multi-patient scene brings its triage tags and transport order (mci/scene.js).
       if (result.mci?.lines?.length) lines.push("", "Triage and transport order at the scene:", ...result.mci.lines);
       open(`Call ${n} done`, lines, [["Next call", onNext, true, "next"], ["End shift", onEnd, false, "end"]]);

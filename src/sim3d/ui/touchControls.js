@@ -56,6 +56,10 @@ const SHEET = `
 .px-lefty [data-touch-stick]{left:auto!important;right:max(18px,env(safe-area-inset-right))!important}
 .px-lefty [data-touch-pad]{right:auto!important;left:max(10px,env(safe-area-inset-left))!important;flex-direction:row!important}
 .px-touch.px-lefty [data-scene-ox]{left:auto!important;right:max(12px,env(safe-area-inset-right))!important}
+.px-onehand-right [data-touch-stick]{left:auto!important;right:max(14px,env(safe-area-inset-right))!important;bottom:max(24px,env(safe-area-inset-bottom))!important}
+.px-onehand-right [data-touch-pad]{right:max(10px,env(safe-area-inset-right))!important;left:auto!important;bottom:calc(max(26px,env(safe-area-inset-bottom)) + 140px)!important;width:min(304px,calc(100vw - 20px))!important;flex-direction:row-reverse!important}
+.px-onehand-left [data-touch-stick]{left:max(14px,env(safe-area-inset-left))!important;right:auto!important;bottom:max(24px,env(safe-area-inset-bottom))!important}
+.px-onehand-left [data-touch-pad]{left:max(10px,env(safe-area-inset-left))!important;right:auto!important;bottom:calc(max(26px,env(safe-area-inset-bottom)) + 140px)!important;width:min(304px,calc(100vw - 20px))!important;flex-direction:row!important}
 `;
 
 let styled = null;
@@ -75,10 +79,10 @@ function ensureSheet(doc) {
  * actions: { use, self, radio } for the buttons that are not a key.
  * onGesture: called on every finger lift, which is when a phone allows sound to start.
  */
-export function createTouchControls({ canvas, context, move, look, lookEnd = () => {}, actions = {}, onGesture = () => {}, doc = document }) {
+export function createTouchControls({ canvas, context, move, look, lookEnd = () => {}, actions = {}, onGesture = () => {}, touchDevice = true, doc = document }) {
   ensureLook(doc);
   ensureSheet(doc);
-  doc.documentElement.classList.add("px-touch");
+  if (touchDevice) doc.documentElement.classList.add("px-touch");
   const ac = new AbortController();
   const listen = (target, type, fn, opts = {}) => target.addEventListener(type, fn, { ...opts, signal: ac.signal });
 
@@ -88,7 +92,7 @@ export function createTouchControls({ canvas, context, move, look, lookEnd = () 
   const base = doc.createElement("div");
   base.dataset.touchStick = "1";
   base.style.cssText = `position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(30px,env(safe-area-inset-bottom));width:${STICK_R * 2 + 16}px;height:${STICK_R * 2 + 16}px;`
-    + `border-radius:50%;background:#12151266;border:2px solid #ffffff55;pointer-events:auto;touch-action:none`;
+    + `border-radius:50%;background:#12151266;border:2px solid #ffffff55;pointer-events:auto;touch-action:none;display:none`;
   const knob = doc.createElement("div");
   knob.style.cssText = "position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#e8e6ddcc;pointer-events:none";
   base.append(knob);
@@ -175,7 +179,7 @@ export function createTouchControls({ canvas, context, move, look, lookEnd = () 
   // --- looking round -----------------------------------------------------------------------
   let drag = null, layout = { stick: false, look: false, buttons: [] };
   listen(canvas, "pointerdown", (e) => {
-    if (e.pointerType === "mouse" || drag || !layout.look) return;
+    if (drag || !layout.look) return;
     e.preventDefault();
     capture(canvas, e.pointerId);
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -206,7 +210,7 @@ export function createTouchControls({ canvas, context, move, look, lookEnd = () 
       releaseAll();
       ac.abort();
       wrap.remove();
-      doc.documentElement.classList.remove("px-touch");
+      if (touchDevice) doc.documentElement.classList.remove("px-touch");
     },
   };
 }

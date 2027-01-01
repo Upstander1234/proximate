@@ -544,7 +544,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Family, bystanders and the public
 
 - Give a bystander a job: hold the light, meet the fire crew, hold a fluid bag, gather medicines.
-- Someone asks to ride along; you decide, and they sit up front.
 - Different grief after a death: silence, anger, crying, disbelief, and you stay or call someone for them.
 - Neighbors and coworkers who add history the family did not know.
 - A child watching who needs a calm word and an adult to stay with them.
@@ -616,7 +615,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### Station life and career
 
-- Off-going crew tells you what is broken or missing on the rig.
 - Tones for each service that switch the station lights on and wake you from the bunk, and food left to go cold.
 - Your own badge, stethoscope and shears, which you can forget or lose.
 - A late call that keeps you past the end of your shift, with overtime on the pay stub.
@@ -677,7 +675,6 @@ Nothing of a police career is in the story yet.
 
 - Captions that name who is speaking and point toward off screen sounds.
 - An option to caption heard findings for players who cannot hear them.
-- Hold or toggle for every held key, and a one handed layout.
 
 ### Body changes (physiology, later)
 

@@ -23,6 +23,7 @@ import { DEATH_SIGNS, blankDeath, canPronounce, reviewDeath, deathLines } from "
 import { clockHM, clockMinutes } from "./callClock.js";
 import { blankFields, cadLines, firstContact, reviewFields, withFields } from "./reportFields.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
+import { rideAlongNote } from "./rideAlongChoice.js";
 
 // How long the replay holds each moment.
 const REPLAY_STEP_MS = 1800;
@@ -51,7 +52,7 @@ function speechRecognizer() {
 export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body, ready = () => true, notes = () => "",
   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
-  cad = () => ({}), partnerName = null,
+  cad = () => ({}), partnerName = null, rideAlong = () => null,
   onSceneAt = () => null, handsOffS = () => null, softState = () => ({}),
   getGrade = () => null, storage = null }) {
   const runStore = storage ?? runStorage();
@@ -427,6 +428,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     if (bayAsked.length) {
       sections.push(`Asked at the bay\n${bayAsked.map((q) => `${q.line}\n${q.answer ? `You: ${q.answer}` : "(no answer)"}`).join("\n")}`);
     }
+    const guestLine = rideAlongNote(rideAlong?.());
+    if (guestLine) sections.push(`Ride-along\n${guestLine}`);
     if (disposition) return sections.join("\n\n");
     sections.push(`Your report\n${transport.report ?? "You gave none."}`);
     if (handoffScore) sections.push(handoffLines(handoffScore).join("\n"));

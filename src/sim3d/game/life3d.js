@@ -21,6 +21,7 @@ import { createSettings, applyViewSettings } from "../ui/settings.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { bindCleanView } from "../ui/cleanView.js";
+import { bindHeldKeys } from "../ui/heldKeys.js";
 import { buildBugReport, recentLines } from "../ui/bugReport.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
@@ -81,6 +82,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const on = (type, fn, opts) => addEventListener(type, fn, { ...(opts ?? {}), signal: ac.signal });
   const guard = installKeyGuard({ signal: ac.signal }); // first, so it sees every key before the game does
   bindCleanView({ signal: ac.signal });
+  bindHeldKeys({ settings, signal: ac.signal });
 
   // The game state. Only this file writes it, through set().
   let g = isLifeSave(save) ? save : newLifeGame({ path: params.path ?? "university" });
@@ -129,7 +131,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const placePeople = createPlacePeople(scene, world, { skip: () => [homeId] });
 
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
-    invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry });
+    invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry,
+    freePointer: () => settings.get().oneHanded !== "off" });
   foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY) ?? world.pavementAt(x, z));
   bindFreeLook(canvas, { signal: ac.signal, onChange: (held) => foot.setFreeLook(held) });
   const third = createThirdPerson(scene, foot, { signal: ac.signal, look: lookNow });
@@ -336,14 +339,15 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   // A game controller (../ui/gamepad.js).
   const padUi = createGamepadControls({ context: inputContext, actions: inputActions, ring: menu,
     move: (v) => foot.setStick(v), look: (dx, dy) => foot.look(dx, dy), cabLook: () => {} });
-  const touchUi = touch ? createTouchControls({
+  const touchUi = createTouchControls({
     canvas,
-    context: inputContext,
+    touchDevice: touch,
+    context: () => (!touch && settings.get().oneHanded === "off" ? { blocked: true } : inputContext()),
     move: (v) => foot.setStick(v),
     look: (dx, dy) => foot.look(dx, dy),
     actions: inputActions,
     onGesture: () => { startSound(); if (!pause.open && !calling) audio?.resume?.(); },
-  }) : null;
+  });
 
   // The next place the day asks for: on shift, the job; otherwise today's shift or class.
   function goal() {
