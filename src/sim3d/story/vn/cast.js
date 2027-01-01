@@ -6,6 +6,7 @@
 const UNSEEN = /^(you|me|rook|radio|dispatch|dispatcher|phone|text|pa|announcer|video|patient)$|^jason \(|\bradio\b/i;
 // Roles that are at work when the story meets them, so they wear the uniform.
 const UNIFORMED = /patrol|supervisor|partner|crew|captain|chief|officer|emr\b|emt\b|paramedic|preceptor/i;
+import { fixedLookFor } from "./castLooks.js";
 export const MAX_PEOPLE = 3;
 
 export function hash(text) {
@@ -55,7 +56,10 @@ const SKIN = ["#FFFFFF", "#F3DCCB", "#E2BB9E", "#C4946F", "#9C6B4A", "#6E4A33"];
 const EYES = ["#4C8A6A", "#3F6FA8", "#6A4A2E", "#3A2A20"];
 
 /** What a member of the cast looks like on the player body (ui/customize.js look shape). The same name, the same face. */
-export function lookFor({ seed, gender, uniform }) {
+export function lookFor({ seed, gender, uniform, key, name, id, cast }) {
+  // Named story people dress and look the same every time, from their own fixed details.
+  const fixed = fixedLookFor({ seed, key, name, id, cast });
+  if (fixed) return fixed;
   const pick = (list, salt) => list[hash(`${seed}:${salt}`) % list.length];
   const body = gender === "female" ? "f" : gender === "male" ? "m" : pick(["f", "m"], "body");
   const hair = pick(HAIR[body], "hair");

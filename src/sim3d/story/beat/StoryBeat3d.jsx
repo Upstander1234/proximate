@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { createVnStage } from "../vn/vnStage.js";
 import { castFor } from "../vn/cast.js";
 import { BEAT3D } from "./beats.js";
+import { beatPlan } from "./staging.js";
 
-export default function StoryBeat3d({ beatId, save, entries, fallback, onSkip, children }) {
+export default function StoryBeat3d({ beatId, save, entries, step = 0, fallback, onSkip, children }) {
   const canvasRef = useRef(null);
   const stageRef = useRef(null);
   const [ready, setReady] = useState(false);
@@ -32,8 +33,16 @@ export default function StoryBeat3d({ beatId, save, entries, fallback, onSkip, c
   }, [beat]);
 
   const cast = castFor(entries ?? [], save);
+  const plan = beatPlan(beatId, step, cast);
   const castKey = JSON.stringify(cast);
-  useEffect(() => { stageRef.current?.setCast(JSON.parse(castKey)); }, [castKey, ready, failed]);
+  const planKey = JSON.stringify(plan);
+  useEffect(() => {
+    if (!plan) return;
+    stageRef.current?.setCast(plan.cast);
+    stageRef.current?.setStaging(plan);
+    // plan is covered by planKey; including the object would re-run every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [castKey, planKey, ready, failed]);
 
   const shown = ready && !failed && !!beat;
   const skip = { position: "absolute", right: 12, top: 12, zIndex: 45, padding: "8px 14px", minHeight: 36,

@@ -125,20 +125,26 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
   const handoff = (cid) => onHandoff(cid, summary());
 
   const stColor = stamina > 50 ? C.hr : stamina > 25 ? C.amber : C.red;
+  const full = !!View;
+  const panel = full ? { position: "absolute", left: 16, bottom: 16, width: "min(380px, calc(100vw - 32px))", maxHeight: "72vh", overflow: "auto",
+    background: "rgba(11,15,18,0.88)", border: `1px solid ${C.line}`, borderRadius: 8, padding: 16, zIndex: 201 }
+    : { background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)", maxHeight: "96vh", overflow: "auto" };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: View ? "min(760px,94vw)" : "min(480px,92vw)", maxHeight: "96vh", overflow: "auto" }}>
+    <div style={full ? { position: "fixed", inset: 0, background: "#000", zIndex: 200 }
+      : { position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      {full ? <div style={{ position: "absolute", inset: 0 }}><Chest pressed={pressed} onDown={down} onUp={up} full /></div> : null}
+      <div style={panel} data-cpr-hud={full ? "3d" : "2d"}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Chest compressions</div>
         <MinigameVitalsStrip pat={pat} />
-        <Chest pressed={pressed} onDown={down} onUp={up} />
+        {!full && <Chest pressed={pressed} onDown={down} onUp={up} />}
         {interrupted && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
             The patient's condition just changed. Keep going or stop and attend to them.
           </div>
         )}
         <div style={{ fontSize: 12, color: C.faint, marginBottom: 10 }}>
-          {View ? "Hold the mouse button or Space to push down, let go to let the chest recoil." : "Press and hold to push down, let go to let the chest recoil."}{fm < 1 ? " You are tiring." : ""}
+          {View ? "Click the scene or hold Space to push down, let go to let the chest recoil." : "Press and hold to push down, let go to let the chest recoil."}{fm < 1 ? " You are tiring." : ""}
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: C.faint, marginBottom: 3 }}>
