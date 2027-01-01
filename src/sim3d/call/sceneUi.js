@@ -528,6 +528,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
           speak(`PATIENT: "All right. All right."`);
           record("refusal", { id: "patient agrees to go", capacity: c.capacity.has, drive: c.drive });
         }
+      } else if (c.kind === "civilianAction") {
+        // W139: the action is shown first, then the short line that follows it.
+        const who = String(c.who ?? "caller");
+        note(`The ${who} ${c.action?.movement ?? "moves"}.`);
+        if (c.line) speak(`${who.toUpperCase()}: "${c.line}"`, true);
       } else if (c.kind === "bystanderSays") {
         speak(c.say, true);
       }
@@ -623,6 +628,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       const eased = reassuresFamily(q);
       if (eased.length && runtime.family?.reassure(eased)) record("reassure", { who: "bystander", eased: eased.join(",") });
       if (eased.length) ack ??= `"Okay. Okay."`;
+      // W139: talking them round resolves a refusal or interference; care is never blocked by it.
+      if ((eased.length || answersFamily(q)) && runtime.family?.talkRound) runtime.family.talkRound(q);
       if (tellsToStandBack(q)) {
         if (runtime.family?.standBack()) record("direct", { who: "bystander", what: "stand back" });
         ack ??= `"Okay. Sorry."`;

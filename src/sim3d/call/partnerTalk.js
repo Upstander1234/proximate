@@ -3,6 +3,7 @@
 // would offer, and never names a diagnosis. A model, if the player chose one, only handles talk the
 // rules below cannot place, and can only propose from the same list of jobs.
 import { parseReply, buildPartnerPrompt } from "../../dialogue/conversation/brain.js";
+import { truthfulLine } from "../../dialogue/dialogueFactGuard.js";
 import { askModel } from "../../dialogue/conversation/providers.js";
 import { volunteerGapS } from "../../call/partnerTraits.js";
 import { protocolSteps, jobLevel, challenge } from "./partnerProtocol.js";
@@ -167,6 +168,9 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
       const out = parseReply(await ask(prompt, c));
       const known = `${readings} ${describe()}`.match(/\d+/g) ?? [];
       if (!out?.reply || out.reply.length > 240 || (out.reply.match(/\d+/g) ?? []).some((n) => !known.includes(n))) return [line("Say again?")];
+      // W073: the partner may use readings, the plan and what was said, never invented history or findings.
+      const truth = truthfulLine(out.reply, { readings, plan: describe(), partner: partner.name, question: text });
+      if (!truth.ok) return [line("Say again?")];
       const ids = seated() ? [] : out.facts.filter(step);
       if (ids.length) offer = { id: ids[0], ids, text: out.reply };
       return [line(out.reply.replace(/"/g, "'"))];

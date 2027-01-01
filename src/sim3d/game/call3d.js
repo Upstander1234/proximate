@@ -213,6 +213,7 @@ import { createBayScene } from "../people/bayScene.js";
 import { createBayMove } from "../call/bayMove.js";
 import { crewAtBed } from "../call/edBay.js";
 import { createBystander } from "../call/bystander.js";
+import { createBystanderJobs, JOBS, JOB_IDS } from "../call/bystanderJobs.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, createStuckWatch, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { atPatrolSite } from "../call/patrolSites.js";
 import { curbEdge, pathToCurb, edPlace, edDoorway, workDoors } from "../call/erArrival.js";
@@ -2355,6 +2356,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const talkEntries = (to, distance) => [{ id: `talk_${to.id}`, label: `Talk to ${to.name}`,
     ...(distance > HEARING_M ? { disabled: true, reason: "Too far to talk." } : {}), run: () => talk.show(to) }];
   const bystander = staging.bystander ? { id: "bystander", name: `the ${staging.bystander.label}` } : null;
+  // W301: jobs the player can give the bystander. They walk to the place, do the job, and say what
+  // they are doing; a job they cannot do gets a short refusal, and clearing the call or taking the
+  // item back ends it.
+  const bystanderJobs = createBystanderJobs({
+    spareHands: () => !["compress", "holdPressure"].includes(patientRt?.pres?.family?.action?.kind),
+    atDoor: () => call?.state.phase !== "available",
+    itemAvailable: () => true, medsAvailable: () => true, now: () => clock.simTime,
+  });
+  let lastJobPhase = null;
+  const bystanderLabel = staging.bystander?.label ?? "caller";
   // ---- the stair chair on the top landing: seat, straps, tracks and the carry down a flight ----
   if (stairChair && stairChairCall) menu.addProvider((ctx) => {
     if (ctx.self || !ctx.onFoot || !scenePeople.patient) return [];
@@ -2499,6 +2510,35 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   menu.addProvider((ctx) => {
     const by = scenePeople.bystander;
     return ctx.self || !talk || !ctx.onFoot || !by || !ctx.mesh || !isUnder(ctx.mesh, by.root) ? [] : talkEntries(bystander, ctx.distance);
+  });
+  // W301: ask the bystander to hold the light, meet the fire crew, hold the fluid bag or gather
+  // medicines. The action is the walk, then the line; the same ring takes the item back.
+  menu.addProvider((ctx) => {
+    const by = scenePeople.bystander;
+    if (ctx.self || !ctx.onFoot || !by || !ctx.mesh || !isUnder(ctx.mesh, by.root)) return [];
+    if (ctx.distance > HEARING_M) return [{ id: "bystander_jobs_far", label: "Ask them for a hand", disabled: true, reason: "Get closer to talk." }];
+    const who = bystanderLabel;
+    const out = [];
+    if (bystanderJobs.active) out.push({ id: "bystander_job_end",
+      label: bystanderJobs.active.item ? "Take the item back" : "Tell them that is enough",
+      run: () => { const r = bystanderJobs.takeBack(); lastJobPhase = null;
+        sceneUi?.note(`You take the job back from the ${who}.`);
+        if (r.line) sceneUi?.note(`${who.toUpperCase()}: "${r.line}"`); return r; } });
+    for (const id of JOB_IDS) {
+      const job = JOBS[id];
+      out.push({ id: `bystander_job_${id}`, label: `Ask them to ${job.label}`,
+        ...(bystanderJobs.active ? { disabled: true, reason: "They are already doing a job." } : {}),
+        run: () => {
+          const r = bystanderJobs.ask(id, { callCleared: call?.state.phase === "available" });
+          if (!r.ok) { sceneUi?.note(`${who.toUpperCase()}: "${r.line}"`); return r; }
+          lastJobPhase = r.phase;
+          sceneUi?.note(`The ${who} ${r.movement}.`);
+          sceneUi?.note(`${who.toUpperCase()}: "${r.line}"`);
+          sceneUi?.record?.("direct", { who: "bystander", what: job.label });
+          return r;
+        } });
+    }
+    return out;
   });
   // Ask the person on scene for their story again when the player is close enough (W237).
   if (testimony) menu.addProvider((ctx) => {
@@ -3697,6 +3737,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     parkedCars?.sync();
     stepStairChair(n / 60);
     stepPileup(n / 60);
+    // W301: a job ends when the player clears the call.
+    if (call && bystanderJobs.active && call.state.phase === "available") {
+      const done = bystanderJobs.clear();
+      lastJobPhase = null;
+      if (patientRt) patientRt.pres.job = null;
+      if (done?.line) sceneUi?.note(`${bystanderLabel.toUpperCase()}: "${done.line}"`);
+    }
     if (patientRt && call.state.phase !== "available") {
       // The caller only asks a crew who could answer (call/family.js).
       const caller = scenePeople.bystander?.root.getAbsolutePosition();
@@ -3704,6 +3751,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       patientRt.hearingCaller(inEarshot);
       syncCaller?.(clock.simTime, inEarshot);
       patientRt.update(n / 60);
+      const jobNow = bystanderJobs.update(clock.simTime);
+      patientRt.pres.job = jobNow ? bystanderJobs.doing() : null;
+      if (jobNow && jobNow.phase !== lastJobPhase) {
+        lastJobPhase = jobNow.phase;
+        sceneUi?.note(`The ${bystanderLabel} ${jobNow.movement}.`);
+        if (jobNow.phase === "working" && jobNow.line) sceneUi?.note(`${bystanderLabel.toUpperCase()}: "${jobNow.line}"`);
+      }
       scenePeople.body?.update(patientRt.pres, n / 60, { rt: patientRt, foot, mover, sceneUi });
       // The truck parked outside, or somebody walking up to the patient however they got there.
       const pt = scenePeople.patient?.root.getAbsolutePosition();

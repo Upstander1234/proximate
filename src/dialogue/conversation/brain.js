@@ -2,6 +2,7 @@
 // checked without a model. The model only chooses words: the facts come from the fact sheet, the chart
 // records the scenario's own sentences, and nothing here can reach the physiology.
 import { validateReply } from "../replyValidation.js";
+import { truthfulLine } from "../dialogueFactGuard.js";
 
 export const REPLY_SCHEMA = {
   type: "object",
@@ -100,6 +101,10 @@ export function guardReply(parsed, sheet, question, { restate = null } = {}) {
     if (!low.includes(term) || known.includes(term)) continue;
     if (!(String(question).toLowerCase().includes(term) && NEGATED.test(low))) return { ok: false, why: `invented ${term}` };
   }
+  // W073: no invented past visit, diagnosis, reading, family member or finding.
+  const truth = truthfulLine(reply, { facts: sheet.facts.map((f) => f.text), name: sheet.name, age: sheet.age, sex: sheet.sex,
+    speaker: sheet.speaker, restate, question });
+  if (!truth.ok) return { ok: false, why: `unheld ${truth.violations[0].category} ${truth.violations[0].term}` };
   const words = new Set(content(reply));
   const factIds = parsed.facts.filter((id) => {
     const f = sheet.facts.find((x) => x.id === id);

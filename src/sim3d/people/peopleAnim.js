@@ -109,8 +109,15 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     return true;
   }
 
-  function moveBystander(dt, crew, ptAt) {
+  function moveBystander(dt, crew, ptAt, toHome = false) {
     const at = bystander.root.position;
+    if (toHome && home && Math.hypot(home.x - at.x, home.z - at.z) > 0.05) {
+      const dx = home.x - at.x, dz = home.z - at.z, d = Math.hypot(dx, dz);
+      const step = Math.min(d, STEP_SPEED * dt);
+      at.x += (dx / d) * step; at.z += (dz / d) * step;
+      stride += step / WALK_CYCLE_M;
+      return true;
+    }
     const near = crew.map((c) => ({ c, d: Math.hypot(c.x - at.x, c.z - at.z) })).sort((a, b) => a.d - b.d)[0];
     let goal = null;
     // A6, and it comes FIRST: somebody frightened enough to crowd in does it whether or not they
@@ -171,6 +178,15 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     levels.retch += ((pres.retch ?? 0) - levels.retch) * ease(4, dt);
     levels.jerk = pres.jerk ?? 0; // a shock is instant: nothing to smooth
     if (pres.family?.wantDistance != null) wantDistance = pres.family.wantDistance;
+    const actionKind = pres.family?.action?.kind ?? null;
+    const job = pres.job ?? null;
+    // W301: holding the light or the bag brings them to the patient's side; gathering medicines
+    // takes them back toward where they came from; meeting the fire crew sends them to the door side.
+    if (job?.phase === "walking" || job?.phase === "working") {
+      if (job.job === "light" || job.job === "fluidBag") wantDistance = job.phase === "walking" ? 1.3 : 0.8;
+      else if (job.job === "meetFire") wantDistance = 3.2;
+      else if (job.job === "gatherMeds") wantDistance = null;
+    }
 
     const eye = foot?.active ? foot.position.clone() : null; // foot.position is already at the eyes
     const partnerAt = mover && mover.mode !== "seat" ? mover.position : null;
@@ -209,7 +225,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
 
     const crew = [eye, partnerAt].filter(Boolean);
     if (bystander) {
-      const moved = moveBystander(dt, crew, ptHead);
+      const moved = moveBystander(dt, crew, ptHead, job?.job === "gatherMeds" && job.phase === "walking" || actionKind === "runDoor");
       walking += ((moved ? 1 : 0) - walking) * ease(10, dt);
       // Turn to watch: the crew when one is close by, else the patient.
       const watch = eye && Vector3.Distance(eye, bystander.root.position) < 4.5 ? eye : ptHead;
@@ -222,7 +238,10 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
       // patient, rather than from the patient's own distress levels standing in for it.
       const worry = pres.family ? clamp(pres.family.panic, 0, 1)
         : now.awake ? 0.25 + 0.75 * Math.max(levels.panic, levels.dyspnea) : 1;
-      const bp = moved ? basePose("walk", stride % 1) : bystanderPose({ t, worry: speaking ? 0 : worry, speaking });
+      const poseAction = actionKind === "compress" || actionKind === "holdPressure" ? actionKind
+        : job?.phase === "working" && (job.job === "light" || job.job === "fluidBag") ? "hold"
+          : job?.phase === "working" && job.job === "gatherMeds" ? "hold" : null;
+      const bp = moved ? basePose("walk", stride % 1) : bystanderPose({ t, worry: speaking ? 0 : worry, speaking, action: poseAction });
       turnHead(bystander, bp, look.by, watch, 1, dt);
       bystander.drive(bp, ease(moved || walking > 0.3 ? 18 : 6, dt));
     }

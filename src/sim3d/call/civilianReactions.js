@@ -1,0 +1,239 @@
+// civilianReactions.js: what a family member or bystander does around a call (W139).
+// Pure and state driven: the call's urgency, how many people are present and whether the
+// scene looks safe choose one of four reactions, and the rng only breaks the tie. Movement
+// comes first: each reaction carries an action the person performs, and a short line comes
+// after it. Refusing help never locks the player out of the patient.
+export const REACTIONS = ["help", "panic", "interfere", "refuse"];
+export const HELP_KINDS = ["compress", "fetchAed", "holdPressure", "offer"];
+export const PANIC_KINDS = ["freeze", "shout", "cry", "runDoor", "wrongInfo"];
+export const INTERFERE_KINDS = ["block", "grabArm", "argue", "refuseLeaveRoom"];
+export const REFUSE_KINDS = ["refuseTreat", "refuseAnswer", "refuseMove"];
+
+const TRAINED = new Set(["firstAid", "nurse", "medic"]);
+const clamp01 = (n) => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
+const pick = (list, rng) => list[Math.min(list.length - 1, Math.floor(clamp01(rng()) * list.length))];
+
+/** True when this person has real first aid training rather than a layperson's guess. */
+export function isTrained(role) { return TRAINED.has(role); }
+
+/** How urgent the patient looks from signs already on the call, never from new physiology. */
+export function urgencyOf({ signs = {}, arrest = false, bleeding = false } = {}) {
+  if (arrest || bleeding || signs.breathing === "none") return 3;
+  if (signs.breathing === "shallow" || signs.rate === "slow" || signs.cyanosis === "severe") return 2;
+  if (signs.cyanosis === "mild" || signs.rate === "fast" || signs.breathing === "deep" || signs.noise) return 1;
+  return 0;
+}
+
+/** Layperson technique is visibly and measurably worse than a trained helper's. */
+export function techniqueFor(role, kind) {
+  if (isTrained(role)) return { depth: "good", rate: "good", spot: kind === "compress" ? "center of the chest" : "on the wound" };
+  if (kind === "compress") return { depth: "shallow", rate: "too fast", spot: "too low on the chest" };
+  if (kind === "holdPressure") return { depth: "light", rate: "uneven", spot: "beside the wound" };
+  return { depth: "good", rate: "good", spot: "as asked" };
+}
+
+/** The action for a chosen reaction. It is what the person does before anything is said. */
+export function actionFor(reaction, state = {}, role = "layperson", rng = Math.random) {
+  const { arrest = false, cprActive = false, hasAed = false, aedFetched = false,
+    bleeding = false, pressureHeld = false, people = 1 } = state;
+  if (reaction === "help") {
+    if (arrest && !cprActive) {
+      const trained = isTrained(role);
+      return {
+        kind: "compress", movement: "kneel at the patient's chest", target: "patient", quality: techniqueFor(role, "compress"),
+        line: trained ? "I know CPR. I'm starting compressions." : "I'll push on his chest. Like this?",
+        lineAfterAction: true,
+      };
+    }
+    if (arrest && hasAed && !aedFetched) {
+      return { kind: "fetchAed", movement: "turn and go for the AED", target: "aed", line: "I'll get the AED.", lineAfterAction: true };
+    }
+    if (bleeding && !pressureHeld) {
+      const trained = isTrained(role);
+      return {
+        kind: "holdPressure", movement: "kneel and put a hand on the wound", target: "patient", quality: techniqueFor(role, "holdPressure"),
+        line: trained ? "I'll hold pressure on that." : "I'll put my hand on it.", lineAfterAction: true,
+      };
+    }
+    return { kind: "offer", movement: "step closer, ready to help", target: "patient", line: "Tell me what to do.", lineAfterAction: true };
+  }
+  if (reaction === "panic") {
+    const kind = pick(PANIC_KINDS, rng);
+    const map = {
+      freeze: { movement: "freeze where they stand, staring", line: "I... I can't move." },
+      shout: { movement: "shout toward the door", line: "Somebody help! Please!" },
+      cry: { movement: "cover their face and cry", line: "I don't know what to do." },
+      runDoor: { movement: "run for the door", target: "door", line: "I can't watch this!" },
+      // Wrong information that is not a clinical fact or a past visit: a wrong direction.
+      wrongInfo: { movement: "wave toward the wrong door", line: "The door's this way. No, wait, the other way!" },
+    };
+    return { kind, ...map[kind], lineAfterAction: true };
+  }
+  if (reaction === "interfere") {
+    const kind = pick(people >= 2 ? INTERFERE_KINDS : INTERFERE_KINDS.filter((k) => k !== "argue"), rng);
+    const map = {
+      block: { movement: "step between you and the patient", target: "patient", line: "Stay back from him!" },
+      grabArm: { movement: "reach out and grab your arm", target: "you", line: "Don't touch him!" },
+      argue: { movement: "turn and argue with the other family member", target: "family", line: "No, you're making it worse!" },
+      refuseLeaveRoom: { movement: "plant themselves in the doorway and stay", target: "door", line: "I'm not leaving this room." },
+    };
+    return { kind, ...map[kind], lineAfterAction: true, blocksView: true };
+  }
+  const kind = pick(REFUSE_KINDS, rng);
+  const map = {
+    refuseTreat: { movement: "put a hand out to keep you off the patient", target: "patient", line: "No. You're not touching him." },
+    refuseAnswer: { movement: "turn their back and close off", line: "I'm not answering that." },
+    refuseMove: { movement: "stand still and refuse to move", line: "I'm not going anywhere." },
+  };
+  return {
+    kind, ...map[kind], lineAfterAction: true,
+    playerCanContinue: true, playerOptions: ["talkRound", "getPast", "carryOn"],
+  };
+}
+
+/** Weights from the call state. All four stay reachable; urgency, people and safety shift them. */
+export function reactionWeights(state = {}) {
+  const { people = 1, safe = true, role = "layperson", arrest = false, cprActive = false, hasAed = false,
+    bleeding = false, pressureHeld = false, panic = 0, talkedRound = 0 } = state;
+  const urgency = state.urgency ?? urgencyOf(state);
+  const trained = isTrained(role);
+  const w = { help: 0.4, panic: 0.4, interfere: 0.3, refuse: 0.4 };
+  if (urgency >= 3) {
+    w.help += 3.2 + (trained ? 1.5 : 0) + (arrest && !cprActive ? 2.5 : 0) + (hasAed ? 0.4 : 0) + (bleeding && !pressureHeld ? 1.5 : 0);
+    w.panic += 2.0 + clamp01(panic) * 3;
+    w.interfere += 0.8 + (people >= 2 ? 0.7 : 0);
+    w.refuse += 0.5;
+  } else if (urgency === 2) {
+    w.help += 2.0 + (trained ? 1 : 0) + (hasAed ? 0.5 : 0) + (bleeding && !pressureHeld ? 1 : 0);
+    w.panic += 1.5 + clamp01(panic) * 2;
+    w.interfere += 0.7 + (people >= 2 ? 0.5 : 0);
+    w.refuse += 0.7;
+  } else {
+    w.help += 0.5 + (trained ? 0.5 : 0);
+    w.panic += 0.6 + clamp01(panic) * 1.5;
+    w.interfere += 0.4 + (people >= 2 ? 0.3 : 0);
+    w.refuse += 1.3;
+  }
+  if (!safe) {
+    w.help *= 0.35;
+    w.panic += 2.5;
+    w.refuse += 2.2;
+    w.interfere += 0.8;
+  }
+  if (people >= 3) w.interfere += 0.6;
+  if (talkedRound > 0) {
+    w.refuse = Math.max(0, w.refuse - 1.4 * talkedRound);
+    w.help += 1.2 * talkedRound;
+    w.panic += 0.3 * talkedRound;
+  }
+  return w;
+}
+
+function weightedPick(weights, rng) {
+  const entries = REACTIONS.map((k) => [k, Math.max(0, weights[k] ?? 0)]);
+  const total = entries.reduce((a, [, v]) => a + v, 0);
+  if (total <= 0) return pick(REACTIONS, rng);
+  let roll = clamp01(rng()) * total;
+  for (const [k, v] of entries) {
+    roll -= v;
+    if (roll < 0) return k;
+  }
+  return entries[entries.length - 1][0];
+}
+
+/** One reaction for one person from the call state. Includes the action before its line. */
+export function chooseCivilianReaction(state = {}) {
+  const role = state.role ?? "layperson";
+  const rng = typeof state.rng === "function" ? state.rng : Math.random;
+  const urgency = state.urgency ?? urgencyOf(state);
+  const reaction = state.forceReaction && REACTIONS.includes(state.forceReaction)
+    ? state.forceReaction : weightedPick(reactionWeights({ ...state, urgency }), rng);
+  const action = actionFor(reaction, state, role, rng);
+  return { reaction, action, kind: action.kind, line: action.line, quality: action.quality ?? null,
+    movement: action.movement, target: action.target ?? null, lineAfterAction: true,
+    playerCanContinue: true, urgency, people: state.people ?? 1, safe: state.safe !== false };
+}
+
+/**
+ * Reaction state for one civilian. Holds a choice briefly so the action can finish, re-evaluates
+ * from the tracked call state, and lets the player talk someone round or walk past them.
+ */
+export function createCivilianReactions({ role = "layperson", rng = Math.random } = {}) {
+  let current = null;
+  let heldUntil = -Infinity;
+  let lastState = {};
+  let talkedRound = 0;
+  let gotPast = false;
+
+  function update(state = {}, t = 0) {
+    lastState = { ...state };
+    if (!current || t >= heldUntil) {
+      const next = chooseCivilianReaction({ ...state, role: state.role ?? role, rng, talkedRound: talkedRound + (state.talkedRound ?? 0), urgency: urgencyOf(state) });
+      if (!current || next.reaction !== current.reaction || next.kind !== current.kind) current = next;
+      heldUntil = t + 4 + rng() * 3;
+    }
+    return { ...current, talkedRound, gotPast, playerCanContinue: true };
+  }
+
+  function talkRound(state = lastState) {
+    talkedRound++;
+    lastState = { ...lastState, ...state };
+    const s = { ...lastState, role: lastState.role ?? role, rng, talkedRound, urgency: urgencyOf(lastState) };
+    const urgentHelp = s.urgency >= 2 && s.safe !== false;
+    const next = chooseCivilianReaction({ ...s, forceReaction: current?.reaction === "refuse" || current?.reaction === "interfere"
+      ? (urgentHelp ? "help" : "panic") : undefined });
+    if (current?.reaction === "refuse" || current?.reaction === "interfere" || current?.reaction === "panic") current = { ...next, resolved: "talkedRound" };
+    else current = next;
+    heldUntil = -Infinity;
+    return { ...current, talkedRound, gotPast, playerCanContinue: true };
+  }
+
+  /** Walking past or carrying on with the patient always works; the person is not a wall. */
+  function getPast() {
+    gotPast = true;
+    if (current) current = { ...current, resolved: "gotPast", blocksView: false, playerCanContinue: true };
+    heldUntil = -Infinity;
+    return { ...current, talkedRound, gotPast, playerCanContinue: true };
+  }
+
+  const reset = () => { current = null; heldUntil = -Infinity; talkedRound = 0; gotPast = false; };
+  return { update, talkRound, getPast, reset, get current() { return current; }, get talkedRound() { return talkedRound; }, get gotPast() { return gotPast; } };
+}
+
+/**
+ * Two family members on the same call. They can choose differently; one then overrules the
+ * other. A trained helper willing to act wins an urgent, safe disagreement; otherwise rank
+ * (authority, then calm) decides.
+ */
+export function createCivilianGroup({ members = [{ id: "a", role: "layperson" }, { id: "b", role: "family" }], rng = Math.random } = {}) {
+  let last = null;
+  function update(state = {}) {
+    const urgency = state.urgency ?? urgencyOf(state);
+    const people = Math.max(2, state.people ?? members.length);
+    const choices = members.map((m) => ({
+      id: m.id, label: m.label ?? m.id, role: m.role ?? "layperson",
+      authority: m.authority ?? 0.5, calm: m.calm ?? 0.5,
+      ...chooseCivilianReaction({ ...state, role: m.role ?? "layperson", people, urgency, forceReaction: m.forceReaction, rng: m.rng ?? rng }),
+    }));
+    const reactions = new Set(choices.map((c) => c.reaction));
+    if (reactions.size <= 1) {
+      last = { members: choices, disagree: false, winner: choices[0].id, overruled: null, outcome: choices[0].reaction };
+      return last;
+    }
+    const urgentSafe = urgency >= 2 && state.safe !== false;
+    const ranked = [...choices].sort((a, b) => {
+      if (urgentSafe && (a.reaction === "help") !== (b.reaction === "help")) return a.reaction === "help" ? -1 : 1;
+      const ar = (a.authority + a.calm * 0.25 + (isTrained(a.role) ? 0.1 : 0));
+      const br = (b.authority + b.calm * 0.25 + (isTrained(b.role) ? 0.1 : 0));
+      return br - ar;
+    });
+    const winner = ranked[0];
+    const overruled = choices.find((c) => c.id !== winner.id);
+    last = {
+      members: choices, disagree: true, winner: winner.id, overruled: overruled.id, outcome: winner.reaction,
+      overruleLine: `${winner.label} overrules ${overruled.label}.`,
+    };
+    return last;
+  }
+  return { update, get last() { return last; } };
+}

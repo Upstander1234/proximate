@@ -182,6 +182,9 @@ export const ALLOW_LIST = [
   "verifyFluidsPanel",            // IV fluid panel, review sentence and call3d wiring patch
   "verifyTestimony",               // witness and caller retelling rules, comparison and refusals (W237)
   "verifyTestimonyPanel",          // testimony panel, review sentence and call3d wiring patch (W237)
+  "verifyCivilianReactions",       // civilian help, panic, interference and refusal from call state (W139)
+  "verifyBystanderJobs",           // bystander jobs: light, fire crew, fluid bag, medicines (W301)
+  "verifyDialogueFactGuard",       // dialogue guard: no invented history, diagnosis, readings, family or findings (W073)
   "verifySmallFixes",              // small first-call fixes: speed readout, home address, partner drive (W007, W018, W019)
   "verifySmallFixes2",             // small first-call fixes: menu close, mouse recapture, patient aim, bins, floor (W005, W004, W003, W015, W016)
   "verifySmallFixes3",             // small first-call fixes: stutter, kit bags, first-call hints (W006, W017, W008)

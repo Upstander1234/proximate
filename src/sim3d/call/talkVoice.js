@@ -8,6 +8,7 @@ import { loadBrowserModel } from "../../dialogue/conversation/providers.js";
 import { spokenPart, voiceFor, FILLERS, STOCK } from "../../dialogue/voice/lines.js";
 import { createSpeaker } from "../../dialogue/voice/speaker.js";
 import { nightTalkManner } from "./nightDoor.js";
+import { truthfulLine, contextFromSheet } from "../../dialogue/dialogueFactGuard.js";
 
 /**
  * output, onLine, onSpeak: passed to the speaker (dialogue/voice/speaker.js): where the voices
@@ -29,9 +30,13 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
   function say(list, { toBystander = false } = {}) {
     const who = toBystander ? "bystander" : "patient";
     const d = distanceTo(who);
+    const guardCtx = contextFromSheet(sheet(toBystander), { state: runtime.state, vitals: runtime.vitals, recent: recent.join(" ") });
     for (const h of list) {
-      const text = spokenPart(h.say);
-      if (!text) continue;
+      const rawText = spokenPart(h.say);
+      if (!rawText) continue;
+      // W073: a scripted line may not state a fact this call is not holding.
+      const checked = truthfulLine(rawText, guardCtx);
+      const text = checked.ok ? checked.text : "I'm not sure.";
       // [G] inverse distance from arm's length, never silent in the same room
       const tone = toneManner[who];
       const manner = toBystander

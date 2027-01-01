@@ -513,8 +513,22 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
 // ---- the bystander -------------------------------------------------------------------------
 
 /** worry 0..1 raises the hands to the face; speaking 0..1 gestures; turning steps in place. */
-export function bystanderPose({ t = 0, worry = 0, speaking = 0 }) {
+export function bystanderPose({ t = 0, worry = 0, speaking = 0, action = null }) {
+  // W139: working the patient (compressions, pressure) is a kneeling action, not an idle stand.
+  if (action === "compress" || action === "holdPressure") {
+    const p = kneelPose(1, t);
+    const push = action === "compress" ? 0.12 * Math.sin(t * 6.5) : 0.03 * Math.sin(t * 2.2);
+    add(p, "Spine", 0.12 + push, 0, 0);
+    for (const s of ["L", "R"]) hand(p, s, [0.08, 0.5, 0.35], 0.9);
+    return p;
+  }
   const p = basePose("stand");
+  if (action === "hold") {
+    // W301: holding a light or a fluid bag up where the crew need it.
+    for (const s of ["L", "R"]) hand(p, s, [0.05, 0.62 + 0.02 * Math.sin(t * 1.8), 0.22], 0.95);
+    add(p, "Spine", 0.04, 0, 0);
+    return p;
+  }
   // Weight from one foot to the other, with a settle every few seconds: the feet stay put.
   const shift = Math.tanh(3 * Math.sin(t * 0.55)) * 0.035;
   p.hips[0] = shift;

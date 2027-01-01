@@ -53,6 +53,7 @@ import { bucketForEmotionalState } from "./emotionalState.js";
 import { autoDownloadModel } from "./modelImport.js";
 import { buildCharacterBrain } from "./characterBrain.js";
 import { validateReply } from "./replyValidation.js";
+import { truthfulLine } from "./dialogueFactGuard.js";
 import { MODEL_ID, MODEL_DOWNLOAD_MB, resolveModel, loadEngine, onModelProgress, noThinking, modelChosen } from "./localEngine.js";
 
 export class DeterministicProvider {
@@ -166,6 +167,10 @@ function classifyLoadError(e) {
 function assertValidReply(text, event, ctx, provider) {
   const check = validateReply(text, { sex: ctx?.patient?.sex, playerText: event.text, eventType: event.type, speaker: event.speaker });
   if (!check.ok) throw new Error(`${provider}: ${check.reason} reply rejected`);
+  // W073: no invented history, diagnosis, reading, family or finding beyond held state.
+  const truth = truthfulLine(text, { patient: ctx?.patient, recent: ctx?.recentEvents, restate: event.restate,
+    facts: event.facts, question: event.text });
+  if (!truth.ok) throw new Error(`${provider}: unheld ${truth.violations[0].category} ${truth.violations[0].term} reply rejected`);
 }
 
 // A short, bounded system prompt built from the SAME structured context
