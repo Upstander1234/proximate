@@ -17,6 +17,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          p = '.transfer/chunk_00'
+          b = bytearray(open(p, 'rb').read())
+          assert len(b) == 5250 and b[1914] == 0xC7
+          b[1914] = 0xB3
+          open(p, 'wb').write(b)
+          PY
           cat .transfer/chunk_* | gunzip > /tmp/patch.diff
           git apply --whitespace=nowarn /tmp/patch.diff
           rm -rf .transfer
