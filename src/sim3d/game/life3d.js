@@ -56,6 +56,8 @@ import {
   reviewIfShiftOver, dueReview, reviewRead,
 } from "../life/lifeWorld.js";
 import { createLifeHud, createStoryPanel, createTripPanel } from "../life/lifeHud.js";
+import { travelPlan, travelPose, travelLabel } from "../life/travel3d.js";
+import { createTravelView } from "../life/travelView.js";
 import { furnishApartment } from "../life/apartmentFitOut.js";
 import { createApartmentLife } from "../life/apartmentLife.js";
 import { lifeLook, withLook3d } from "../life/lifeLook.js";
@@ -145,21 +147,59 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
 
   // Stand at a place: at home, inside by the door; anywhere else, at its street spot
   // facing the building.
-  function standAt(placeId) {
+  function standSpot(placeId) {
     const p = places.get(placeId);
-    if (placeId === "home" || p?.building === homeId) {
-      const at = homeRoom.local.spawn ?? { x: homeRoom.local.X - 1.5, z: 0, yaw: -Math.PI / 2 };
-      const w = homeRoom.toW(at.x, at.z);
-      foot.enter({ x: w.x, z: w.y }, homeRoom.rotY + at.yaw);
-      return;
-    }
+    const home = placeId === "home" || p?.building === homeId;
     const d = index.door(placeId) ?? index.door("home");
     const f = p?.building ? index.frames.get(p.building) : null;
-    const yaw = f ? Math.atan2(f.pos.x - d.x, f.pos.y - d.y) : 0;
-    foot.enter({ x: d.x, z: d.y }, yaw);
-    world.chunks.load(d.x, d.y);
+    const ox = f && d ? d.x - f.pos.x : 0, oz = f && d ? d.y - f.pos.y : 1;
+    const ol = Math.hypot(ox, oz) || 1;
+    if (home) {
+      const at = homeRoom.local.spawn ?? { x: homeRoom.local.X - 1.5, z: 0, yaw: -Math.PI / 2 };
+      const w = homeRoom.toW(at.x, at.z);
+      return { home: true, x: w.x, z: w.y, yaw: homeRoom.rotY + at.yaw, doorX: d?.x ?? w.x, doorZ: d?.y ?? w.y, outward: { x: ox / ol, z: oz / ol } };
+    }
+    const yaw = f && d ? Math.atan2(f.pos.x - d.x, f.pos.y - d.y) : 0;
+    return { home: false, x: d.x, z: d.y, yaw, doorX: d.x, doorZ: d.y, outward: { x: ox / ol, z: oz / ol } };
+  }
+  function standAt(placeId) {
+    const s = standSpot(placeId);
+    foot.enter({ x: s.x, z: s.z }, s.yaw);
+    if (!s.home) world.chunks.load(s.x, s.z);
   }
   standAt(places.get(g.life.location)?.away ? "home" : g.life.location);
+
+  // A visible, short move between places: approach the destination at walking or driving speed.
+  let travel = null;
+  const travelView = createTravelView({ onSkip: () => finishTravel() });
+  function finishTravel() {
+    if (!travel) return;
+    const to = travel.to;
+    travel = null;
+    travelView.hide();
+    standAt(to);
+  }
+  function startTravel(toId, fromId, mode = "walk") {
+    const to = places.get(toId)?.away ? "home" : toId;
+    const s = standSpot(to);
+    const plan = travelPlan({ mode, door: { x: s.doorX, z: s.doorZ }, outward: s.outward });
+    if (!s.home) world.chunks.load(s.doorX, s.doorZ);
+    travel = { to, plan, elapsed: 0, chunkT: 0, mode };
+    foot.enter({ x: plan.startX, z: plan.startZ }, plan.yaw);
+    foot.pitch = -0.04; foot.aim();
+    travelView.show({ from: places.get(fromId)?.display ?? "", to: places.get(to)?.display ?? "", label: travelLabel(mode) });
+  }
+  function updateTravel(dt) {
+    if (!travel) return;
+    travel.elapsed += dt;
+    const p = travelPose(travel.plan, travel.elapsed);
+    const ground = world.groundAt(p.x, p.z, 1) ?? world.pavementAt(p.x, p.z) ?? 0;
+    foot.camera.position.set(p.x, ground + foot.eyeM + 0.05, p.z);
+    foot.yaw = p.yaw; foot.aim();
+    travelView.update(p.u);
+    if (travel.elapsed - travel.chunkT > 0.25) { travel.chunkT = travel.elapsed; world.chunks.load(p.x, p.z); }
+    if (p.done) finishTravel();
+  }
 
   const hud = createLifeHud();
   const story = createStoryPanel({ onOpen: () => clock.pause(), onClose: () => clock.resume() });
@@ -264,9 +304,10 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   let tripBase = null;
   const trips = createTripPanel({
     pick: (id, mode) => {
+      const from = g.life.location;
       const next = takeTrip(tripBase, id, mode);
       if (next.life.location !== id) return;
-      set(next); standAt(id);
+      set(next); startTravel(id, from, mode);
     },
   });
   function openTrips() {
@@ -295,10 +336,11 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   }
   // Keys: the ring on Q (Tab for your own), F for street doors.
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable);
-  bindRingKeys({ signal: ac.signal, menu, open: (self) => openRing(self), blocked: () => away || story.open || pause.open || trips.open });
+  bindRingKeys({ signal: ac.signal, menu, open: (self) => openRing(self), blocked: () => away || story.open || pause.open || trips.open || !!travel });
   on("keydown", (e) => {
-    if (e.code === "KeyP" && !e.repeat && !story.open && !pause.open && !trips.open && !calling) openScreen("phone");
-    if (e.code === "KeyF" && !e.repeat && !away && !story.open && !pause.open && !trips.open) {
+    if (travel && !e.repeat && !pause.open && !story.open) { e.preventDefault(); e.stopImmediatePropagation(); finishTravel(); return; }
+    if (e.code === "KeyP" && !e.repeat && !story.open && !pause.open && !trips.open && !calling && !travel) openScreen("phone");
+    if (e.code === "KeyF" && !e.repeat && !away && !story.open && !pause.open && !trips.open && !travel) {
       const d = world.doors.nearest(foot.position.x, foot.position.z);
       if (d && !world.doors.set(d.name, !world.doors.isOpen(d.name), foot.position)) say("You are standing in the doorway.");
     }
@@ -334,7 +376,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const minimap = createMinimap(world.roads);
   // Phones and tablets (../ui/touchControls.js).
   const openMenu = (self) => { if (menu.isOpen) menu.close(); else if (!openRing(self, { held: false })) say("Nothing there to use."); };
-  const inputContext = () => ({ blocked: away || pause.open || story.open || trips.open || calling, ring: menu.isOpen, onFoot: true });
+  const inputContext = () => ({ blocked: away || pause.open || story.open || trips.open || calling || !!travel, ring: menu.isOpen, onFoot: true });
   const inputActions = { use: () => openMenu(false), self: () => openMenu(true) };
   // A game controller (../ui/gamepad.js).
   const padUi = createGamepadControls({ context: inputContext, actions: inputActions, ring: menu,
@@ -385,6 +427,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if (audio && hushed !== (pause.open || calling || away)) { hushed = pause.open || calling || away; if (hushed) audio.suspend(); else audio.resume(); }
     if (away) { bodycam.off(); return; }
     if (pause.open || story.open || trips.open || calling) { scene.render(); return; }
+    if (travel) { updateTravel(Math.min(0.1, dtReal)); scene.render(); return; }
     const n = clock.advance(dtReal);
     if (n) foot.update(n / 60);
     third.update(n / 60);
@@ -445,7 +488,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     engine.stopRenderLoop();
     try { onSave(g); } catch { /* the caller's store may be gone */ }
     restoreGeo();
-    try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); foot.dispose(); bodycam.dispose(); } catch { /* already gone */ }
+    try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); travelView.dispose(); foot.dispose(); bodycam.dispose(); } catch { /* already gone */ }
     try { placePeople.dispose(); ambient?.dispose(); rail?.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
     scene.dispose();
     engine.dispose();
@@ -455,9 +498,9 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   function resume(next) {
     const before = g.life.location;
     if (next?.life) g = next;
-    if (g.life.location !== before) standAt(places.get(g.life.location)?.away ? "home" : g.life.location);
     calling = false;
     away = false;
+    if (g.life.location !== before) startTravel(g.life.location, before, "walk");
   }
   return { engine, scene, dispose, resume, openScreen, sync: (next) => { if (next?.life) g = next; }, get g() { return g; } };
 }

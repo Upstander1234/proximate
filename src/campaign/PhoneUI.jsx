@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { installedApps, PHONE_APPS } from "./phoneApps.js";
 import { phoneOf, replyText, ignoreText, markPhoneRead } from "./content/phone.js";
-import { digitalOf, communicationHistory } from "./content/digital.js";
+import { digitalOf } from "./content/digital.js";
 import { datingOf } from "./content/dating.js";
 import { installApp, setAppNotifications, STORAGE_LIMIT } from "./content/digital.js";
-import { JOBS, LOCATIONS, COURSES, PATHS, RENT, arrearsOf, classesOf, nextClass, dateText, dayName, clock, displayDay, usd } from "./life.js";
+import { JOBS, COURSES, PATHS, RENT, arrearsOf, classesOf, nextClass, dateText, dayName, clock, displayDay, usd } from "./life.js";
 import { newsHeadlines } from "./content/economy.js";
 import { C, MONO } from "../theme.js";
 import { SCREEN_KEYS } from "./PhoneUIScreens.js";
+import { CrewThread, MailScreen, MapsScreen, PhoneScreen, VideoScreen, BackupScreen, FitnessScreen, CameraScreen, NotesScreen } from "./PhoneScreens.jsx";
 
 const S = { fill: "none", stroke: "#fff", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
 const ICON_GLYPHS = {
@@ -28,6 +29,7 @@ const ICON_GLYPHS = {
   backup: <g {...S}><path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5 4.5 4.5 0 0 1 17 18z" /><path d="M12 16v-5M9.5 13l2.5-2.5 2.5 2.5" /></g>,
   news: <g {...S}><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h8M8 16h5" /></g>,
   fitness: <path {...S} d="M3 12h4l2-5 3 10 2-5h7" />,
+  notes: <g {...S}><path d="M6 4h9l3 3v13H6z" /><path d="M9 10h6M9 14h6M9 17h4" /></g>,
 };
 
 // Rounded-square app tile: gradient from the app color, white glyph.
@@ -45,8 +47,6 @@ function ClassCard({ life }) {
     </div>
   );
 }
-// Apps with nothing built behind them yet stay off the home screen and the store.
-const PLACEHOLDER_APPS = new Set(["video", "backup", "fitness", "camera"]);
 function AppTile({ app, size = 52 }) {
   const color = app.color || "#888";
   const Glyph = ICON_GLYPHS[app.id] || ICON_GLYPHS.phone;
@@ -109,7 +109,7 @@ function StatusBar({ hour, batteryLevel = 85, signalBars = 4 }) {
 }
 // eslint-disable-next-line no-unused-vars
 function HomeScreen({ g, _set, onNavigate, screenWidth, _onOpenPanel }) {
-  const apps = useMemo(() => installedApps(g).filter((a) => !PLACEHOLDER_APPS.has(a.id)), [g]);
+  const apps = useMemo(() => installedApps(g), [g]);
   const phone = phoneOf(g);
   const unreadCount = phone.inbox.filter((m) => m.unread).length;
 
@@ -131,7 +131,7 @@ function HomeScreen({ g, _set, onNavigate, screenWidth, _onOpenPanel }) {
 function StoreScreen({ g, set, onNavigate, _onBack, screenWidth }) {
   const digital = digitalOf(g);
   const usedStorage = digital.apps.reduce((total, app) => total + (app.storage || 0), 0);
-  const downloadableApps = PHONE_APPS.filter((a) => !a.preinstalled && !PLACEHOLDER_APPS.has(a.id));
+  const downloadableApps = PHONE_APPS.filter((a) => !a.preinstalled);
 
   const handleInstall = (appId) => {
     const result = installApp(g, appId);
@@ -180,8 +180,9 @@ function MessagesScreen({ g, set, _onNavigate, _onBack, _screenWidth }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden", padding: "8px 12px" }}>
+      <CrewThread g={g} />
       {messages.length === 0 ? (
-        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: C.dim, fontSize: 14 }}>No messages.</div>
+        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: C.dim, fontSize: 14 }}>No new messages.</div>
       ) : (
         <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
           {messages.map((message) => (
@@ -204,38 +205,6 @@ function MessagesScreen({ g, set, _onNavigate, _onBack, _screenWidth }) {
       {messages.some((m) => m.unread) && (
         <button type="button" onClick={() => set(() => markPhoneRead(g))} style={{ marginTop: 12, padding: "10px", borderRadius: 8, fontSize: 12, fontWeight: 600, fontFamily: MONO, cursor: "pointer", background: C.blue, color: "#fff", border: "none" }}>Mark all read</button>
       )}
-    </div>
-  );
-}
-
-// eslint-disable-next-line no-unused-vars
-function PhoneScreen({ g, _onNavigate, _onBack, _screenWidth }) {
-  const phone = phoneOf(g);
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "auto", padding: "12px 16px" }}>
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontWeight: 600, fontSize: 16, color: "#fff", marginBottom: 8 }}>Contacts</div>
-        {phone.contacts.length === 0 ? (
-          <div style={{ color: C.dim, fontSize: 13 }}>No contacts.</div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {phone.contacts.map((contact) => (
-              <div key={contact.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 12px", background: "rgba(255,255,255,0.05)", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)" }}>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 13, color: "#fff" }}>{contact.name}</div>
-                  <div style={{ fontFamily: MONO, fontSize: 10, color: C.dim }}>{contact.relationship} · closeness {contact.closeness}</div>
-                </div>
-                <div style={{ fontFamily: MONO, fontSize: 10, color: C.faint }}>Last: day {contact.lastContactDay}</div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-      <div>
-        <div style={{ fontWeight: 600, fontSize: 16, color: "#fff", marginBottom: 8 }}>Recent calls</div>
-        <div style={{ color: C.dim, fontSize: 13 }}>Call history not available in this view.</div>
-      </div>
     </div>
   );
 }
@@ -345,30 +314,6 @@ function SocialScreen({ g, _onNavigate, _onBack, _screenWidth }) {
 }
 
 // eslint-disable-next-line no-unused-vars
-function MailScreen({ g, _onNavigate, _onBack, _screenWidth }) {
-  const history = communicationHistory(g);
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "auto", padding: "12px 16px" }}>
-      {history.length === 0 ? (
-        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: C.dim, fontSize: 14 }}>Nothing here yet.</div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {history.slice(-20).reverse().map((message, index) => (
-            <div key={index} style={{ padding: "12px", background: "rgba(255,255,255,0.05)", borderRadius: 10, border: "1px solid rgba(255,255,255,0.1)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                <span style={{ fontWeight: 600, fontSize: 12, color: C.hr }}>{message.kind.toUpperCase()}</span>
-                <span style={{ fontFamily: MONO, fontSize: 10, color: C.dim }}>Day {message.day}</span>
-              </div>
-              <div style={{ color: "#fff", fontSize: 13, lineHeight: 1.4 }}>{message.text}</div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-// eslint-disable-next-line no-unused-vars
 function CalendarScreen({ g, _onNavigate, _onBack, _screenWidth }) {
   const life = g.life;
   const jobs = life.jobs || [];
@@ -413,23 +358,6 @@ function CalendarScreen({ g, _onNavigate, _onBack, _screenWidth }) {
 }
 
 // eslint-disable-next-line no-unused-vars
-function MapsScreen({ g, _onNavigate, _onBack, _screenWidth, onOpenPanel }) {
-  const life = g.life;
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "auto", padding: "12px 16px" }}>
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontWeight: 600, fontSize: 16, color: "#fff", marginBottom: 4 }}>Current location</div>
-        <div style={{ fontFamily: MONO, fontSize: 12, color: C.dim }}>{LOCATIONS[life.location]?.name || life.location}</div>
-      </div>
-      <button type="button" onClick={() => onOpenPanel?.("town")} style={{ padding: "14px", borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: MONO, cursor: "pointer", background: C.blue, color: "#fff", border: "none", marginBottom: 16 }}>Open town map</button>
-      <div style={{ fontWeight: 600, fontSize: 14, color: "#fff", marginBottom: 8 }}>Saved places</div>
-      <div style={{ color: C.dim, fontSize: 13 }}>No saved places yet.</div>
-    </div>
-  );
-}
-
-// eslint-disable-next-line no-unused-vars
 function MarketScreen({ g, _onNavigate, _onBack, _screenWidth }) {
   const digital = digitalOf(g);
 
@@ -453,15 +381,6 @@ function MarketScreen({ g, _onNavigate, _onBack, _screenWidth }) {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-// eslint-disable-next-line no-unused-vars
-function VideoScreen({ g, _onNavigate, _onBack, _screenWidth }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "auto", padding: "12px 16px" }}>
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: C.dim, fontSize: 14 }}>Nothing here yet.</div>
     </div>
   );
 }
@@ -514,37 +433,10 @@ function StudyScreen({ g, _onNavigate, _onBack, _screenWidth }) {
 }
 
 // eslint-disable-next-line no-unused-vars
-function BackupScreen({ g, _onNavigate, _onBack, _screenWidth }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "auto", padding: "12px 16px" }}>
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: C.dim, fontSize: 14 }}>Nothing here yet.</div>
-    </div>
-  );
-}
-
-// eslint-disable-next-line no-unused-vars
 function NewsScreen({ g, _onNavigate, _onBack, _screenWidth }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "auto", padding: "12px 16px", gap: 8 }}>
       {newsHeadlines(g).map((line) => <div key={line} style={{ padding: 12, background: "rgba(255,255,255,0.05)", borderRadius: 10, color: "#fff", fontSize: 13 }}>{line}</div>)}
-    </div>
-  );
-}
-
-// eslint-disable-next-line no-unused-vars
-function FitnessScreen({ g, _onNavigate, _onBack, _screenWidth }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "auto", padding: "12px 16px" }}>
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: C.dim, fontSize: 14 }}>Nothing here yet.</div>
-    </div>
-  );
-}
-
-// eslint-disable-next-line no-unused-vars
-function CameraScreen({ g, _onNavigate, _onBack, _screenWidth }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "auto", padding: "12px 16px" }}>
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: C.dim, fontSize: 14 }}>Nothing here yet.</div>
     </div>
   );
 }
@@ -569,6 +461,7 @@ const SCREENS = {
   news: NewsScreen,
   fitness: FitnessScreen,
   camera: CameraScreen,
+  notes: NotesScreen,
 };
 
 for (const key of SCREEN_KEYS) {

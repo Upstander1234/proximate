@@ -19,4 +19,5 @@ export const SCREEN_KEYS = [
   "news",
   "fitness",
   "camera",
+  "notes",
 ];

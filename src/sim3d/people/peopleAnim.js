@@ -5,6 +5,7 @@ import { WALK_CYCLE_M } from "./clipPose.js";
 import { Vector3, Matrix, Ray, Quaternion } from "@babylonjs/core";
 import { bodyState, patientPose, bystanderPose, basePose } from "./pose.js";
 import { createLimpState, observeLimp, limpPose } from "./limp.js";
+import { dragLimpWeight } from "../call/dragPose.js";
 import { leanPose } from "./sitLean.js";
 import { sharedLensWeather } from "../render/lensWeather.js";
 import { positionForPosture } from "../../call/position.js";
@@ -170,7 +171,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
    * @param {object} pres  the runtime's presentation values
    * @param {object} o     { rt: patient runtime, foot, mover, sceneUi }
    */
-  function update(pres, dt, { rt, foot, mover, sceneUi: ui } = {}) {
+  function update(pres, dt, { rt, foot, mover, sceneUi: ui, drag = null } = {}) {
     if (!rt || !(dt > 0)) return;
     t += dt;
     listen(ui);
@@ -209,7 +210,8 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
       const m = r.computeWorldMatrix(true);
       const fw = Vector3.TransformNormal(new Vector3(0, 0, -1), m), at = r.getAbsolutePosition();
       observeLimp(limp, { x: at.x, y: at.y, z: at.z, yaw: Math.atan2(fw.x, fw.z), posture }, dt);
-      limpPose(pose, limp, { out: levels.out, posture });
+      if (drag) limpPose(pose, limp, { out: dragLimpWeight(levels.out, drag), posture });
+      else limpPose(pose, limp, { out: levels.out, posture });
     }
     // A patient breathing out close to the responder fogs the body camera lens.
     sharedLensWeather.setBreath(eye && Vector3.Distance(eye, ptHead) < 1.4 ? clamp(pres.chest ?? 0, 0, 1) : 0);

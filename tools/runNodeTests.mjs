@@ -291,6 +291,10 @@ export const ALLOW_LIST = [
   "verifyShiftCalls",               // 3D shift calls reuse dispatch population, hour, place and weather rules
   "verifyRadioClaims",               // crew radio claims read the words and check scene state through W073
   "verifyBodyPlacement",             // walk-up and generic call house share one body placement rule
+  // Phone content, visible story travel and the heat stroke PATROL officer and drag.
+  "verifyPhoneContent",              // phone contacts, crew thread, notes, mail, video, backup, fitness, camera and maps
+  "verifyTravelTransition",          // visible walking or driving move between story places, with a skip
+  "verifyPatrolDrag",                // PATROL walks up and kneels; drag grips with hands and slides the patient
 ];
 
 function parseArgs(argv) {
