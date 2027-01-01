@@ -20,7 +20,8 @@ import { DOSE_MG } from "../interact/epi.js";
 const ED_DRUG = /viagra|sildenafil|cialis|tadalafil|levitra|vardenafil|avanafil|erectile|\bED (meds?|pills?|drugs?)\b/i;
 import { interview } from "./interview.js";
 import { reassuresPatient } from "./refusal.js";
-import { orientationAsked, orientationAnswer } from "./refusalForm.js";
+import { orientationAsked } from "./refusalForm.js";
+import { patientArchetypeFor, shapePatientAnswer, patientCooperation, patientOrientationAnswer, patientPainBehavior } from "../../call/patientPersonality.js";
 import { hasPulse } from "../equipment/monitorLogic.js";
 import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
 import { rollMistake, wrongNumber } from "./npcMistake.js";
@@ -55,6 +56,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     key: `${runtime.scenario.key}:${seed}`, now: () => now(),
   });
   const sleepy = createSleepyPatient({ rng });
+  const patientStyle = patientArchetypeFor(runtime.scenario.key, seed);
   const face = createPatientFace();
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
@@ -421,6 +423,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     if (r.wet) bits.push("The alcohol is still wet.");
     if (r.flinch > 0.45) bits.push(`${Subj} pull${pr.plural ? "" : "s"} ${poss} hand back.`);
     else if (r.pain > 0.5) bits.push(`${Subj} wince${pr.plural ? "" : "s"}.`);
+    if (r.pain > 0.2 || r.flinch > 0.2) bits.push(`${Subj} ${patientPainBehavior(patientStyle)}`);
     note(bits.join(" "));
   }
   /** The meter has finished counting. This is the one place a glucose gets charted in 3D. */
@@ -711,7 +714,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     const facts = { name: runtime.state.patientName, hour: runtime.hour };
     const placeOrTime = oriented.filter((id) => id === "place" || id === "time");
     let heard = placeOrTime.length && placeOrTime.length === oriented.length
-      ? placeOrTime.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }))
+      ? placeOrTime.map((id) => ({ say: `PATIENT: ${patientOrientationAnswer(id, facts, patientStyle)}` }))
       : interview(runtime.state, runtime.vitals, q, runtime.scenario,
         { toBystander, reassured: runtime.family ? runtime.family.reassured : 1 });
     // W144: a caller can repeat the patient's age wrongly. It is a wrong number from the age they
@@ -738,7 +741,9 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       }
     }
     // Nothing the patient themselves said (the script had no line for it): they answer the plain question.
-    if (oriented.length && !heard.some((h) => h.say?.startsWith("PATIENT:"))) heard = oriented.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }));
+    if (oriented.length && !heard.some((h) => h.say?.startsWith("PATIENT:"))) heard = oriented.map((id) => ({ say: `PATIENT: ${patientOrientationAnswer(id, facts, patientStyle)}` }));
+    if (!toBystander) heard = heard.map((h) => (h.say?.startsWith("PATIENT:")
+      ? { ...h, say: shapePatientAnswer(h.say, patientStyle, { pain: /\b(pain|hurt|sore)\b/i.test(q) }) } : h));
     // A line that was not a history question gets taken in, not met with "I don't know".
     if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${(runtime.scenario.staging.bystander?.label ?? "caller").toUpperCase()}: ${ack}` }];
     // Within a wake window a drowsy patient can lose the rest of an answer. The full line is kept
@@ -790,7 +795,9 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   }
   function toldToOpen(awake) {
     note(`YOU: "Open your mouth and lift your tongue for me."`);
-    note(awake ? `${Subj} open${pr.plural ? "" : "s"} ${poss} mouth and lift${pr.plural ? "" : "s"} ${poss} tongue.` : `${Subj} do${pr.plural ? "" : "es"} not respond.`);
+    if (!awake) { note(`${Subj} do${pr.plural ? "" : "es"} not respond.`); return; }
+    const coop = patientCooperation(patientStyle, { action: "open" });
+    note(`${Subj} ${coop.line}`);
   }
   function nitroSprayed({ what, mg, shaken }) {
     if (what === "dry") { note("The button goes down and nothing comes out."); return; }
@@ -811,7 +818,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   const tablets = createLedger();
   function tabletsInMouth(t, awake) {
     const what = t.count === 1 ? "tablet" : `${t.count} tablets`;
-    if (awake) { face.trigger("relief", now()); note(`${Subj} take${pr.plural ? "" : "s"} the ${what} in ${poss} mouth.`); return; }
+    if (awake) { face.trigger("relief", now()); note(`${Subj} ${patientCooperation(patientStyle, { action: "tablets" }).line}`); return; }
     // Not awake: nothing is swallowed, so nothing is given.
     note(`The ${what} sit${t.count === 1 ? "s" : ""} in ${poss} mouth. ${Subj} do${pr.plural ? "" : "es"} not swallow.`);
     for (const [drug, mg] of Object.entries(t.mg)) record("dose", { id: "tablets", name: drug, mg, count: t.count, held: true });

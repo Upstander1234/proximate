@@ -15,19 +15,19 @@ export const ROLE_PREVALENCE = [["layperson", 0.80], ["firstAid", 0.14], ["nurse
 export const ROLE_IDS = ROLE_PREVALENCE.map(([id]) => id);
 
 export const ROLE_TRAITS = {
-  layperson: { id: "layperson", title: "layperson", startPanic: 0.55, workingRelief: 0.85, detail: false, offer: null, insist: null },
+  layperson: { id: "layperson", title: "layperson", skill: "lay", startPanic: 0.55, workingRelief: 0.85, detail: false, offer: null, insist: null },
   firstAid: {
-    id: "firstAid", title: "first-aid trained", startPanic: 0.45, workingRelief: 0.78, detail: false,
+    id: "firstAid", title: "first-aid trained", skill: "trained", startPanic: 0.45, workingRelief: 0.78, detail: false,
     offer: "I'm certified in first aid and CPR. Can I help?",
     insist: "I know first aid and CPR. Please, let me help.",
   },
   nurse: {
-    id: "nurse", title: "nurse", startPanic: 0.35, workingRelief: 0.65, detail: true,
+    id: "nurse", title: "nurse", skill: "clinical", startPanic: 0.35, workingRelief: 0.65, detail: true,
     offer: "I'm a nurse. Tell me what you need.",
     insist: "I'm a nurse. Let me help.",
   },
   medic: {
-    id: "medic", title: "off-duty medic", startPanic: 0.30, workingRelief: 0.60, detail: true,
+    id: "medic", title: "off-duty medic", skill: "clinical", startPanic: 0.30, workingRelief: 0.60, detail: true,
     offer: "I'm an EMT, off duty. Tell me what you need.",
     insist: "I'm off duty, but I know what I'm doing. Let me help.",
   },
