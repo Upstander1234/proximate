@@ -480,7 +480,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Cool and dress a burn, remove rings and watches before swelling.
 - Traction splint for a broken thigh, pelvic binder at the right height.
 - Sling and swathe, roll bandage, and a pressure dressing over a packed wound.
-- Steady an object stuck in a wound without pulling it out.
 - Wrap, bag and cool a severed part and label it with the time.
 - Childbirth with the delivery kit: support the head, check the cord, dry and warm the baby, clamp and cut, deliver the placenta, score the newborn at one and five minutes.
 - Fit a mechanical CPR device without long pauses.
@@ -585,7 +584,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Record what you checked and did not find, not only what you found.
 - Attach the printed heart tracing and a picture of the medicine bottles.
 - Separate reports for a vehicle bump, lost or broken equipment and a complaint.
-- An unfinished chart that follows you to the next call.
 
 ### City and time
 
@@ -623,7 +621,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Ride along as a student who watches and carries bags before you may touch a patient.
 - Practice vitals on classmates, who have their own numbers.
 - Practical exam stations with an examiner who says nothing and marks you.
-- A call to someone you know from class, work or your street.
 - Friends and family who text about your shift and notice when you are worn out.
 
 ### Zero-To-Hero branch: firefighting

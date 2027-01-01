@@ -93,6 +93,7 @@ function sentence(e, pr) {
       if (e.id === "epiAuto") return "You fired the epinephrine auto-injector into your own thumb.";
       if (e.id === "nitro") return e.how === "self" ? "You sprayed nitroglycerin back at yourself." : e.how === "lips" ? `A spray of nitroglycerin wet ${poss} closed lips.` : "A spray of nitroglycerin missed the mouth.";
       return e.how === "air" ? "A naloxone spray went off in the air and was wasted." : `The naloxone spray ran down ${poss} face and was wasted.`;
+    case "known": return e.text ?? "";
     case "finding": {
       const what = e.what ?? "", text = e.text ?? "";
       if (!text) return "";
@@ -126,6 +127,8 @@ function sentence(e, pr) {
       if (e.id === "splint") return `You splinted ${poss} ${e.site ?? "limb"}.`;
       if (e.id === "ice") return `You put a cold pack on ${poss} ${e.site ?? "ankle"}.`;
       if (e.id === "pack") return `You packed the wound on ${poss} ${SITE_NAME[e.site] ?? "body"} and held pressure on it.`;
+      if (e.id === "impaled") return `You steadied the object in ${poss} ${SITE_NAME[e.site] ?? "body"} wound and padded around it.`;
+      if (e.id === "impaledPull") return `You started to pull the object out of ${poss} ${SITE_NAME[e.site] ?? "body"} wound, then stopped. It stays in place.`;
       if (e.id === "gluc") return e.error ? "The sugar meter showed an error." : `You checked ${poss} blood sugar: ${e.mgdl} mg/dL.`;
       if (e.id === "headTilt") return `You tipped ${poss} head back and lifted the chin.`;
       if (e.id === "jawThrust") return "You pushed the jaw forward to open the airway.";

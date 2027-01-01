@@ -222,6 +222,10 @@ export const ALLOW_LIST = [
   "verifySupervisor",                 // supervisor ride-along, signed evaluation and shift screens
   "verifyTreatmentRefusal",           // one refused treatment while the rest proceed normally
   "verifyRigCleaning",                // real used and missing stock, cleaning gate and dirty note
+  // W334, W251, W363: unfinished chart, impaled object, known patient.
+  "verifyUnfinishedChart",             // unfinished chart draft follows to the next call
+  "verifyImpaledObject",               // steady and pad around an impaled object, never pull it out
+  "verifyKnownPatient",                // patient recognises the player from class, work or the street
 ];
 
 function parseArgs(argv) {

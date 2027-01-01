@@ -9,6 +9,8 @@ import { reviewLines, shiftLearningLines } from "../../education/learningPoints.
 import { dailySummary, dailyTimeText } from "../call/dailyCall.js";
 import { cleaningCleared, cleaningStatusLine } from "./rigCleaning.js";
 import { supervisorShiftEvaluation } from "../call/supervisor.js";
+import { loadDrafts, draftNotice } from "../call/unfinishedChart.js";
+import { openChartDraftEditor } from "../call/chartDraftEditor.js";
 
 export function createShiftPanel({ mount = document.body } = {}) {
   ensureLook();
@@ -50,6 +52,7 @@ export function createShiftPanel({ mount = document.body } = {}) {
     /** After a call: its grade, and the choice to run another or end the shift. */
     between(result, n, { onNext, onEnd, cleaning = null }) {
       const lines = [`${[result.title, result.complaint].filter(Boolean).join(", ")}`];
+      if (result.known?.line) lines.push("", result.known.line);
       // The story review carries no score, here either.
       if (result.review !== "story") {
         const r = rateCall(result);
@@ -63,6 +66,30 @@ export function createShiftPanel({ mount = document.body } = {}) {
       // A multi-patient scene brings its triage tags and transport order (mci/scene.js).
       if (result.mci?.lines?.length) lines.push("", "Triage and transport order at the scene:", ...result.mci.lines);
       let extra = null, afterOpen = null, recordCleaning = () => true;
+      const extras = el("div");
+      const openDrafts = loadDrafts();
+      if (openDrafts.length) {
+        const box = el("div");
+        box.dataset.openChart = "1";
+        box.style.cssText = `margin:0 0 14px;padding:10px 12px;border:1px solid ${INK.rule};border-radius:3px;background:${INK.panel}`;
+        const notice = el("div", "", draftNotice(openDrafts));
+        notice.dataset.openChartNotice = "";
+        notice.style.cssText = `margin:0 0 8px;font:13px/1.4 ${FONT.body};color:${INK.text}`;
+        const btn = el("button", "px-btn", "Finish the open chart");
+        btn.dataset.openChartAction = "open";
+        const refresh = () => {
+          const left = loadDrafts();
+          notice.textContent = left.length ? draftNotice(left) : "No chart is left open.";
+          btn.disabled = !left.length;
+        };
+        btn.onclick = () => {
+          const left = loadDrafts();
+          if (!left.length) { refresh(); return; }
+          openChartDraftEditor({ draft: left[0], mount, onClose: refresh });
+        };
+        box.append(notice, btn);
+        extras.append(box);
+      }
       if (cleaning?.tasks?.length) {
         const done = new Set();
         let handedDirty = false, dirtyNote = "";
@@ -104,7 +131,7 @@ export function createShiftPanel({ mount = document.body } = {}) {
           sync();
         };
         box.append(note, dirtyBtn);
-        extra = box;
+        extras.append(box);
         let sync = () => {};
         const ready = () => cleaningCleared({ done: [...done], handedDirty, note: dirtyNote });
         recordCleaning = () => {
@@ -123,6 +150,7 @@ export function createShiftPanel({ mount = document.body } = {}) {
           sync();
         };
       }
+      if (extras.children?.length) extra = extras;
       const next = () => { if (recordCleaning()) onNext(); };
       const end = () => { if (recordCleaning()) onEnd(); };
       open(`Call ${n} done`, lines, [["Next call", next, true, "next"], ["End shift", end, false, "end"]], extra, afterOpen);
