@@ -21,7 +21,7 @@ jobs:
           p = 'handoff-rough-mic-bays/patch-ab'
           s = open(p).read()
           needle = '@@ -50,13 +50,9 @@ export function gameMap'
-          hdr = 'diff --git a/src/sim3d/world/maps/gameMap.js\nindex d04ff5de..58fdee4a 100644\n--- a/src/sim3d/world/maps/gameMap.js\n+++ b/src/sim3d/world/maps/gameMap.js\n'
+          hdr = 'diff --git a/src/sim3d/world/maps/gameMap.js b/src/sim3d/world/maps/gameMap.js\nindex d04ff5de..58fdee4a 100644\n--- a/src/sim3d/world/maps/gameMap.js\n+++ b/src/sim3d/world/maps/gameMap.js\n'
           if hdr not in s:
               s = s.replace(needle, hdr + needle, 1)
           open(p, 'w').write(s)
