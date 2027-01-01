@@ -17,7 +17,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat .transfer/chunk_* | base64 -d | gunzip > /tmp/patch.diff
+          cat .transfer/chunk_* | gunzip > /tmp/patch.diff
           git apply --whitespace=nowarn /tmp/patch.diff
           rm -rf .transfer
           rm -f .github/workflows/apply-story3d.yml
