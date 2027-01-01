@@ -32,6 +32,7 @@ import { createCompressions } from "./compressions.js";
 import { createMechanicalCpr } from "./mechanicalCpr.js";
 import { createReassurance, isScared, ANSWER_CHOICES } from "./patientReassurance.js";
 import { createStrokeCheck } from "./strokeCheck.js";
+import { createToneState, saidAs } from "./micTone.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { bpGaugeSvg, createManualBpHands } from "../interact/manualBpHands.js";
 
@@ -44,6 +45,7 @@ const OXIMETER_ACQUIRE_S = 6;
 
 export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null }) {
   const { pr } = runtime.scenario;
+  const toneState = createToneState();
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
   const Poss = runtime.scenario.Poss;
@@ -584,20 +586,27 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     if (v.hr != null) measured.pr = { value: v.hr, at: t };
   }
 
-  /** A typed question, to the patient or to whoever is with them. */
-  function ask(text, { toBystander = false } = {}) {
+  /** A typed or spoken question to the patient or to whoever is with them, calm or shouted. */
+  function ask(text, { toBystander = false, tone = null } = {}) {
     const q = text.trim();
     if (!q) return [];
     const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    note(`YOU: "${esc(q)}"`);
+    const who = toBystander ? "bystander" : "patient";
+    const whoLabel = toBystander ? (runtime.scenario.staging.bystander?.label ?? "caller").toUpperCase() : "PATIENT";
+    const saidTone = toneState.hear(who, tone ?? toneState.tone);
+    talk?.setManner?.(who, saidTone.manner);
+    const canReact = toBystander ? !!runtime.scenario.staging.bystander : runtime.vitals._cons === "awake";
+    const reaction = canReact && saidTone.reaction ? [{ say: `${whoLabel}: "${saidTone.reaction}"` }] : [];
+    note(saidAs(saidTone.tone, esc(q)));
+    record("tone", { who, tone: saidTone.tone, manner: saidTone.mannerName, reaction: saidTone.reaction });
     if (/allerg/i.test(q)) askedAllergies = true;
     // Before nitroglycerin: the drugs that must not meet it. No call's history names one, so an
     // awake patient asked outright says no.
     if (ED_DRUG.test(q) && !toBystander) {
       askedEdDrugs = true;
       if (runtime.vitals._cons === "awake") {
-        const heard = [{ say: `PATIENT: "No, nothing like that."` }];
-        note(heard[0].say);
+        const heard = [{ say: `PATIENT: "No, nothing like that."` }, ...reaction];
+        for (const h of heard) note(esc(h.say));
         talk?.say(heard, { toBystander });
         return heard;
       }
@@ -635,12 +644,13 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     // A line that was not a history question gets taken in, not met with "I don't know".
     if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${(runtime.scenario.staging.bystander?.label ?? "caller").toUpperCase()}: ${ack}` }];
     const deliver = (list) => {
-      for (const h of list) {
+      const all = [...list, ...reaction];
+      for (const h of all) {
         if (/allerg/i.test(`${h.say ?? ""} ${h.find ?? ""}`)) askedAllergies = true;
         if (h.say) note(esc(h.say)); // a model's words are text, never markup
         if (h.find) record("finding", { what: `history:${h.find}`, text: h.find });
       }
-      talk?.say(list, { toBystander });
+      talk?.say(all, { toBystander });
     };
     const better = talk?.improve(q, heard, { toBystander });
     if (better) heard.pending = better.then(deliver);

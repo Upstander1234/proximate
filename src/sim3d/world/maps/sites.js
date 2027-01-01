@@ -10,6 +10,7 @@
 // (offset dy positive south), and a bay on the street it faces where an ambulance stops.
 // Apparatus counts are [G]; designations follow the US categories named beside them.
 import { regionDistrictAt } from "./region.js";
+import { bayFacingFootprint, isStation } from "../bayDoor.js";
 
 const FIRE = "Northwood Fire & EMS", PD = "Northwood PD", EMS = "Northwood Fire & EMS";
 
@@ -106,10 +107,12 @@ export function addSites(map) {
     const sx = q.includes("e") ? 1 : -1, sy = q.includes("n") ? 1 : -1;
     const w = b.footprint.w, d = b.footprint.d;
     const pos = { x: n.x + sx * (ROAD_CLEAR + w / 2), y: n.y + sy * (ROAD_CLEAR + d / 2) };
-    // The street door (the local +x wall, interiors.js) faces the north-south road, and the bay
-    // is on that street: turned half round when the site is east of the road.
+    // A station's bay (the local -x wall, interiors.js) opens on the north-south road: turn its
+    // footprint to that face. The street door is moved by doors.js to a reachable wall. Other
+    // sites keep their street door (local +x) toward the road.
     const face = sx > 0 ? "w" : "e";
-    const rec = { ...b, node: n.id, pos, footprint: { w, d, rot: sx > 0 ? Math.PI : 0 }, face, region: true, neighborhood: regionDistrictAt(pos.x, pos.y)?.id,
+    const footprint = isStation(b) ? bayFacingFootprint({ w, d }, face) : { w, d, rot: sx > 0 ? Math.PI : 0 };
+    const rec = { ...b, node: n.id, pos, footprint, face, region: true, neighborhood: regionDistrictAt(pos.x, pos.y)?.id,
       offset: { dx: Math.round(pos.x - n.x), dy: Math.round(n.y - pos.y) } };
     if (b.bay) {
       const bx = pos.x - sx * (w / 2 + 9);

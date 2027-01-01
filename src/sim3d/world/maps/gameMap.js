@@ -50,13 +50,9 @@ export function gameMap(id = "city", place = null) {
   hospital.bay = { dx: hospital.pos.x - 5 - corner.x, dy: corner.y - (ER_STREET_Y + LANE_OFF) };
   hospital.curbside = true;
   // The player starts in their own station, EMS Station 1 on the drawn map (the closest to this
-  // call). The map faces it on 7th Street, with other buildings hard against two of its other walls,
-  // so it is turned in place until its bay opens on that street.
+  // call). Its footprint is already turned in cityMap so the bay opens on 7th Street.
   const home = map.buildings.find((b) => b.id === "ems-1");
   home.interior = "quarters";
-  const quarterTurns = { s: 1, n: -1, e: 2, w: 0 }[home.face] ?? 0; // from the plan's -x to the face
-  const { w, d, rot = 0 } = home.footprint;
-  home.footprint = { ...(quarterTurns % 2 ? { w: d, d: w } : { w, d }), rot: rot + quarterTurns * (Math.PI / 2) };
   applyPlaces(map, new Set([house.id, home.id]));
   const site = place ? map.sites[place] : null;
   const def = place ? PLACES[place] : null;
