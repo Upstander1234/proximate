@@ -247,7 +247,10 @@ export const ALLOW_LIST = [
   "verifyNpcMistake",                   // NPC mistake chance and kinds, recoverable, no invented facts (W144)
   "verifyCallerLeave",                  // caller leaves the patient, is out of the room, and returns (W310)
   // 3D call start: no setup read before a later declaration, no risky import cycle at setup.
-  "verifyCall3dSetupNoDeadZone",        // call3d and setup modules read no const/let before its declaration
+  "verifyCall3dSetupNoDeadZone",
+  "verifyKeepSceneExit",
+  "verifyLiftCount",
+  "verifyFireCrewJobs",        // call3d and setup modules read no const/let before its declaration
 ];
 
 function parseArgs(argv) {

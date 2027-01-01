@@ -140,7 +140,8 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
    * @returns {{say:string|null, panic:number, wantDistance:number, interfering:boolean}}
    */
   function update(signs, t, { crewWorking = false, canHear = true, seizing = false, arrest = false, bleeding = false,
-    cprActive = false, hasAed = false, aedFetched = false, pressureHeld = false, people = 1, safe = true } = {}) {
+    cprActive = false, hasAed = false, aedFetched = false, pressureHeld = false, people = 1, safe = true,
+    shielded = false, backedOut = false } = {}) {
     if (!state.recapped && t >= SETTLE_S) watch(signs, t, seizing);
     const dt = Math.max(0, Math.min(1, t - (state._at ?? t)));
     state._at = t;
@@ -161,6 +162,10 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     // can see is that he will not wake up properly.
     else target = 0.6;
     if (crewWorking) target *= traits.workingRelief; // somebody is doing something, which helps a little
+    // W295: with the player between the patient and the room the caller settles; waiting outside
+    // gives them room to calm down instead of winding up.
+    if (shielded) target *= 0.8;
+    if (backedOut) target *= 0.55;
     target = clamp(target - 0.45 * state.reassured);
     state.panic += (target - state.panic) * (1 - Math.exp(-dt / PANIC_TAU_S));
 
@@ -228,7 +233,8 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     // distance behaviour is kept, so a helper in arrest comes in to the chest like anyone crowding
     // in, and somebody told to stand back still goes back.
     lastReactionState = { signs, panic: state.panic, arrest: arrest || signs.breathing === "none", bleeding,
-      cprActive, hasAed, aedFetched, pressureHeld, people, safe, toldToStandBack: heldBack };
+      cprActive, hasAed, aedFetched, pressureHeld, people, safe, toldToStandBack: heldBack,
+      shielded, backedOut };
     const reaction = reactions.update(lastReactionState, t);
     let wantDistance = crowding ? CROWD_M : STAND_BACK_M;
     if (!heldBack && reaction.reaction === "help" && ["compress", "holdPressure"].includes(reaction.action.kind)) wantDistance = CROWD_M;
