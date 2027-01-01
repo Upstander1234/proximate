@@ -280,6 +280,9 @@ export const ALLOW_LIST = [
   "verifyPersonalGear",          // own badge, stethoscope and shears: leave, lose, pick up, gate
   "verifyWearGrime",             // bloody gloves and wet, dirty, creased clothes on the model
   "verifyGearSounds",            // synthesized cot, bag, packet, printer and door sounds
+  "verifyShiftTexts",             // friends and family shift texts from call and shift outcomes (W364)
+  "verifyDeskCall3d",             // desk call handed to a 3D AI-crew call and outcome back (W149)
+  "verifyPhysicalAbilityTest",    // physical ability test in turnout gear: events, clock, pass/fail (W365)
 ];
 
 function parseArgs(argv) {

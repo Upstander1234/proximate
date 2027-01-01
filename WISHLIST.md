@@ -294,7 +294,6 @@ Stations (checked Dec 29):
 - No station needs vehicles added for coverage: from a sample of homes, the nearest ambulance is at most about 4 minutes' drive in clear afternoon traffic, the nearest engine about 5. The fire training academy has none, and Fire Stations 51 and 60 have no engine.
 - Not dispatchable yet: the lifeguard rescue boat and the two campus carts (units only drive roads), so the college first aid post is not on the board. The air ambulance now flies point to point from the air base.
 
-- Play a desk call in 3D: the dispatcher's crews are all AI, and a 3D call makes its own incident (paged and worked over the radio there). `crews.claim` is the hook; nothing connects the desk to the 3D scene yet.
 - Hear it: voiced callers and radio, and talking to the caller instead of typing.
 - The workstation on a phone or iPad, and a pass on a real graphics card and speakers.
 
@@ -561,14 +560,12 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 - Practice vitals on classmates, who have their own numbers.
 - Practical exam stations with an examiner who says nothing and marks you.
-- Friends and family who text about your shift and notice when you are worn out.
 
 ### Zero-To-Hero branch: firefighting
 
 The story already lists the fire career steps (EMT, physical test, academy, probation, Firefighter I)
 and a volunteer fire job. What would make the branch playable, using the fire lists above on calls:
 
-- The physical ability test played in your gear: stair climb, hose drag, ladder, dummy carry.
 - Academy days as scenes: classroom, drill yard, written quizzes and skill stations you must pass.
 - Put on turnout gear and breathing apparatus by hand against the clock, with a mask seal check.
 - Drills before real fires: throw a ladder, tie knots, stretch and reload hose, search a smoke filled training building.
