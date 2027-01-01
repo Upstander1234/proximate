@@ -548,18 +548,15 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Sound
 
 - Breathing you can hear across the room (wheeze, stridor, gurgling), matched to the case.
-- Gear sounds: cot wheels and latches, bag zippers, torn packets, the monitor printer, compartment doors.
 
 ### What you see
 
 - Tears, sweat that beads and runs, and color that returns as they improve.
 - A side of the chest that does not rise when the case calls for it.
-- Gloves that get bloody, clothes that get wet, dirty and creased.
 - Emergency lights flashing across walls and faces at night, headlights in rain.
 
 ### Station life and career
 
-- Your own badge, stethoscope and shears, which you can forget or lose.
 - A late call that keeps you past the end of your shift, with overtime on the pay stub.
 - Skill sign-offs during probation before you may do some things alone.
 

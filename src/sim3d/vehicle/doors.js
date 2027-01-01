@@ -1,6 +1,7 @@
 // doors.js: the ambulance's hinged doors. Each door is a glTF node whose origin is
 // its hinge (tools/blender/ambulance_type3.py), swung about the vertical axis.
 import { Quaternion, Vector3 } from "@babylonjs/core";
+import { playHand } from "../audio/handSounds.js";
 
 // Sign is the outward direction in the glTF frame. [A] stop angles: a van cab door
 // checks at about 70 degrees, a module rear door swings past square to the body.
@@ -24,7 +25,13 @@ export function createDoors(scene) {
     node.rotationQuaternion ??= Quaternion.Identity();
     doors[id] = { ...d, node, angle: 0, target: 0 };
   }
-  const set = (ids, open) => { for (const id of [].concat(ids)) if (doors[id]) doors[id].target = open ? doors[id].open : 0; };
+  const set = (ids, open) => {
+    let moved = false;
+    for (const id of [].concat(ids)) if (doors[id] && doors[id].target !== (open ? doors[id].open : 0)) {
+      doors[id].target = open ? doors[id].open : 0; moved = true;
+    }
+    if (moved) playHand("compartment", open ? 0.8 : 0.7);
+  };
   return {
     set,
     /** Asked to be open, whether or not it has finished swinging. */

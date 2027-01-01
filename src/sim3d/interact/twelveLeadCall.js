@@ -7,6 +7,7 @@ import { createTwelveLeadSession } from "./twelveLeadSession.js";
 import { printoutVitals } from "../../displayRules.js";
 import { CHEST_ELECTRODES, electrodeRecipe, monitorGains } from "../../twelveLeadElectrodes.js";
 import { ecgLiveRead, TRANSMIT_READ_S } from "../../ecg.js";
+import { playHand } from "../audio/handSounds.js";
 
 /** A standard 12-lead strip is ten seconds of signal. */
 export const ACQUIRE_S = 10;
@@ -110,6 +111,7 @@ export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, s
         last = snapshot();
         waiting = true;
         record("finding", { what: "ecg12", text: "12-lead printed." });
+        playHand("printer");
         say("The monitor prints a 12-lead.");
       }
     }

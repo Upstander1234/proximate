@@ -5,6 +5,7 @@
 // so what the panel says and what can be used agree.
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { bagManifest } from "./bagManifest.js";
+import { playHand } from "../audio/handSounds.js";
 
 /** The status line for one supply row, and whether it is worth a warning color. */
 export function supplyStatus(s) {
@@ -81,7 +82,7 @@ export function createBagPanel({ setup, signal, mount = document.body, onClose =
   }
   function close() {
     if (!open) return;
-    open = false; scrim.style.display = "none"; onClose();
+    open = false; scrim.style.display = "none"; playHand("zipper", 0.8); onClose();
   }
   // Escape closes this and not the game: taken before the pause menu sees it.
   addEventListener("keydown", (e) => { if (open && e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); } },
@@ -94,6 +95,7 @@ export function createBagPanel({ setup, signal, mount = document.body, onClose =
     show(k) {
       kind = k;
       open = true;
+      playHand("zipper");
       draw();
       scrim.style.display = "flex";
       if (document.pointerLockElement) document.exitPointerLock();

@@ -167,6 +167,9 @@ import { createVoiceCommands, createListener, answerTo } from "../call/voiceComm
 import { PI } from "../../gear.js";
 import { registerPatientSource } from "../../debug/physioDebug.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
+import { createPersonalGear, PERSONAL_ITEMS } from "../equipment/personalGear.js";
+import { createWear, isWetWeather } from "../people/wearGrime.js";
+import { createGearDropView } from "../player/gearView.js";
 import { createImmersion } from "./immersion.js";
 import { createOnFoot } from "../player/onFoot.js";
 import { hangAwardsBoard } from "../shift/awardsBoard.js";
@@ -881,7 +884,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!model) return null;
     return { host: model.host, spot: view === "back" ? [0.2, FLOOR_H, -0.05] : [EYE[0] * SIDE * 0.6, EYE[1] - 1.15, EYE[2] + 0.2] };
   }, graphicContent: settings.get().graphicContent });
-  const onSpent = (kind) => spent.drop(kind);
+  const onSpent = (kind) => {
+    if (kind === "wrapper" || kind === "pouch") playHand("tear");
+    return spent.drop(kind);
+  };
   let eventsSeen = 0;
   /** Gloves peeled off from the ring: they are let go once the hands have them off (people/handsOn.js). */
   function shedGloves(dt) {
@@ -1250,7 +1256,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // C while on foot: see yourself from behind (player/thirdPerson.js).
   // look: the player body to show (a life save's own, in its work clothes); by default the browser's, on duty.
   // allowed: third person is for walking about, so every hands-on session at the face takes it away.
+  const playerName = (() => { try { return localStorage.getItem("proximate.playerName") || "Alex Morgan"; } catch { return "Alex Morgan"; } })();
+  const personal = createPersonalGear({ name: playerName, service: SERVICE_LABELS[callService] ?? "EMS" });
+  const wear = createWear();
   const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !fineWork(), ...(playerLook ? { look: () => playerLook } : {}) });
+  third.setPersonalGear({ name: personal.owner.name, service: personal.owner.service, state: () => personal.locations() });
+  third.setWear(wear);
+  const gearDrops = createGearDropView(scene);
   settings.subscribe((v) => applyViewSettings(v, scene, [[cam, 1.0], [foot.camera, 1.05], [third.camera, 1.05]]));
   chassis.checkCollisions = true;
   const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7) * SIDE, 0, EYE[2]), chassis.getWorldMatrix());
@@ -2239,6 +2251,31 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       run: () => kitAction(k) }]);
   });
 
+  // Your own badge, stethoscope and shears: leave them in the rig, put them down where you are,
+  // or take them back where they were left. Items left on scene and abandoned become lost.
+  menu.addProvider((ctx) => {
+    if (!ctx.self) return [];
+    const out = [], p = foot.position;
+    const nearRig = !foot.active || flat(p, chassis.position) < 7;
+    const onCall = (call?.state.phase ?? "onScene") !== "available";
+    for (const id of PERSONAL_ITEMS) {
+      const label = personal.label(id).toLowerCase(), loc = personal.location(id), item = personal.items().find((i) => i.id === id);
+      if (loc === "on") {
+        if (nearRig) out.push({ id: `personal_rig_${id}`, label: `Leave the ${label} in the rig`,
+          run: () => { const r = personal.leave(id, "rig"); if (r.ok) say(r.text); } });
+        if (ctx.onFoot && onCall) out.push({ id: `personal_down_${id}`, label: `Put the ${label} down here`,
+          run: () => { const r = personal.leave(id, "scene", { x: p.x, y: p.y - foot.eyeM, z: p.z }); if (r.ok) say(r.text); } });
+      } else if (loc === "rig") {
+        if (nearRig) out.push({ id: `personal_take_${id}`, label: `Take the ${label} from the rig`,
+          run: () => { const r = personal.pickup(id); if (r.ok) say(r.text); } });
+      } else if (loc === "scene") {
+        if (ctx.onFoot && item?.at && flat(item.at, p) < 2.2) out.push({ id: `personal_take_${id}`, label: `Pick up the ${label}`,
+          run: () => { const r = personal.pickup(id); if (r.ok) say(r.text); } });
+      }
+    }
+    return out;
+  });
+
   // Extrication equipment: carry it from the self ring, apply and remove it from the patient ring,
   // or open the workstation panel for all of it.
   if (extrication) menu.addProvider((ctx) => {
@@ -2756,15 +2793,29 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // What an action needs is in one particular bag (call/loadCarry.js), read off that bag's own
   // contents in gear.js. Anything that needs no gear, or that the table has never heard of, goes
   // through: a new action must not be silently locked away in a bag nobody packed.
+  /** Your badge, stethoscope and shears must be on you: listening needs the scope, cutting needs the shears. */
+  function gatePersonal(list) {
+    const wrap = (a) => {
+      const why = personal.blockReason(a.id);
+      const base = why ? { ...a, children: undefined, disabled: true, reason: why } : { ...a };
+      if (!why && a.children) base.children = (...args) => {
+        const kids = typeof a.children === "function" ? a.children(...args) : a.children;
+        return (Array.isArray(kids) ? kids : []).map(wrap);
+      };
+      return base;
+    };
+    return list.map(wrap);
+  }
   function patientOwn() {
     const here = bagsHere();
     const own = [...sceneUi.actions().filter((a) => !PATROL || PATROL_KIT.has(a.id)).map((a) => {
       const miss = missingBagFor(a.id, here);
       return miss ? { ...a, children: undefined, disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : a;
     }), ...(!PATROL && trauma ? trauma.actions() : [])];
-    // What is above the certification signed on with, or used up, stays on the ring, greyed out.
+    // Your own gear first, then what is above the certification signed on with, or used up.
     // The trauma bag's own list is in here too, so its seal, collar and splint run out like the rest.
-    const gated = shift ? gateByStock(gateByScope(own, signedLevel(), activeScope()), shift.get()) : own;
+    const mine = gatePersonal(own);
+    const gated = shift ? gateByStock(gateByScope(mine, signedLevel(), activeScope()), shift.get()) : mine;
     return guardPatientActions(gated);
   }
   function guardPatientActions(gated) {
@@ -3658,7 +3709,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     sceneUi?.rollTick(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
-      cot, holdingCot, cotHandle, carryGrip: apartment?.dragging ? { two: !!partnerPerson } : null }) : null;
+      cot, holdingCot, cotHandle, wear, carryGrip: apartment?.dragging ? { two: !!partnerPerson } : null }) : null;
     if (mover) {
       let work = null;
       if (onPatient && at) {
@@ -4245,6 +4296,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       cot: cot ? JSON.parse(JSON.stringify(cot.state)) : null,
       cotWorld: cotView && cot?.state.site === "ground" ? { x: cotView.host.position.x, y: cotView.host.position.y, z: cotView.host.position.z, ry: cotView.host.rotation.y } : null,
       bags: bagStates,
+      personal: personal.snapshot(),
+      wear: wear.snapshot(),
       monitor: monitor ? { where: monitor.where, x: monitor.root.position.x, y: monitor.root.position.y, z: monitor.root.position.z,
         yaw: monitor.root.rotation.y, partner: partnerHasMonitor } : null,
       extrication: extrication ? JSON.parse(JSON.stringify(extrication.state)) : null,
@@ -4274,6 +4327,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (call && s.call) restoreCallState(call, s.call);
       callEvents.splice(0, callEvents.length, ...JSON.parse(JSON.stringify(s.events ?? [])));
       stockSeen = callEvents.length; fedLen = call?.log.length ?? 0;
+      if (s.personal) personal.restore(s.personal);
+      if (s.wear) wear.restore(s.wear);
       if (cot && s.cot) {
         restoreCot(cot, s.cot);
         if (cot.state.site === "ground") {
@@ -4726,8 +4781,20 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const eyes = scene.activeCamera;
     const heard = senses.update(frameS, foot.active ? foot.position : eyes?.globalPosition,
       { feet: foot.active ? foot.position.y - foot.eyeM : null, vehicle: earsIn ? (view === "back" ? "box" : "cab") : null, forward: eyes?.getDirection(Vector3.Forward()) });
+    // Wear from the call: rain or a wet scene soaks clothes and boots, open ground dirties them,
+    // a carry creases them. The station clears everything. Own gear left far behind is lost.
+    const cond = senses.conditions(), mePos = foot.active ? foot.position : chassis.position;
+    if (home && Math.hypot(mePos.x - home.rig.x, mePos.z - home.rig.y) < 30) wear.clear();
+    else wear.step(frameS, {
+      rain: isWetWeather(cond.kind) && cond.kind !== "snow" && cond.kind !== "flood",
+      snow: cond.kind === "snow", wetScene: cond.kind === "flood",
+      ground: foot.active && (heard.room === "open" || heard.room === "street"),
+      carry: !!apartment?.dragging || stairChairCall?.phase === "descending",
+    });
+    for (const id of personal.sweep(mePos, 18)) say(`You left your ${personal.label(id).toLowerCase()} behind. It is lost.`);
+    gearDrops.sync(personal.items());
     // The truck's grip follows the live settled road, not the static settings pick.
-    veh.params.mu = AMBULANCE_TYPES[TYPE].mu * senses.conditions().grip;
+    veh.params.mu = AMBULANCE_TYPES[TYPE].mu * cond.grip;
     logWeather();
     // Other units on the air. Held off while the player is on the radio or the mic, or anyone is speaking.
     senses.radio?.update(frameS, { quiet: !!transportUi?.screen || !!mic?.recording || !!senses.mixer?.talking,
@@ -4884,6 +4951,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
   if (devBridge) window.__proximate3d = { loose, looseRoots, patientAnswerPrompt, mechView, seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, patientCard, knownPerson, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, sceneExit, liftCount, fireCrew, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }), callerLife, callerPerson };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation, stationLife, stationLifeView, setRadioMode, toggleRadioMode, radioHeard, clearStudent, studentNow });
+  if (devBridge) Object.assign(window.__proximate3d, { personal, wear });
   if (devBridge) window.__proximate3d.rail = rail;
   if (devBridge) window.__proximate3d.ch1Cards = ch1Cards;
 
@@ -4906,7 +4974,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
-      () => third.dispose?.(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {
+      () => third.dispose?.(), () => gearDrops?.dispose(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }
     try { collisionPlugin?.onCollisionObservable?.remove?.(collisionObserver); } catch { /* already gone */ }
