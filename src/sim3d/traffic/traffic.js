@@ -164,8 +164,14 @@ function segDirInto(P, i, t, out) {
  *   game/immersion.js sets them) }.
  * amb: { x, y, vx, vy, sirenOn } in map coordinates, or null.
  */
-export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = [], driverOverride = null, focus = null, reach = 900, weather = null } = {}) {
+export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = [], driverOverride = null, focus = null, reach = 900, weather = null, closed = null } = {}) {
   const g = buildRoadGraph(map);
+  let closedFn = closed;
+  const closedNow = () => {
+    if (!closedFn) return null;
+    const v = typeof closedFn === "function" ? closedFn() : closedFn;
+    return v instanceof Set ? v : new Set(v ?? []);
+  };
   const nodeIds = map.nodes.map((n) => n.id).filter((id) => !avoid.includes(id) && (g.out.get(id)?.length ?? 0) > 0);
   const sigOffset = new Map((world?.signals ?? []).map((s) => [s.node, s.offset]));
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
@@ -191,7 +197,7 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
     for (let tries = 0; tries < 12; tries++) {
       const to = pickNode();
       if (to === fromId) continue;
-      const r = route(g, fromId, to);
+      const r = route(g, fromId, to, closedNow());
       if (!r?.length) continue;
       if (via && !deadEnd && tries < 11 && r[0].b.id === via.a.id) continue;
       const path = via ? [via, ...r] : r;
@@ -466,7 +472,7 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
     }
   }
 
-  return { cars, step, graph: g, setCrossingClosed(fn) { crossingClosed = fn ?? (() => false); } };
+  return { cars, step, graph: g, setClosed(fn) { closedFn = fn ?? null; }, setCrossingClosed(fn) { crossingClosed = fn ?? (() => false); } };
 }
 
 function gaussLite(rng) {
