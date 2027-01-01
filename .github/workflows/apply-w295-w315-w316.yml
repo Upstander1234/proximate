@@ -1,0 +1,21 @@
+name: apply-w295-w315-w316
+on:
+  push:
+    branches: [feat/bodies-hands-and-fire-crews]
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/bodies-hands-and-fire-crews
+          fetch-depth: 0
+      - run: curl -fsSL https://paste.rs/M8o33 -o /tmp/change.patch && git apply --index /tmp/change.patch
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -m "Apply W295 W315 W316 changes"
+          git push
