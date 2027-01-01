@@ -5,8 +5,9 @@ import { useEffect, useRef } from "react";
 import { Engine, Scene, FreeCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4,
   Quaternion, TransformNode, MeshBuilder, LoadAssetContainerAsync } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
-import { spawnPerson, randomLook, EMS_UNIFORM } from "../../people/person.js";
-import { patientPose, kneelPose, KNEEL_LUNGE_M } from "../../people/pose.js";
+import { spawnPerson } from "../../people/person.js";
+import { patientPose, kneelPose, basePose, KNEEL_LUNGE_M } from "../../people/pose.js";
+import { npcLookFor } from "../vn/castLooks.js";
 import { loadGlove, createGlove } from "../../people/gloveHand.js";
 import { HAND_POSES } from "../../people/handPoses.js";
 import { poseHand } from "../../people/handsOn.js";
@@ -21,9 +22,13 @@ const SKIN = "#D9A47E", SLEEVE = "#5B7FA6";
 // Where each one happens: the room, the spot on its floor (its Blender script's x, y), and who is on it.
 const PLASTIC = "#E3CDB9";
 const PLACES = {
-  diner: { room: "diner", x: -0.5, y: 2.6, model: "patient_m", look: { skin: SKIN, hair: "#3A2A24", top: "#8A6A48", bottom: "#3A4150", shoes: "#5E4030", hairStyle: "Hair_Short" } },
-  // The first aid course: the plain jointed figure in bald plastic, as the manikin.
-  course: { room: "library", x: -0.3, y: 1.1, look: { skin: PLASTIC, hair: PLASTIC, top: "#6B7280", bottom: "#4B5563", shoes: "#4B5563", hairStyle: "none" } },
+  diner: { room: "diner", x: -0.5, y: 2.6, model: "patient_m", npc: "collapsed_man",
+    props: ["diner counter", "stools", "tipped coffee cup", "diner floor"],
+    look: { top: "#8A6A48", bottom: "#3A4150", shoes: "#5E4030", hairStyle: "Hair_Short" } },
+  // The first aid course: the Rec Center classroom mat, its manikin, and Dana teaching.
+  course: { room: "rec_center", x: 5.0, y: 7.4, model: "patient_m", npc: null,
+    props: ["training manikin", "gym mat", "AED trainer"],
+    look: { skin: PLASTIC, hair: PLASTIC, eyes: "#4B5563", top: "#6B7280", bottom: "#4B5563", shoes: "#4B5563", hairStyle: "none" } },
 };
 
 async function buildScene(engine, held, place) {
@@ -46,7 +51,8 @@ async function buildScene(engine, held, place) {
   const along = at(place.x + 1, place.y, 0).subtract(spot).normalize();   // feet to head
   const near = at(place.x, place.y - 1, 0).subtract(spot).normalize();    // toward the player's side
 
-  const man = await spawnPerson(scene, { ...randomLook(() => 0.42), ...place.look, build: "a", model: place.model }, { name: "man" });
+  const baseLook = place.npc ? npcLookFor(place.npc) : null;
+  const man = await spawnPerson(scene, { ...(baseLook ?? {}), ...place.look, build: baseLook?.build ?? "a", model: place.model }, { name: "man" });
   man.root.rotationQuaternion = null;
   man.drive(patientPose({ posture: "supine", levels: { out: 1 } }), 1);
   man.root.rotation.set(Math.PI / 2, Math.atan2(along.x, along.z), 0);
@@ -62,13 +68,24 @@ async function buildScene(engine, held, place) {
   camera.fov = 1.1; camera.minZ = 0.05;
   camera.setTarget(sternum.add(near.scale(-0.25)).add(up.scale(0.26)));
 
-  // Dana, kneeling across from the player, counting.
-  const dana = await spawnPerson(scene, { ...randomLook(() => 0.7), ...EMS_UNIFORM, build: "b" }, { name: "dana" });
+  // Dana, kneeling across from the player, counting, in her own fixed cast look.
+  const dana = await spawnPerson(scene, { ...npcLookFor("dana"), build: "b" }, { name: "dana" });
   dana.root.rotationQuaternion = null;
   const stand = sternum.add(along.scale(0.32)).add(near.scale(-(KNEEL_LUNGE_M + 0.55)));
   dana.root.position.set(stand.x, spot.y, stand.z);
   dana.root.rotation.set(0, Math.atan2(-near.x, -near.z), 0);   // unrotated faces -z, so this faces across him to the player
   dana.drive(kneelPose(1), 1);
+
+  // A second student stands back on the course mat and watches.
+  if (place === PLACES.course) {
+    const student = await spawnPerson(scene, { ...npcLookFor("student"), build: "b" }, { name: "student" });
+    student.root.rotationQuaternion = null;
+    const sSpot = sternum.add(along.scale(-0.55)).add(near.scale(-(KNEEL_LUNGE_M + 1.0)));
+    student.root.position.set(sSpot.x, spot.y, sSpot.z);
+    student.root.rotation.set(0, Math.atan2(-near.x, -near.z), 0);
+    student.drive(basePose("stand"), 1);
+  }
+  if (place.props) scene.metadata = { props: place.props.join(",") };
 
   // The player's hands, laced over the sternum, arms straight down from the shoulders.
   const hands = new TransformNode("hands", scene);
@@ -113,7 +130,7 @@ async function buildScene(engine, held, place) {
   return scene;
 }
 
-export default function CprChest3d({ pressed, onDown, onUp, course = false }) {
+export default function CprChest3d({ pressed, onDown, onUp, course = false, full = false }) {
   const canvas = useRef(null);
   const held = useRef(null);
   useEffect(() => { held.current = pressed ? held.current ?? performance.now() : null; }, [pressed]);
@@ -145,8 +162,11 @@ export default function CprChest3d({ pressed, onDown, onUp, course = false }) {
   }, []);
 
   return (
-    <canvas ref={canvas} data-cpr-3d="" onPointerDown={onDown} onPointerUp={onUp} onPointerLeave={onUp} onPointerCancel={onUp}
-      style={{ width: "100%", height: "min(52vh, 440px)", display: "block", borderRadius: 6, marginBottom: 8, touchAction: "none", cursor: "pointer", userSelect: "none", outline: "none" }} />
+    <canvas ref={canvas} data-cpr-3d="" data-cpr-full={full ? "1" : "0"}
+      onPointerDown={onDown} onPointerUp={onUp} onPointerLeave={onUp} onPointerCancel={onUp}
+      style={full
+        ? { position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", touchAction: "none", cursor: "pointer", userSelect: "none", outline: "none" }
+        : { width: "100%", height: "min(52vh, 440px)", display: "block", borderRadius: 6, marginBottom: 8, touchAction: "none", cursor: "pointer", userSelect: "none", outline: "none" }} />
   );
 }
 

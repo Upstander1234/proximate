@@ -31,6 +31,7 @@ import CprMinigame from "../components/CprMinigame.jsx";
 import Call911Step from "../components/Call911Step.jsx";
 import { CprViewContext } from "../sim3d/story/cpr/view.js";
 import BpMinigame from "../components/BpMinigame.jsx";
+import BpStory3d from "../sim3d/story/minigame/BpStory3d.jsx";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import { staminaFitness } from "./core.js";
 import { Dresser, Shop } from "./ClothesPanels.jsx";
@@ -177,7 +178,8 @@ function StoryScene({ g, scene, setScene, set, bar }) {
       {mgChoice && scene.playing && <>
         {mgChoice.minigame === "cpr" && <CprMinigame View={scene.id === "diner_collapse" ? cprViews?.diner : null} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
           onProgress={NOOP} onFinish={(sum) => finish(scene.mg, sum)} onAbort={() => finish(scene.mg, null)} onHandoff={NOOP} />}
-        {mgChoice.minigame === "bp" && <BpMinigame open kind="bp" pat={BEA_PAT} interrupted={false} onResolve={onBp} />}
+        {mgChoice.minigame === "bp" && (vn ? <BpStory3d open onResolve={onBp} />
+          : <BpMinigame open kind="bp" pat={BEA_PAT} interrupted={false} onResolve={onBp} />)}
         <div style={MG_CORNER}><button onClick={() => finish(scene.mg, null)} style={MG_BTN}>Skip</button></div>
       </>}
     </>
@@ -193,7 +195,7 @@ function StoryScene({ g, scene, setScene, set, bar }) {
   );
   if (vn && BEAT3D_IDS.has(scene.id)) {
     return (
-      <StoryBeat3d beatId={scene.id} save={g} entries={[beatEntry]} fallback={oldPanel}
+      <StoryBeat3d beatId={scene.id} save={g} entries={[beatEntry]} step={scene.step} fallback={oldPanel}
         onSkip={() => setScene({ ...scene, step: Math.max(0, lines.length - 1) })}>
         {boxEl}{extras}
       </StoryBeat3d>
@@ -202,15 +204,47 @@ function StoryScene({ g, scene, setScene, set, bar }) {
   return oldPanel;
 }
 
+// The 2D fallback around the First Aid intro box while the 3D room is not ready.
+function oldCoursePanel(box) {
+  return (
+    <div style={{ position: "absolute", inset: 0, zIndex: 40, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "rgba(0,0,0,0.55)" }}>
+      {box}
+    </div>
+  );
+}
+
 // First Aid's hands-on check after the lectures: compressions on the manikin, graded like the diner (cprGrade). A
 // pass attends the session with the lecture result unchanged; a miss gets a word from Dana and an unlimited, free
 // Retry (a new key remounts the minigame so its counts reset). "Step out" leaves without attending.
 function FirstAidCheck({ g, check, setCheck, set }) {
   const cprViews = useContext(CprViewContext);
+  const vn = useContext(VnViewContext);
+  const [intro, setIntro] = useState(true);
   const done = (sum) => {
     if (cprGrade(sum) === "good") { set((s) => attendCourse(s, check.result)); setCheck(null); }
     else setCheck({ ...check, failed: true });
   };
+  const courseEntry = { speakers: ["Dana"], current: "Dana",
+    known: { Dana: { gender: "female", role: "Paramedic and CPR instructor" } } };
+  const introBox = (
+    <div style={{ ...glass, background: "rgba(11,15,18,0.92)", width: "min(680px, 100%)", padding: "18px 22px" }}>
+      <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: ".16em", color: C.amber, marginBottom: 8 }}>FIRST AID AND CPR</div>
+      <div style={{ fontWeight: 600, color: "#ffd28a", marginBottom: 4 }}>{speaker("dana", g)}</div>
+      <div style={{ fontSize: 16, lineHeight: 1.6, color: "#fff" }}>Pair up on the mats. Manikin is ready. Hands on the chest when you are.</div>
+      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 14 }}>
+        <button onClick={() => setIntro(false)} style={MG_BTN}>Start compressions</button>
+      </div>
+    </div>
+  );
+  if (vn && cprViews?.course && intro && !check.failed) {
+    return (
+      <>
+        <StoryBeat3d beatId="firstaid_course" save={g} entries={[courseEntry]} step={1} fallback={oldCoursePanel(introBox)}
+          onSkip={() => setIntro(false)}>{introBox}</StoryBeat3d>
+        <div style={MG_CORNER}><button onClick={() => setCheck(null)} style={MG_BTN}>Step out</button></div>
+      </>
+    );
+  }
   return (
     <>
       {!check.failed && <CprMinigame key={check.key} View={cprViews?.course} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}

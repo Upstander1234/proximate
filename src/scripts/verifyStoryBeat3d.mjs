@@ -1,5 +1,5 @@
-// verifyStoryBeat3d.mjs: the first two open-week story beats are staged as 3D scenes with a skip
-// and a fallback to the old 2D event panel. Source and pure-data checks only (no DOM, no Babylon).
+// verifyStoryBeat3d.mjs: the opening story beats are staged as 3D scenes with a skip and a
+// fallback to the old 2D event panel. Source and pure-data checks only (no DOM, no Babylon).
 //   node src/scripts/verifyStoryBeat3d.mjs
 import { readFileSync } from "node:fs";
 import { BEAT3D, BEAT3D_IDS } from "../sim3d/story/beat/beats.js";
@@ -8,13 +8,15 @@ import { STORY_SCENES } from "../sim3d/life/storyScenes.js";
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${ok ? "" : "  " + info}`); };
 
-check("the diner collapse and the flyer are the two staged 3D beats", BEAT3D_IDS.has("diner_collapse") && BEAT3D_IDS.has("flyer") && BEAT3D_IDS.size === 2,
+check("the diner collapse, flyer and first aid course are the three staged 3D beats",
+  BEAT3D_IDS.has("diner_collapse") && BEAT3D_IDS.has("flyer") && BEAT3D_IDS.has("firstaid_course") && BEAT3D_IDS.size === 3,
   [...BEAT3D_IDS].join(","));
 check("each beat names a room the 3D story scenes already model", Object.values(BEAT3D).every((b) => !!STORY_SCENES?.[b.place]),
   JSON.stringify(BEAT3D));
 const useDiner = BEAT3D.diner_collapse?.place === "diner";
 const useApt = BEAT3D.flyer?.place === "apartment" || BEAT3D.flyer?.place === "home";
-check("the beats use the modeled diner and apartment rooms", useDiner && useApt, JSON.stringify(BEAT3D));
+const useCourse = BEAT3D.firstaid_course?.place === "rec_center";
+check("the beats use the modeled diner, apartment and rec center rooms", useDiner && useApt && useCourse, JSON.stringify(BEAT3D));
 
 const beat = readFileSync(new URL("../sim3d/story/beat/StoryBeat3d.jsx", import.meta.url), "utf8");
 const hub = readFileSync(new URL("../campaign/LifeHub.jsx", import.meta.url), "utf8");

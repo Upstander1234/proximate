@@ -283,7 +283,9 @@ export const ALLOW_LIST = [
   "verifyShiftTexts",             // friends and family shift texts from call and shift outcomes (W364)
   "verifyDeskCall3d",             // desk call handed to a 3D AI-crew call and outcome back (W149)
   "verifyEmergencyTraffic",       // background emergency crews on city roads and Route 9 interchange
-  "verifyStoryBeat3d",            // first two open-week story beats staged in 3D with skip and fallback
+  "verifyStoryBeat3d",            // open-week story beats staged in 3D with skip and fallback
+  "verifyStoryStaging",           // staged beats, fixed cast looks, line actions and 3D story minigames
+  "verifyCallVariety",            // dispatch-time seeded call parts and no repeated recipe on a shift
   "verifyFirstCallReplay",        // first call dispatch to chart replay and problem list
   "verifyPhysicalAbilityTest",    // physical ability test in turnout gear: events, clock, pass/fail (W365)
   // W141, W143, W071: patient personalities, responder profiles, caller skill and panic.

@@ -29,6 +29,8 @@ import { dueInterrupt, eventById, waitingHere } from "../../campaign/storyEvents
 import { lecturesFor } from "../../education/lectures.js";
 import { STARTING_MONEY } from "../../campaign/core.js";
 import { PLAYABLE } from "../call/scenario3d.js";
+import { uniqueShiftSeeds } from "../call/callVariety.js";
+import { encodeCase } from "../../scenarios/variation.js";
 import { qaReview } from "../shift/shiftScore.js";
 import { probationState, probationSummaryLines, signOffProbation } from "../../campaign/probation.js";
 
@@ -155,6 +157,7 @@ export const playableCalls = (jobId) => callPool(jobId).filter((s) => PLAYABLE.i
  * so a call reopened after a reload is where it was.
  */
 export const callParams = (pending, extra = {}) => ({ scen: pending.scen,
+  ...(pending.case ? { case: pending.case } : {}),
   ...(patrolJob(pending.jobId) ? { unit: "patrol", site: Math.floor((pending.t ?? 0) * 997) } : {}),
   ...(pending.jobId ? { jobId: pending.jobId } : {}), ...extra });
 
@@ -176,7 +179,11 @@ export function startShift3d(g, jobId, rng = Math.random) {
   const n = patrolJob(jobId) ? startPatrolShift(g, jobId, rng) : startPagedShift(g, jobId, rng);
   if (!n.life.onShift) return n;
   const pool = playableCalls(jobId);
-  const pages = n.life.onShift.pages.map((p) => (PLAYABLE.includes(p.scen) ? p : { ...p, scen: pool[Math.floor(rng() * pool.length)] }));
+  const drawn = n.life.onShift.pages.map((p) => (PLAYABLE.includes(p.scen) ? p : { ...p, scen: pool[Math.floor(rng() * pool.length)] }));
+  // One seeded recipe per page, chosen so no two calls on this shift repeat the same parts.
+  const base = ((n.life.day || 1) * 131 + jobId.length * 17 + 7) % 32768;
+  const picks = uniqueShiftSeeds(drawn.map((p) => p.scen), base);
+  const pages = drawn.map((p, i) => ({ ...p, seed: picks[i].seed, recipe: picks[i].recipe, case: encodeCase(p.scen, picks[i].seed) }));
   return { ...n, life: { ...n.life, onShift: { ...n.life.onShift, pages } } };
 }
 
@@ -208,7 +215,8 @@ export function firePage(g) {
   if (!page || page.t > now) return g;
   const pages = shift.pages.map((p) => (p === page ? { ...p, fired: true } : p));
   return { ...g, life: { ...g.life, onShift: { ...shift, pages },
-    pendingCall: { scen: page.scen, source: "shift", jobId: shift.jobId, t: page.t, loc: g.life.location } } };
+    pendingCall: { scen: page.scen, ...(page.case ? { case: page.case } : {}), ...(page.seed != null ? { seed: page.seed } : {}),
+      source: "shift", jobId: shift.jobId, t: page.t, loc: g.life.location } } };
 }
 
 /** Close a call run in 3D: callHours from the call's own clock, outcome when known. */

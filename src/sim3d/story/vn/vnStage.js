@@ -3,14 +3,15 @@
 // front of them. The dialogue box covers the lower part of the screen, so the camera frames people from
 // about the waist up in the part above it. Meters, +y up.
 import { Engine, Scene, FreeCamera, Camera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, Ray,
-  LoadAssetContainerAsync } from "@babylonjs/core";
+  LoadAssetContainerAsync, MeshBuilder, DynamicTexture, StandardMaterial } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { spawnPerson } from "../../people/person.js";
-import { basePose } from "../../people/pose.js";
+import { basePose, kneelPose, patientPose } from "../../people/pose.js";
 import { createOutfitSlot } from "../../people/playerOutfit.js";
 import { createHairSlot } from "../../people/playerHair.js";
 import { applyLook, bodyMeshOf, DEFAULT_LOOK } from "../../ui/customize.js";
 import { lookFor } from "./cast.js";
+import { fixedLookFor } from "./castLooks.js";
 import { applyToon } from "../../render/toon.js";
 import { storyScene } from "../../life/storyScenes.js";
 
@@ -41,10 +42,35 @@ function idlePose(t, talking) {
   return p;
 }
 
+/** What a cast member does on the current line: sit, stand, walk, kneel, compress, hold, point or lie. */
+function actionPose(member, t, phase) {
+  const action = member.action ?? "stand";
+  if (action === "kneel") return kneelPose(1, t + phase);
+  if (action === "compress") {
+    const p = kneelPose(1, t * 1.8 + phase);
+    const add = (joint, x) => { const a = p.a[joint] ?? [0, 0, 0]; p.a[joint] = [a[0] + x, a[1], a[2]]; };
+    const push = Math.sin((t + phase) * 5) * 0.05;
+    add("UpperArm_L", -0.5 + push); add("UpperArm_R", -0.5 + push);
+    add("LowerArm_L", -0.25); add("LowerArm_R", -0.25);
+    return p;
+  }
+  if (action === "sit") return basePose("sit");
+  if (action === "lying") return patientPose({ posture: "supine", levels: { out: 1 } });
+  if (action === "walk") return basePose("walk", (t * 0.8 + phase) % 1);
+  if (action === "hold" || action === "point" || action === "teach") {
+    const p = idlePose(t + phase, member.talking);
+    const add = (joint, x, y = 0, z = 0) => { const a = p.a[joint] ?? [0, 0, 0]; p.a[joint] = [a[0] + x, a[1] + y, a[2] + z]; };
+    if (action === "point") add("UpperArm_R", -1.05, 0, -0.1), add("LowerArm_R", -0.35);
+    else add("UpperArm_R", -0.55, 0, -0.16), add("UpperArm_L", -0.55, 0, 0.16), add("LowerArm_R", -0.95), add("LowerArm_L", -0.95);
+    return p;
+  }
+  return idlePose(t + phase, member.talking);
+}
+
 // One person of the cast on the player body, with body materials and geometry of their own, so two people
 // can wear the same outfit file. A hairstyle's file is loaded once, so its color goes with the style (cast.js).
 async function dressPerson(scene, member, name) {
-  const look = { ...DEFAULT_LOOK, ...lookFor(member) };
+  const look = { ...DEFAULT_LOOK, ...(fixedLookFor(member) ?? lookFor(member)) };
   const person = await spawnPerson(scene, { model: `player_${look.body}` }, { name });
   person.root.setEnabled(false);
   const mats = new Map();
@@ -70,8 +96,9 @@ async function dressPerson(scene, member, name) {
 export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } = {}) {
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: !!navigator.webdriver }, true);
   let room = null, meshes = null, view = null, place = null, turn = 0;
-  let cast = [], staging = null, stale = false, gone = false, headAt = HEAD_AT;
-  const people = new Map();   // key -> { person, spot, member }
+  let cast = [], staging = null, stale = false, gone = false, headAt = HEAD_AT, t = 0;
+  let propPlan = null, propNode = null;
+  const people = new Map();   // key -> { person, spot, member, action }
 
   const hit = (from, dir, length) => {
     const h = scene.pickWithRay(new Ray(from, dir, length), (m) => meshes.has(m));
@@ -129,15 +156,23 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
   }
 
   function face(entry, talker) {
-    const { person, spot } = entry;
+    const { person, spot, member } = entry;
     let yaw = Math.atan2(-(view.eye.x - spot.x), -(view.eye.z - spot.z));   // unrotated faces -z
     if (talker && talker !== entry) {                                       // turn part way to whoever is talking
       const to = Math.atan2(-(talker.spot.x - spot.x), -(talker.spot.z - spot.z));
       yaw += Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw)) * 0.35;
     }
     person.root.rotationQuaternion = null;
-    person.root.rotation.set(0, yaw, 0);
-    person.root.position.copyFrom(spot);
+    if (member.action === "lying") {
+      person.root.rotation.set(Math.PI / 2, yaw + Math.PI / 2, 0);
+      person.root.position.set(spot.x, spot.y + 0.1, spot.z);
+    } else if (member.action === "sit") {
+      person.root.rotation.set(0, yaw, 0);
+      person.root.position.set(spot.x, spot.y + 0.45 - (person.seatDrop ?? 0.76), spot.z);
+    } else {
+      person.root.rotation.set(0, yaw, 0);
+      person.root.position.copyFrom(spot);
+    }
   }
 
   function arrange() {
@@ -162,14 +197,24 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
           if (!entry) {
             const person = await dressPerson(scene, member, `vn${member.seed}_${i}`);
             if (gone || mine !== turn) { person.dispose(); return; }
-            entry = { person, spot, member, phase: (member.seed % 600) / 100 };
+            entry = { person, spot, member, phase: (member.seed % 600) / 100, action: member.action, walkFrom: spot.clone(), walkAt: t };
             people.set(member.key, entry);
           }
           entry.spot = spot;
         }
         frame();
       }
-      for (const m of want) if (people.has(m.key)) people.get(m.key).member = m;
+      for (const m of want) {
+        const e = people.get(m.key);
+        if (!e) continue;
+        if (e.member.action !== m.action) {
+          e.walkFrom = e.person.root.position.clone();
+          e.walkAt = t;
+          if (m.action === "walk") e.walkFrom = e.spot.clone().add(view.right.scale(-0.7));
+        }
+        e.member = m;
+        e.action = m.action;
+      }
       arrange();
     } while (stale && !gone);
   }
@@ -181,6 +226,29 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
     run.finally(() => { if (staging === run) { staging = null; if (stale) restage(); } });
   }
 
+  function refreshProps() {
+    if (propNode) { propNode.dispose(); propNode = null; }
+    const props = propPlan?.props ?? [];
+    canvas.dataset.props = props.join(",");
+    if (!view || !props.some((p) => /flyer/i.test(p))) return;
+    const plane = MeshBuilder.CreatePlane("storyFlyer", { width: 0.36, height: 0.48 }, scene);
+    plane.position.copyFrom(view.eye.add(view.flat.scale(1.55)).add(view.right.scale(0.5)));
+    plane.position.y = view.eye.y - 0.02;
+    plane.rotation.y = Math.atan2(view.eye.x - plane.position.x, view.eye.z - plane.position.z);
+    const tex = new DynamicTexture("flyerTex", { width: 256, height: 340 }, scene, false);
+    const ctx = tex.getContext();
+    ctx.fillStyle = "#f7e27a"; ctx.fillRect(0, 0, 256, 340);
+    ctx.fillStyle = "#1b1b1b"; ctx.font = "bold 32px sans-serif"; ctx.fillText("FIRST AID", 30, 70); ctx.fillText("AND CPR", 30, 112);
+    ctx.font = "18px sans-serif"; ctx.fillText("EVERY SATURDAY", 30, 160); ctx.fillText("NORTHWOOD REC CENTER", 20, 194);
+    ctx.font = "bold 24px sans-serif"; ctx.fillText("$60", 30, 240); ctx.font = "18px sans-serif"; ctx.fillText("Instructor: Dana Reyes", 20, 282);
+    tex.update();
+    const mat = new StandardMaterial("flyerMat", scene);
+    mat.emissiveTexture = tex; mat.disableLighting = true;
+    plane.material = mat; plane.isPickable = false;
+    plane.metadata = { dispose: () => { tex.dispose(); mat.dispose(); } };
+    propNode = plane;
+  }
+
   // One scene for every room, so the people's files are loaded once; only the room is swapped.
   const scene = new Scene(engine);
   const hemi = new HemisphericLight("sky", new Vector3(0.2, 1, -0.1), scene);
@@ -188,10 +256,16 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
   const sun = new DirectionalLight("sun", new Vector3(0.45, -0.75, 0.4), scene);
   const camera = new FreeCamera("eyes", Vector3.Zero(), scene);
   camera.minZ = 0.05;
-  let t = 0;
   scene.onBeforeRenderObservable.add(() => {
     t += Math.min(0.1, engine.getDeltaTime() / 1000);
-    for (const e of people.values()) e.person.drive(idlePose(t + e.phase, e.member.talking), 0.12);
+    for (const e of people.values()) {
+      if (e.member.action === "walk") {
+        const k = Math.min(1, Math.max(0, (t - e.walkAt) / 1.6));
+        const pos = Vector3.Lerp(e.walkFrom ?? e.spot, e.spot, k);
+        e.person.root.position.x = pos.x; e.person.root.position.z = pos.z;
+      }
+      e.person.drive(actionPose(e.member, t, e.phase), 0.14);
+    }
   });
 
   async function setRoom(id) {
@@ -202,6 +276,7 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
     for (const e of people.values()) e.person.dispose();
     people.clear(); view = null;
     room?.dispose(); room = null;
+    if (propNode) { propNode.metadata?.dispose?.(); propNode.dispose(); propNode = null; }
     canvas.dataset.ready = ""; canvas.dataset.people = "0";
     const source = storyScene(id);
     const back = Color3.FromHexString(SKIES[id] ?? "#0D0F11");
@@ -226,6 +301,7 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
       view = { eye, ahead, flat, right: Vector3.Cross(UP, flat).normalize(), halfWidth: Math.tan(FOV / 2), halfHeight: Math.tan(FOV / 2) };
       camera.position.copyFrom(eye);
       frame();
+      refreshProps();
       restage();
       await staging;
       await scene.whenReadyAsync();
@@ -244,7 +320,8 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
   return {
     setRoom,
     setCast(next) { cast = next; restage(); },
+    setStaging(next) { propPlan = next ?? null; refreshProps(); },
     setHeadAt(next = HEAD_AT) { headAt = next; frame(); },
-    dispose() { gone = true; resize.disconnect(); engine.stopRenderLoop(); scene.dispose(); engine.dispose(); },
+    dispose() { gone = true; resize.disconnect(); if (propNode) { propNode.metadata?.dispose?.(); propNode.dispose(); } engine.stopRenderLoop(); scene.dispose(); engine.dispose(); },
   };
 }

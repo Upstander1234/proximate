@@ -10,6 +10,7 @@ import { PLACE_STAGING } from "../world/places/registry.js";
 import { customParams, scenarioFor } from "./customCase.js";
 import { varyCall, applyVariant, caseFromUrl } from "../../scenarios/variation.js";
 import { pickApartmentPresent } from "./apartmentCall.js";
+import { buildCallRecipe, applyCallRecipe } from "./callVariety.js";
 
 /**
  * room: a room anchor of the residence plan. posture: supine (on the floor), floorSit (on the
@@ -139,10 +140,15 @@ export function loadScenario(key = "od", opts = {}) {
     variant = { ...variant, staging: { ...variant.staging, present: pickApartmentPresent(variant.seed).id } };
   }
   const { S, staging } = variant ? applyVariant(written, base, variant) : { S: base, staging: written };
+  // The dispatch-time recipe: place type, patient(s), bystander knowledge and actions, time,
+  // weather and story shape, all seeded. It changes no clinical data and only adds scene facts.
+  const recipeSeed = variant?.seed ?? (Number.isFinite(opts.seed) ? Math.abs(Math.trunc(opts.seed)) % 32768 : 0);
+  const recipe = buildCallRecipe(key, recipeSeed);
+  const staged = applyCallRecipe(staging, recipe);
   const pr = pron(S);
   const sex = scenarioSex(S, S.patient);
   return {
-    key, S, staging, pr, sex, custom,
+    key, S, staging: staged, pr, sex, custom, variety: recipe,
     // Which variation of the case this is (scenarios/variation.js): id, label, seed and code.
     variant: variant ? { id: variant.id, label: variant.label, seed: variant.seed, code: variant.code } : null,
     // Medical or trauma. Read by the scene before it lets anyone roll a patient: ILCOR scoped the
