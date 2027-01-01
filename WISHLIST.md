@@ -512,19 +512,16 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 - Give a bystander a job: hold the light, meet the fire crew, hold a fluid bag, gather medicines.
 - Different grief after a death: silence, anger, crying, disbelief, and you stay or call someone for them.
-- Neighbors and coworkers who add history the family did not know.
 - A child watching who needs a calm word and an adult to stay with them.
 - Someone who insists they are a nurse or doctor and wants to take over.
 - A relative who wants a different hospital, or does not want them taken at all.
 
 ### Dispatch and radio
 
-- Read the address back, ask for the cross street, apartment number and gate code, and catch mistakes.
 - Radio habits that are scored: wait for the tone, say who you are calling, keep it short, read back orders.
 
 ### Partners and other crews
 
-- Police or fire who got there first may have started CPR or given naloxone, and hand over what they did.
 - Care home and clinic staff who hand you a transfer packet, sometimes with old or missing information.
 
 ### Moving and transporting

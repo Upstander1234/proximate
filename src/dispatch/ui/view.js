@@ -61,7 +61,7 @@ const WORDS = {
   conscious: "Conscious", breathing: "Breathing", bleeding: "Bleeding", hazards: "Hazards", sceneSafe: "Scene safe",
   callerName: "Caller", callback: "Callback", relation: "Relation", clue: "Also said", drugs: "Drugs", onset: "Onset",
   pain: "Pain", pregnant: "Pregnant", patientName: "Patient", color: "Color", stroke: "Stroke signs", seizing: "Seizing",
-  crossStreet: "Cross street", landmark: "Landmark", access: "Access", ...PATROL_FIELD_WORDS,
+  crossStreet: "Cross street", landmark: "Landmark", unit: "Unit or apartment", gateCode: "Gate or lockbox code", access: "Access", ...PATROL_FIELD_WORDS,
 };
 /** One reported field as [label, value] in words. */
 export function reportedText(dispatch, key, value) {

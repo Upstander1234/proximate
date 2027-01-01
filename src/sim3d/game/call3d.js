@@ -137,6 +137,8 @@ import { createBackup } from "../call/backup.js";
 import { createSceneExit, BACK_OUT_LABEL } from "../call/sceneExit.js";
 import { createLiftCount } from "../call/liftCount.js";
 import { createFireCrewJob, chooseFireJob } from "../call/fireCrewJobs.js";
+import { createFirstResponderHandover } from "../call/firstResponderHandover.js";
+import { createThirdPartyHistory, thirdPartyPlan } from "../call/thirdPartyHistory.js";
 import { createMedicalControl } from "../call/medicalControl.js";
 import { knownContext } from "../call/partnerProtocol.js";
 import { closedEdges } from "../../incident/domains/roads.js";
@@ -643,6 +645,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
   const sceneExit = createSceneExit({ now: () => clock.simTime, note: say,
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) });
+  // W317: police or fire who reach the patient first follow their own protocol with their own kit.
+  // They act through the same dose/procedure path as the crew, then hand over what they did and
+  // what changed since. Nothing here writes patient state directly.
+  const firstResponder = patientRt && call && !PATROL ? createFirstResponderHandover({
+    key: SCEN_KEY, seed: SEED, playerEtaS: 240,
+    note: (text) => say(text),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
+    treat: (id) => patientRt.give(id),
+    observe: () => { const s = patientRt.pres?.signs; return s ? { breathing: s.breathing, rate: s.rate, awake: s.awake, cyanosis: s.cyanosis } : null; },
+    arrestNow: () => { const s = patientRt.pres?.signs; return !!(s && s.breathing === "none" && !hasPulse(patientRt.vitals)); },
+  }) : null;
   const refusalPrompt = sceneUi ? createTreatmentRefusalPrompt({ signal: ac.signal, mount: document.body }) : null;
   // The patient's own question when they are scared, with four short answers (W233).
   const patientAnswerPrompt = sceneUi ? createPatientAnswerPrompt({ signal: ac.signal, mount: document.body }) : null;
@@ -917,6 +930,25 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (walkUp && scenePeople.bystander) {
     const b = walkUp.plan.rooms[apartment?.patient.floor === 0 ? "entry" : "landing"], w0 = walkUp.worldAt(b.x, b.z, b.floor);
     scenePeople.bystander.root.position.set(w0.x, w0.y, w0.z);
+  }
+  // W304: a neighbour, coworker or carer on scene. Their willingness comes from the W140 traits
+  // (personality and service trust); their account is kept apart from the family's and the player
+  // chooses which to believe. They never add a finding or measurement.
+  const thirdPlan = patientRt && call && !PATROL ? thirdPartyPlan({ key: SCEN_KEY, place: MAP.callPlace ?? sc.staging?.place ?? null, seed: SEED }) : null;
+  const thirdParty = thirdPlan ? (() => {
+    const id = `third:${casualtyId}`;
+    const life = createLife({ id, role: thirdPlan.role, label: thirdPlan.role, mustBeHome: true, hour: CALL_HOUR, homeBuilding: MAP.callAddress }, { seed: SEED + 304, hour: CALL_HOUR });
+    return createThirdPartyHistory({ role: thirdPlan.role, traits: traitsFor(life, readRunMemory(runMemory.state, id)), callKey: SCEN_KEY, seed: SEED, pr, now: () => clock.simTime });
+  })() : null;
+  if (thirdParty && scenePeople.bystander) {
+    const tp = await spawnPerson(scene, { ...randomLook(mulberry32(SEED + 304)), build: "a" }, { name: "thirdParty" });
+    tp.setPose("stand"); tp.root.rotationQuaternion = null;
+    const b = scenePeople.bystander.root.position, pt = scenePeople.patient?.root.getAbsolutePosition();
+    let ox = 0.85, oz = -0.25;
+    if (pt) { const dx = pt.x - b.x, dz = pt.z - b.z, d = Math.hypot(dx, dz) || 1; ox = (-dz / d) * 0.85; oz = (dx / d) * 0.85; }
+    tp.root.position.set(b.x + ox, b.y, b.z + oz);
+    tp.root.rotation.y = scenePeople.bystander.root.rotation.y;
+    scenePeople.thirdParty = tp;
   }
   // Passers-by: on the sidewalks round the player in the city (?peds=N, default 24), walking
   // loops on the test lot.
@@ -1365,6 +1397,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (underCot(m)) return "The cot";
     if (partnerPerson && isUnder(m, partnerPerson.root)) return PATROL ? "The county crew" : "Your partner";
     if (scenePeople.bystander && isUnder(m, scenePeople.bystander.root)) return callerAway() ? `${Poss} ${staging.bystander.label} (out of the room)` : `${Poss} ${staging.bystander.label}`;
+    if (scenePeople.thirdParty && isUnder(m, scenePeople.thirdParty.root)) return `The ${thirdParty?.label ?? "neighbor"}`;
     const inside = walkUp?.labelOf(m);
     if (inside?.kind === "prop") return apartment ? apartment.label(inside.id) : inside.id;
     if (inside?.kind === "door") return inside.locked ? "A locked door" : "The door";
@@ -2524,8 +2557,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       ...(open && patientRt.refusal?.refusing ? [{ id: "refusalForm", label: "Refusal of care form", run: () => transportUi.openRefusal() }] : []),
       ...(open && deathIndicated(callEvents, patientRt.vitals._cons) ? [{ id: "deathForm", label: "Record the death", run: () => transportUi.openDeath() }] : []),
     ];
+    const hand = firstResponder?.handoverReady ? firstResponder.peek() : null;
+    const handover = hand ? [{ id: "first_responder_handover", label: `Take the handover from the ${hand.who}`,
+      run: () => { const h = firstResponder.take(clock.simTime); if (!h) return; sceneUi?.note(h.line); } }] : [];
     // Dots on the body first; talk, the paperwork and your partner go in the row under them.
-    return [...medical.group(own, areaOnScreen), ...talk, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
+    return [...medical.group(own, areaOnScreen), ...talk, ...handover, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
   });
   const bystanding = BYSTANDER && sceneUi && scenePeople.patient ? createBystander({
     patient: scenePeople.patient, shade: scenePeople.shade, you: () => foot.position, pronouns: pr, note: (text) => sceneUi.note(text), moved: () => patientRt.moveToShade(),
@@ -2771,6 +2807,48 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!reason) return [];
     return [{ id: "bystander_home", label: `Ask why the ${bystanderLabel} is home`,
       run: () => { homeReasonTold = true; sceneUi?.note(`${bystanderLabel.toUpperCase()}: "${reason.text}"`); } }];
+  });
+  // W304: a neighbour, coworker or carer on scene adds their own account. Their willingness uses
+  // W140 personality and trust. Their account stays beside the family's; the player picks one.
+  if (thirdParty) menu.addProvider((ctx) => {
+    const tp = scenePeople.thirdParty;
+    if (ctx.self || !ctx.onFoot || !tp || !ctx.mesh || !isUnder(ctx.mesh, tp.root)) return [];
+    const label = thirdParty.label;
+    if (ctx.distance > HEARING_M) return [{ id: "third_far", label: `Move closer to the ${label}`, disabled: true, reason: "Get closer to talk." }];
+    const out = [];
+    const gentle = thirdParty.refused && !thirdParty.softened;
+    out.push({ id: "third_ask", label: gentle ? `Ask the ${label} again, gently` : `Ask the ${label} about the patient`, run: () => {
+      if (gentle) thirdParty.soften();
+      const r = thirdParty.ask();
+      sceneUi?.note(`${label.toUpperCase()}: "${r.line}"`);
+      if (!r.ok) {
+        callEvents.push({ t: clock.simTime, kind: "thirdParty", role: label, ok: false, why: r.why, line: r.line });
+        return r;
+      }
+      if (r.conflict) sceneUi?.note(`That differs from the family's account. ${r.conflictLine}`);
+      sceneUi?.record?.("thirdPartyHistory", { role: label, detail: r.detail.id, text: r.line, conflict: r.conflict ?? null, account: "thirdParty" });
+      callEvents.push({ t: clock.simTime, kind: "thirdParty", role: label, ok: true, detail: r.detail.id, conflict: r.conflict, line: r.line });
+      return r;
+    } });
+    const conflict = thirdParty.pendingConflict;
+    if (conflict) {
+      const detail = conflict;
+      out.push({ id: "third_believe_them", label: `Take the ${label}'s account`, run: () => {
+        const r = thirdParty.believe("thirdParty", detail); if (!r.ok) return r;
+        sceneUi?.note(`You take the ${label}'s account.`);
+        sceneUi?.record?.("accountChoice", { role: label, detail, side: "thirdParty" });
+        callEvents.push({ t: clock.simTime, kind: "accountChoice", role: label, detail, side: "thirdParty" });
+        return r;
+      } });
+      out.push({ id: "third_believe_family", label: "Keep the family's account", run: () => {
+        const r = thirdParty.believe("family", detail); if (!r.ok) return r;
+        sceneUi?.note("You keep the family's account.");
+        sceneUi?.record?.("accountChoice", { role: label, detail, side: "family" });
+        callEvents.push({ t: clock.simTime, kind: "accountChoice", role: label, detail, side: "family" });
+        return r;
+      } });
+    }
+    return out;
   });
   // Ask the person on scene for their story again when the player is close enough (W237).
   if (testimony) menu.addProvider((ctx) => {
@@ -4232,6 +4310,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       stepPolice(n / 60);
       stepBackup(n / 60);
       stepFireCrew();
+      firstResponder?.update(clock.simTime);
       // The receiving bay: the hospital's stretcher beside where our cot comes off, and whoever is standing there.
       if (transport?.bay && !bayBusy && !callOver) {
         bayBusy = true;

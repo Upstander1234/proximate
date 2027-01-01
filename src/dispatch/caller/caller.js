@@ -89,7 +89,11 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
 
   function address(out, t, times, verify) {
     if (!place) return say(out, t, "I don't know where this is.");
-    if (place.road) return say(out, t, `We're out in the road, at ${place.road}.`, { location: { text: place.road, id: place.id, exact: true } });
+    if (place.road) {
+      const res = say(out, t, `We're out in the road, at ${place.road}.`, { location: { text: place.road, id: place.id, exact: true } });
+      if (verify) event(out, "addressCheck", t, { kind: "confirm", text: place.road, corrected: false });
+      return res;
+    }
     const knowsNumber = place.number == null || who.knowsAddress || (!who.vague && (who.knows === "family" || (who.knows === "friend" && who.sight > 0.5)));
     if (!knowsNumber) {
       if (times === 1) return say(out, t, `I don't know the number. We're on ${place.street}.`, { location: { text: place.street, exact: false } });
@@ -104,10 +108,15 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
       return say(out, t, `It's ${state.addressGiven}.`, { location: { text: state.addressGiven, exact: true } });
     }
     if (state.addressGiven !== place.address) {
+      const from = state.addressGiven;
       state.addressGiven = place.address;
-      return say(out, t, `No, wait, sorry. It's ${place.address}. ${String(place.number).split("").join(" ")}.`, { location: { text: place.address, exact: true } });
+      const res = say(out, t, `No, wait, sorry. It's ${place.address}. ${String(place.number).split("").join(" ")}.`, { location: { text: place.address, exact: true } });
+      event(out, "addressCheck", t, { kind: "confirm", text: place.address, from, corrected: true });
+      return res;
     }
-    return say(out, t, verify ? `Yes, ${place.address}. That's right.` : `${place.address}. I told you.`, { location: { text: place.address, exact: true, verified: verify } });
+    const res = say(out, t, verify ? `Yes, ${place.address}. That's right.` : `${place.address}. I told you.`, { location: { text: place.address, exact: true, verified: verify } });
+    if (verify) event(out, "addressCheck", t, { kind: "confirm", text: place.address, corrected: false });
+    return res;
   }
 
   function age() {
@@ -194,7 +203,27 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
     if (intent === "address" || intent === "verify") {
       if (!place) return say(out, t, "I don't have an address for this call.", {}, { plain: true });
       const where = place.road ?? place.address ?? place.street;
-      return say(out, t, `It's ${where}.`, { location: { text: where, id: place.id, exact: true, ...(intent === "verify" ? { verified: true } : {}) } }, { plain: true });
+      const res = say(out, t, `It's ${where}.`, { location: { text: where, id: place.id, exact: true, ...(intent === "verify" ? { verified: true } : {}) } }, { plain: true });
+      if (intent === "verify") event(out, "addressCheck", t, { kind: "confirm", text: where, corrected: false });
+      return res;
+    }
+    if (intent === "gate") {
+      const acc = sourceInfo?.access;
+      const code = acc?.kind === "key safe" ? acc.code : null;
+      const text = code ? `The key safe is by the door. The code is ${code}.`
+        : acc ? `There is no gate code. ${acc.text}` : "There is no gate code. The front door is open.";
+      const res = say(out, t, text, { gateCode: code ?? "none" }, { plain: true });
+      event(out, "addressCheck", t, { kind: "gate", text: code ?? "none" });
+      return res;
+    }
+    if (intent === "cross" || intent === "unit" || intent === "landmark") {
+      const value = intent === "cross" ? place?.cross : intent === "unit" ? place?.unit : place?.landmark;
+      const text = value ? { cross: `The cross street is ${value}.`, unit: `It's ${value}.`, landmark: `We're near ${value}.` }[intent]
+        : { cross: "I don't know the cross street.", unit: "It's just the one place, no apartment number.", landmark: "There's nothing much around, just buildings." }[intent];
+      const field = intent === "cross" ? "crossStreet" : intent;
+      const res = say(out, t, text, { [field]: value ?? "none" }, { plain: true });
+      event(out, "addressCheck", t, { kind: intent, text: value ?? "none" });
+      return res;
     }
     if (intent === "access") return say(out, t, sourceInfo?.access?.text ?? "The door is open, you can come right in.", { access: sourceInfo?.access?.kind ?? "open" }, { plain: true });
     if (intent === "relation") return say(out, t, sourceRelation(source.id), { relation: who.relation }, { plain: true });
@@ -217,15 +246,51 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
       case "what": return say(out, t, times === 1 ? complaint() : `Like I said. ${complaint()}`, { complaint: { kind: real.kind, text: COMPLAINT[real.kind](c, real) } });
       case "address": return address(out, t, times, false);
       case "verify": return state.addressGiven === null ? address(out, t, (state.asked.address = (state.asked.address ?? 0) + 1), true) : address(out, t, times, true);
-      case "cross": return place?.cross && (who.knows !== "stranger" || times > 1)
-        ? say(out, t, `The cross street is ${place.cross}.`, { crossStreet: place.cross })
-        : say(out, t, "I don't know the cross street.");
-      case "landmark": return place?.landmark
-        ? say(out, t, `We're near ${place.landmark}.`, { landmark: place.landmark })
-        : say(out, t, "There's nothing much around, just buildings.");
-      case "unit": return place && place.floors > 1
-        ? say(out, t, `We're inside, one of the floors. There are ${place.floors} floors here.`, { access: "multi-story" })
-        : say(out, t, "It's just the one place, no apartment number.");
+      case "cross": {
+        if (place?.cross && (who.knows !== "stranger" || times > 1)) {
+          const res = say(out, t, `The cross street is ${place.cross}.`, { crossStreet: place.cross });
+          event(out, "addressCheck", t, { kind: "cross", text: place.cross });
+          return res;
+        }
+        const res = say(out, t, "I don't know the cross street.");
+        event(out, "addressCheck", t, { kind: "cross", text: "none" });
+        return res;
+      }
+      case "landmark": {
+        if (place?.landmark) {
+          const res = say(out, t, `We're near ${place.landmark}.`, { landmark: place.landmark });
+          event(out, "addressCheck", t, { kind: "landmark", text: place.landmark });
+          return res;
+        }
+        const res = say(out, t, "There's nothing much around, just buildings.");
+        event(out, "addressCheck", t, { kind: "landmark", text: "none" });
+        return res;
+      }
+      case "unit": {
+        if (place?.unit) {
+          const res = say(out, t, `It's ${place.unit}.`, { unit: place.unit });
+          event(out, "addressCheck", t, { kind: "unit", text: place.unit });
+          return res;
+        }
+        if (place && place.floors > 1) {
+          const res = say(out, t, `We're inside, one of the floors. There are ${place.floors} floors here.`, { access: "multi-story" });
+          event(out, "addressCheck", t, { kind: "unit", text: "none" });
+          return res;
+        }
+        const res = say(out, t, "It's just the one place, no apartment number.");
+        event(out, "addressCheck", t, { kind: "unit", text: "none" });
+        return res;
+      }
+      case "gate": {
+        if (place?.gateCode) {
+          const res = say(out, t, `The gate code is ${place.gateCode}.`, { gateCode: place.gateCode });
+          event(out, "addressCheck", t, { kind: "gate", text: place.gateCode });
+          return res;
+        }
+        const res = say(out, t, "There's no gate code. The front door is open.", { gateCode: "none" });
+        event(out, "addressCheck", t, { kind: "gate", text: "none" });
+        return res;
+      }
       case "callback": {
         if (who.temperament === "intoxicated" && times === 1) return say(out, t, "My number? It's... hang on. I never call myself.");
         return say(out, t, `It's ${who.callback}.`, { callback: who.callback });

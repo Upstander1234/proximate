@@ -19,10 +19,10 @@ export const INTENTS = [
   ["gather", /(gather|bag|get|bring|write) .*(medications?|meds|bottles|medicine list)/],
   ["goCheck", /\b(go|get|walk|move)\b.*\b(to|back to|over to|check on|near|next to)\b.*\b(him|her|them|patient)\b|go (check|look) on|can you (see|reach|get to) (him|her|them)\??$|are you (with|near|next to|by) (him|her|them|the patient)/],
   // Asking.
-  ["verify", /(repeat|confirm|verify|double[- ]?check|say)\b.*\b(address|that|it)\b|(address|that|it)\b.*\bagain\b|one more time|spell/],
+  ["verify", /(repeat|confirm|verify|double[- ]?check|say|read)\b.*\b(address|that|it)\b|(address|that|it)\b.*\b(again|back)\b|one more time|spell/],
   ["cross", /cross[- ]?street|intersection|nearest (street|corner)/],
   ["landmark", /landmark|(what|anything).*(around|near(by)?|next to|across)|what can you see/],
-  ["unit", /apartment (number|#)?|unit (number|#)|which (floor|apartment|unit|room)|what (floor|room|apartment|unit)/],
+  ["unit", /apartment( (number|#))?|unit( (number|#))?|which (floor|apartment|unit|room)|what (floor|room|apartment|unit)/],
   ["address", /\baddress\b|where (are you|is (this|that|the emergency|he|she|it))|your location|location of/],
   ["callback", /(phone|call ?back|callback|telephone|cell) ?number|number (you'?re|are you) calling|number (i|we) can/],
   ["callerName", /(what('?s| is) your name|your (first |full |last )?name|who am i (speaking|talking))/],
@@ -46,6 +46,7 @@ export const INTENTS = [
   ["patientName", /(his|her|their|the patient'?s) (first |full |last )?name/],
   ["onset", /when (did|was)|how long|what time|since when|last (seen|time|normal|known well)/],
   ["pain", /pain|hurt/],
+  ["gate", /gate code|lockbox|lock box|key ?safe|gate or lockbox|gate code|what('?s| is) the (gate|code)|is there a gate/],
   ["access", /\bdoor\b|get in(side)?|gate|buzzer|access code|locked|stairs|elevator/],
   ["what", /what('?s| is)? ?(happened|happening|going on|wrong|the (problem|emergency))|tell me (exactly )?what|your emergency|how can i help|9-?1-?1/],
 ];

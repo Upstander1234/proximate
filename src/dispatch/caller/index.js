@@ -19,12 +19,14 @@ import { RELATIONS, TEMPERAMENTS } from "./profile.js";
 import { truthFor, sceneTruth } from "./truth.js";
 import { createCallbackQueue } from "./callbacks.js";
 import { revisionsIn, revisionNote } from "./revisions.js";
+import { addressNote } from "./addressConfirm.js";
 
 export { createCaller } from "./caller.js";
 export { truthFor, placeFor } from "./truth.js";
 export { createCallbackQueue, CALLBACK } from "./callbacks.js";
 export { revisionsIn, revisionNote, isChange } from "./revisions.js";
 export { guessMedical, WRONG_NONE_RATE } from "./guess.js";
+export { createAddressCheck, addressNote, addressQuestion, ADDRESS_PROMPTS, ADDRESS_KINDS, WRONG_ADDRESS_COST_S } from "./addressConfirm.js";
 
 // What a call taker would file this as from the caller's own account (core/types.js INCIDENT_TYPES).
 const TYPE_OF = {
@@ -95,6 +97,7 @@ export function attachCaller(dispatch, { rng = Math.random, saved = null } = {})
   let adopting = null;    // the person being rung back, who keeps their memory of the first call
   const queue = createCallbackQueue({ saved: saved?.callbacks });
   const story = new Map(saved?.revisions ?? []); // call id -> [{ field, from, to, t, noted }]
+  const addressNotes = new Map(saved?.addressNotes ?? []); // call id -> [{ text, t }] held until linked
 
   // File the revisions that have not been noted on an incident yet. A revision made before the
   // dispatcher opened an incident is held and posted when the call is linked (dispatch.link).
@@ -103,6 +106,15 @@ export function attachCaller(dispatch, { rng = Math.random, saved = null } = {})
     if (!incident || !fresh.length) return;
     for (const r of fresh) r.noted = true;
     dispatch.note(incident, revisionNote(fresh), { t });
+  }
+
+  // Address confirmations made before the call is linked to an incident wait here, then go on
+  // the incident timeline in order when dispatch.link fires.
+  function fileAddressNotes(call, incident) {
+    const held = addressNotes.get(call) ?? [];
+    if (!incident || !held.length) return;
+    for (const n of held) dispatch.note(incident, n.text, { t: n.t });
+    addressNotes.delete(call);
   }
 
   // A caller is rebuilt from the same seed by saying to them again everything that was said, so a
@@ -131,6 +143,12 @@ export function attachCaller(dispatch, { rng = Math.random, saved = null } = {})
         story.set(call, [...(story.get(call) ?? []), ...revs.map((r) => ({ ...r, noted: false }))]);
         fileRevisions(call, dispatch.call(call)?.incident, t);
       }
+    }
+    for (const ev of out.events) if (ev.type === "addressCheck") {
+      const text = addressNote(ev);
+      const incident = dispatch.call(call)?.incident ?? null;
+      if (incident) dispatch.note(incident, text, { t });
+      else addressNotes.set(call, [...(addressNotes.get(call) ?? []), { text, t }]);
     }
     const over = out.events.find((e) => e.type === "disconnected" || e.type === "ended");
     if (over) {
@@ -164,7 +182,10 @@ export function attachCaller(dispatch, { rng = Math.random, saved = null } = {})
     dispatch.on("dispatch.hold", ({ fact }) => { const p = live.get(fact.call)?.person; if (p) tell(p, "hold", fact.t); }),
     dispatch.on("dispatch.end", ({ fact }) => { const p = live.get(fact.call)?.person; if (p) tell(p, "release", fact.t); }),
     // A call linked to an incident after the caller already changed their story: file it there.
-    dispatch.on("dispatch.link", ({ fact }) => { fileRevisions(fact.call, fact.incident, fact.t); }),
+    dispatch.on("dispatch.link", ({ fact }) => {
+      fileRevisions(fact.call, fact.incident, fact.t);
+      fileAddressNotes(fact.call, fact.incident);
+    }),
     // An incident that is closed has nobody left to ring back.
     dispatch.on("dispatch.close", ({ fact }) => {
       for (const call of dispatch.incidentById(fact.incident)?.calls ?? []) queue.remove(call);
@@ -246,6 +267,7 @@ export function attachCaller(dispatch, { rng = Math.random, saved = null } = {})
         live: [...live].map(([call, x]) => [call, people.indexOf(x.person), x.rangAt]),
         callbacks: queue.save(),
         revisions: [...story],
+        addressNotes: [...addressNotes],
       });
     },
     suggestions: (call, { hints = false } = {}) => (hints && live.has(call) ? [...HINTS] : []),
