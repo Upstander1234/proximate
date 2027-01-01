@@ -26,6 +26,9 @@ import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleTe
 import { bindHeldKeys } from "../ui/heldKeys.js";
 import { rideAlongOffer, rideAlongAsk, rideAlongNote, partnerSeatSlot, rideAlongSeat } from "../call/rideAlongChoice.js";
 import { rateCall } from "../shift/shiftScore.js";
+import { supervisorOffer, supervisorIntro, supervisorEvaluation } from "../call/supervisor.js";
+import { refusalForSeed, refusalFor, refusalEvent, guardActions } from "../call/treatmentRefusal.js";
+import { createTreatmentRefusalPrompt } from "../ui/refusalPrompt.js";
 import { createScopeChoice } from "../scope/scopeChoice.js";
 import { getScope } from "../../scopes/index.js";
 import { createCallLoadProgress } from "../ui/loadStages.js";
@@ -439,6 +442,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let partnerPerson = null, seatPartner = null;
   let partnerAtWheel = START_BACK;
   let rideGuest = null; // { id, label } after the player says yes at the station
+  let supervisorGuest = null; // { id, label } while a supervisor rides along to evaluate the shift
   const partnerSeatX = () => (partnerAtWheel ? -0.46 : 0.46);
   // Who the player picked on the start menu (call/partnerRoster.js). Story and test calls pick
   // nobody, and get the partner drawn off the seed below.
@@ -454,7 +458,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     seatPartner = () => {
       partner.root.parent = model.host;
       partner.root.rotationQuaternion = null;
-      const slot = partnerSeatSlot({ partnerAtWheel, hasGuest: !!rideGuest });
+      const slot = supervisorGuest && !partnerAtWheel ? "back" : partnerSeatSlot({ partnerAtWheel, hasGuest: !!rideGuest });
       if (slot === "back") {
         // The ride-along has the front passenger seat; the partner sits in the back of the cab.
         partner.root.rotation.set(0, Math.PI, 0);
@@ -583,6 +587,24 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
+  const refusalPrompt = sceneUi ? createTreatmentRefusalPrompt({ signal: ac.signal, mount: document.body }) : null;
+  const refusedTreatments = new Set();
+  const refusalCategory = refusalForSeed(SEED + 239);
+  const guardTreatmentRefusal = (action, run) => {
+    if (!sceneUi || !refusalCategory) return run();
+    const hit = refusalFor(refusalCategory, action.id, refusedTreatments);
+    if (!hit) return run();
+    if (hit.already) { say(`PATIENT: ${hit.text}`); return; }
+    menu.close();
+    refusalPrompt?.ask({ line: hit.text, label: hit.label, onConfirm: () => {
+      refusedTreatments.add(refusalCategory.id);
+      const ev = refusalEvent(action.id, refusalCategory);
+      sceneUi.record(ev.kind, { id: ev.id, action: ev.action, label: ev.label, text: ev.text });
+      sceneUi.note(`PATIENT: ${ev.text}`);
+      sceneUi.note(`You confirmed ${pr.poss} refusal of ${ev.label}.`);
+    } });
+    return undefined;
+  };
   const isUnder = (m, root) => { for (let p = m; p; p = p.parent) if (p === root) return true; return false; };
   // --- the walk-up (src/sim3d/world/walkUp.js, src/sim3d/life/apartmentSearch.js) ----------------
   // The call address is a three-storey walk-up: its stair is the flight the stair chair's rules were
@@ -1360,8 +1382,29 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
 
   // Someone at the station sometimes asks to ride along. Your answer decides whether they are
   // in the front passenger seat in the cab, and the call review notes they were aboard.
+  const supervisorRole = home && !PATROL && !ON_SCENE && !coop ? supervisorOffer(SEED) : null;
   const rideOffer = home && !PATROL && !ON_SCENE && !coop ? rideAlongOffer(SEED) : null;
-  let rideGuestDecided = false, rideGuestPerson = null;
+  let rideGuestDecided = false, rideGuestPerson = null, supervisorPerson = null;
+  const placeSupervisor = () => {
+    if (!model || !supervisorPerson) return;
+    const s = rideAlongSeat();
+    supervisorPerson.root.parent = model.host;
+    supervisorPerson.root.rotationQuaternion = null;
+    supervisorPerson.root.rotation.set(0, 0, 0);
+    supervisorPerson.root.position.set(s.x, SEAT.top - (supervisorPerson.seatDrop ?? 0.76), SEAT.back + 0.12);
+    supervisorPerson.setPose("sit");
+  };
+  async function seatSupervisor(role) {
+    supervisorGuest = role;
+    if (!model) return;
+    try {
+      const p = await spawnPerson(scene, { ...randomLook(mulberry32(SEED + 503)), ...EMS_UNIFORM }, { name: "supervisor" });
+      if (ac.signal.aborted) { p.dispose(); return; }
+      supervisorPerson = p;
+      placeSupervisor();
+      if (mover?.mode === "seat") seatPartner();
+    } catch (err) { console.warn("[3d] supervisor", err); }
+  }
   const placeRideGuest = () => {
     if (!model || !rideGuestPerson) return;
     const s = rideAlongSeat();
@@ -2159,7 +2202,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }), ...(!PATROL && trauma ? trauma.actions() : [])];
     // What is above the certification signed on with, or used up, stays on the ring, greyed out.
     // The trauma bag's own list is in here too, so its seal, collar and splint run out like the rest.
-    return shift ? gateByStock(gateByScope(own, signedLevel(), activeScope()), shift.get()) : own;
+    const gated = shift ? gateByStock(gateByScope(own, signedLevel(), activeScope()), shift.get()) : own;
+    return guardActions(gated, guardTreatmentRefusal);
   }
   // The monitor's own sensors, once it is on the floor: each goes where it sticks on the body.
   const monitorSensors = () => (!monitor || monitor.where !== "down" ? [] : shift ? gateByScope(monitorEntries(), signedLevel(), activeScope()) : monitorEntries());
@@ -2512,6 +2556,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     foot.enter(at ?? { x: mine.x, z: mine.y }, at?.yaw ?? outYaw);
     mover?.place(home.crew.x, home.crew.y, outYaw);
     if (signOn) say(signOn.handover());
+    if (supervisorRole) { say(supervisorIntro(supervisorRole)); seatSupervisor(supervisorRole); }
     if (rideOffer) say(rideAlongAsk(rideOffer));
   }
   const patientSpine = () => scenePeople.patient?.joints.Spine.getAbsolutePosition();
@@ -2881,6 +2926,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     note: (text) => sceneUi.note(text.replace(/&/g, "&amp;").replace(/</g, "&lt;")),
     startHour: CALL_HOUR, cad: () => tripLog, partnerName: partnerPerson ? partner?.name ?? null : null,
     rideAlong: () => rideGuest,
+    supervisor: () => (supervisorGuest ? callResult()?.supervisor ?? null : null),
     // W032 key times, W030 hands-off time, W033 soft objectives: read at the debrief from the
     // call's own record, the protocol file's targets and the state the scene already has.
     onSceneAt: () => patientRt?.state.onSceneAt ?? call?.state.arrivedAt ?? null,
@@ -3074,7 +3120,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const kinds = (k) => callEvents.filter((e) => e.kind === k);
     const disp = kinds("disposition");
     const dispositionAt = disp.length ? Math.max(...disp.map((e) => e.t ?? 0)) : null;
-    return {
+    const result = {
       scen: sc.key, title: sc.name, complaint: staging.complaint, kind: patrol ? "patrol" : "ems",
       highAcuity: (sc.S.imps ?? []).some((code) => PI[code]?.base), // as the 2D game marks a call
       impression: transportUi?.impression ?? null, correct: !!verdict?.correct, died: !!verdict?.died || transportUi?.disposition === "deceased", truth: verdict?.truth ?? null,
@@ -3101,6 +3147,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // weigh the written record beside the spoken patch (call/careReport.js).
       chart: transportUi?.chartReview ? { score: chartScore(transportUi.chartReview) } : null,
       treatments: [...kinds("dose"), ...kinds("procedure")].map((e) => e.id),
+      usedStock: [...new Set(callEvents.map(itemUsed).filter(Boolean))],
+      treatmentRefusals: kinds("treatmentRefusal").map((e) => e.label ?? e.action ?? e.id),
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60),
       // The daily call's key times (call/dailyCall.js): dispatch, first contact, scene and hospital.
       dispatchedAt: call?.state.dispatchedAt ?? null,
@@ -3111,6 +3159,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // A player who reviews calls as a story is not shown a grade between them (shift/shiftPanel.js).
       review: transportUi?.reviewStyle ?? settings.get().callReview,
     };
+    if (supervisorGuest) result.supervisor = supervisorEvaluation(result);
+    return result;
   }
   const pause = createPauseMenu({ settings, ai, signal: ac.signal, showKeys: true,
     report: () => buildBugReport({ where: sc ? `Call: ${sc.name} (${sc.key}), ${Math.round(clock.simTime / 60)} min in` : "3D, no call",
@@ -3118,7 +3168,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });
-  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open;
+  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!refusalPrompt?.open;
   on("keydown", (e) => { if (e.code === FLASHLIGHT_KEY && !e.repeat && !pause.open && !talk?.open && !transportUi?.screen && !menu.isOpen) playerLight.toggle(); });
   const minimap = world ? createMinimap(world.roads) : null;
   const callNotesPanel = createCallNotesPanel({ signal: ac.signal });
@@ -3140,7 +3190,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const inputContext = () => {
     const h = sceneUi?.hands;
     return {
-      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
+      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen || !!refusalPrompt?.open,
       ring: menu.isOpen,
       session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
       onFoot: foot.active,
@@ -3839,7 +3889,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
-      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
+      () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
       () => third.dispose?.(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {

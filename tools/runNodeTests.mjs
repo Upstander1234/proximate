@@ -218,6 +218,10 @@ export const ALLOW_LIST = [
   "verifyHoldKeys",                  // hold or latch every held key, one-handed layout and true labels
   "verifyRigHandover",               // off-going crew handover from real truck condition and stock
   "verifyRideAlong",                 // ride-along offer, front seat, no care role and review note
+  // W358, W239, W288: supervisor evaluation, single-treatment refusal, rig cleaning.
+  "verifySupervisor",                 // supervisor ride-along, signed evaluation and shift screens
+  "verifyTreatmentRefusal",           // one refused treatment while the rest proceed normally
+  "verifyRigCleaning",                // real used and missing stock, cleaning gate and dirty note
 ];
 
 function parseArgs(argv) {

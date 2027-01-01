@@ -7,6 +7,8 @@ import { ensureLook, FONT, INK } from "../ui/look.js";
 import { rateCall, shiftScore, shiftScoreLines } from "./shiftScore.js";
 import { reviewLines, shiftLearningLines } from "../../education/learningPoints.js";
 import { dailySummary, dailyTimeText } from "../call/dailyCall.js";
+import { cleaningCleared, cleaningStatusLine } from "./rigCleaning.js";
+import { supervisorShiftEvaluation } from "../call/supervisor.js";
 
 export function createShiftPanel({ mount = document.body } = {}) {
   ensureLook();
@@ -20,21 +22,25 @@ export function createShiftPanel({ mount = document.body } = {}) {
   mount.append(scrim);
 
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  function open(head, lines, buttons) {
+  function open(head, lines, buttons, extra = null, afterOpen = null) {
     panel.replaceChildren(el("div", "px-head", head));
     const body = el("pre");
     body.style.cssText = `margin:6px 0 14px;white-space:pre-wrap;font:14px/1.55 ${FONT.body};color:${INK.text};max-height:60vh;overflow:auto`;
     body.textContent = lines.join("\n");
     panel.append(body);
+    if (extra) panel.append(extra);
     const row = el("div");
     row.style.cssText = "display:flex;flex-direction:column;gap:8px";
+    const refs = {};
     for (const [label, run, go, id] of buttons) {
       const b = el("button", `px-btn${go ? " px-go" : ""}`, label);
       b.dataset.shiftAction = id;
-      b.onclick = () => { close(); run(); };
+      b.onclick = () => { if (b.disabled) return; close(); run(); };
+      refs[id] = b;
       row.append(b);
     }
     panel.append(row);
+    if (afterOpen) afterOpen({ refs, panel, body });
     scrim.style.display = "flex";
     if (document.pointerLockElement) document.exitPointerLock();
   }
@@ -42,7 +48,7 @@ export function createShiftPanel({ mount = document.body } = {}) {
 
   return {
     /** After a call: its grade, and the choice to run another or end the shift. */
-    between(result, n, { onNext, onEnd }) {
+    between(result, n, { onNext, onEnd, cleaning = null }) {
       const lines = [`${[result.title, result.complaint].filter(Boolean).join(", ")}`];
       // The story review carries no score, here either.
       if (result.review !== "story") {
@@ -52,10 +58,74 @@ export function createShiftPanel({ mount = document.body } = {}) {
         // What the call asked of the crew, and what to take from it.
         lines.push("", ...reviewLines(result));
       }
+      if (result.supervisor?.text) lines.push("", "Supervisor evaluation", result.supervisor.text);
       if (result.rideAlong?.line) lines.push("", result.rideAlong.line);
       // A multi-patient scene brings its triage tags and transport order (mci/scene.js).
       if (result.mci?.lines?.length) lines.push("", "Triage and transport order at the scene:", ...result.mci.lines);
-      open(`Call ${n} done`, lines, [["Next call", onNext, true, "next"], ["End shift", onEnd, false, "end"]]);
+      let extra = null, afterOpen = null, recordCleaning = () => true;
+      if (cleaning?.tasks?.length) {
+        const done = new Set();
+        let handedDirty = false, dirtyNote = "";
+        const box = el("div");
+        box.dataset.rigCleaning = "1";
+        box.style.cssText = `margin:0 0 14px;padding:10px 12px;border:1px solid ${INK.rule};border-radius:3px;background:${INK.panel}`;
+        box.append(el("div", "", "Clean and restock the rig"));
+        const status = el("div");
+        status.dataset.cleanStatus = "";
+        status.style.cssText = `margin:4px 0 8px;font:13px/1.4 ${FONT.body};color:${INK.dim}`;
+        box.append(status);
+        const taskRow = el("div");
+        taskRow.style.cssText = "display:flex;flex-direction:column;gap:6px;margin:0 0 8px";
+        for (const task of cleaning.tasks) {
+          const b = el("button", "px-btn", task.label);
+          b.dataset.cleanTask = task.id;
+          b.onclick = () => {
+            done.add(task.id);
+            b.dataset.done = "1";
+            if (task.id === "replace") cleaning.onRestock?.();
+            sync();
+          };
+          taskRow.append(b);
+        }
+        box.append(taskRow);
+        const note = el("textarea");
+        note.placeholder = "Note what is left dirty or missing";
+        note.setAttribute?.("aria-label", "Dirty handover note");
+        note.dataset.cleanNote = "";
+        note.style.cssText = `box-sizing:border-box;width:100%;min-height:54px;margin:0 0 8px;padding:7px 9px;font:14px/1.4 ${FONT.body};color:${INK.text};background:${INK.bg};border:1px solid ${INK.rule};border-radius:3px`;
+        note.oninput = () => { dirtyNote = note.value; sync(); };
+        const dirtyBtn = el("button", "px-btn", "Hand the rig over dirty");
+        dirtyBtn.dataset.cleanAction = "dirty";
+        dirtyBtn.onclick = () => {
+          if (!dirtyNote.trim()) return;
+          handedDirty = true;
+          dirtyBtn.dataset.done = "1";
+          note.disabled = true;
+          sync();
+        };
+        box.append(note, dirtyBtn);
+        extra = box;
+        let sync = () => {};
+        const ready = () => cleaningCleared({ done: [...done], handedDirty, note: dirtyNote });
+        recordCleaning = () => {
+          if (!ready()) return false;
+          result.rigCleaning = { tasks: [...done], handedDirty, note: handedDirty ? dirtyNote.trim() : "", used: cleaning.used ?? [], missing: cleaning.missing ?? [] };
+          return true;
+        };
+        afterOpen = ({ refs }) => {
+          sync = () => {
+            const cleared = ready();
+            status.textContent = cleaningStatusLine({ done: [...done], handedDirty, note: dirtyNote });
+            dirtyBtn.disabled = handedDirty || !dirtyNote.trim();
+            refs.next.disabled = !cleared;
+            refs.end.disabled = !cleared;
+          };
+          sync();
+        };
+      }
+      const next = () => { if (recordCleaning()) onNext(); };
+      const end = () => { if (recordCleaning()) onEnd(); };
+      open(`Call ${n} done`, lines, [["Next call", next, true, "next"], ["End shift", end, false, "end"]], extra, afterOpen);
     },
     /** The daily call's result (W046): grade, score, the three key times and shareable text. */
     daily(result, { date = "", onDone } = {}) {
@@ -122,6 +192,13 @@ export function createShiftPanel({ mount = document.body } = {}) {
       if (scenes.length) {
         lines.push("", "Major incidents in this shift:");
         for (const r of scenes) lines.push("", [r.title, r.complaint].filter(Boolean).join(", "), ...r.mci.lines);
+      }
+      const supervisor = supervisorShiftEvaluation(results);
+      if (supervisor?.text) lines.push("", "Supervisor evaluation", supervisor.text);
+      const dirty = results.filter((r) => r.rigCleaning?.handedDirty);
+      if (dirty.length) {
+        lines.push("", "Rig handed over dirty:");
+        for (const r of dirty) lines.push(`${[r.title, r.complaint].filter(Boolean).join(", ")}: ${r.rigCleaning.note}`);
       }
       open("End of shift", lines, [["Back to the menu", onDone, true, "done"]]);
       return score;

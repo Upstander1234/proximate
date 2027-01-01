@@ -52,7 +52,7 @@ function speechRecognizer() {
 export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body, ready = () => true, notes = () => "",
   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
-  cad = () => ({}), partnerName = null, rideAlong = () => null,
+  cad = () => ({}), partnerName = null, rideAlong = () => null, supervisor = () => null,
   onSceneAt = () => null, handsOffS = () => null, softState = () => ({}),
   getGrade = () => null, storage = null }) {
   const runStore = storage ?? runStorage();
@@ -403,7 +403,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     if (!runSaved && current.scen) { saveRun(runStore, current); runSaved = true; }
     const comparison = compareRuns(current, earlier);
     review = { d, also, verdict: judged, chosen: chosen?.label ?? null, moments, keyTimes, soft,
-      current, earlier, comparison };
+      current, earlier, comparison, supervisor: supervisor?.() ?? null };
     step = 0;
     show("debrief", "The call", "", "Close", () => { if (!disposition) transport.clear(now()); openChart(); });
     renderReview();
@@ -430,6 +430,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     }
     const guestLine = rideAlongNote(rideAlong?.());
     if (guestLine) sections.push(`Ride-along\n${guestLine}`);
+    if (review.supervisor?.text) sections.push(`Supervisor\n${review.supervisor.text}`);
     if (disposition) return sections.join("\n\n");
     sections.push(`Your report\n${transport.report ?? "You gave none."}`);
     if (handoffScore) sections.push(handoffLines(handoffScore).join("\n"));

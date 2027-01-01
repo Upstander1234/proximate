@@ -468,7 +468,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Pulling at the mask or wires, trying to stand, wandering off the cot.
 - Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
 - Wanting to be covered when clothes are opened, and asking for a blanket or water.
-- Refusing one treatment while accepting the rest.
 - Sleepy patients who need waking again and again on the way in.
 
 ### Hands and procedures
@@ -525,7 +524,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Shore power cord at the station that you unplug before pulling out.
 - Status buttons on the cab computer: responding, on scene, transporting, at hospital, available.
 - Parking to shield the patient on a road, wheels turned away, hi-vis vest on.
-- Cleaning and restocking before you can clear the call.
 - Heat and cooling in the patient box that the patient feels.
 
 ### Arriving and working the scene
@@ -618,7 +616,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Tones for each service that switch the station lights on and wake you from the bunk, and food left to go cold.
 - Your own badge, stethoscope and shears, which you can forget or lose.
 - A late call that keeps you past the end of your shift, with overtime on the pay stub.
-- A supervisor who rides along to evaluate you.
 - Skill sign-offs during probation before you may do some things alone.
 
 ### Story (Zero-To-Hero)
