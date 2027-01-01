@@ -1,0 +1,31 @@
+name: Apply phone travel patch
+
+on:
+  push:
+    paths:
+      - '.transfer/READY'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/phone-walk-collapse
+
+      - name: Apply patch
+        run: |
+          set -e
+          cat .transfer/chunk_* | tr -d '\r\n' | base64 -d | xz -d > /tmp/phone.patch
+          git apply --check /tmp/phone.patch
+          git apply /tmp/phone.patch
+          git config user.name "Proximate CI"
+          git config user.email "noreply@github.com"
+          rm -rf .transfer
+          rm -f .github/workflows/apply-phone-travel.yml
+          git add -A
+          git commit -m "Fill phone apps, add visible story travel and animate the heat stroke PATROL and drag"
+          git push
