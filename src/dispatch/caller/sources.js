@@ -21,21 +21,21 @@ export const CALL_SOURCES = Object.freeze({
   pendant: {
     id: "pendant", label: "medical alert pendant", recorded: true, noVoice: true, keyholder: true,
     // A pendant record can carry the address, who wears it and the medical card on file.
-    knows: ["what", "address", "verify", "callback", "patientName", "age", "sex", "history", "meds", "allergies", "access", "count", "cross", "landmark", "unit"],
+    knows: ["what", "address", "verify", "callback", "patientName", "age", "sex", "history", "meds", "allergies", "access", "gate", "count", "cross", "landmark", "unit"],
     unsure: ["conscious", "breathing", "breathingCount", "bleeding", "color", "seizure", "stroke", "pain", "drugs", "pregnant", "onset", "safety", "relation", "callerName"],
     access: ["key safe", "locked lobby", "night bell"],
   },
   alarm: {
     id: "alarm", label: "alarm company", recorded: false, noVoice: true, holdsCode: true,
     // The alarm company reads the account script: address, name and access. No eyes on the patient.
-    knows: ["what", "address", "verify", "callback", "patientName", "access", "cross", "landmark", "unit"],
+    knows: ["what", "address", "verify", "callback", "patientName", "access", "gate", "cross", "landmark", "unit"],
     unsure: ["conscious", "breathing", "breathingCount", "bleeding", "color", "seizure", "stroke", "pain", "drugs", "pregnant", "onset", "safety", "relation", "callerName", "age", "sex", "history", "meds", "allergies", "count"],
     access: ["key safe"],
   },
   careHome: {
     id: "careHome", label: "care home nurse", recorded: false, noVoice: false,
     // The nurse knows the resident and what is on the chart, and can see them.
-    knows: ["what", "address", "verify", "callback", "patientName", "age", "sex", "history", "meds", "allergies", "access", "conscious", "breathing", "breathingCount", "bleeding", "color", "seizure", "stroke", "pain", "onset", "pregnant", "count", "cross", "landmark", "unit", "safety", "relation", "callerName"],
+    knows: ["what", "address", "verify", "callback", "patientName", "age", "sex", "history", "meds", "allergies", "access", "gate", "conscious", "breathing", "breathingCount", "bleeding", "color", "seizure", "stroke", "pain", "onset", "pregnant", "count", "cross", "landmark", "unit", "safety", "relation", "callerName"],
     unsure: ["drugs"],
     access: ["locked lobby", "night bell"],
   },
@@ -43,7 +43,7 @@ export const CALL_SOURCES = Object.freeze({
     id: "clinic", label: "clinic receptionist", recorded: false, noVoice: false,
     // The receptionist is calling for a patient waiting in the room: they can see them and read
     // the booking, but not the clinical record.
-    knows: ["what", "address", "verify", "callback", "patientName", "age", "sex", "access", "conscious", "breathing", "breathingCount", "bleeding", "color", "pain", "onset", "count", "cross", "landmark", "unit", "safety", "relation", "callerName"],
+    knows: ["what", "address", "verify", "callback", "patientName", "age", "sex", "access", "gate", "conscious", "breathing", "breathingCount", "bleeding", "color", "pain", "onset", "count", "cross", "landmark", "unit", "safety", "relation", "callerName"],
     unsure: ["history", "meds", "allergies", "drugs", "seizure", "stroke", "pregnant"],
     access: ["locked lobby", "night bell"],
   },

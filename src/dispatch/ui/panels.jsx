@@ -7,6 +7,7 @@ import { RESPONSE_LABELS, responseText } from "../core/response.js";
 import { describeStatus } from "../../hospital/status.js";
 import { busyFirst, clockText, elapsed, reportedText } from "./view.js";
 import { itemsFor } from "../fireground/inspections.js";
+import { ADDRESS_PROMPTS } from "../caller/addressConfirm.js";
 
 const Section = ({ title, right, grow = 1, basis = 0, children }) => (
   <section className="dx-sec" style={{ flex: `${grow} ${grow ? 1 : 0} ${basis === 0 && !grow ? "auto" : basis}` }} aria-label={title}>
@@ -83,6 +84,13 @@ export function CallTalk({ call, dispatch, caller, act, inputRef, onLocate, onCa
         </Section>
       ) : null}
       <div className="dx-sec dx-pad" style={{ flex: "0 0 auto", gap: 6 }}>
+        {talking ? (
+          <div className="dx-chips">
+            {Object.entries(ADDRESS_PROMPTS).map(([kind, prompt]) => (
+              <button type="button" key={kind} className="dx-btn" onClick={() => ask(prompt)}>{prompt}</button>
+            ))}
+          </div>
+        ) : null}
         {talking && hints ? (
           <div className="dx-chips" style={{ maxHeight: 108, overflow: "auto" }}>
             {caller.suggestions(call.id, { hints: true }).map((q) => <button type="button" key={q} className="dx-btn" onClick={() => ask(q)}>{q}</button>)}

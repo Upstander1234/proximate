@@ -255,6 +255,9 @@ export const ALLOW_LIST = [
   "verifyCallSources",          // dispatch call sources: pendant, alarm company, care home nurse, clinic receptionist
   "verifyReputationGroups",     // player reputation per group and its effects on patients, coworkers, supervisors, hospitals, community
   "verifyFirstAidHandover",     // first aid before EMS arrives and the handover action
+  "verifyAddressConfirm",       // address read-back, cross street, unit, gate code, landmark and wrong-address cost
+  "verifyFirstResponderHandover", // police or fire before EMS: protocol care and handover
+  "verifyThirdPartyHistory",    // neighbour, coworker or carer account on scene beside the family's
 ];
 
 function parseArgs(argv) {

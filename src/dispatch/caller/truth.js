@@ -149,11 +149,18 @@ export function sceneTruth(kind, { map = null, at = null } = {}) {
   };
 }
 
+const placeHash = (text) => {
+  let h = 2166136261 >>> 0;
+  for (const ch of String(text)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+
 /** A building as somebody standing there would describe it. */
 export function placeFor(map, id) {
   const b = map.buildings.find((x) => x.id === id);
   if (!b) throw new Error(`no such building: ${id}`);
-  const address = String(b.name).replace(/\s*\(.*\)\s*$/, "");
+  const raw = String(b.name);
+  const address = raw.replace(/\s*\(.*\)\s*$/, "");
   const num = /^(\d+)\s+(.*)$/.exec(address);
   const node = map.nodes.find((n) => n.id === b.node);
   const streets = [...new Set(map.edges.filter((e) => e.from === b.node || e.to === b.node).map((e) => e.name))];
@@ -165,9 +172,14 @@ export function placeFor(map, id) {
     const d = Math.hypot(x.pos.x - pos.x, x.pos.y - pos.y);
     if (d < best) { best = d; landmark = x.name; }
   }
+  const h = placeHash(`${id}:${address}`);
+  const inParens = /^(?:apt|unit|suite|ste|#)\s*\.?\s*(.+)$/i.exec(/\s*\(([^)]*)\)\s*$/.exec(raw)?.[1] ?? "")?.[1] ?? null;
+  const unit = b.unit ?? inParens ?? ((b.floors ?? 1) > 1
+    ? `Apartment ${1 + (h % 8)}${String.fromCharCode(65 + ((h >>> 4) % 4))}` : null);
+  const gateCode = (b.floors ?? 1) > 1 || h % 4 === 0 ? String(1000 + (h % 9000)) : null;
   return {
     id, address, number: num ? Number(num[1]) : null, street,
     cross: streets.find((s) => s !== street) ?? null,
-    landmark, type: b.type, floors: b.floors ?? 1, pos,
+    landmark, type: b.type, floors: b.floors ?? 1, pos, unit, gateCode,
   };
 }
