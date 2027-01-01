@@ -137,7 +137,7 @@ export default function BankScene({ g, setG, close }) {
       <canvas ref={canvasRef} aria-label="Northwood Credit Union lobby" />
       <div className="glass top">
         <div><strong>Northwood Credit Union</strong></div>
-        <div>{dateText(g.life.day)}, {clock(g.life.hour)} · {usd(summary.money)} on hand</div>
+        <div>{dateText(g.life.day)}, {clock(g.life.hour)} · {usd(summary.checking)} in checking</div>
       </div>
       {handsOnDue(g) || g.life.pendingCall ? (
         <div className="glass due">

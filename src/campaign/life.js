@@ -16,6 +16,7 @@ import { clampFatigue } from "./core.js";
 import { COLD_TIRE, CONF_PER_STYLE, DIRT_WORKOUT, DIRT_PER_HOUR, FATIGUE_PER_COMFORT, FILTHY, LAUNDRY, MOOD_PER_WARMTH_MISS, REP_PER_PRO,
   SOCIAL_MOOD_PER_STYLE, launder, receiveDeliveries, soil, starterCloset, warmthMiss, wornStats } from "./clothing.js";
 import { PACKS } from "./content/index.js";
+import { applyWageSweep } from "./content/finance.js";
 import { activityShown, gateReason, placeGate } from "./gates.js";
 import { GEO, arrive, depart, modesFor, parkingPlan, payTickets, suspendLicense, tripOutcome, weeklyTransport, availableVehicle } from "./transport.js";
 import { JAIL_HOURS, backgroundBlock, banned, boardHold, courtMissed, courtVisible, cravingMoodPerHour, crashing, drugTest,
@@ -955,6 +956,7 @@ function creditShift(g, jobId, { advanceClock }) {
   const career = { ...(n.life.career || {}), [jobId]: Math.min(60, ((n.life.career || {})[jobId] || 0) + 2) };
   n = { ...n, life: { ...n.life, career, callsRun: (n.life.callsRun || 0) + (job.calls ? (job.callsPerShift || 3) : 0) } };
   n = applyEffects(n, { ...(job.work || {}), money: wage, burnout: job.calls ? 5 : 3 }, `${job.name} shift done. Paid $${Math.round(wage)}.`);
+  n = applyWageSweep(n, wage);
   return shiftDone(n, jobId);
 }
 // A shift with no calls: work it out right here.
@@ -1050,7 +1052,7 @@ export function settleShiftIfOver(g) {
       hours: job.hours, quiet: true });
   }
   const paid = applyEffects(n, { money: wage, burnout: 5 }, `Shift over. Paid $${Math.round(wage)}.`);
-  return shiftDone({ ...paid, fatigue: n.fatigue }, shift.jobId);
+  return shiftDone({ ...applyWageSweep(paid, wage), fatigue: n.fatigue }, shift.jobId);
 }
 
 export function finishLifeCall(g, { correct, died, callHours } = {}) {

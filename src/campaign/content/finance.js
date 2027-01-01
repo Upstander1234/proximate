@@ -1,12 +1,14 @@
 // Finance content pack for Zero-To-Hero life simulation.
 // Implements banking, paychecks, housing, loans, credit, subscriptions, goals, and bad decisions.
 
-import { E, lvl } from "../events/dsl.js";
+import { E } from "../events/dsl.js";
 
 const FINANCE_ID = "finance";
 
+const cents = (x) => Math.round(x * 100) / 100;
+
 function financeOf(g) {
-  return g?.life?.finance || {
+  const fin = g?.life?.finance || {
     checking: 0,
     savings: 0,
     sweepPct: 0,
@@ -22,10 +24,26 @@ function financeOf(g) {
     collections: [],
     statementDay: null,
   };
+  // Checking is the money the player spends (g.money), one account view for the bank
+  // and the rest of the game. Savings stays a separate balance.
+  const checking = Number.isFinite(g?.money) ? cents(g.money) : cents(fin.checking || 0);
+  return { ...fin, checking };
 }
 
 function withFinance(g, finance) {
-  return { ...g, life: { ...g.life, finance } };
+  const checking = cents(Math.max(0, Number(finance.checking) || 0));
+  return { ...g, money: checking, life: { ...g.life, finance: { ...finance, checking } } };
+}
+
+// Move the chosen percent of one wage from checking to savings on the one balance.
+export function applyWageSweep(g, wage) {
+  if (!g?.life) return g;
+  const fin = financeOf(g);
+  const pct = clamp(Number(fin.sweepPct) || 0, 0, 100);
+  const amount = Number(wage) || 0;
+  const move = pct > 0 && amount > 0 ? cents(Math.min(fin.checking, amount * (pct / 100))) : 0;
+  if (move <= 0) return g.life.finance ? withFinance(g, fin) : g;
+  return withFinance(g, { ...fin, checking: fin.checking - move, savings: cents((fin.savings || 0) + move) });
 }
 
 function addLog(g, text) {
@@ -104,9 +122,9 @@ export const activities = [
     needs: { energy: 10 },
     effects: {},
     desc: "Move money between checking and savings.",
-    run: (g) => {
+    run: (g, rng = Math.random) => {
       const fin = financeOf(g);
-      const move = Math.min(fin.checking, 50 + Math.random() * 150);
+      const move = cents(Math.min(fin.checking, Math.round(50 + rng() * 150)));
       const nextFin = { ...fin, checking: fin.checking - move, savings: fin.savings + move };
       return withFinance(g, nextFin);
     },
@@ -411,11 +429,6 @@ export const events = [
     ch: [{ x: "Nice", e: { mood: 5, confidence: 0.5 } }],
   }),
 ];
-function sweepPaycheck(g, fin) {
-  const sweepAmt = Math.round(fin.checking * (fin.sweepPct / 100));
-  return { ...fin, checking: fin.checking - sweepAmt, savings: fin.savings + sweepAmt };
-}
-
 function updateCreditScore(g, fin) {
   let score = fin.creditScore;
   const history = fin.creditHistory || [];
@@ -549,43 +562,9 @@ export const hooks = {
   },
   week: (g) => {
     if (!g.life) return g;
-    let fin = financeOf(g);
-
-    if (g.life.path && (g.life.path === "university" || g.life.path === "community")) {
-      const tuition = g.life.path === "university" ? 120 : 45;
-      if ((g.money || 0) >= tuition) {
-        fin = { ...fin, checking: fin.checking - tuition };
-      } else {
-        fin = { ...fin, payLog: [...fin.payLog, { day: g.life.day, type: "tuition", amount: tuition, note: "Deferred to loan" }] };
-      }
-    }
-
-    for (const jobId of g.life.jobs) {
-      const JOB_PAY = {
-        patrol: 12, volunteerRescue: 0, fleetPorter: 15, cprAide: 16, eventMedic: 20,
-        callTaker: 19, edTech: 21, ift: 19, ems911: 23, medic911: 34,
-        barista: 14, stocker: 15, lifeguard: 17, tutor: 18, barback: 13,
-      };
-      const basePay = JOB_PAY[jobId] || 15;
-      const level = [0, 1, 2, 3, 4].includes(lvl(g)) ? lvl(g) : 0;
-      const levelMult = [1.0, 1.1, 1.25, 1.4, 1.6][level] || 1.0;
-      const hours = 8;
-      const gross = Math.round(basePay * levelMult * hours);
-      const tax = Math.round(gross * 0.12);
-      const net = gross - tax;
-      fin = { ...fin, checking: fin.checking + net };
-      fin = { ...fin, payLog: [...fin.payLog, { day: g.life.day, jobId, gross, tax, net }].slice(-20) };
-      fin = sweepPaycheck(g, fin);
-    }
-
-    if (g.debt > 0) {
-      Math.round(g.debt * (0.055 / 12));
-      const minPayment = Math.max(50, Math.round(g.debt * 0.01));
-      const payment = Math.min(minPayment, g.debt);
-      fin = { ...fin, checking: fin.checking - payment };
-    }
-
-    fin = { ...fin, statementDay: g.life.day };
+    // Wages, rent, tuition and debt payments are handled by life.js on the one g.money balance;
+    // the bank's week hook only records the statement day so nothing is charged twice.
+    const fin = { ...financeOf(g), statementDay: g.life.day };
     return withFinance(g, fin);
   },
   callDone: (g) => g,

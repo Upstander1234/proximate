@@ -62,7 +62,6 @@ in this order:
 
 ## 2. Looks
 
-- Vehicles, what is left of the realism pass: the Type III cab's fuel and temperature needles stay still (the game now has a fuel level, but the needle is not wired to it, and it has no coolant temperature).
 - Body camera look: compare it with the reference footage on a real screen, and measure its frame rate on a real GPU.
 - Photoreal look: every object, the patient body, no placeholders.
 - Photoreal lighting and materials, next: check the porcelain and car paint gloss on a real screen; measure the new contact shading's frame cost on a real graphics card; in a software test browser the road drew as grass from a low camera behind the ambulance, check that on a real screen.
@@ -129,7 +128,6 @@ in this order:
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
 - Room realism, still to do: dress `campus_quad`, `hospital_bay`, `volunteer_rescue`, `station_dusk`, `patrol_station`, `crosswind`, `community_college`, `bikeshop` and `dispatch` with CC0 Poly Haven props (`polyhaven()` in `tools/blender/story_common.py`); model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
-- The credit union's checking and savings are a separate ledger from the money you spend, so moving or saving there never changes what you can buy.
 
 ### Code cleanup
 - Remove the third person view (later, when there is a chance).
@@ -142,9 +140,6 @@ in this order:
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### 2D game and classic story mode (being replaced by 3D)
-
-Seen in a click-through on Dec 22 and not fixed:
-- The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes are still in the log lines of the physiology engine (src/physio, src/physiology.js) and in src/data/procedures.js.
