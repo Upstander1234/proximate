@@ -46,6 +46,10 @@ export const SPEC = {
   mouseSensitivity: { group: "controls", label: "Look sensitivity", min: 0.25, max: 3, step: 0.05, def: 1, unit: "x" },
   invertLook: { group: "controls", label: "Invert looking up and down", toggle: true, def: false },
   tapToHurry: { group: "controls", label: "Tap Shift to hurry, instead of holding it", toggle: true, def: false, keys: true },
+  // Every held key: keep holding it, or press once to latch it on and press again to let go (ui/heldKeys.js).
+  holdKeys: { group: "controls", label: "Held keys", choices: ["hold", "toggle"], labels: { toggle: "Press once to latch" }, def: "hold" },
+  // Keys grouped on one side of the screen, for touch and trackpad (ui/touchControls.js).
+  oneHanded: { group: "controls", label: "One-handed layout", choices: ["off", "left", "right"], labels: { left: "Left side", right: "Right side" }, def: "off" },
   leftHanded: { group: "controls", label: "Left-handed touch layout", toggle: true, def: false, touch: true },
   buttonSize: { group: "controls", label: "Touch button size", min: 0.8, max: 1.4, step: 0.1, def: 1, touch: true },
   // One card of control hints during a call (ui/tutorial.js). Opt-in: nothing coaches by default.
@@ -123,6 +127,8 @@ export function applyPageSettings(v, doc = globalThis.document) {
   if (!root?.classList) return;
   root.classList.toggle("px-contrast", !!v.highContrast);
   root.classList.toggle("px-lefty", !!v.leftHanded);
+  root.classList.toggle("px-onehand-left", v.oneHanded === "left");
+  root.classList.toggle("px-onehand-right", v.oneHanded === "right");
   root.style.setProperty("--px-button", String(v.buttonSize));
 }
 /** Picture settings. cameras: [camera, base field of view] pairs. */

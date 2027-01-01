@@ -214,6 +214,10 @@ export const ALLOW_LIST = [
   // Scope editor and station lore (W068, W111):
   "verifyScopeEditor3d",             // 3D scope editor saved choices, pure scope gate and wiring
   "verifyStationLore",               // recurring station people, station lore and career screen wiring
+  // W393, W354, W302: held-key latch and one-handed layout, rig handover, ride-along choice.
+  "verifyHoldKeys",                  // hold or latch every held key, one-handed layout and true labels
+  "verifyRigHandover",               // off-going crew handover from real truck condition and stock
+  "verifyRideAlong",                 // ride-along offer, front seat, no care role and review note
 ];
 
 function parseArgs(argv) {

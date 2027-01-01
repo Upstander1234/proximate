@@ -51,6 +51,7 @@ const SESSIONS = {
  *   bag       the mask is on and nobody else is squeezing
  *   radio     the radio patch can be opened now
  *   talk      somebody can be spoken to and the microphone can be used
+ *   holdToggle  held keys are pressed once to latch, so labels say what they do without "Hold"
  * }
  * Returns { stick, look, buttons }.
  */
@@ -75,7 +76,7 @@ export function touchLayout(ctx = {}) {
   if (ctx.bag) buttons.push(held("squeeze", "Squeeze bag", "KeyB"));
   if (ctx.compressing) buttons.push(held("push", "Push", "Space"));
   // The same key the keyboard holds to speak. Not with a cuff on, where that key is the valve.
-  if (ctx.talk && !ctx.cuff) buttons.push(held("talk", "Hold to talk", "KeyV"));
+  if (ctx.talk && !ctx.cuff) buttons.push(held("talk", ctx.holdToggle ? "Talk" : "Hold to talk", "KeyV"));
   if (ctx.radio) buttons.push({ id: "radio", label: "Radio", action: "radio" });
   return { stick: true, look: true, buttons };
 }
