@@ -6,6 +6,7 @@ import { buildCityMap } from "./cityMap.js";
 import { SLICE_MAP } from "./sliceMap.js";
 import { walkWorld, planDoor } from "../doors.js";
 import { applyPlaces, groundAccess, PLACES } from "../places/registry.js";
+import { addInterchange } from "./interchange.js";
 
 // The seed of the drawing on the preview page (sim3d-map.html?map=city3d).
 const CITY_SEED = 1;
@@ -17,6 +18,7 @@ const ER_STREET_Y = 1125, LANE_OFF = 1.55; // m: the street south of the trauma 
 export function gameMap(id = "city", place = null) {
   if (id === "slice") return { ...SLICE_MAP, callAddress: "slice-house1", hospitalId: "slice-hospital" };
   const map = buildCityMap({ seed: CITY_SEED });
+  addInterchange(map);
   const node = new Map(map.nodes.map((n) => [n.id, n]));
   const station = node.get(map.station);
   const at = (b) => b.pos ?? node.get(b.node);

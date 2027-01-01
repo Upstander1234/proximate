@@ -19,7 +19,7 @@ export function durationText(sec) {
   return r ? `${unit(m, "minute")} ${unit(r, "second")}` : unit(m, "minute");
 }
 
-import { SITE_NAME } from "../trauma/rules.js";
+import { SITE_NAME } from "./siteName.js";
 import { deviceName, STRAP_NAME } from "../../ems/extrication/devices.js";
 const extDev = (id) => deviceName(id).toLowerCase().replace("ked vest", "KED");
 const extStrap = (part) => (part === "all" ? "all the straps" : `the ${STRAP_NAME[part] ?? part} strap`);

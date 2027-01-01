@@ -26,8 +26,6 @@ Which list an item sits in is an estimate.
 Noted Dec 29 and not built or fixed. The problems below were reported on Dec 29 and have not
 been rechecked since.
 
-- A full replay of the first call through to the chart, noting every problem.
-
 Controls:
 
 Menus:
@@ -114,13 +112,11 @@ in this order:
 - A bag-mask with a bad seal or head position should matter more. Partner technique as a trait.
 
 ### Living city (later)
-- Many emergency vehicles working background calls, freeway interchanges.
 - A desktop download with higher detail (Mac and Windows).
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
-- Next in opening order: the diner collapse, the flyer and the first aid course as fully staged scenes.
-- Story screens as 3D scenes in place of the 2D ones shown over the city.
+- Next in opening order: the first aid course as a fully staged scene.
 - Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
 - Room realism, still to do: dress `campus_quad`, `hospital_bay`, `volunteer_rescue`, `station_dusk`, `patrol_station`, `crosswind`, `community_college`, `bikeshop` and `dispatch` with CC0 Poly Haven props (`polyhaven()` in `tools/blender/story_common.py`); model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
 

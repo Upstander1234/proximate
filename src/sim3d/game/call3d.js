@@ -100,6 +100,8 @@ import { createTraffic, buildRoadGraph, route, tripPolyline } from "../traffic/t
 import { createAutoDriver, roadUnder, trimStart } from "../vehicle/autoDriver.js";
 import { createTransport, extendToBay } from "../call/transport.js";
 import { createTrafficView } from "../traffic/trafficView.js";
+import { createEmergencyTraffic } from "../traffic/emergencyTraffic.js";
+import { createEmergencyView } from "../traffic/emergencyView.js";
 import { createParkedCars } from "../world/parkedCars.js";
 import { createRail3d } from "../rail/rail3d.js";
 import { createCrowd } from "../people/crowd.js";
@@ -524,6 +526,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const nCars = Number(qs.get("cars") ?? (MAP.id === "slice" ? 24 : touch ? 36 : 90)); // [G] the city is four times the area
   const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, hour: CALL_HOUR, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
+  // Background crews working other calls on the same roads. Capped, and skipped when far away.
+  const emergency = world ? createEmergencyTraffic(MAP, { rng: mulberry32(SEED + 977), count: 4 }) : null;
+  const emergencyView = emergency ? await createEmergencyView(scene, emergency.units) : null;
   const parkedCars = world ? await createParkedCars(scene, world) : null;
   // Trains and the level crossings they close (null on a map with no rail).
   const rail = world ? createRail3d(scene, { map: MAP, hour: CALL_HOUR, seed: SEED }) : null;
@@ -4624,6 +4629,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       for (let i = 0; i < n; i++) traffic.step(1 / 60, clock.simTime - (n - 1 - i) / 60, amb);
       trafficView.sync();
     }
+    if (emergency) {
+      const focus = { x: chassis.position.x, y: chassis.position.z };
+      for (let i = 0; i < n; i++) emergency.step(1 / 60, clock.simTime - (n - 1 - i) / 60, focus);
+      emergencyView.sync(clock.simTime);
+    }
     parkedCars?.sync();
     stepStairChair(n / 60);
     stepPileup(n / 60);
@@ -5041,7 +5051,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => ambient?.dispose(), () => stationLifeView?.dispose?.(), () => sceneWorkView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
-      () => emergencyLights?.dispose(), () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
+      () => emergencyLights?.dispose(), () => emergencyView?.dispose(), () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
       () => third.dispose?.(), () => gearDrops?.dispose(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }
