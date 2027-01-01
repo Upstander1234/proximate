@@ -18,6 +18,7 @@ import { startHold } from "../traceRules.js";
 import { scenarioSex } from "../physio/patient.js";
 import { obstetricTaskAllowed, isObstetricCondition } from "../traumaRules.js";
 import { scenOf, patientAge, crewGateCtx, resolveOrderTarget, deviceRegionLocked, doseActive } from "./crewTask.js";
+import { aiCrewAllowsTask, isAiCrewMember, isTreatmentTask } from "./aiCrew.js";
 
 // The devices a hand on the monitor reads from: with none attached there is nothing to monitor.
 export const MONITOR_DEVICES=["pulseox","bpcuff","leads"];
@@ -107,9 +108,10 @@ export function crewAutonomyTick(n, physioFn, { crewFn, getProtocol, rng = Math.
       // qualifies, so a solo provider (or a fully-occupied crew) still
       // gets the task done rather than leaving it unassigned.
       const pickHand=(t)=>{
-        const nonBoss=n.crew.filter(c=>!c.pilot&&c.id!==boss.id&&LEVELS[c.level].n>=t.lvl&&!n.cBusy[c.id]&&!isTaskBlocked(c,t.id));
+        const canTask=(c)=>!isAiCrewMember(c)||aiCrewAllowsTask(t);
+        const nonBoss=n.crew.filter(c=>!c.pilot&&c.id!==boss.id&&LEVELS[c.level].n>=t.lvl&&!n.cBusy[c.id]&&!isTaskBlocked(c,t.id)&&canTask(c));
         const pool=nonBoss.length?nonBoss
-          :(!n.cBusy[boss.id]&&LEVELS[boss.level].n>=t.lvl&&!isTaskBlocked(boss,t.id)?[boss]:[]);
+          :(!n.cBusy[boss.id]&&LEVELS[boss.level].n>=t.lvl&&!isTaskBlocked(boss,t.id)&&canTask(boss)?[boss]:[]);
         if(!pool.length) return null;
         return pool.reduce((best,c)=>
           failChance(effectiveCrewMorale(c,n.morale),t.lvl)<failChance(effectiveCrewMorale(best,n.morale),t.lvl)?c:best);
@@ -189,6 +191,7 @@ export function crewAutonomyTick(n, physioFn, { crewFn, getProtocol, rng = Math.
           // Never preempts another urgent task, a held C-spine, or the
           // live monitor — those are structurally "must stay held."
           const candidate=n.crew.find(c=>!c.pilot&&c.id!==boss.id&&LEVELS[c.level].n>=t.lvl&&!isTaskBlocked(c,t.id)
+            &&(!isAiCrewMember(c)||aiCrewAllowsTask(t))
             &&n.cBusy[c.id]&&!URGENT_TASKS.has(n.cBusy[c.id].taskId)
             &&n.cBusy[c.id].taskId!=="cspine"&&n.cBusy[c.id].taskId!=="monitor");
           if(candidate){
@@ -198,7 +201,18 @@ export function crewAutonomyTick(n, physioFn, { crewFn, getProtocol, rng = Math.
             hand=candidate;
           }
         }
-        if(!hand) continue;
+        if(!hand){
+          // An AI crew from another unit may assess and transport only. When the patient needs
+          // hands-on treatment it says what it found and asks dispatch for the treating unit.
+          if(isTreatmentTask(t)){
+            const ai=n.crew.find(c=>isAiCrewMember(c)&&!c.pilot);
+            if(ai&&!n.aiCrewAsked?.[t.id]){
+              n.aiCrewAsked={...n.aiCrewAsked,[t.id]:1};
+              n.log=[...n.log,{t:n.t,kind:"warn",text:`${ai.name.toUpperCase()}: "I can assess and transport. ${t.name} needs your unit. Dispatch, send the treating crew."`}];
+            }
+          }
+          continue;
+        }
         claimedThisCycle.add(t.id);
         assignHand(hand,t,note,tg);
         assigned=true;

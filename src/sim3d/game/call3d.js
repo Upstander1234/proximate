@@ -116,6 +116,7 @@ import { createPlayerLight } from "../call/playerLight.js";
 import { FLASHLIGHT_KEY } from "../call/flashlight.js";
 import { createRadioPanel } from "../../dispatch/radio/radioPanel.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
+import { createRunMemory, recordMemory, readRunMemory, greetingFor, obeyDelay, memoryPast, outcomeOf, RUN_MEMORY_FIELD } from "../people/runMemory.js";
 import { reactTo } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
 import { createFireView } from "../world/fire.js";
@@ -504,6 +505,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const peopleMemory = settings.get().peopleRemember ? createPeopleMemory() : null;
   if (peopleMemory) rememberIncident(incident, peopleMemory);
   const casualtyId = `${SCEN_KEY}@${MAP.callAddress}`;
+  // What people other than the caller remember from earlier calls, saved with the run's call state.
+  const runMemory = createRunMemory(savedCall?.patient?.[RUN_MEMORY_FIELD] ?? null);
+  const callerMemId = sc.staging?.bystander?.label === "neighbor" ? `neighbor:${casualtyId}` : `caller:${casualtyId}`;
+  const pastFor = (id) => {
+    const old = peopleMemory?.about(id) ?? {};
+    const felt = memoryPast(readRunMemory(runMemory.state, id));
+    if (!felt) return old;
+    return { ...old, met: (old.met ?? 0) + felt.met, trust: Math.max(old.trust ?? 0, felt.trust),
+      frustration: Math.max(old.frustration ?? 0, felt.frustration), attitude: felt.attitude === "frustrated" ? "frustrated" : (old.attitude ?? felt.attitude) };
+  };
   let fieldRadio = null;
   const call = world ? createSliceCall(scene, {
     startHour: CALL_HOUR,
@@ -554,8 +565,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   progress.begin("props");
   await new Promise((resolve) => setTimeout(resolve, 0));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
-  const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: peopleMemory?.about(`caller:${casualtyId}`), hour: CALL_HOUR }) : null;
+  const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: pastFor(callerMemId), hour: CALL_HOUR }) : null;
   if (patientRt) patientRt.hour = CALL_HOUR; // what the patient says when asked the time
+  if (patientRt) patientRt.state[RUN_MEMORY_FIELD] = runMemory.state; // saved with the call inside the run
   // F12 console: proximate.help().
   if (patientRt) ac.signal.addEventListener("abort", registerPatientSource("3D", () => ({ patient: patientRt.patient })));
   // The call's record: what the player measured, gave or saw, in order. The scene UI
@@ -2684,18 +2696,34 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const patientSpine = () => scenePeople.patient?.joints.Spine.getAbsolutePosition();
   // The seated partner gestures for as long as their line takes to say (partnerMover.js `speaking`).
   // Timed here, not from the people at the scene, so it also works before anyone is on scene.
-  let partnerTalksUntil = 0;
+  let partnerTalksUntil = 0, partnerOrders = 0, partnerGreeted = false, memoryRecorded = false;
+  let partnerPending = [];
   const partnerSays = (r) => {
     if (!r?.say) return;
     sceneUi.note(r.say);
     // Only their own lines ("SAM: ..."), not a refusal the game words about them.
     if (r.say.startsWith(`${partner.name.toUpperCase()}: `)) partnerTalksUntil = clock.simTime + Math.min(8, Math.max(3, r.say.length / 15)); // [G] about 15 characters a second
   };
-  function orderPartner(id) {
+  function applyPartnerOrder(id) {
+    partnerOrders += 1;
     const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id });
     const r = why ? { say: why, kind: "warn" } : partner.order(id);
     partnerSpeaks([r]); // the readback is heard, as it is when the order is typed or spoken
     return r;
+  }
+  function orderPartner(id) {
+    const rec = readRunMemory(runMemory.state, "partner");
+    // Somebody who remembers a cool last call takes a moment longer; a friendly one is quicker.
+    const wait = rec.met ? obeyDelay(rec) : 0;
+    const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id });
+    if (why) return applyPartnerOrder(id);
+    if (wait > 0) {
+      partnerPending.push({ id, due: clock.simTime + wait });
+      const r = { say: `${partner.name.toUpperCase()}: "Copy. Give me a second."`, kind: "obs", delayed: true };
+      partnerSpeaks([r]);
+      return r;
+    }
+    return applyPartnerOrder(id);
   }
   // The partner holding the head for a neck collar (trauma/): a job with no end until told to stop.
   let partnerHandsOn = false;
@@ -2796,6 +2824,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Your own compressions take the chest over from the partner.
   if (sceneUi) sceneUi.cpr.onStart = () => {
     if (partner?.job?.task.id !== "cpr") { partnerWeighsIn("cpr"); return; }
+    partner.swapOut?.();
     partner.cancel();
     partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "Your chest."` }]);
   };
@@ -3058,6 +3087,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     refusalNow: () => ({ capacity: capacity(patientRt.vitals, patientRt.patient), refusing: !!patientRt.refusal?.refusing }),
     note: (text) => sceneUi.note(text.replace(/&/g, "&amp;").replace(/</g, "&lt;")),
     startHour: CALL_HOUR, cad: () => tripLog, partnerName: partnerPerson ? partner?.name ?? null : null,
+    greeting: () => greetingFor(readRunMemory(runMemory.state, `ed:${transport?.hospital?.id ?? "hospital"}`), { role: "ed" }),
     rideAlong: () => rideGuest,
     supervisor: () => (supervisorGuest ? callResult()?.supervisor ?? null : null),
     // W032 key times, W030 hands-off time, W033 soft objectives: read at the debrief from the
@@ -3252,6 +3282,29 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const verdict = transportUi?.verdict ?? patientRt.conclude(transportUi?.impression ?? null);
     const kinds = (k) => callEvents.filter((e) => e.kind === k);
     const disp = kinds("disposition");
+    // What the partner, ED staff, the patient and any neighbor remember from this call. Only what
+    // happened in their sight is passed in; the record is plain state and rides with the call save.
+    if (!memoryRecorded) {
+      memoryRecorded = true;
+      const outcome = outcomeOf({ died: !!verdict?.died || transportUi?.disposition === "deceased",
+        refusal: !!(transport?.state?.refusal?.refusal || patientRt.refusal?.refusing), saved: !!verdict?.correct, rough: kinds("safety").length > 0 });
+      const at = clock.simTime, asked = transportUi?.bayAsked ?? [];
+      const answered = asked.filter((q) => q.answer && String(q.answer).trim()).length;
+      const detail = call ? `The call at ${MAP.callAddress ?? "the address"}.` : null;
+      // Each record is gated on that person being there to see it: no NPC recalls what happened
+      // out of their sight. A patient who was not awake and a neighbor who was not present are skipped.
+      if (partner) recordMemory(runMemory.state, "partner", { role: "partner", outcome,
+        listened: partnerOrders > 0, detail, at });
+      if (knownPerson || patientRt.vitals?._cons === "awake") recordMemory(runMemory.state, `patient:${sc.key}`, { role: "patient", outcome,
+        listened: answered > 0, detail: "I remember the crew from my call.", at });
+      if (sc.staging?.bystander?.label === "neighbor") recordMemory(runMemory.state, `neighbor:${casualtyId}`, { role: "neighbor", outcome,
+        listened: answered > 0, brushed: asked.length > 0 && answered === 0,
+        detail: "I saw the crew at my neighbor's place.", at });
+      if (transport?.hospital?.id && (transport.report || transport.state?.onBedAt != null)) recordMemory(runMemory.state, `ed:${transport.hospital.id}`, { role: "ed", outcome,
+        listened: answered > 0, brushed: asked.length > 0 && answered === 0,
+        detail: transport.report ? String(transport.report).slice(0, 80) : null, at });
+      patientRt.state[RUN_MEMORY_FIELD] = runMemory.state;
+    }
     const dispositionAt = disp.length ? Math.max(...disp.map((e) => e.t ?? 0)) : null;
     const result = {
       scen: sc.key, title: sc.name, complaint: staging.complaint, kind: patrol ? "patrol" : "ems",
@@ -3748,6 +3801,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // The caller only asks a crew who could answer (call/family.js).
       const caller = scenePeople.bystander?.root.getAbsolutePosition();
       const inEarshot = !!caller && foot.active && Vector3.Distance(foot.position, caller) <= HEARING_M;
+      if (partner && !partnerGreeted && patientRt.state.onSceneAt != null && mover?.mode !== "seat") {
+        partnerGreeted = true;
+        const line = greetingFor(readRunMemory(runMemory.state, "partner"), { name: partner.name, role: "partner" });
+        if (line) partnerSays({ say: `${partner.name.toUpperCase()}: "${line}"` });
+      }
+      if (partnerPending.length) {
+        const due = partnerPending.filter((p) => clock.simTime >= p.due);
+        partnerPending = partnerPending.filter((p) => clock.simTime < p.due);
+        for (const p of due) applyPartnerOrder(p.id);
+      }
       patientRt.hearingCaller(inEarshot);
       syncCaller?.(clock.simTime, inEarshot);
       patientRt.update(n / 60);
@@ -3769,6 +3832,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         sceneUi.record("known", { relation: knownPerson.id, label: knownPerson.label, tone: knownPerson.tone, text: knownPerson.review });
         sceneUi.note(knownPerson.seen);
         if (awake) {
+          const remembered = greetingFor(readRunMemory(runMemory.state, `patient:${sc.key}`), { name: sc.name, role: "patient" });
+          if (remembered) sceneUi.note(`PATIENT: "${remembered}"`);
           sceneUi.note(`PATIENT: "${knownPerson.greet}"`);
           sceneUi.note(`PATIENT: "${knownPerson.follow}"`);
         } else {

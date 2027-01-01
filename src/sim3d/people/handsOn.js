@@ -354,6 +354,10 @@ export function createHandsOn({ scene, patient, skin }) {
       if (id === "cpr" && !partner.compressing) {
         work.hands = [s.chest.add(V(0.1, 0.22, 0)), s.chest.add(V(-0.1, 0.22, 0))];
         work.compress = false;
+      } else if (id === "cpr" && partner.lifting) {
+        // The swap ask lifts the hands a little while the compressions carry on.
+        work.hands = [s.chest.add(V(0.1, 0.09, 0)), s.chest.add(V(-0.1, 0.09, 0))];
+        work.compress = false;
       }
     } else if (helper && visible) {
       const b = held?.bagAt ?? defaultBag(), k = sceneUi.hands.squeezing ? 1 : 0;

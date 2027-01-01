@@ -10,6 +10,7 @@ import { physio, activePatient, giveDose } from "../physiology.js";
 import { createCrewTask, crewGateReason, conditionHas, scenOf } from "./crewTask.js";
 import { DEFAULT_PERSON, taskSecs } from "./partnerTraits.js";
 import { jobLevel } from "../sim3d/call/partnerProtocol.js";
+import { createPartnerFatigue, SWAP_LINES, PARTNER_DEPTH_CM, PARTNER_RATE } from "./partnerFatigue.js";
 
 /** Compressions go on until told to stop; the dose is renewed this often while they push. */
 const CPR_REFRESH_S = 4;
@@ -63,25 +64,34 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
   state.devices ??= {};
   state.bags ??= [...STANDARD_BAG_KEYS];
   let job = null;
+  const fatigue = createPartnerFatigue();
   const say = (text, kind = "obs") => ({ say: `${name.toUpperCase()}: ${text}`, kind });
 
   // ---- compressions: a job with no end. Standing clear (`held`) pauses the pushing, not the job. ----
   const dropCpr = () => { state.doses = state.doses.filter((d) => d.id !== "cpr"); };
   function push() {
+    if (job.onSince == null) { job.onSince = state.t; fatigue.begin(state.t); }
     giveDose(state, { id: "cpr", at: state.t });
     const p = activePatient(state);
-    if (p) { p.cprQuality = 1; p._cprQualityAt = state.t; }
+    if (p) { p.cprQuality = fatigue.quality(state.t); p._cprQualityAt = state.t; }
     job.fresh = 0;
   }
   const endCpr = () => { dropCpr(); job = null; state.cBusy = {}; };
   function compress(dt) {
-    if (job.held) return null;
+    if (job.held) { fatigue.hold(dt); return null; }
     if (job.pushing) {
       job.fresh += dt;
-      if (job.fresh < CPR_REFRESH_S) return null;
-      const awake = ["awake", "confused"].includes(physio(state)._cons);
-      if (awake) { endCpr(); return { ...say('"Moving. I\'m stopping compressions."'), taskId: "cpr" }; }
-      push();
+      const note = fatigue.notice(state.t);
+      if (job.fresh >= CPR_REFRESH_S) {
+        const awake = ["awake", "confused"].includes(physio(state)._cons);
+        if (awake) { endCpr(); return { ...say('"Moving. I\'m stopping compressions."'), taskId: "cpr" }; }
+        push();
+      }
+      if (note) {
+        // The ask is a short line while the hands stay on the chest: hands lift a little, nothing stops.
+        if (note === "ask" || note === "again") job.liftUntil = state.t + 1.0;
+        return { ...say(`"${SWAP_LINES[note]}"`), taskId: "cpr", fatigue: note, swapAsk: note === "ask" || note === "again" };
+      }
       return null;
     }
     // An obstructed airway takes the task's own time before anything comes up.
@@ -91,6 +101,8 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
     const result = run(c, job.task)(state, physio(state));
     if (result?.kind === "warn") { job = null; state.cBusy = {}; return { ...result, taskId: "cpr", failed: true }; }
     job.pushing = true;
+    job.onSince = state.t;
+    fatigue.begin(state.t);
     push();
     return result ? { ...result, taskId: "cpr", started: true } : null;
   }
@@ -127,7 +139,8 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
       const secs = taskSecs(task.dur, c);
       if (id === "cpr") {
         const choking = conditionHas(scenOf(state).condition, "fbao") && !state.cleared;
-        job = { task, left: choking ? secs : 0, pushing: false, held: false, fresh: 0 };
+        job = { task, left: choking ? secs : 0, pushing: false, held: false, fresh: 0, onSince: null, liftUntil: -Infinity };
+        fatigue.end();
         state.cBusy = { partner: { name, task: task.name, taskId: id } };
         return say(task.readback);
       }
@@ -151,9 +164,21 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
       if (task.id === "attachThermo" && state.vitals.Temp?.at === state.t) return { ...say(`"Temp is ${state.vitals.Temp.value}."`, "good"), taskId: task.id };
       return result ? { ...result, taskId: task.id } : null;
     },
-    cancel() { if (job?.task.id === "cpr") dropCpr(); job = null; state.cBusy = {}; },
+    cancel() { if (job?.task.id === "cpr") dropCpr(); fatigue.end(); job = null; state.cBusy = {}; },
     /** Compressing right now: hands on the chest and not standing clear. */
     get compressing() { return !!job?.pushing && !job.held; },
+    /** Hands lift a little for the swap ask, without stopping the compressions. */
+    get lifting() { return !!job?.pushing && job.liftUntil > state.t; },
+    /** Current quality, depth and rate on the chest, from the call's own compression clock. */
+    get cprQuality() { return job?.pushing ? fatigue.quality(state.t) : 1; },
+    get cprDepth() { return job?.pushing ? fatigue.depth(state.t) : PARTNER_DEPTH_CM; },
+    get cprRate() { return job?.pushing ? fatigue.rate(state.t) : PARTNER_RATE; },
+    /** The player took the chest over: a swap inside the short window resets the wear. */
+    swapOut(t = state.t) {
+      const ok = fatigue.swap(t);
+      if (ok) { const p = activePatient(state); if (p) { p.cprQuality = 1; p._cprQualityAt = state.t; } }
+      return ok;
+    },
     /** Hands off for a rhythm check or a shock, and back on. Returns what is said, or null. */
     standClear(clear) {
       if (job?.task.id !== "cpr" || job.held === !!clear) return null;

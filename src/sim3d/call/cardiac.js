@@ -262,6 +262,8 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
       device: deviceCpr,
       depthCm: playerCpr ? sceneUi.cpr.depth : null,
       rateMin: playerCpr ? sceneUi.cpr.rate : null,
+      partnerDepthCm: partner?.cprDepth ?? null,
+      partnerRateMin: partner?.cprRate ?? null,
     });
     return {
       bag: sceneUi?.bagging ? { squeezing: !!h.squeezing } : null,
