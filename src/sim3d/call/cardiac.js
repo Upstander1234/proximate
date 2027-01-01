@@ -43,7 +43,7 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
     return who;
   };
   // Compressions and rolling are motion an analysis cannot read through.
-  const moving = () => !!partner?.compressing || !!sceneUi?.cpr?.moving || !!sceneUi?.hands?.rolling;
+  const moving = () => !!partner?.compressing || !!sceneUi?.cpr?.moving || !!sceneUi?.mechanical?.running || !!sceneUi?.hands?.rolling;
   // The partner stands clear for an analysis, an AED charge and "Clear!", and goes back on the
   // chest by themselves after the shock, the "no shock advised", or CLEAR_S with nothing charged.
   let clearedAt = null;
@@ -254,10 +254,12 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
     const h = sceneUi?.hands ?? {};
     const playerCpr = !!sceneUi?.cpr?.on;
     const partnerCpr = !!partner?.compressing;
+    const deviceCpr = !!sceneUi?.mechanical?.running;
     feedback.tick(t(), {
       pads: has("pads"),
-      compressing: partnerCpr || !!sceneUi?.cpr?.moving,
-      partner: partnerCpr && !sceneUi?.cpr?.moving,
+      compressing: deviceCpr || partnerCpr || !!sceneUi?.cpr?.moving,
+      partner: partnerCpr && !sceneUi?.cpr?.moving && !deviceCpr,
+      device: deviceCpr,
       depthCm: playerCpr ? sceneUi.cpr.depth : null,
       rateMin: playerCpr ? sceneUi.cpr.rate : null,
     });

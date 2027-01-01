@@ -29,6 +29,8 @@ import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
 import { createReassessment, fileFinding, recheckList } from "./reassess.js";
 import { createEars } from "./auscultate3d.js";
 import { createCompressions } from "./compressions.js";
+import { createMechanicalCpr } from "./mechanicalCpr.js";
+import { createReassurance, isScared, ANSWER_CHOICES } from "./patientReassurance.js";
 import { createStrokeCheck } from "./strokeCheck.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { bpGaugeSvg, createManualBpHands } from "../interact/manualBpHands.js";
@@ -114,6 +116,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   }
   // Your own compressions (./compressions.js): Space pushes while your hands are on the chest.
   const cpr = createCompressions({ runtime, now, record, note });
+  // Mechanical CPR (./mechanicalCpr.js): set up step by step, then steady compressions through the
+  // engine's own "lucas" procedure while your hands are free.
+  const mechanical = createMechanicalCpr({ runtime, now, record, note, canStart: () => cpr.refusal() });
+  mechanical.onStart = () => { cpr.stop({ quiet: true }); };
+  // A scared patient's own question and the manner they keep for the rest of the call (./patientReassurance.js).
+  const reassurance = createReassurance();
   if (typeof addEventListener === "function") {
     const typing = (e) => /^(INPUT|TEXTAREA)$/.test(e.target?.tagName ?? "");
     addEventListener("keydown", (e) => { if (e.code === "Space" && cpr.on && !e.repeat && !typing(e)) { e.preventDefault(); cpr.down(); } }, { signal });
@@ -219,7 +227,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     { id: "cpr", label: () => (cpr.on ? "Stop compressions" : "Start chest compressions"), run: () => {
       if (cpr.on) { cpr.stop({ end: true }); return; }
       if (cpr.refusal()) { cpr.start(); return; }
-      letGo(true); maskOff(); cpr.start();
+      letGo(true); maskOff(); mechanical.stop({ quiet: true }); cpr.start();
     } },
     // Held with both hands until let go. The engine's own procedures (headTilt, jawThrust) open the airway.
     { id: "airway", label: () => (airwayHold ? "Let go of the head" : "Open the airway"),
@@ -474,6 +482,10 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     if (a.children) { const kids = a.children; a.children = () => kids().map((c) => ({ ...c, run: take(c.run) })); }
   }
 
+  // The mechanical CPR device, worked step by step from the patient's own ring.
+  ACTIONS.push({ id: "mech_cpr", label: () => (mechanical.running ? "Mechanical CPR device (running)" : "Mechanical CPR device"),
+    children: () => mechanical.actions() });
+
   /** Actions a separate kit brings (./vascularKit.js): starting one takes the hands off the head too. */
   function add(list) {
     const take = (node) => ({ ...node,
@@ -484,9 +496,9 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
 
   // ---- what the patient and the bystander did (A6) ----------------------
   /** A line somebody says out loud: into the feed, and out of their own mouth if a voice is up. */
-  function speak(line, toBystander = false) {
+  function speak(line, toBystander = false, manner = null) {
     note(line.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
-    talk?.say([{ say: line }], { toBystander });
+    talk?.say([{ say: line, ...(manner ? { manner } : {}) }], { toBystander });
   }
 
   // The runtime works these out from engine state; this turns them into what the player reads and
@@ -522,6 +534,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
 
   function update() {
     cpr.update();
+    mechanical.update();
     updateBp();
     ears.update();
     stroke.update();
@@ -534,6 +547,14 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       awake: runtime.vitals._cons === "awake", patient: runtime.patient,
       quiet: !runtime.refusal?.refusing && !bag.on && !talk?.open });
     if (repeated) speak(`PATIENT: "${repeated}"`);
+    // A scared, awake patient sometimes asks whether they will be okay (W233).
+    const askedLine = reassurance.update({ now: now(), atSide: runtime.state.onSceneAt != null,
+      awake: runtime.vitals._cons === "awake", scared: isScared({ signs: runtime.pres?.signs ?? {}, patient: runtime.patient ?? {} }),
+      quiet: !runtime.refusal?.refusing && !bag.on && !talk?.open });
+    if (askedLine) {
+      speak(`PATIENT: "${askedLine}"`);
+      api.onPatientAsk?.(askedLine, ANSWER_CHOICES);
+    }
     // Once a second the bagging so far is judged and handed to the patient.
     // The partner squeezing: one breath every 6 s held for 1 s (0.625 of the bag), the AHA adult
     // rate with a pulse. Their technique is not yet a partner trait, so every squeeze is the same.
@@ -690,7 +711,18 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     record("dose", { id: "naloxone_in", amount: mg, route: "IN" });
   }
 
+  /** The player's short answer to the patient's own question (W233). It is recorded and kept. */
+  function answerPatient(id) {
+    const a = reassurance.answer(id);
+    if (!a) return null;
+    if (a.said) note(`YOU: "${a.said}"`);
+    talk?.setPatientManner?.(a.manner);
+    speak(`PATIENT: "${a.reaction}"`);
+    record("reassure", { who: "patient", answer: a.id, said: a.said, reaction: a.reaction, manner: a.mannerName });
+    return a;
+  }
   const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, onPick: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
+    onPatientAsk: null, answerPatient, mechanical, reassurance,
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null, nitro3d: null, epi3d: null,
     epiFired, epiDud, epiThumb, epiOut,
@@ -698,7 +730,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     tabletsInMouth, tabletsSpilled, toldToChew, tabletsTaken,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,
     /** Both hands off the patient at once: "Clear!" (call/cardiac.js). */
-    handsOff() { letGo(true); maskOff(); },
+    handsOff() { letGo(true); maskOff(); mechanical.stop({ quiet: true }); },
     /** Only your compressions end: you reach for something else, or somebody takes over. */
     offChest(opts) { return cpr.stop(opts); },
     /** Your compressions, for the scene, the monitor and the touch button. */

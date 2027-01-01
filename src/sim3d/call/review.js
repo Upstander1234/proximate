@@ -108,6 +108,12 @@ function sentence(e, pr) {
     case "procedure":
       if (e.id === "ppe") return "You put on gloves and eye protection.";
       if (e.id === "cpr") return e.by === "partner" ? "Your partner started chest compressions." : "You did chest compressions.";
+      if (e.id === "lucas") {
+        const pause = Number(e.pauseS) || 0;
+        const when = e.restart ? "You restarted the mechanical CPR device." : "You applied the mechanical CPR device and started it.";
+        const gap = pause > 0.05 ? ` Compressions were paused for ${durationText(pause)} before it started.` : " Compressions were not paused.";
+        return `${when}${gap}${e.longPause ? " That pause was longer than 10 seconds." : ""}`;
+      }
       if (e.id === "pacing") return `You paced ${obj} at ${e.mA} milliamps.`;
       if (e.id === "shock") return `You shocked ${obj} at ${e.energy} joules.`;
       if (e.id === "opa" || e.id === "npa") {
@@ -195,7 +201,13 @@ function sentence(e, pr) {
     case "police": return e.id === "requested" ? "You asked dispatch for police." : "Police took charge of the scene.";
     case "wash": return e.id === "eyes" ? "You rinsed your eyes under the tap." : "You washed your hands with soap and water.";
     case "reported": return `You reported the ${e.id}.`;
-    case "reassure": return e.who === "patient" ? "You reassured the patient." : "You reassured the bystander.";
+    case "reassure":
+      if (e.who === "patient" && e.answer) {
+        if (!e.said) return "The patient asked if they would be okay, and you said nothing.";
+        return `The patient asked if they would be okay. You said, "${e.said}"`;
+      }
+      return e.who === "patient" ? "You reassured the patient." : "You reassured the bystander.";
+    case "looseHit": return e.text ?? "Loose equipment slid into someone in the ambulance.";
     case "direct": return "You asked the bystander to stand back.";
     case "casualty": return e.id === "look" ? `You looked ${e.who} over.` : e.id === "history" ? `You asked ${e.who} about allergies and medicines.` : `You spoke to ${e.who}.`;
     case "disposition": return e.id === "refused" ? "You filed the refusal of care." : e.id === "deceased" ? `You recorded ${poss} death.` : "";

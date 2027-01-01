@@ -20,7 +20,7 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
   const label = (who) => (who === "bystander" ? (staging.bystander?.label ?? "caller").replace(/^./, (c) => c.toUpperCase()) : "Patient");
   const profile = (who) => voiceFor(key, who, who === "bystander" ? "male" : sex);
   const recent = [];
-  let filler = 0, ready = false;
+  let filler = 0, ready = false, patientManner = null;
 
   const sheet = (toBystander) => buildFactSheet({ probes: S.probes, state: runtime.state, vitals: runtime.vitals, name: runtime.state.patientName,
     age, sex, complaint: staging.complaint, speaker: toBystander ? (staging.bystander?.label ?? "caller") : "patient", toBystander });
@@ -32,7 +32,8 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
       const text = spokenPart(h.say);
       if (!text) continue;
       // [G] inverse distance from arm's length, never silent in the same room
-      speaker.say(text, profile(who), { gain: Math.max(0.15, Math.min(1, 1.2 / Math.max(1, d))), manner: toBystander ? nightTalkManner(hour) : sheet(false).manner, who: label(who) });
+      const manner = toBystander ? nightTalkManner(hour) : { ...sheet(false).manner, ...(patientManner ?? {}), ...(h.manner ?? {}) };
+      speaker.say(text, profile(who), { gain: Math.max(0.15, Math.min(1, 1.2 / Math.max(1, d))), manner, who: label(who) });
       recent.push(`${who === "patient" ? "You" : (staging.bystander?.label ?? "caller")}: ${text}`);
     }
   }
@@ -72,6 +73,8 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
     }
   }
 
-  const api = { say, improve, prefetch, speaker, lastSource: null, lastWhy: null, pr, suspend: speaker.suspend, resume: speaker.resume, dispose: speaker.dispose };
+  /** How the patient talks for the rest of the call, from their answer to being asked (W233). */
+  function setPatientManner(manner) { patientManner = manner ? { ...manner } : null; }
+  const api = { say, improve, prefetch, setPatientManner, speaker, lastSource: null, lastWhy: null, pr, suspend: speaker.suspend, resume: speaker.resume, dispose: speaker.dispose };
   return api;
 }
