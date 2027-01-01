@@ -1,7 +1,10 @@
 // bystanderJobs.js: giving a bystander a job on scene (W301).
 // Pure state: the player asks, the person walks to the place, does the job and says what
 // they are doing. A job they cannot do gets a short refusal. A job ends when the call is
-// cleared or the player takes the item back.
+// cleared or the player takes the item back. A supplied mistake callback can make them do the
+// wrong task or pick up the wrong item; they say so, and the job can be taken back and asked again.
+import { wrongTaskFor, wrongItemFor } from "./npcMistake.js";
+
 export const JOBS = {
   light: { id: "light", label: "hold the light", place: "beside the patient", needsHands: true, needsItem: "light", item: "light" },
   meetFire: { id: "meetFire", label: "meet the fire crew at the door", place: "at the door", needsHands: false, needsDoor: true },
@@ -9,6 +12,8 @@ export const JOBS = {
   gatherMeds: { id: "gatherMeds", label: "gather the patient's medicines", place: "the medicine cabinet", needsHands: true, needsMeds: true, item: "meds" },
 };
 export const JOB_IDS = Object.keys(JOBS);
+const ITEM_NAMES = { light: "light", fluidBag: "fluid bag", meds: "medicine bottles" };
+const ITEM_IDS = Object.keys(ITEM_NAMES);
 
 const doneLine = (job) => {
   if (job.id === "light") return "I've got the light on them.";
@@ -27,7 +32,7 @@ const walkLine = (job) => `I'm going to ${job.place}.`;
  * @param {() => number} [opts.now] scene clock, seconds
  */
 export function createBystanderJobs({ spareHands = () => true, atDoor = () => true, itemAvailable = () => true,
-  medsAvailable = () => true, now = () => 0, walkSeconds = 2.5, jobSeconds = 8 } = {}) {
+  medsAvailable = () => true, now = () => 0, walkSeconds = 2.5, jobSeconds = 8, mistake = null, rng = Math.random } = {}) {
   let active = null;
   let status = "idle";
   let ended = null;
@@ -56,12 +61,23 @@ export function createBystanderJobs({ spareHands = () => true, atDoor = () => tr
       refuse = { jobId, ...bad, at: now() };
       return refuse;
     }
-    const job = JOBS[jobId];
+    let job = JOBS[jobId];
+    const mis = mistake ? mistake(jobId, state) : null;
+    let mistaken = null, line = null;
+    if (mis?.kind === "wrongTask") {
+      const wrong = wrongTaskFor(jobId, JOB_IDS, rng);
+      if (wrong) { job = JOBS[wrong]; mistaken = { kind: "wrongTask", asked: jobId, did: wrong }; line = `I... I thought you meant ${job.label}.`; }
+    } else if (mis?.kind === "wrongItem") {
+      const wrong = wrongItemFor(job.item, ITEM_IDS.filter((id) => id !== job.item), rng);
+      if (wrong) { mistaken = { kind: "wrongItem", asked: job.item, did: wrong }; line = `I picked up the ${ITEM_NAMES[wrong]} instead.`; }
+    }
     const t = now();
     active = {
-      id: job.id, label: job.label, place: job.place, item: job.item ?? null,
+      id: job.id, label: job.label, place: job.place,
+      item: mistaken?.kind === "wrongItem" ? mistaken.did : (job.item ?? null),
       phase: "walking", startedAt: t, arriveAt: t + walkSeconds, doneAt: t + walkSeconds + jobSeconds,
-      movement: `walk to ${job.place}`, line: walkLine(job), lineAfterAction: true, doing: job.label,
+      movement: `walk to ${job.place}`, line: line ?? walkLine(job), lineAfterAction: true, doing: job.label,
+      ...(mistaken ? { mistaken } : {}),
     };
     status = "walking";
     ended = null;

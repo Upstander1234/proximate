@@ -30,6 +30,10 @@ import { pickApartmentPresent } from "./apartmentCall.js";
  * which is the one fear a relative watching somebody not wake up always has. A row adds "legal"
  * where the call itself gives somebody a reason to expect the police, and then both have to be
  * answered before anything held back comes out.
+ *
+ * caller leave (W310): some rows stage a short errand that takes the caller away from the patient.
+ * dogLoose (or dependent: "pet"), doorLocked and blockedWay come from the call's own state;
+ * callerAwayS is how long they are out of the room. callerLeave.js turns those flags into the plan.
  */
 export const STAGING = {
   // The friend holds the SAMPLE paragraph back: the scenario's own words there are "He uses. He's
@@ -42,11 +46,11 @@ export const STAGING = {
   // stairs to get him down. The words of the scenario still say bathroom; 3D says where by showing it.
   // dependent: optional soft objective (W033). The friend in the hall is the one to ask to look
   // after the patient's pet before the crew leaves with the patient.
-  od: { room: "hall", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" }, withhold: ["sample"], fears: ["dying", "legal"], dependent: "pet" },
+  od: { room: "hall", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" }, withhold: ["sample"], fears: ["dying", "legal"], dependent: "pet", dogLoose: true, callerAwayS: 18 },
   // Untreated she arrests about four minutes from the start the scenario describes, which is the
   // state the crew walks in on. So her clock waits for them.
-  respArrest: { startsAtArrival: true, room: "bedroom", posture: "bed", collateral: true, complaint: "found unresponsive, barely breathing", bystander: { label: "family member", room: "hall" } },
-  panicAttackHyperventilation: { room: "bedroom", posture: "bedSit", complaint: "breathing fast after an upsetting phone call", bystander: { label: "roommate", room: "hall" } },
+  respArrest: { startsAtArrival: true, room: "bedroom", posture: "bed", collateral: true, complaint: "found unresponsive, barely breathing", bystander: { label: "family member", room: "hall" }, doorLocked: true, callerAwayS: 16 },
+  panicAttackHyperventilation: { room: "bedroom", posture: "bedSit", complaint: "breathing fast after an upsetting phone call", bystander: { label: "roommate", room: "hall" }, blockedWay: true, callerAwayS: 14 },
   benignFaint: { room: "living", posture: "floorSit", complaint: "passed out and came round", bystander: { label: "roommate", room: "living" } },
 
   // PATROL (campus volunteers on foot, the 2D Chapter 1 pool) adds these two. The frequent-flyer

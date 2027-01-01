@@ -55,6 +55,9 @@ import { createFirstHints } from "../ui/firstHints.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
 import { partnerStats } from "../../call/partnerTraits.js";
+import { createPartnerMood, createPartnerChatter, moodEventsForCall, moodObeyDelay, moodOf, applyMoodEvents, driftMood, notePeeve } from "../../call/partnerMoods.js";
+import { rollMistake, wrongTaskFor } from "../call/npcMistake.js";
+import { callerLeavePlan, createCallerLeave } from "../call/callerLeave.js";
 import { partnerById } from "../../call/partnerRoster.js";
 import { startSeatPlan } from "../../call/crewRole.js";
 import { createPartnerMover } from "../people/partnerMover.js";
@@ -507,6 +510,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const casualtyId = `${SCEN_KEY}@${MAP.callAddress}`;
   // What people other than the caller remember from earlier calls, saved with the run's call state.
   const runMemory = createRunMemory(savedCall?.patient?.[RUN_MEMORY_FIELD] ?? null);
+  // The partner's habits, pet peeves and mood, carried with the run beside the relation memory.
+  let partnerMood = createPartnerMood({ seed: SEED + 101, saved: savedCall?.patient?.partnerMood ?? null });
+  const partnerMistakeRng = mulberry32(SEED + 307);
+  const bystanderMistakeRng = mulberry32(SEED + 311);
   const callerMemId = sc.staging?.bystander?.label === "neighbor" ? `neighbor:${casualtyId}` : `caller:${casualtyId}`;
   const pastFor = (id) => {
     const old = peopleMemory?.about(id) ?? {};
@@ -568,6 +575,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: pastFor(callerMemId), hour: CALL_HOUR }) : null;
   if (patientRt) patientRt.hour = CALL_HOUR; // what the patient says when asked the time
   if (patientRt) patientRt.state[RUN_MEMORY_FIELD] = runMemory.state; // saved with the call inside the run
+  if (patientRt) patientRt.state.partnerMood = partnerMood;
   // F12 console: proximate.help().
   if (patientRt) ac.signal.addEventListener("abort", registerPatientSource("3D", () => ({ patient: patientRt.patient })));
   // The call's record: what the player measured, gave or saw, in order. The scene UI
@@ -604,7 +612,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // in the same seconds the patient is deteriorating in, and inside fineWork() below, so the player
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
-  const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
+  const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal, rng: mulberry32(SEED + 404),
     takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(), burns,
     ...(signedLevel() ? { maxLevel: () => LEVELS[signedLevel()].n } : {}),
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
@@ -1323,7 +1331,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (m === board?.mesh) return "The call board";
     if (underCot(m)) return "The cot";
     if (partnerPerson && isUnder(m, partnerPerson.root)) return PATROL ? "The county crew" : "Your partner";
-    if (scenePeople.bystander && isUnder(m, scenePeople.bystander.root)) return `${Poss} ${staging.bystander.label}`;
+    if (scenePeople.bystander && isUnder(m, scenePeople.bystander.root)) return callerAway() ? `${Poss} ${staging.bystander.label} (out of the room)` : `${Poss} ${staging.bystander.label}`;
     const inside = walkUp?.labelOf(m);
     if (inside?.kind === "prop") return apartment ? apartment.label(inside.id) : inside.id;
     if (inside?.kind === "door") return inside.locked ? "A locked door" : "The door";
@@ -1656,7 +1664,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (testimony && callerStoryData) testimony.addPerson(callerStoryData.person);
   const testimonyPanel = testimony ? createTestimonyPanel({
     testimony, signal: ac.signal,
-    present: () => !!scenePeople.bystander && foot.active && !!scene.activeCamera
+    present: () => !!scenePeople.bystander && !callerAway() && foot.active && !!scene.activeCamera
       && Vector3.Distance(scene.activeCamera.globalPosition, scenePeople.bystander.root.getAbsolutePosition()) <= 4,
     step: () => transport?.state.phase ?? "scene",
   }) : null;
@@ -1840,8 +1848,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return loose.items().filter((i) => i.present).map((i) => ({
       id: `loose_strap_${i.id}`, label: `${i.strapped ? "Unstrap" : "Strap down"} the ${i.name}`,
       run: () => {
+        const was = i.strapped;
         if (!loose.toggleStrap(i.id)) return;
-        say(i.strapped ? `You unstrap the ${i.name}.` : `You strap the ${i.name} down.`);
+        say(was ? `You unstrap the ${i.name}.` : `You strap the ${i.name} down.`);
+        if (was) partnerPeeve("looseKit");
       },
     }));
   });
@@ -2366,7 +2376,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       return to.id === "partner" ? tellPartner(text) : sceneUi.ask(text, { toBystander: to.id === "bystander", tone });
     } }) : null;
   const talkEntries = (to, distance) => [{ id: `talk_${to.id}`, label: `Talk to ${to.name}`,
-    ...(distance > HEARING_M ? { disabled: true, reason: "Too far to talk." } : {}), run: () => talk.show(to) }];
+    ...(to.id === "bystander" && callerAway() ? { disabled: true, reason: callerLeave.ringLabel() }
+      : distance > HEARING_M ? { disabled: true, reason: "Too far to talk." } : {}), run: () => talk.show(to) }];
   const bystander = staging.bystander ? { id: "bystander", name: `the ${staging.bystander.label}` } : null;
   // W301: jobs the player can give the bystander. They walk to the place, do the job, and say what
   // they are doing; a job they cannot do gets a short refusal, and clearing the call or taking the
@@ -2375,9 +2386,24 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     spareHands: () => !["compress", "holdPressure"].includes(patientRt?.pres?.family?.action?.kind),
     atDoor: () => call?.state.phase !== "available",
     itemAvailable: () => true, medsAvailable: () => true, now: () => clock.simTime,
+    rng: bystanderMistakeRng,
+    mistake: (jobId, st) => rollMistake({ role: "bystander", panic: patientRt?.family?.panic ?? 0,
+      mood: moodOf(partnerMood), near: st.near ?? true, hearing: 1, running: false, languageMismatch: 0 }, bystanderMistakeRng),
   });
   let lastJobPhase = null;
   const bystanderLabel = staging.bystander?.label ?? "caller";
+  // W310: the caller may have to leave the patient for a short time, from the call's own staging.
+  const leavePlan = callerLeavePlan(staging);
+  const callerLeave = leavePlan ? createCallerLeave(leavePlan, { now: () => clock.simTime }) : null;
+  const callerAway = () => !!callerLeave?.away;
+  let callerHome = null, callerTarget = null;
+  const callerExitPoint = () => {
+    const by = scenePeople.bystander?.root.position, pt = scenePeople.patient?.root.getAbsolutePosition();
+    if (!by || !pt) return null;
+    const dx = by.x - pt.x, dz = by.z - pt.z, d = Math.hypot(dx, dz) || 1;
+    const reach = Math.max(6, d + 1);
+    return new Vector3(pt.x + (dx / d) * reach, by.y, pt.z + (dz / d) * reach);
+  };
   // ---- the stair chair on the top landing: seat, straps, tracks and the carry down a flight ----
   if (stairChair && stairChairCall) menu.addProvider((ctx) => {
     if (ctx.self || !ctx.onFoot || !scenePeople.patient) return [];
@@ -2528,6 +2554,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   menu.addProvider((ctx) => {
     const by = scenePeople.bystander;
     if (ctx.self || !ctx.onFoot || !by || !ctx.mesh || !isUnder(ctx.mesh, by.root)) return [];
+    if (callerAway()) return [{ id: "bystander_jobs_out", label: callerLeave.ringLabel(), disabled: true, reason: callerLeave.ringLabel() }];
     if (ctx.distance > HEARING_M) return [{ id: "bystander_jobs_far", label: "Ask them for a hand", disabled: true, reason: "Get closer to talk." }];
     const who = bystanderLabel;
     const out = [];
@@ -2541,12 +2568,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       out.push({ id: `bystander_job_${id}`, label: `Ask them to ${job.label}`,
         ...(bystanderJobs.active ? { disabled: true, reason: "They are already doing a job." } : {}),
         run: () => {
-          const r = bystanderJobs.ask(id, { callCleared: call?.state.phase === "available" });
+          const r = bystanderJobs.ask(id, { callCleared: call?.state.phase === "available", near: ctx.distance <= HEARING_M });
           if (!r.ok) { sceneUi?.note(`${who.toUpperCase()}: "${r.line}"`); return r; }
           lastJobPhase = r.phase;
           sceneUi?.note(`The ${who} ${r.movement}.`);
           sceneUi?.note(`${who.toUpperCase()}: "${r.line}"`);
-          sceneUi?.record?.("direct", { who: "bystander", what: job.label });
+          sceneUi?.record?.("direct", { who: "bystander", what: job.label, ...(r.mistaken ? { mistake: r.mistaken.kind } : {}) });
+          if (r.mistaken) callEvents.push({ t: clock.simTime, kind: "npcMistake", who: "bystander", ...r.mistaken });
           return r;
         } });
     }
@@ -2556,6 +2584,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (testimony) menu.addProvider((ctx) => {
     const by = scenePeople.bystander;
     if (ctx.self || !ctx.onFoot || !by || !ctx.mesh || !isUnder(ctx.mesh, by.root)) return [];
+    if (callerAway()) return [{ id: "testimony_out", label: callerLeave.ringLabel(), disabled: true, reason: callerLeave.ringLabel() }];
     const near = ctx.distance <= HEARING_M;
     const who = testimony.person("caller")?.label ?? "them";
     const stepNow = transport?.state.phase ?? "scene";
@@ -2613,7 +2642,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function listener() {
     const ctx = interactionCtx(false);
     if (partnerLooked(ctx)) return "partner";
-    if (ctx.mesh && scenePeople.bystander && isUnder(ctx.mesh, scenePeople.bystander.root) && ctx.distance <= HEARING_M) return "bystander";
+    if (ctx.mesh && scenePeople.bystander && !callerAway() && isUnder(ctx.mesh, scenePeople.bystander.root) && ctx.distance <= HEARING_M) return "bystander";
     if (ctx.mesh && scenePeople.patient && isUnder(ctx.mesh, scenePeople.patient.root) && ctx.distance <= HEARING_M) return "patient";
     const [who, d] = ["patient", "bystander"].map((w) => [w, distanceTo(w)]).sort((a, b) => a[1] - b[1])[0];
     if (d <= HEARING_M) return who;
@@ -2623,7 +2652,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     && Vector3.Distance(scene.activeCamera.globalPosition, partnerPerson.root.getAbsolutePosition()) <= HEARING_M);
   /** Whether the touch talk button is up. It stays while held, so walking off does not drop it. */
   const canTalk = () => !!speakingTo || !!(mic && ai.get().mic && foot.active
-    && (distanceTo("patient") <= HEARING_M || distanceTo("bystander") <= HEARING_M || partnerNear()));
+    && (distanceTo("patient") <= HEARING_M || (!callerAway() && distanceTo("bystander") <= HEARING_M) || partnerNear()));
   on("keydown", (e) => {
     if (e.code !== "KeyV" || e.repeat || !mic || !ai.get().mic || !foot.active || pause.open || talk?.open) return;
     if (sceneUi?.hands.cuff) return; // with a cuff on, V is the valve (sceneUi.js), not the microphone
@@ -2704,9 +2733,27 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Only their own lines ("SAM: ..."), not a refusal the game words about them.
     if (r.say.startsWith(`${partner.name.toUpperCase()}: `)) partnerTalksUntil = clock.simTime + Math.min(8, Math.max(3, r.say.length / 15)); // [G] about 15 characters a second
   };
+  // W144: a free partner can mishear a simple assessment order and start the wrong assessment.
+  // Treatment orders are never swapped. They say what they did, and the player can order again.
+  const SAFE_PARTNER_TASKS = ["vitals", "attachPulseOx", "attachBpCuff", "assessPupils", "glucoseCheck", "attachThermo"];
+  function partnerWrongTask(id) {
+    if (!SAFE_PARTNER_TASKS.includes(id) || partner.job || partnerPending.length) return null;
+    const mis = rollMistake({ role: "partner", panic: 0, mood: moodOf(partnerMood), near: true, hearing: 1,
+      running: false, languageMismatch: 0 }, partnerMistakeRng);
+    if (mis?.kind !== "wrongTask") return null;
+    const wrong = wrongTaskFor(id, SAFE_PARTNER_TASKS, partnerMistakeRng);
+    return wrong ? { wrong, mis } : null;
+  }
   function applyPartnerOrder(id) {
     partnerOrders += 1;
     const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id });
+    const slip = !why ? partnerWrongTask(id) : null;
+    if (slip) {
+      const label = PARTNER_TASKS.find((t) => t.id === slip.wrong)?.label?.toLowerCase() ?? slip.wrong;
+      const r = partner.order(slip.wrong);
+      partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "I started to ${label} instead. Did I hear you right?"`, kind: "warn", mistake: slip.mis }, r]);
+      return r;
+    }
     const r = why ? { say: why, kind: "warn" } : partner.order(id);
     partnerSpeaks([r]); // the readback is heard, as it is when the order is typed or spoken
     return r;
@@ -2714,9 +2761,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function orderPartner(id) {
     const rec = readRunMemory(runMemory.state, "partner");
     // Somebody who remembers a cool last call takes a moment longer; a friendly one is quicker.
-    const wait = rec.met ? obeyDelay(rec) : 0;
+    // A bad mood adds a little, within the existing delay, and a good mood takes a little off.
+    const base = rec.met ? obeyDelay(rec) : 0;
+    const wait = moodObeyDelay(base, partnerMood);
     const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id });
     if (why) return applyPartnerOrder(id);
+    if (partner.job || partnerPending.length) partnerPeeve("rushed");
     if (wait > 0) {
       partnerPending.push({ id, due: clock.simTime + wait });
       const r = { say: `${partner.name.toUpperCase()}: "Copy. Give me a second."`, kind: "obs", delayed: true };
@@ -2767,6 +2817,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (words) voice?.speaker.say(words, voiceFor("crew", "partner", crewmate?.voice ?? "male"), { who: "Partner" });
     }
   }
+  // A pet peeve the player keeps setting off gets a sharper line, in the partner's own words.
+  function partnerPeeve(trigger) {
+    if (!partner || PATROL || coop) return;
+    const n = notePeeve(partnerMood, trigger);
+    partnerMood = n.state;
+    if (n.line) partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "${n.line}"`, kind: "obs", peeve: n.trigger, sharp: n.sharp }]);
+  }
+  // Between-call and on-the-way-in talk. The chatter only runs while at the station or in the cab
+  // before anyone is with the patient, never over the patient in the middle of care.
+  const partnerChatter = partner && !coop && !PATROL && sceneUi
+    ? createPartnerChatter({ mood: partnerMood, rng: mulberry32(SEED + 219), firstDelayS: 5 }) : null;
   function tellPartner(text) {
     sceneUi.note(`YOU: "${text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);
     voice?.speaker.stop();
@@ -3150,6 +3211,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       voice?.speaker.say(line, voiceFor(sc.key, "dispatch", "female"), { who: "Dispatch", through: () => senses.radio?.transmission() ?? null });
     },
   }) : null;
+  // A partner who hates having their radio answered for them notices when the player keys it.
+  if (fieldRadio) {
+    const radioSay = fieldRadio.say.bind(fieldRadio), radioSend = fieldRadio.send.bind(fieldRadio);
+    fieldRadio.say = (text) => { const ok = radioSay(text); if (ok) partnerPeeve("answerRadio"); return ok; };
+    fieldRadio.send = (id) => { const ok = radioSend(id); if (ok) partnerPeeve("answerRadio"); return ok; };
+  }
   const fieldPanel = fieldRadio ? createRadioPanel({ radio: fieldRadio, mic, micOn: () => ai.get().mic, canvas, clock: (t) => clockHM(CALL_HOUR, t) }) : null;
   // Putting the radio away never needs a hand.
   on("keydown", (e) => { if (e.code === "KeyX" && !e.repeat && !pause.open && !talk?.open && !transportUi?.screen && fieldPanel && (fieldPanel.open || handForRadio())) fieldPanel.toggle(); });
@@ -3290,6 +3357,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         refusal: !!(transport?.state?.refusal?.refusal || patientRt.refusal?.refusing), saved: !!verdict?.correct, rough: kinds("safety").length > 0 });
       const at = clock.simTime, asked = transportUi?.bayAsked ?? [];
       const answered = asked.filter((q) => q.answer && String(q.answer).trim()).length;
+      // W319: what happened on this call drifts the partner's mood, and the mood is kept with the run.
+      const moodEvents = moodEventsForCall({ outcome, rough: kinds("safety").length > 0, ignored: asked.length > 0 && answered === 0 });
+      partnerMood = driftMood(applyMoodEvents(partnerMood, moodEvents), 0);
+      partnerMood.calls = (partnerMood.calls ?? 0) + 1;
+      partnerMood.lastCallOutcome = outcome;
+      patientRt.state.partnerMood = partnerMood;
       const detail = call ? `The call at ${MAP.callAddress ?? "the address"}.` : null;
       // Each record is gated on that person being there to see it: no NPC recalls what happened
       // out of their sight. A patient who was not awake and a neighbor who was not present are skipped.
@@ -3811,8 +3884,35 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         partnerPending = partnerPending.filter((p) => clock.simTime < p.due);
         for (const p of due) applyPartnerOrder(p.id);
       }
-      patientRt.hearingCaller(inEarshot);
-      syncCaller?.(clock.simTime, inEarshot);
+      // W310: the caller leaves the patient on some calls, is out of earshot, and comes back.
+      if (callerLeave && patientRt.state.onSceneAt != null) {
+        if (callerLeave.phase === "present") {
+          callerHome ??= scenePeople.bystander?.root.position.clone() ?? null;
+          callerTarget = callerExitPoint();
+          const ev = callerLeave.start(clock.simTime);
+          if (ev) {
+            patientRt.family.state.away = true;
+            sceneUi?.note(ev.actionText);
+            sceneUi?.note(`${bystanderLabel.toUpperCase()}: "${ev.line}"`);
+            callEvents.push({ t: clock.simTime, kind: "callerLeave", who: bystanderLabel, reason: callerLeave.plan.reason, line: ev.line });
+          }
+        }
+        if (callerLeave.phase === "away" && scenePeople.bystander && callerTarget) {
+          const p = scenePeople.bystander.root.position;
+          const dx = callerTarget.x - p.x, dz = callerTarget.z - p.z, d = Math.hypot(dx, dz);
+          if (d > 0.05) { const step = Math.min(d, 1.4 * (n / 60)); p.x += (dx / d) * step; p.z += (dz / d) * step; }
+        }
+        const back = callerLeave.update(clock.simTime);
+        if (back) {
+          patientRt.family.state.away = false;
+          if (callerHome && scenePeople.bystander) scenePeople.bystander.root.position.copyFrom(callerHome);
+          sceneUi?.note(back.actionText);
+          sceneUi?.note(`${bystanderLabel.toUpperCase()}: "${back.line}"`);
+          callEvents.push({ t: clock.simTime, kind: "callerReturn", who: bystanderLabel, line: back.line });
+        }
+      }
+      patientRt.hearingCaller(inEarshot && !callerAway());
+      syncCaller?.(clock.simTime, inEarshot && !callerAway());
       patientRt.update(n / 60);
       const jobNow = bystanderJobs.update(clock.simTime);
       patientRt.pres.job = jobNow ? bystanderJobs.doing() : null;
@@ -3864,6 +3964,19 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         chartNoticeShown = true;
         const openCharts = loadDrafts();
         if (openCharts.length) sceneUi.note(draftNotice(openCharts));
+      }
+      // W319: the partner talks at the station and in the cab on the way in, at most two lines
+      // per lull, then goes quiet. Never on scene once anyone is with the patient.
+      if (partnerChatter && sceneUi && !callOver) {
+        const ph = call.state.phase;
+        const lull = ph === "available" ? "station"
+          : ph === "enroute" && patientRt?.state.onSceneAt == null && !foot.active ? "cab" : null;
+        if (lull) {
+          partnerChatter.begin(lull, clock.simTime);
+          const busy = !!talk?.open || !!transportUi?.screen || !!fieldPanel?.open || fineWork();
+          const said = partnerChatter.tick({ t: clock.simTime, busy, state: partnerMood });
+          if (said) partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "${said.line}"`, kind: "obs", lull: said.kind }]);
+        } else partnerChatter.end();
       }
       if (bystanding) {
         bystanding.update(clock.simTime);
