@@ -139,6 +139,7 @@ import { createLiftCount } from "../call/liftCount.js";
 import { createFireCrewJob, chooseFireJob } from "../call/fireCrewJobs.js";
 import { createFirstResponderHandover } from "../call/firstResponderHandover.js";
 import { createThirdPartyHistory, thirdPartyPlan } from "../call/thirdPartyHistory.js";
+import { crowdCountFor, nearSchoolAt, SCHOOL_NEAR_M } from "../world/placesWithHours.js";
 import { createMedicalControl } from "../call/medicalControl.js";
 import { knownContext } from "../call/partnerProtocol.js";
 import { closedEdges } from "../../incident/domains/roads.js";
@@ -332,7 +333,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const progress = createCallLoadProgress(onLoad);
   progress.begin("city");
   const season = seasonOf(qs.get("season"));
-  const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true, defer: true, season }) : null;
+  const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true, defer: true, season, hour: CALL_HOUR }) : null;
   await world?.prime((done, total) => progress.part(total ? done / total : 1));
   if (!world) {
     const ground = MeshBuilder.CreateBox("ground", { width: 600, height: 1, depth: 600 }, scene);
@@ -636,7 +637,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // in the same seconds the patient is deteriorating in, and inside fineWork() below, so the player
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
-  const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal, rng: mulberry32(SEED + 404),
+  const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal, rng: mulberry32(SEED + 404), seed: SEED,
     takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(), burns,
     ...(signedLevel() ? { maxLevel: () => LEVELS[signedLevel()].n } : {}),
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
@@ -951,8 +952,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     scenePeople.thirdParty = tp;
   }
   // Passers-by: on the sidewalks round the player in the city (?peds=N, default 24), walking
-  // loops on the test lot.
-  const nPeds = world ? Math.max(0, Math.min(60, Number(qs.get("peds") ?? (touch ? 12 : 24)))) : 8; // [G]
+  // loops on the test lot. A school pickup near a school fills the street.
+  const basePeds = Math.max(0, Math.min(60, Number(qs.get("peds") ?? (touch ? 12 : 24)))); // [G]
+  const callAddr = MAP.buildings?.find((b) => b.id === MAP.callAddress) ?? null;
+  const callPoint = callAddr?.pos ? { x: callAddr.pos.x, y: callAddr.pos.y }
+    : MAP.callAddress?.pos ? { x: MAP.callAddress.pos.x, y: MAP.callAddress.pos.y } : null;
+  const nearSchool = world && nearSchoolAt(MAP.buildings ?? [], callPoint, SCHOOL_NEAR_M);
+  const nPeds = world ? Math.min(60, crowdCountFor(basePeds, { hour: CALL_HOUR, nearSchool }).count) : 8;
   const crowdRng = mulberry32(SEED + 101);
   const peds = [];
   for (let i = 0; i < nPeds; i++) {
@@ -2577,9 +2583,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       setMicTone(tone);
       return to.id === "partner" ? tellPartner(text) : sceneUi.ask(text, { toBystander: to.id === "bystander", tone });
     } }) : null;
-  const talkEntries = (to, distance) => [{ id: `talk_${to.id}`, label: `Talk to ${to.name}`,
-    ...(to.id === "bystander" && callerAway() ? { disabled: true, reason: callerLeave.ringLabel() }
-      : distance > HEARING_M ? { disabled: true, reason: "Too far to talk." } : {}), run: () => talk.show(to) }];
+  const talkEntries = (to, distance) => {
+    const away = to.id === "bystander" && callerAway();
+    const hasOther = to.id === "bystander" ? patientRt?.vitals?._cons === "awake" : !!staging.bystander && !callerAway();
+    return [{ id: `talk_${to.id}`, label: `Talk to ${to.name}`,
+      ...(away ? { disabled: true, reason: callerLeave.ringLabel() }
+        : distance > HEARING_M ? { disabled: true, reason: "Too far to talk." } : {}), run: () => talk.show(to) },
+      ...(sceneUi && !away && distance <= HEARING_M ? sceneUi.communicationActions(to.id, { hasOther }) : [])];
+  };
   const bystander = staging.bystander ? { id: "bystander", name: `the ${staging.bystander.label}` } : null;
   // W301: jobs the player can give the bystander. They walk to the place, do the job, and say what
   // they are doing; a job they cannot do gets a short refusal, and clearing the call or taking the

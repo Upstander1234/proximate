@@ -53,12 +53,25 @@ export function createSpeaker({ config, base = `${BASE}voice/`, onPlay, onSpeak,
     return memory.get(key);
   }
 
-  function play(buffer, { gain, rate, node = null }) {
+  function play(buffer, { gain, rate, node = null, manner = {} }) {
     return new Promise((done) => {
       const src = audio().createBufferSource(), vol = audio().createGain();
-      src.buffer = buffer; src.playbackRate.value = rate;
-      vol.gain.value = Math.max(0, Math.min(1, gain));
-      src.connect(vol).connect(node ?? out());
+      src.buffer = buffer;
+      src.playbackRate.value = rate ?? manner.rate ?? (manner.slurred ? 0.76 : manner.faint ? 0.82 : manner.weak ? 0.88 : manner.slow ? 0.82 : manner.drowsy ? 0.9 : 1);
+      // Faint or weak speech carries less air; hoarse speech loses the high edges.
+      const air = manner.faint ? 0.5 : manner.weak ? 0.72 : manner.hoarse ? 0.85 : (manner.volume ?? 1);
+      vol.gain.value = Math.max(0, Math.min(1, gain * air));
+      src.connect(vol);
+      let tail = vol;
+      if (manner.hoarse || manner.slurred || manner.faint) {
+        const tone = audio().createBiquadFilter();
+        tone.type = "lowpass";
+        tone.frequency.value = manner.hoarse ? 1600 : manner.faint ? 2200 : 2600; // [G] a rough, weak or muffled voice
+        tone.Q.value = 0.7;
+        vol.connect(tone);
+        tail = tone;
+      }
+      tail.connect(node ?? out());
       onSpeak?.(true);
       src.onended = () => { if (playing === src) playing = null; onSpeak?.(false); done(); };
       playing = src; stats.played++;
@@ -89,8 +102,11 @@ export function createSpeaker({ config, base = `${BASE}voice/`, onPlay, onSpeak,
             if (!buf) continue;
             onPlay?.(parts[i], who);
             if (!air) { air = through?.() ?? null; air?.start(); }
-            await play(buf, { gain: gain * config.get().voiceVolume, rate: manner.rate ?? (manner.slow ? 0.82 : manner.drowsy ? 0.9 : 1), node: air?.node });
-            if (manner.breathless && i < ready.length - 1) await new Promise((r) => setTimeout(r, GAP_S * 1000));
+            await play(buf, { gain: gain * config.get().voiceVolume,
+              rate: manner.rate ?? (manner.slow ? 0.82 : manner.drowsy ? 0.9 : 1),
+              node: air?.node, manner });
+            const gap = manner.breathless ? GAP_S : (manner.slurred || manner.faint || manner.weak) ? 0.22 : 0;
+            if (gap && i < ready.length - 1) await new Promise((r) => setTimeout(r, gap * 1000));
           }
         } finally { air?.end(); }
       });

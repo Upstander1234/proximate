@@ -9,6 +9,7 @@ import { standIdle } from "./standIdle.js";
 import { placeSpots, toMap } from "./placeSpots.js";
 import { SCRUBS } from "./bayLayout.js";
 import { createLives, presentAt } from "./npcLives.js";
+import { placeHoursAt } from "../world/placesWithHours.js";
 
 const NEAR = 35;      // [G] m: buildings this near the eye have their people
 const FAR = 45;       // [G] m: past this they are taken out again
@@ -69,8 +70,10 @@ export function createPlacePeople(scene, world, { skip = [], hour = 12, seed = 7
     loading = true;
     const rng = seeded(hash(id)), shirt = SHOP_SHIRTS[hash(id) % SHOP_SHIRTS.length];
     const spots = placeSpots(rec.layout, rng);
+    const hours = placeHoursAt(rec, hourNow());
     // Each spot is an existing place-person record. Their own routine decides whether they are
     // in this building at this hour: staff at work, residents home and awake, customers out.
+    // A shop that is shut has nobody at its counter or among its customers.
     const records = spots.map((spot, i) => {
       const record = { id: `place:${id}:${i}`, role: spot.role, label: spot.role, building: id };
       if (spot.role === "resident") record.homeBuilding = id;
@@ -81,6 +84,7 @@ export function createPlacePeople(scene, world, { skip = [], hour = 12, seed = 7
     const list = [];
     try {
       for (const [i, spot] of spots.entries()) {
+        if (hours.kind === "shop" && hours.closed && spot.role !== "resident") continue;
         const life = lives.list()[i];
         if (!presentAt(life, hourNow(), { buildingId: id, role: spot.role })) continue;
         const name = `staff_${id}_${i}`;

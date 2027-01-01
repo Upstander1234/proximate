@@ -34,6 +34,7 @@ import { createMechanicalCpr } from "./mechanicalCpr.js";
 import { createReassurance, isScared, ANSWER_CHOICES } from "./patientReassurance.js";
 import { createStrokeCheck } from "./strokeCheck.js";
 import { createToneState, saidAs } from "./micTone.js";
+import { createCommunication, communicationPlan } from "./communicationBarriers.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { bpGaugeSvg, createManualBpHands } from "../interact/manualBpHands.js";
 
@@ -44,9 +45,13 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null, rng = Math.random }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null, rng = Math.random, seed = 7 }) {
   const { pr } = runtime.scenario;
   const toneState = createToneState();
+  const comm = createCommunication({
+    plan: communicationPlan({ key: runtime.scenario.key, seed, hasBystander: !!runtime.scenario.staging?.bystander }),
+    key: `${runtime.scenario.key}:${seed}`, now: () => now(),
+  });
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
   const Poss = runtime.scenario.Poss;
@@ -611,6 +616,23 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     const reaction = canReact && saidTone.reaction ? [{ say: `${whoLabel}: "${saidTone.reaction}"` }] : [];
     note(saidAs(saidTone.tone, esc(q)));
     record("tone", { who, tone: saidTone.tone, manner: saidTone.mannerName, reaction: saidTone.reaction });
+    const otherLabel = who === "bystander" ? "the patient" : (runtime.scenario.staging?.bystander?.label ?? "family member");
+    const hasOther = who === "bystander"
+      ? runtime.vitals._cons === "awake"
+      : !!runtime.scenario.staging?.bystander && !runtime.family?.state?.away;
+    const commGate = comm.gate(who, { text: q, now: now(), hasOther, otherLabel });
+    if (!commGate.allow) {
+      const line = commGate.spoken ? `${whoLabel}: "${commGate.line}"` : commGate.line;
+      note(esc(line));
+      record("communication", { who, barrier: commGate.barrier, why: commGate.why, needs: commGate.needs,
+        ...(commGate.notLinedUp ? { notLinedUp: true } : {}) });
+      const heard = [{ say: line, communication: commGate.why, needs: commGate.needs }];
+      talk?.say(heard, { toBystander });
+      return heard;
+    }
+    const commVia = commGate.via ?? null;
+    const commNote = comm.noteFor(who, commGate, { otherLabel });
+    if (commVia) record("communication", { who, barrier: commGate.barrier, via: commVia, exact: commGate.exact !== false });
     if (/allerg/i.test(q)) askedAllergies = true;
     // Before nitroglycerin: the drugs that must not meet it. No call's history names one, so an
     // awake patient asked outright says no.
@@ -681,6 +703,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     // A line that was not a history question gets taken in, not met with "I don't know".
     if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${(runtime.scenario.staging.bystander?.label ?? "caller").toUpperCase()}: ${ack}` }];
     const deliver = (list) => {
+      if (commNote) note(esc(commNote));
       const all = [...list, ...reaction];
       for (const h of all) {
         if (/allerg/i.test(`${h.say ?? ""} ${h.find ?? ""}`)) askedAllergies = true;
@@ -787,6 +810,24 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       const repeat = recheckEntries();
       return repeat.length ? [...ACTIONS, { id: "reassess", label: "Reassess", children: () => recheckEntries() }] : ACTIONS;
     },
+    /** Ways to get a question through when hearing, language or confusion gets in the way. */
+    communicationActions: (who, { hasOther = true } = {}) => {
+      const barrier = comm.barrierFor(who);
+      if (!barrier) return [];
+      const named = who === "bystander" ? (runtime.scenario.staging?.bystander?.label ?? "caller") : "the patient";
+      const other = who === "bystander" ? "the patient" : (runtime.scenario.staging?.bystander?.label ?? "family member");
+      return comm.methodsFor(who, { hasOther }).map((m) => ({
+        id: `comm_${who}_${m.method}`,
+        label: m.label.replace("{who}", named).replace("{other}", other),
+        run: () => {
+          const r = comm.prepare(who, m.method, { now: now(), hasOther, otherLabel: other });
+          if (r.line) note(r.line);
+          record("communicationMethod", { who, barrier, method: m.method, ok: r.ok });
+          return r;
+        },
+      }));
+    },
+    communicationBarrier: (who) => comm.barrierFor(who),
     /** How close the player's hands have to be for those actions. */
     reach: REACH_M,
     /** What a device measured, newest value per vital, for the handoff. */
