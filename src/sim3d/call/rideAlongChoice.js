@@ -1,5 +1,7 @@
 // rideAlongChoice.js: who sometimes asks to ride along at the station, and where they sit.
 // Pure data and text, no engine or DOM, so the node check can drive it directly.
+import { supervisorOffer } from "./supervisor.js";
+
 export const RIDE_ALONG_ROLES = Object.freeze([
   Object.freeze({ id: "student", label: "a student" }),
   Object.freeze({ id: "reporter", label: "a reporter" }),
@@ -14,8 +16,9 @@ const hash = (n) => {
   return (h ^ (h >>> 16)) >>> 0;
 };
 
-/** Sometimes somebody asks: about three shifts in four, picked the same way for the same seed. */
+/** Sometimes somebody asks, picked the same way for the same seed. A supervisor shift takes the front seat instead. */
 export function rideAlongOffer(seed = 0) {
+  if (supervisorOffer(seed)) return null;
   const role = RIDE_ALONG_ROLES[hash(seed) % RIDE_ALONG_ROLES.length];
   return hash(seed + 17) % 4 === 0 ? null : role;
 }

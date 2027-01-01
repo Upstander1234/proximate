@@ -10,6 +10,8 @@ import { drawCase } from "./call/customCase.js";
 import { savedPartnerId } from "../call/partnerRoster.js";
 import { savedCrewSeat } from "../call/crewRole.js";
 import { createShiftSetup } from "./shift/shiftSetup.js";
+import { stationReadiness } from "./shift/stationReadiness.js";
+import { cleaningPlan } from "./shift/rigCleaning.js";
 import { openCustomizer, savedLook } from "./ui/customize.js";
 import { createShiftPanel } from "./shift/shiftPanel.js";
 import { SCEN } from "../data/scenarios.js";
@@ -110,7 +112,10 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       count(shown);
       if (daily) { s.results.pop(); s.panel.daily(shown, { date: dailyInfo.date, onDone: () => leave.current?.() }); return; }
       if (picked && !board) { finish(); return; } // one picked case: its score, then back to the case list
-      s.panel.between(shown, s.results.length, { onNext: () => { setBoard((b) => b && { key: null }); setRound((n) => n + 1); }, onEnd: finish });
+      const setup = createShiftSetup();
+      const plan = cleaningPlan({ items: stationReadiness(setup.get()).items, used: result.usedStock ?? [] });
+      const cleaning = { ...plan, onRestock: () => { if (setup.get().limited) setup.set({ stock: undefined }); } };
+      s.panel.between(shown, s.results.length, { onNext: () => { setBoard((b) => b && { key: null }); setRound((n) => n + 1); }, onEnd: finish, cleaning });
     };
     // First play: the player makes their character before the call (not on the test shortcut).
     (onScene ? Promise.resolve()
