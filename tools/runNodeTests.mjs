@@ -274,6 +274,9 @@ export const ALLOW_LIST = [
   "verifySittingLeaning",         // sitting on seats, getting up and leaning with feet planted
   "verifyLimpUnresponsive",       // limp arms, head and legs when an unresponsive body is moved
   "verifyBodycamWeather",        // lens rain and fog, clearing, and windshield wipers in rain
+  "verifyPersonalGear",          // own badge, stethoscope and shears: leave, lose, pick up, gate
+  "verifyWearGrime",             // bloody gloves and wet, dirty, creased clothes on the model
+  "verifyGearSounds",            // synthesized cot, bag, packet, printer and door sounds
 ];
 
 function parseArgs(argv) {

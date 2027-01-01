@@ -11,6 +11,7 @@ import { ImportMeshAsync, TransformNode } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
 import { HEIGHTS, TRAVEL_S } from "./stretcher.js";
 import { publicUrl } from "../../publicUrl.js";
+import { playHand } from "../audio/handSounds.js";
 
 /** The deck height the model was built at, in meters. Matches tools/blender/stretcher.py. */
 export const BUILT_H = 0.83;
@@ -40,6 +41,7 @@ export async function createStretcherView(scene, { url = publicUrl("/models/stre
   // Where the cot sits once it is locked in the mount; the roll in and out is
   // measured back from here along the module's own -z.
   let mount = null;
+  let prevSig = null, prevProgress = null, prevPos = null;
   /** Ride with the ambulance: parent to the vehicle model's host, on the box floor. */
   function stow(parent, { x = 0, y = 0, z = 0, yaw = 0 } = {}) {
     host.parent = parent; mount = { x, y, z, yaw };
@@ -65,6 +67,14 @@ export async function createStretcherView(scene, { url = publicUrl("/models/stre
     const p = state.loadProgress;
     if (p > 0 && legs) legs.scaling.y = Math.max(0.02, (h / BUILT_H) * (1 - p));
     if (mount) host.position.z = mount.z - (1 - p) * LOAD_TRAVEL;
+    // Gear sounds: a latch clicks when the rails, straps, brake, height stop or lock change, and
+    // the wheels roll while the cot is pushed or rolled into the mount.
+    const sig = [state.railL, state.railR, state.strapped, state.brake, state.locked, state.site, state.heightIndex].join("|");
+    if (prevSig !== null && sig !== prevSig) playHand("cotLatch", 0.7);
+    const rolled = prevProgress !== null && Math.abs(p - prevProgress) > 1e-4;
+    const moved = !!prevPos && Math.hypot(host.position.x - prevPos.x, host.position.z - prevPos.z, host.position.y - prevPos.y) > 0.0015;
+    if (rolled || moved) playHand("cotWheel", rolled ? 0.8 : 0.55);
+    prevSig = sig; prevProgress = p; prevPos = { x: host.position.x, y: host.position.y, z: host.position.z };
     return { h, loadProgress: p };
   }
 

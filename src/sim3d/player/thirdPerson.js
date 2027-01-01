@@ -10,7 +10,7 @@
 // fold away while the hands-on arms (people/handsOn.js) are out, so there are never two pairs.
 import { WALK_CYCLE_M } from "../people/clipPose.js";
 import { standIdle } from "../people/standIdle.js";
-import { FreeCamera, Vector3, Ray } from "@babylonjs/core";
+import { FreeCamera, Vector3, Ray, Color3 } from "@babylonjs/core";
 import { spawnPerson } from "../people/person.js";
 import { savedLook, applyLook, bodyMeshOf, DEFAULT_LOOK } from "../ui/customize.js";
 import { createOutfitSlot } from "../people/playerOutfit.js";
@@ -21,6 +21,8 @@ import { createHairSlot } from "../people/playerHair.js";
 import { keepHeadOnNeck } from "../people/headWeights.js";
 import { createUndershirt } from "../people/undershirt.js";
 import { eyeHeightOf } from "../../world/units.js";
+import { createPersonalGearView } from "./gearView.js";
+import { DIRT, wearLook } from "../people/wearGrime.js";
 
 const BACK = 2.4, UP = 0.35, STRIDE = WALK_CYCLE_M; // camera distance and rise (m); one gait cycle per WALK_CYCLE_M
 // First person: how far the body stands behind the eye, so the neck and shoulders stay out of the near plane [G].
@@ -41,6 +43,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
   let handsShown = () => false, mode = null;
   const own = new Set();
   let outfits = null, model = null, hair = null, undershirt = null;
+  let gearView = null, gearSpec = null, wearState = null, wearMats = null, wearKey = "";
 
   // Put the look on the loaded body: a file outfit loads the first time it is worn.
   async function wear(p, look) {
@@ -48,8 +51,33 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     undershirt?.off(); // the body is redrawn for the new clothes
     const worn = await applyLook(meshes, p.root, look, outfits);
     for (const m of worn) { if (!own.has(m)) { applyToon({ getChildMeshes: () => [m] }, scene); keepHeadOnNeck(m); } m.checkCollisions = false; own.add(m); }
+    collectWear();
     showHair(look);
     if (mode === "first") undershirt?.on();
+  }
+  // The clothes and boots that wear state can tint: everything on the body but skin, hair and eyes.
+  function collectWear() {
+    wearMats = new Map(); wearKey = "";
+    for (const m of own) {
+      const mt = m.material;
+      if (!mt?.albedoColor) continue;
+      const nm = `${mt.name ?? ""} ${m.name ?? ""}`;
+      if (/MH_(skin|Lid|eyes|brows|lashes|pupils|Hair)|\bHair\b|hair_|\bskin\b|\beyes\b/i.test(nm)) continue;
+      if (!wearMats.has(mt)) wearMats.set(mt, { color: mt.albedoColor.clone(), roughness: mt.roughness ?? 0.8 });
+    }
+  }
+  function applyWear() {
+    if (!wearState || !wearMats) return;
+    const st = wearState.state;
+    const key = [st.wet, st.dirty, st.creased].map((v) => Math.round(v * 60)).join(",");
+    if (key === wearKey) return;
+    wearKey = key;
+    const look = wearLook(st), dirt = Color3.FromHexString(DIRT).toLinearSpace();
+    for (const [mt, base] of wearMats) {
+      const c = base.color.scale(look.shade);
+      mt.albedoColor = look.dirt > 0 ? Color3.Lerp(c, dirt, look.dirt) : c;
+      if ("roughness" in mt) mt.roughness = Math.max(0.18, Math.min(1, (base.roughness ?? 0.8) * look.roughness));
+    }
   }
   // Some outfits cover the hair (a hijab).
   function showHair(look) { for (const m of hair?.meshes ?? []) m.setEnabled(!HIDES_HAIR.has(look.outfit)); }
@@ -74,7 +102,10 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       for (const m of worn) own.add(m);
       swing = createHairSwing(worn, p.joints.Head);
       for (const m of meshes) { m.isPickable = false; m.checkCollisions = false; own.add(m); }
+      collectWear();
       person = p;
+      gearView?.dispose();
+      gearView = createPersonalGearView(scene, p.joints, gearSpec ?? { state: () => ({}) });
       return p;
     })();
     return loading;
@@ -114,6 +145,8 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     if (first && !loading) load();
     const shown = on && scene.activeCamera === cam ? "third" : first ? "first" : null;
     if (!person) return;
+    applyWear();
+    gearView?.update();
     person.root.setEnabled(!!shown);
     if (shown !== mode) {
       mode = shown; last = null;
@@ -173,6 +206,14 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     setChestView(fn) { chestView = fn ?? (() => false); },
     /** True for a mesh of the player's own body or hair (not a wall, for sound and camera probes). */
     owns: (m) => own.has(m),
+    /** The responder's badge, stethoscope and shears: { name, service, state: () => locations }. */
+    setPersonalGear(spec) {
+      gearSpec = spec;
+      gearView?.dispose();
+      gearView = person ? createPersonalGearView(scene, person.joints, spec) : null;
+    },
+    /** The call's wear state (people/wearGrime.js): its clothes and boots take the tint. */
+    setWear(w) { wearState = w; wearKey = ""; },
     /** Put opts.look() on again (the clothes changed). A change of build reloads the body. */
     async dress() {
       fitEyes();
@@ -180,6 +221,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       const look = lookOf();
       if (look.body !== model) {
         const old = person; person = null; loading = null; swing = null; mode = null;
+        gearView?.dispose(); gearView = null; wearMats = null;
         outfits?.dispose(); undershirt = null; old.dispose(); own.clear();
         const p = await load();
         p?.root.setEnabled(on);
@@ -188,6 +230,6 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       await wear(person, look);
     },
     off: () => set(false),
-    dispose() { gone = true; outfits?.dispose(); person?.dispose(); cam.dispose(); },
+    dispose() { gone = true; gearView?.dispose(); outfits?.dispose(); person?.dispose(); cam.dispose(); },
   };
 }

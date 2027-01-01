@@ -7,6 +7,7 @@ import { toonMaterial } from "../render/toon.js";
 import { HAND_POSES } from "./handPoses.js";
 import { loadGlove, createGlove } from "./gloveHand.js";
 import { cprPush, CPR_KNEEL_OFF_M, CPR_KNEEL_TURN } from "./cprStroke.js";
+import { gloveHex } from "./wearGrime.js";
 
 const V = (x, y, z) => new Vector3(x, y, z);
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -163,6 +164,13 @@ export function poseHand(hand, pose, k) {
   if (!hand.glove || (moved < 0.002 && hand.posed)) return;
   hand.posed = true;
   hand.glove.pose(hand.dirs.map((d) => V(d[0] * hand.side, d[1], d[2]).normalize()));
+}
+
+/** Whether both gloves are already on, or both have come on by this point of the glove animation. */
+function glovedHands(sceneUi, act, u) {
+  if (act?.name === "gloves") return u >= 0.9;
+  if (act?.name === "ungloves") return u < 0.4;
+  return !!sceneUi.hands.gloves;
 }
 
 /** A pose between two captured ones, t from 0 to 1. */
@@ -372,13 +380,18 @@ export function createHandsOn({ scene, patient, skin }) {
     const want = held ?? (eye ? playerWants(ctx, s, near, eye, forward) : null);
     placePlayer(want, eye ?? Vector3.Zero(), camera, dt);
     // Gloved or bare, hand by hand: while gloves go on or off, each changes when its cuff is drawn.
+    // A gloved hand on a bleeding patient takes blood onto the nitrile (wearGrime.js).
     const u = act ? (t - act.t0) / act.dur : 0;
+    const bleeding = (rt.patient?.activeBleedRate ?? 0) > 0 || !!rt.pres?.signs?.bleeding;
+    const touching = bleeding && near && glovedHands(sceneUi, act, u) && !!(want?.L || want?.R);
+    if (touching) ctx.wear?.touchBleeding(dt);
+    const blood = ctx.wear?.state?.gloveBlood ?? 0;
     for (const side of ["L", "R"]) {
       const first = side === "L";
       let gloved = !!sceneUi.hands.gloves;
       if (act?.name === "gloves") gloved = u > (first ? 0.4 : 0.9);
       if (act?.name === "ungloves") gloved = u < (first ? 0.4 : 0.9);
-      props[side].paint(gloved ? GLOVE : bare);
+      props[side].paint(gloved ? gloveHex(GLOVE, blood) : bare);
     }
 
     // Things held and things left on the patient.
