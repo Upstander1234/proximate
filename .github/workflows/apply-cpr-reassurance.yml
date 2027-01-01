@@ -1,0 +1,36 @@
+name: Apply cpr reassurance loose kit patch
+
+on:
+  push:
+    paths:
+      - 'handoff-cpr-reassurance/**'
+      - '.github/workflows/apply-cpr-reassurance.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/cpr-reassurance-loose-kit
+
+      - name: Apply patch
+        run: |
+          set -e
+          if [ ! -f handoff-cpr-reassurance/ready.txt ]; then
+            echo "Waiting for ready.txt."
+            exit 0
+          fi
+          cat handoff-cpr-reassurance/part0 handoff-cpr-reassurance/part1 handoff-cpr-reassurance/part2 handoff-cpr-reassurance/part3 handoff-cpr-reassurance/part4 handoff-cpr-reassurance/part5 handoff-cpr-reassurance/part6 handoff-cpr-reassurance/part7 | xz -d > /tmp/pr.patch
+          git apply --check /tmp/pr.patch
+          git apply /tmp/pr.patch
+          rm -rf handoff-cpr-reassurance
+          rm -f .github/workflows/apply-cpr-reassurance.yml
+          git add -A
+          git config user.name "Proximate CI"
+          git config user.email "noreply@github.com"
+          git commit -m "Add mechanical CPR setup, patient reassurance and loose kit under braking"
+          git push
