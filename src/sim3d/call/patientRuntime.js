@@ -163,9 +163,11 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
       canHear: near && !(late && !doorAnswered), seizing: !!pat.seizing,
       arrest: signs.breathing === "none" || v.rr === 0, cprActive: !!pat.cprActive,
       bleeding: !!pat.bleeding, hasAed: !!sceneContext.hasAed, pressureHeld: !!sceneContext.pressureHeld,
-      people: sceneContext.people, safe: sceneContext.safe }) : null;
+      people: sceneContext.people, safe: sceneContext.safe,
+      shielded: !!sceneContext.shielded, backedOut: !!sceneContext.backedOut }) : null;
     pres.family = f ? { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering,
-      reaction: f.reaction, action: f.action, line: f.actionLine } : null;
+      reaction: f.reaction, action: f.action, line: f.actionLine,
+      shielded: !!sceneContext.shielded, backedOut: !!sceneContext.backedOut } : null;
     // Movement and action first, then the short line: the scene reads this as an action before speech.
     const actionKey = f?.action ? `${f.reaction}:${f.action.kind}` : null;
     if (near && actionKey && actionKey !== lastCivilianAction) {

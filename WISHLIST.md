@@ -505,7 +505,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - House numbers that are hard to read at night, a porch light flashed to guide you, the wrong house.
 - Pets that bark, get underfoot or need shutting in another room.
 - Hazards to notice for yourself: gas smell, car running in a closed garage, downed wire, broken glass, someone smoking near oxygen, something unsafe in view.
-- Keeping yourself between the patient and the way out when a scene turns tense, and backing out to wait.
 - A loud television or music to turn off before you can hear breath sounds.
 - Getting the patient out of rain, off hot pavement or off a cold floor.
 - Clutter to clear and furniture to shift so the cot or chair has a path.
@@ -528,8 +527,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### Partners and other crews
 
-- A spoken count before every lift and move, and a partner who waits for it.
-- Fire crews who hold the head, lift, carry gear, force doors or take over compressions.
 - Police or fire who got there first may have started CPR or given naloxone, and hand over what they did.
 - Care home and clinic staff who hand you a transfer packet, sometimes with old or missing information.
 

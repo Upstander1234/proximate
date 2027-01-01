@@ -65,9 +65,17 @@ export async function createPoliceView(scene, { kind = "police", spot, routes, r
     officers.push({ p, path: routes[i], next: 1, wait: (i * BEHIND_M) / WALK, phase: 0, in: false, done: false, idle: i * IDLE_APART_S });
   }
   const fx = Math.sin(spot.yaw), fz = Math.cos(spot.yaw);
-  let t = 0, told = false, opened = false, leaving = null, gone = false;
+  let t = 0, told = false, opened = false, leaving = null, gone = false, task = null;
 
   return {
+    /** W316: show the first crew member doing a job at a world point, or null to return to idling. */
+    work(job, at = null) {
+      task = job ? { job, at } : null;
+      if (!task || !officers[0]) return;
+      const o = officers[0], r = o.p.root;
+      o.done = true; o.in = true; r.setEnabled(true);
+      if (at) { r.position.set(at.x, at.y, at.z); }
+    },
     /** Drive away again, with lights still going: the second ambulance leaving with its patients. */
     depart() { if (!leaving) leaving = { t: 0 }; },
     get leaving() { return !!leaving; },
@@ -92,8 +100,21 @@ export async function createPoliceView(scene, { kind = "police", spot, routes, r
       lamps.forEach((l, i) => l.m.emissiveColor.copyFrom(l.rgb).scaleToRef(i === beat ? 1 : 0.15, l.m.emissiveColor));
       if (t < DRIVE_S) return;
       wall.checkCollisions = wall.checkCollisions || !blocked(spot.x, spot.z);
-      for (const o of officers) {
+      for (let oi = 0; oi < officers.length; oi++) {
+        const o = officers[oi];
         if (o.done) {
+          // W316: a working crew member stays at their point, hands forward for compressions.
+          if (oi === 0 && task) {
+            task.at && o.p.root.position.set(task.at.x, task.at.y, task.at.z);
+            const at = task.at;
+            if (at && task.job !== "door") {
+              const pt = officers[1]?.path?.at(-1);
+              o.p.root.rotation.y = pt ? Math.atan2(pt.x - at.x, pt.z - at.z) : o.p.root.rotation.y;
+            }
+            o.idle += dt;
+            o.p.drive(standIdle(task.job === "compressions" ? o.idle * 3 : o.idle, { arms: "side" }), Math.min(1, 10 * dt));
+            continue;
+          }
           // Breathing and shifting their weight, the arms at the sides, eased in from the last stride.
           o.idle += dt;
           o.p.drive(standIdle(o.idle, { arms: "side" }), Math.min(1, 10 * dt));

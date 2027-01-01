@@ -133,6 +133,9 @@ import { createPileupPatients, PILEUP_IDS } from "../call/pileupPatients.js";
 import { descent, carryHands } from "../people/stairCarry.js";
 import { setActivePatient } from "../../physiology.js";
 import { createBackup } from "../call/backup.js";
+import { createSceneExit, BACK_OUT_LABEL } from "../call/sceneExit.js";
+import { createLiftCount } from "../call/liftCount.js";
+import { createFireCrewJob, chooseFireJob } from "../call/fireCrewJobs.js";
 import { createMedicalControl } from "../call/medicalControl.js";
 import { knownContext } from "../call/partnerProtocol.js";
 import { closedEdges } from "../../incident/domains/roads.js";
@@ -619,6 +622,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
+  const sceneExit = createSceneExit({ now: () => clock.simTime, note: say,
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) });
   const refusalPrompt = sceneUi ? createTreatmentRefusalPrompt({ signal: ac.signal, mount: document.body }) : null;
   // The patient's own question when they are scared, with four short answers (W233).
   const patientAnswerPrompt = sceneUi ? createPatientAnswerPrompt({ signal: ac.signal, mount: document.body }) : null;
@@ -865,8 +870,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   function beginChairCarry() {
     if (!stairChairCall) return;
+    // W315: carrying down the flight starts with a spoken count.
+    if (!liftCount.isArmed("chair", clock.simTime)) { liftCount.wobble("chair", clock.simTime); return; }
     const r = stairChairCall.start();
     if (!r.ok) { say(r.why); return; }
+    liftCount.consume("chair", clock.simTime);
     placeChairAt(chairLeg, 0);
     say("You tip the chair back on its tracks and start down the flight.");
     callEvents.push({ t: clock.simTime, kind: "stairChair", id: "descend", leg: chairLeg });
@@ -1256,6 +1264,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (code === "KeyU") {
       if (st.site === "mount") {
         if (!atRear()) { say("You are not at the back of the ambulance."); return false; }
+        if (!liftCount.consume("cot", clock.simTime)) { liftCount.wobble("cot", clock.simTime); return false; }
         if (!cot.startUnload()) return false;
         say("You pull the cot out and its legs drop.");
         return true;
@@ -1263,6 +1272,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const why = cot.canLoad();
       if (!why.ok) { say(why.why); return false; }
       if (!atRear() || flat(cotView.host.position, rearPoint()) > 2) { say("The cot is not at the back of the ambulance."); return false; }
+      if (!liftCount.consume("cot", clock.simTime)) { liftCount.wobble("cot", clock.simTime); return false; }
       releaseCot();
       cot.startLoad();
       cotView.stow(model.host, COT_MOUNT);   // so the roll in is seen from inside too
@@ -1282,6 +1292,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const pt = scenePeople.patient?.root.getAbsolutePosition();
       // [G] two people carry the patient the last few meters; any farther and the cot comes to him.
       if (pt && !cotNear(pt, 6)) { say(`Bring the cot to ${pr.obj} first.`); return false; }
+      if (!liftCount.consume("lift", clock.simTime)) { liftCount.wobble("lift", clock.simTime); return false; }
       if (!cot.loadPatient({ id: "patient" })) return false;
       say("You move the patient onto the cot.");
       lieOnCot();
@@ -1535,13 +1546,53 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       blocked: (x, z) => foot.active && Math.hypot(foot.position.x - x, foot.position.z - z) < 3,
     }).then((v) => { if (!ac.signal.aborted) policeView = v; }, (e) => console.warn("police view", e));
   }
+  /** W295: where the player stands on a tense or crowded call, and the way out. */
+  function exitPoint() {
+    if (walkUp) { const w = walkUp.worldAt(walkUp.plan.X + 1.8, 0, 0); return { x: w.x, z: w.z }; }
+    const d = doorPoint(); return { x: d.x, z: d.z };
+  }
+  function backOutPoint() {
+    const pt = scenePeople.patient?.root.getAbsolutePosition();
+    if (walkUp) { const w = walkUp.worldAt(walkUp.plan.X + 2.4, 0, 0); return { x: w.x, y: 0, z: w.z }; }
+    if (!pt || !foot.active) return null;
+    const p = foot.position, dx = p.x - pt.x, dz = p.z - pt.z, d = Math.hypot(dx, dz) || 1;
+    return { x: pt.x + (dx / d) * 4, y: p.y - foot.eyeM, z: pt.z + (dz / d) * 4 };
+  }
+  function stepSceneExit(dt) {
+    if (!patientRt || !scenePeople.patient) return null;
+    const pt = scenePeople.patient.root.getAbsolutePosition();
+    const by = scenePeople.bystander && !callerAway() ? scenePeople.bystander.root.getAbsolutePosition() : null;
+    const p = foot.active ? { x: foot.position.x, z: foot.position.z } : null;
+    if (p && pt && sceneExit.backedOut && Math.hypot(p.x - pt.x, p.z - pt.z) < 3) sceneExit.returnToScene();
+    const hostile = !!police?.unsafe;
+    const family = patientRt.pres?.family;
+    const crowded = !!by && (hostile || !!family?.interfering || (family?.panic ?? 0) > 0.6);
+    const s = sceneExit.update({ player: p, patient: { x: pt.x, z: pt.z }, exit: exitPoint(),
+      crowd: by ? { x: by.x, z: by.z } : null, hostile, crowded,
+      partnerPresent: !!partner && mover?.mode !== "seat", dt });
+    patientRt.setSceneContext({ shielded: s.shielded && !s.backedOut, backedOut: s.backedOut,
+      people: 2 + (by ? 1 : 0) + (police?.state.phase === "here" ? 2 : 0),
+      safe: !hostile || police?.state.phase === "secure" });
+    return s;
+  }
+  function backOutNow() {
+    if (holdingCot) { say("Set the cot down first."); return; }
+    const r = sceneExit.backOut({ partnerName: partner?.name, partnerPresent: !!partner && mover?.mode !== "seat",
+      family: patientRt?.family });
+    if (!r.ok) { say(r.why); return; }
+    const at = backOutPoint();
+    if (at) foot.enter(at, Math.atan2((scenePeople.patient?.root.getAbsolutePosition().x ?? at.x) - at.x,
+      (scenePeople.patient?.root.getAbsolutePosition().z ?? at.z) - at.z));
+  }
   function stepPolice(dt) {
     if (!police) return;
     const arrived = call.state.arrivedAt != null;
     const pt = scenePeople.patient?.root.getAbsolutePosition();
     const atPatient = !!pt && foot.active && Vector3.Distance(foot.position, pt) < 3;
     const drawn = !!walkUp && !!world;
-    const what = police.update(clock.simTime, { onScene: arrived, atPatient, drawn });
+    const sx = sceneExit.state;
+    const what = police.update(clock.simTime, { onScene: arrived, atPatient, drawn,
+      guard: { hazardRate: sx.hazardRate || 1, backedOut: sx.backedOut } });
     if (what === "interrupt") examHands.cancel();
     if (drawn && !policeViewAsked && (police.state.phase === "here" || police.state.phase === "secure")) loadPoliceView();
     policeView?.update(dt);
@@ -1576,6 +1627,89 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (call.state.phase !== "available") incident.post("unit.status", { id: b.spec.unit, agency: b.spec.agency, at: MAP.callAddress,
         status: phase === "enroute" ? "enroute" : "onscene" }, clock.simTime);
     });
+  }
+  // W295/W315: the way out, and the spoken count. Both sit on the self ring while on foot.
+  menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot || !call || call.state.phase === "available" || PATROL) return [];
+    const out = [];
+    if (sceneExit.shouldOffer()) out.push({ id: "scene_back_out", label: BACK_OUT_LABEL,
+      ...(holdingCot ? { disabled: true, reason: "Set the cot down first." } : {}), run: backOutNow });
+    if (sceneExit.backedOut) out.push({ id: "scene_return", label: "Walk back in", run: () => { sceneExit.returnToScene(); say("You walk back in."); } });
+    const need = countNeed();
+    out.push({ id: "lift_count_lift", label: `Say "Ready, set, lift" (${need})`, run: () => sayCount("lift") });
+    out.push({ id: "lift_count_three", label: `Count "On three" (${need})`, run: () => sayCount("three") });
+    return out;
+  });
+  // W316: the engine crew picks a job from the scene state, does it on their own timing, and
+  // reports one line on the radio. Protocol picks the job; no drug, airway, IV, shock or splint.
+  let fireCrew = null, fireJobTried = false, fireCprAt = -Infinity;
+  function fireJobPoint(job) {
+    const pt = scenePeople.patient?.root.getAbsolutePosition();
+    if (job === "compressions" && pt) return { x: pt.x, y: pt.y, z: pt.z };
+    if (job === "head" && pt) { const h = scenePeople.patient.joints.Head.getAbsolutePosition(); return { x: h.x, y: h.y - 0.5, z: h.z }; }
+    if (job === "door" && walkUp) { const d = walkUp.plan.doors.find((q) => q.id === "apt2a");
+      const w = d ? walkUp.worldAt(d.fixed - 0.6, d.at, d.floor ?? walkUp.plan.unitFloor) : null; return w ? { x: w.x, y: w.y, z: w.z } : pt ? { x: pt.x, y: pt.y, z: pt.z } : null; }
+    if (job === "lift" && cot) { const c = cotView.host.getAbsolutePosition(); return { x: c.x, y: c.y, z: c.z }; }
+    const by = scenePeople.bystander?.root.getAbsolutePosition();
+    if (by) return { x: by.x, y: by.y, z: by.z };
+    return pt ? { x: pt.x, y: pt.y, z: pt.z } : null;
+  }
+  if (backup.engine && !PATROL && !coop) {
+    fireCrew = createFireCrewJob({ now: () => clock.simTime, note: say, rng: mulberry32(SEED + 208),
+      record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
+      onStart: (job) => {
+        if (job === "compressions") {
+          patientRt?.give("cpr"); sceneUi?.record("procedure", { id: "cpr", by: "fire" });
+          sceneUi?.note("A fire crew member kneels at the chest and takes over compressions.");
+          fireCprAt = clock.simTime;
+        } else if (job === "head") {
+          patientRt?.give("cspine"); if (patientRt) patientRt.state.done.cspine = 1;
+          sceneUi?.record("procedure", { id: "cspine", by: "fire" });
+          sceneUi?.note("A fire crew member kneels at the head and holds it steady.");
+        } else if (job === "door" && walkUp) {
+          const r = walkUp.setDoor("apt2a", true, null); apartment?.setDoor?.("apt2a", true);
+          sceneUi?.note(r || !walkUp.doors().some((d) => d.id === "apt2a" && !d.open)
+            ? "The fire crew forces the flat door open." : "The fire crew works on the flat door.");
+        } else if (job === "lift") {
+          sceneUi?.note("A fire crew member takes the far end of the cot.");
+        } else if (job === "gear") {
+          sceneUi?.note("A fire crew member brings the gear in from the engine.");
+        }
+      },
+      onDone: (job) => {
+        if (job === "head") sceneUi?.note("The fire crew member is still holding the head.");
+      } });
+  }
+  function stepFireCrew() {
+    if (!fireCrew) return;
+    const here = backup.engine?.state.phase === "here";
+    if (here && !fireJobTried && (patientRt?.state.onSceneAt != null || call?.state.arrivedAt != null)) {
+      fireJobTried = true;
+      const pt = scenePeople.patient?.root.getAbsolutePosition();
+      const family = patientRt?.pres?.family;
+      const arrest = patientRt?.pres?.signs?.breathing === "none" && !hasPulse(patientRt.vitals);
+      const partnerThere = !!partner && mover?.mode !== "seat" && !partnerAway();
+      const playerAlone = !partner?.compressing && (!partnerThere || !!sceneUi?.cpr?.on);
+      const headHeld = !!headHolder?.holding() || !!patientRt?.state.done?.cspine;
+      const cspineNeeded = !!trauma && !!pt && !headHeld && !!family;
+      const doorBlocked = !!walkUp && !!apartment && call?.state.arrivedAt != null
+        && walkUp.doors().some((d) => d.id === "apt2a" && !d.open);
+      const patientNeedsLift = !!cot?.state.patient && cot.state.site === "ground" && !transport?.state.patientAboard;
+      const job = chooseFireJob({ cardiacArrest: arrest, playerCompressing: !!sceneUi?.cpr?.on,
+        partnerCompressing: !!partner?.compressing, playerAlone, cspineNeeded, headHeld, doorBlocked,
+        patientNeedsLift, gearWaiting: true });
+      if (job) fireCrew.start(job, {});
+    }
+    if (fireCrew.phase === "working") {
+      if (fireCrew.job === "compressions" && patientRt && clock.simTime - fireCprAt >= 4) {
+        fireCprAt = clock.simTime; patientRt.give("cpr");
+      }
+      const at = fireJobPoint(fireCrew.job);
+      backupViews.engine?.work?.(fireCrew.job, at);
+      fireCrew.update(clock.simTime);
+    } else if (fireCrew.phase === "done") {
+      backupViews.engine?.work?.(fireCrew.job === "head" ? "head" : null, fireJobPoint("head"));
+    }
   }
   menu.addProvider((ctx) => {
     if (BYSTANDER || !police || !ctx.self || call.state.phase === "available" || police.state.phase !== "none") return [];
@@ -2061,7 +2195,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     say("You take hold of the cot.");
     return true;
   }
-  function releaseCot() { holdingCot = false; cot.setBrake(true); foot.setPace(null); }
+  function releaseCot() { holdingCot = false; cot.setBrake(true); foot.setPace(null); liftCount.disarm("cot"); }
 
   // The partner on the other end. Their end is worked out from where the cot is each frame.
   let cotHelp = false, helpEnd = 1;
@@ -2089,7 +2223,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const why = helpRefusal();
     if (why) return { say: why, kind: "warn" };
     cotHelp = true;
-    return { say: `${name}: "Got the other end."`, kind: "good" };
+    return { say: `${name}: "${liftCount.isArmed("cot", clock.simTime) ? "Got the other end." : "Waiting on your count."}"`, kind: "good" };
   }
   const helpEntry = () => (partner && !PATROL ? [{ id: "cot_partner", label: cotHelp ? `Have ${partner.name} let go` : `Have ${partner.name} take the other end`,
     ...(!cotHelp && helpRefusal() ? { disabled: true, reason: helpRefusal() } : {}), run: () => partnerSays(cotEnd()) }] : []);
@@ -2098,6 +2232,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!cotHelp) return null;
     // A job, the cab, the cot going into the mount, or the player leaving it behind all end it.
     if (partner.job || !foot.active || cot.state.site !== "ground" || (!holdingCot && !cotNear(foot.position, 5))) { cotHelp = false; return null; }
+    // W315: the partner waits for the spoken count before taking the weight.
+    if (!liftCount.isArmed("cot", clock.simTime)) return null;
     const pose = cotPose(), along = { x: Math.sin(pose.yaw), z: Math.cos(pose.yaw) };
     // The end away from the player. Kept while they stand level with its middle, so it does not flip.
     const side = (foot.position.x - pose.x) * along.x + (foot.position.z - pose.z) * along.z;
@@ -2128,11 +2264,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   foot.setKeepOut((from, to, dt) => keepOut(from, to, floorSolids(), dt));
   /** Call after the player has moved: a wall in front of the cot stops both. */
+  let cotWobbleAt = -Infinity;
   function pushCot(dt) {
     if (!holdingCot) return;
     // Getting into the cab lets go of it, and it is not left free to roll.
     if (!foot.active || cot.state.site !== "ground") { releaseCot(); return; }
-    const p = foot.position, pace = cotPace({ loaded: !!cot.state.patient, helper: onCot() });
+    const p = foot.position, moved = Math.hypot(p.x - lastFoot.x, p.z - lastFoot.z) > 0.015;
+    // W315: rolling without the count wobbles the load and stops it for a moment, then recovers.
+    if (moved && !liftCount.isArmed("cot", clock.simTime)) {
+      if (clock.simTime - cotWobbleAt > 1.5) { cotWobbleAt = clock.simTime; liftCount.wobble("cot", clock.simTime); }
+      return;
+    }
+    const pace = cotPace({ loaded: !!cot.state.patient, helper: onCot() || fireCrew?.job === "lift" });
     foot.setPace(pace.mps);
     lookAround(p);
     const r = cotPush.step(dt, { x: p.x, z: p.z, yaw: foot.yaw }, lastFoot, pace);
@@ -2704,6 +2847,19 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // In co-op the second seat is a person (coopSeat moves the figure), so no AI walks or talks in it.
   const mover = partner && partnerPerson && world && !PATROL && !coop ? createPartnerMover({ person: partnerPerson, seat: seatPartner, door: passengerPoint,
     ground: (x, z, from) => scenePeople.groundAt?.(x, z, from) ?? world.groundAt(x, z, from) ?? 0 }) : null;
+  // W315: a spoken count before every lift and move, and a partner who waits for it.
+  const liftCount = createLiftCount({ now: () => clock.simTime, note: say, partnerName: partner?.name ?? "Partner",
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) });
+  const countNeed = () => liftCount.pending
+    ?? (stairChairCall && ["strapped", "landed"].includes(stairChairCall.phase) && foot.active
+      && stairChairCall.state.leg <= 1 ? "chair"
+      : holdingCot || (cot && cot.state.site === "ground" && foot.active && cotNear(foot.position, 3)) ? "cot" : "lift");
+  function sayCount(style) {
+    const need = countNeed();
+    const r = liftCount.speak(style, need, clock.simTime);
+    if (need === "cot" && cotHelp && partner) say(`${partner.name.toUpperCase()}: "Got it. Taking the other end."`);
+    return r;
+  }
   // In Medical Education Mode the day room has the call board (../ui/caseBoard.js).
   board = home && onBoard ? createCaseBoard({ scene, home, signal: ac.signal, onPick: onBoard,
     next: qs.get("board") === "wait" ? null : sc,
@@ -3913,6 +4069,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
       patientRt.hearingCaller(inEarshot && !callerAway());
       syncCaller?.(clock.simTime, inEarshot && !callerAway());
+      stepSceneExit(n / 60);
       patientRt.update(n / 60);
       const jobNow = bystanderJobs.update(clock.simTime);
       patientRt.pres.job = jobNow ? bystanderJobs.doing() : null;
@@ -4006,6 +4163,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       syncIncident?.(clock.simTime);
       stepPolice(n / 60);
       stepBackup(n / 60);
+      stepFireCrew();
       // The receiving bay: the hospital's stretcher beside where our cot comes off, and whoever is standing there.
       if (transport?.bay && !bayBusy && !callOver) {
         bayBusy = true;
@@ -4219,7 +4377,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { loose, looseRoots, patientAnswerPrompt, mechView, seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, patientCard, knownPerson, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { loose, looseRoots, patientAnswerPrompt, mechView, seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, patientCard, knownPerson, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, sceneExit, liftCount, fireCrew, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
   if (devBridge) window.__proximate3d.ch1Cards = ch1Cards;

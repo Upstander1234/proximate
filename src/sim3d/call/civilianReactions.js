@@ -94,7 +94,7 @@ export function actionFor(reaction, state = {}, role = "layperson", rng = Math.r
 /** Weights from the call state. All four stay reachable; urgency, people and safety shift them. */
 export function reactionWeights(state = {}) {
   const { people = 1, safe = true, role = "layperson", arrest = false, cprActive = false, hasAed = false,
-    bleeding = false, pressureHeld = false, panic = 0, talkedRound = 0 } = state;
+    bleeding = false, pressureHeld = false, panic = 0, talkedRound = 0, shielded = false, backedOut = false } = state;
   const urgency = state.urgency ?? urgencyOf(state);
   const trained = isTrained(role);
   const w = { help: 0.4, panic: 0.4, interfere: 0.3, refuse: 0.4 };
@@ -121,6 +121,10 @@ export function reactionWeights(state = {}) {
     w.interfere += 0.8;
   }
   if (people >= 3) w.interfere += 0.6;
+  // W295: the player's chosen spot and backing out change what a bystander or family member does.
+  // Shielding the patient takes the crowd's pressure, and waiting outside lets the room settle.
+  if (shielded) { w.interfere *= 0.45; w.help += 0.7; w.panic *= 0.85; }
+  if (backedOut) { w.interfere *= 0.55; w.panic *= 0.7; w.help *= 0.7; w.refuse += 0.5; }
   if (talkedRound > 0) {
     w.refuse = Math.max(0, w.refuse - 1.4 * talkedRound);
     w.help += 1.2 * talkedRound;

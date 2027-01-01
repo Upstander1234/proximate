@@ -64,7 +64,7 @@ export function createPoliceResponse({ key, S = {}, rng = Math.random, note = ()
    * with the patient, `drawn` whether something is walking the officers in (and will call secure).
    * Returns "interrupt" on the one frame the unsafe scene breaks into the work.
    */
-  function update(t, { onScene = false, atPatient = false, drawn = false } = {}) {
+  function update(t, { onScene = false, atPatient = false, drawn = false, guard = null } = {}) {
     if (onScene && crewAt === null) {
       crewAt = t;
       if (unsafe && S.hazard && state.phase !== "secure") note(spoken(S.hazard));
@@ -76,7 +76,11 @@ export function createPoliceResponse({ key, S = {}, rng = Math.random, note = ()
       note("A police car pulls up.");
     }
     if (state.phase === "here" && !drawn && t - state.hereAt >= CLEAR_S) secure();
-    if (unsafe && !state.rolled && state.phase !== "secure" && atPatient && crewAt !== null && t - crewAt >= HAZARD_AFTER_S) {
+    // W295: where the player stands changes how fast an unsafe scene turns. Door side is slower,
+    // open ground faster, and waiting outside removes the exposure altogether.
+    const rate = guard?.backedOut ? 0 : (guard?.hazardRate || 1);
+    const hazardAfter = rate > 0 ? HAZARD_AFTER_S / rate : Infinity;
+    if (unsafe && !state.rolled && state.phase !== "secure" && atPatient && !guard?.backedOut && crewAt !== null && t - crewAt >= hazardAfter) {
       state.rolled = true;
       if (rng() < HAZARD_CHANCE) {
         note("The danger you were warned about breaks in. You take your hands off the patient to watch your backs, and lose what you were doing.");
