@@ -20,7 +20,7 @@ jobs:
       - name: Apply pending transfer
         run: |
           if [ ! -f .transfer/READY ]; then echo "no ready marker"; exit 0; fi
-          tr -d '\r\n' .transfer/chunk-* | base64 -d | xz -d > /tmp/change.patch
+          cat .transfer/chunk-* | tr -d '\r\n' | base64 -d | xz -d > /tmp/change.patch
           git apply --index /tmp/change.patch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
