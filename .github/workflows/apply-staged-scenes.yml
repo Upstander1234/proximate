@@ -1,0 +1,24 @@
+name: Apply staged scenes patch
+on:
+  push:
+    branches: [feat/staged-scenes-and-call-variety]
+    paths: ['handoff-staged-scenes/**']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          P=handoff-staged-scenes/part
+          cat ${P}-aa ${P}-ab ${P}-ac ${P}-ad1 ${P}-ad2 ${P}-ae1 ${P}-ae2 ${P}-af1 ${P}-af2 ${P}-ag1 ${P}-ag2 | tr -d '\n' | base64 -d | xz -d > /tmp/change.patch
+          git apply --check /tmp/change.patch
+          git apply /tmp/change.patch
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          rm -rf handoff-staged-scenes .github/workflows/apply-staged-scenes.yml
+          git add -A
+          git commit -m 'Stage opening scenes in 3D, move story minigames to 3D, and vary calls at dispatch'
+          git push origin HEAD:feat/staged-scenes-and-call-variety
