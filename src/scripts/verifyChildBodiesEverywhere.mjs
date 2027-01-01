@@ -71,14 +71,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 const call3d = read("src/sim3d/game/call3d.js");
 const callStage = read("src/sim3d/call/callStage.js");
+const placement = read("src/sim3d/world/bodyPlacement.js");
 const placeScene = read("src/sim3d/world/places/placeScene.js");
 const casualties = read("src/sim3d/people/casualties.js");
 const handsOn = read("src/sim3d/people/handsOn.js");
 const walkUp = read("src/sim3d/life/apartmentSearch.js");
 const posture = read("src/sim3d/world/walkUpPosture.js");
 ok("house lying placements center the child body and use its base stature",
-  /baseStature - baseStature \* heightScale/.test(callStage) && /bz \+ 0\.35 \+ shift/.test(callStage)
-  && /-X \+ 1\.98 \+ shift/.test(callStage) && /hipHeightFor\(HIP\[build\], profile\)/.test(callStage));
+  /baseStature - baseStature \* heightScale/.test(placement) && /bz \+ 0\.35 \+ shift/.test(callStage)
+  && /-X \+ 1\.98 \+ shift/.test(callStage) && /hipHeightFor\(HIP\[build\] \?\? HIP\.a, profile\)/.test(placement));
 ok("place calls use the rig's own adult stature and child hip, shoulder width", /female \? statureFor\(1\.65, profile\) : statureFor\(1\.75, profile\)/.test(placeScene)
   && /hipHeightFor\(HIP\[build\], profile\)/.test(placeScene)
   && /\(SIDE_HALF - BODY_HALF\) \* \(profile\?\.widthScale \?\? 1\)/.test(placeScene));

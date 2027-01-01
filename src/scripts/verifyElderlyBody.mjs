@@ -28,12 +28,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 const person = read("src/sim3d/people/person.js");
 const callStage = read("src/sim3d/call/callStage.js");
+const bodyPlacement = read("src/sim3d/world/bodyPlacement.js");
 const placeScene = read("src/sim3d/world/places/placeScene.js");
 const casualties = read("src/sim3d/people/casualties.js");
 const call3d = read("src/sim3d/game/call3d.js");
 ok("the person builds an elderly profile and scales the root", /elderlyProfile\(age\)/.test(person) && /root\.scaling\.set\(elderly\.widthScale, elderly\.heightScale, elderly\.heightScale\)/.test(person));
 ok("the spine carries the stoop and the colors grey", /elderly && j === "Spine" \? elderly\.stoop/.test(person) && /greyHair\(tint\.hair/.test(person) && /agedSkin\(tint\.skin/.test(person));
-ok("house and place calls use the profile offsets", /profile\?\.bodyHalf/.test(callStage) && /profile\?\.heightScale/.test(callStage) && /statureFor\(1\.75, profile\)/.test(placeScene));
+ok("house and place calls use the profile offsets", /sittingUp\(seatTop, build, profile\)/.test(callStage) && /baseStatureShift\(baseStature, profile\)/.test(callStage) && /profile\?\.heightScale/.test(bodyPlacement) && /statureFor\(1\.75, profile\)/.test(placeScene));
 ok("multi-patient casualties and the 3D call use the profile", /person\.profile/.test(casualties) && /statureFor\(female \? 1\.65 : 1\.75, profile\)/.test(casualties) && /scenePeople\.patient\.profile/.test(call3d) && /pt\.profile/.test(call3d));
 
 console.log(`${pass} passed, ${fail} failed`);

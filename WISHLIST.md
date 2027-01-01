@@ -100,7 +100,6 @@ in this order:
 - Crew orders and rank as in 2D, and scope of practice for your own hands.
 
 ### Radio, handoff and chart
-- Radio claims are still judged by keywords. No real local model has been tried on them.
 
 ### People and dialogue
 
@@ -116,7 +115,6 @@ in this order:
 
 ### Living city (later)
 - Many emergency vehicles working background calls, freeway interchanges.
-- Calls that follow population, time of day and place: built in the dispatch center; calls on a 3D shift are still picked at random.
 - A desktop download with higher detail (Mac and Windows).
 - Easy porting: game mods and other platforms.
 
@@ -130,7 +128,6 @@ in this order:
 ### Code cleanup
 - Remove the third person view (later, when there is a chance).
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
-- The walk-up and the generic call house work out the same body placement twice.
 - Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 
 ### Still borrowed from the 2D game (needed before 2D can be deleted)

@@ -113,6 +113,7 @@ import { partnerDriveOffered } from "../call/partnerDrive.js";
 import { rayBoxT, pointOnRay, PATIENT_AIM_MARGIN, PATIENT_AIM_RANGE } from "../call/aimAssist.js";
 import { linkCall } from "../call/incidentLink.js";
 import { createCallRadio } from "../../dispatch/radio/callRadio.js";
+import { radioScene } from "../call/radioScene.js";
 import { createCallNotesPanel } from "../call/callNotesPanel.js";
 import { createPatientCard } from "../ui/patientCard.js";
 import { knownPatientFor } from "../call/knownPatient.js";
@@ -3857,6 +3858,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   fieldRadio = call && transport && !PATROL ? createCallRadio({
     map: MAP, incident, scen: SCEN_KEY, scenario: sc.S, address: MAP.callAddress, police, backup, medcon, startHour: CALL_HOUR,
     state: () => ({ call: call.state.phase, transport: transport.state.phase }),
+    scene: () => radioScene({
+      events: sceneUi?.events, observed: sceneUi?.observed(), signs: patientRt?.pres?.signs,
+      vitals: patientRt?.vitals, state: patientRt?.state, pulse: patientRt ? hasPulse(patientRt.vitals) : null,
+    }),
     onLine: (line) => {
       say(`Dispatch: "${line.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);
       voice?.speaker.say(line, voiceFor(sc.key, "dispatch", "female"), { who: "Dispatch", through: () => senses.radio?.transmission() ?? null });

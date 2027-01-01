@@ -26,6 +26,7 @@ import LoadingScreen from "./ui/LoadingScreen.jsx";
 import { LOAD_LABELS } from "./ui/loadProgress.js";
 import { loadCallSave, dropCallSave } from "./call/callSave.js";
 import { dailyCall } from "./call/dailyCall.js";
+import { drawShiftCall, shiftHour } from "./shift/shiftCalls.js";
 
 // One character screen at a time, however often the effect below runs (React runs it twice in development).
 let customizing = null;
@@ -61,10 +62,9 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     let disposed = false, handle = null, controls = null;
     const s = shift.current;
     s.panel ??= createShiftPanel();
-    // Dispatch decides what the call is; none twice in a shift until every call has been run.
+    // Dispatch decides what the call is, from the same city population, hour and place rules the
+    // dispatch center uses; none twice in a shift until every call has been run.
     const done = new Set(s.results.map((r) => r.scen));
-    const fresh = PLAYABLE.filter((k) => !done.has(k));
-    const pool = fresh.length ? fresh : PLAYABLE;
     // ?onscene: the test shortcut plays the call it names, already on scene (call/onScene.js).
     // A case picked in Medical Education Mode wins over it.
     // A case picked on the menu or at the board; without one, the call is drawn when it is needed.
@@ -73,9 +73,13 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     // loadScenario reads the same code from the address, so the two always agree.
     const recase = chosen || board ? null : caseFromUrl(location.search);
     const onScene = chosen || board ? null : onSceneRequest(location.search, PLAYABLE);
-    const scen = chosen ?? recase?.scen ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
+    const autoHour = !chosen && !recase && !onScene ? shiftHour() : null;
+    const drawn = autoHour != null ? drawShiftCall({ hour: autoHour, played: [...done] }) : null;
+    const pool = [drawn?.scen ?? PLAYABLE[0]];
+    const scen = chosen ?? recase?.scen ?? onScene ?? pool[0];
     const resume = savedChoice === "resume" && saved && !picked && !board ? saved : null;
-    const params = resume ? { ...resume.params } : daily ? { scen, case: dailyInfo.code } : onScene ? { scen, onscene: "1" } : { scen };
+    const params = resume ? { ...resume.params } : daily ? { scen, case: dailyInfo.code } : onScene ? { scen, onscene: "1" }
+      : drawn ? { scen, hour: autoHour } : { scen };
     // ?fire: a building fire near where the call starts (world/fire.js), to see and try it.
     const query = new URLSearchParams(location.search);
     const fire = query.get("fire");

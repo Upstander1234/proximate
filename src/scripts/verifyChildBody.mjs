@@ -25,6 +25,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 const person = read("src/sim3d/people/person.js");
 const callStage = read("src/sim3d/call/callStage.js");
+const bodyPlacement = read("src/sim3d/world/bodyPlacement.js");
 const placeScene = read("src/sim3d/world/places/placeScene.js");
 const casualties = read("src/sim3d/people/casualties.js");
 const roadside = read("src/sim3d/world/places/roadside.js");
@@ -33,7 +34,7 @@ ok("the person applies the child profile to the root and head", /childProfile\(a
   && /joints\.Head\.scaling\.set\(child\.headScale/.test(person));
 ok("indoor house calls and place calls pass the scenario age", /age: sc\.age/.test(callStage) && /age: sc\.age/.test(placeScene));
 ok("multi-patient casualties pass their own age", /age: o\.age/.test(casualties) && /age: 45/.test(roadside) && /age: 26/.test(roadside));
-ok("child body offsets are used for lying and sitting placements", /child\?\.bodyHalf/.test(callStage) && /halfStat/.test(placeScene));
+ok("child body offsets are used for lying and sitting placements", /bodyMetrics\(profile\)\.bodyHalf/.test(bodyPlacement) && /sittingUp\(seatTop, build, profile\)/.test(callStage) && /halfStat/.test(placeScene));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

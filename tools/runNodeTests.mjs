@@ -287,6 +287,10 @@ export const ALLOW_LIST = [
   "verifyPatientPersonalities",    // six patient personalities in answers, cooperation, orientation and pain
   "verifyResponderProfiles",       // responder stress, competence, certs, specialties, friendship
   "verifyCallerSkillPanic",        // caller skill levels and panic bands, fragments and calm questions
+  // W081, W069, W095: dispatch-driven 3D shift calls, grounded radio claims and one body placement rule.
+  "verifyShiftCalls",               // 3D shift calls reuse dispatch population, hour, place and weather rules
+  "verifyRadioClaims",               // crew radio claims read the words and check scene state through W073
+  "verifyBodyPlacement",             // walk-up and generic call house share one body placement rule
 ];
 
 function parseArgs(argv) {
