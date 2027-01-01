@@ -55,6 +55,7 @@ import { createFirstHints } from "../ui/firstHints.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
 import { partnerStats } from "../../call/partnerTraits.js";
+import { withResponderTraits } from "../../call/responderProfile.js";
 import { createPartnerMood, createPartnerChatter, moodEventsForCall, moodObeyDelay, moodOf, applyMoodEvents, driftMood, notePeeve } from "../../call/partnerMoods.js";
 import { rollMistake, wrongTaskFor } from "../call/npcMistake.js";
 import { callerLeavePlan, createCallerLeave } from "../call/callerLeave.js";
@@ -3320,7 +3321,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Who turns up today. Drawn off the seed on its own stream, not the shared one, so the same
   // seed is the same partner whatever else in the scene has asked for a random number since.
   const partner = patientRt
-    ? createPartner({ state: patientRt.state, name: coop?.session.peer?.name ?? crewmate?.name, person: crewmate?.person ?? partnerStats(mulberry32(SEED + 101)),
+    ? createPartner({ state: patientRt.state, name: coop?.session.peer?.name ?? crewmate?.name,
+      person: withResponderTraits(crewmate?.person ?? partnerStats(mulberry32(SEED + 101)),
+        { seed: SEED + 101, name: coop?.session.peer?.name ?? crewmate?.name ?? "partner" }),
       backup: 0.5 + 0.5 * repStart.coworkerBackup })
     : null;
   // Pads, shocks, pacing and capnography (../call/cardiac.js).

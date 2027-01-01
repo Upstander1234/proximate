@@ -9,6 +9,7 @@ import { STANDARD_BAG_KEYS } from "../gear.js";
 import { physio, activePatient, giveDose } from "../physiology.js";
 import { createCrewTask, crewGateReason, conditionHas, scenOf } from "./crewTask.js";
 import { DEFAULT_PERSON, taskSecs } from "./partnerTraits.js";
+import { responderProfileFor } from "./responderProfile.js";
 import { jobLevel } from "../sim3d/call/partnerProtocol.js";
 import { createPartnerFatigue, SWAP_LINES, PARTNER_DEPTH_CM, PARTNER_RATE } from "./partnerFatigue.js";
 
@@ -59,6 +60,7 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
   // the crew's standing with coworkers moves how reliably the partner backs the player up.
   const support = Math.max(-1, Math.min(1, (Number(backup) - 0.5) * 2));
   if (support) c.morale = Math.max(0, Math.min(1, (c.morale ?? 0.6) + support * 0.25));
+  const profile = responderProfileFor(c, { backup });
   let backedOut = false;
   const run = createCrewTask();
   state.crew ??= [c];
@@ -128,6 +130,7 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
     // Who the partner is, for anything that reads their traits (partnerTalk.js's volunteer gap).
     // The same object fleet.js's failChance sees, so one partner cannot be two different medics.
     get person() { return c; },
+    get profile() { return profile; },
     get job() { return job; },
     refusal,
     order(id) {
@@ -146,8 +149,9 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
         return say(f.readback);
       }
       const task = TASKS.find((x) => x.id === id);
-      // How long it takes in these hands, not the flat number off the task.
-      const secs = taskSecs(task.dur, c);
+      // How long it takes in these hands, not the flat number off the task. Extra stress, fatigue,
+      // procedural competence and specialty move the time only when those traits are present.
+      const secs = taskSecs(task.dur, c) * profile.paceMult(id);
       if (id === "cpr") {
         const choking = conditionHas(scenOf(state).condition, "fbao") && !state.cleared;
         job = { task, left: choking ? secs : 0, pushing: false, held: false, fresh: 0, onSince: null, liftUntil: -Infinity };
@@ -157,7 +161,7 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
       }
       job = { task: { ...task, name: SCENE_JOBS[id]?.name ?? task.name }, left: secs };
       state.cBusy = { partner: { name, task: job.task.name, taskId: id, dur: secs, left: secs } };
-      return say(READBACK[id] ?? task.readback ?? '"Copy."');
+      return say(profile.readback(id, READBACK[id] ?? task.readback ?? '"Copy."'));
     },
     /** Returns the finished task's result once, otherwise null. */
     tick(dt, handsOn) {
@@ -168,7 +172,7 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
       const { task } = job;
       job = null;
       state.cBusy = {};
-      if (rng() < failChance(effectiveCrewMorale(c, c.morale), task.lvl)) return { ...say('"That didn\'t go right."', "warn"), taskId: task.id, failed: true };
+      if (rng() < Math.min(0.85, failChance(effectiveCrewMorale(c, c.morale), task.lvl) * profile.errorMult(task.id))) return { ...say(`"${profile.errorLine(task.id)}"`, "warn"), taskId: task.id, failed: true };
       if (SCENE_JOBS[task.id]) return { ...say(SCENE_JOBS[task.id].done, "good"), taskId: task.id };
       const result = run(c, task)(state, physio(state));
       // A temperature is said out loud, not left on a screen the 3D monitor does not have.

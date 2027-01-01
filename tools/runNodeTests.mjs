@@ -283,6 +283,10 @@ export const ALLOW_LIST = [
   "verifyShiftTexts",             // friends and family shift texts from call and shift outcomes (W364)
   "verifyDeskCall3d",             // desk call handed to a 3D AI-crew call and outcome back (W149)
   "verifyPhysicalAbilityTest",    // physical ability test in turnout gear: events, clock, pass/fail (W365)
+  // W141, W143, W071: patient personalities, responder profiles, caller skill and panic.
+  "verifyPatientPersonalities",    // six patient personalities in answers, cooperation, orientation and pain
+  "verifyResponderProfiles",       // responder stress, competence, certs, specialties, friendship
+  "verifyCallerSkillPanic",        // caller skill levels and panic bands, fragments and calm questions
 ];
 
 function parseArgs(argv) {

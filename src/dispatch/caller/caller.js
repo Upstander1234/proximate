@@ -15,6 +15,7 @@ import { intentsOf } from "./questions.js";
 import { words, COMPLAINT, sorePart, HURTS, HAZARD, OPENERS, DEFLECT, NAG, REASSURED } from "./phrases.js";
 import { guessMedical } from "./guess.js";
 import { CALL_SOURCES, sourceDetails, sourceOpening, sourceWhat, sourceDoubt, sourceRelation } from "./sources.js";
+import { callerDeflects, fragmentLine, breathingDetail, misguessColor } from "./skillPanic.js";
 
 // Questions that need eyes on the patient.
 const LOOK = new Set(["conscious", "breathing", "breathingCount", "bleeding", "color", "seizure", "stroke", "pain"]);
@@ -53,16 +54,18 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
   };
   const transcript = [];
   let queue = [];
+  let colorWrong = false;
 
   const make = () => ({ lines: [], reports: [], events: [] });
 
   function style(text) {
-    if (who.talk === "rushed" && state.distress > 0.6 && rng() < 0.45) return `${pick(rng, ["Oh God.", "Please.", "Okay, okay."])} ${text}`;
-    if (who.talk === "slurred" && rng() < 0.6) return `Uhh... ${text}`;
-    if (who.talk === "curt" && rng() < 0.4) return `Look. ${text}`;
-    if (who.talk === "broken" && rng() < 0.6) return `I... I don't... ${text}`;
-    if (who.talk === "rambling" && rng() < 0.35) return `${text} I was only just saying this morning, you never know, do you.`;
-    return text;
+    let out = text;
+    if (who.talk === "rushed" && state.distress > 0.6 && rng() < 0.45) out = `${pick(rng, ["Oh God.", "Please.", "Okay, okay."])} ${out}`;
+    else if (who.talk === "slurred" && rng() < 0.6) out = `Uhh... ${out}`;
+    else if (who.talk === "curt" && rng() < 0.4) out = `Look. ${out}`;
+    else if (who.talk === "broken" && rng() < 0.6) out = `I... I don't... ${out}`;
+    else if (who.talk === "rambling" && rng() < 0.35) out = `${out} I was only just saying this morning, you never know, do you.`;
+    return fragmentLine(out, { distress: state.distress, skill: who.skill });
   }
   function say(out, t, text, reports = {}, { plain = false } = {}) {
     const line = { who: "caller", text: plain ? text : style(text), t };
@@ -142,8 +145,9 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
 
   function breathing(out, t, probing) {
     const b = real.breathing;
-    if (b === "normal") return say(out, t, c.p(`Yes, ${c.hes} breathing okay.`, "I'm breathing okay."), { breathing: "normal" });
-    if (b === "labored") return say(out, t, c.p(`${c.Hes} breathing, but it's really hard for ${c.him}.`, "It's... hard... to breathe."), { breathing: "difficult" });
+    const count = breathingDetail(b, who.skill);
+    if (b === "normal") return say(out, t, c.p(`Yes, ${c.hes} breathing okay.${count ? ` ${count}` : ""}`, `I'm breathing okay.${count ? ` ${count}` : ""}`), { breathing: "normal" });
+    if (b === "labored") return say(out, t, c.p(`${c.Hes} breathing, but it's really hard for ${c.him}.${count ? ` ${count}` : ""}`, `It's... hard... to breathe.${count ? ` ${count}` : ""}`), { breathing: "difficult" });
     // Agonal breathing sounds like breathing to somebody who has never heard it.
     if (b === "agonal") {
       if (!probing && who.sight < 0.8) return say(out, t, `Yes, ${c.hes} breathing. Kind of snoring.`, { breathing: "normal" });
@@ -316,6 +320,11 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
       case "color": {
         const [line, value] = real.breathing === "none" || real.breathing === "agonal" ? [`${c.His} lips look bluish, kind of gray.`, "blue or gray"]
           : real.breathing === "labored" || real.bleeding === "heavy" ? [c.p(`${c.He} looks really pale.`, "I guess I look pale."), "pale"] : ["Looks normal to me.", "normal"];
+        if (colorWrong) { colorWrong = false; return say(out, t, `Wait, no. Sorry. ${line}`, { color: value }); }
+        if (value !== "normal" && misguessColor({ distress: state.distress, skill: who.skill, rng: guessRng })) {
+          colorWrong = true;
+          return say(out, t, "Looks normal to me.", { color: "normal" });
+        }
         return say(out, t, line, { color: value });
       }
       case "stroke": {
@@ -397,12 +406,12 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
     // Asking for the address a second time counts as asking again, however it is put.
     const key = intent === "verify" ? "address" : intent;
     if (!TOLD.has(intent) && !state.asked[key]) {
-      const panics = ((who.talk === "rushed" && state.distress >= 0.7) || who.talk === "broken") && intent !== "what";
+      const panics = callerDeflects({ distress: state.distress, skill: who.skill, talk: who.talk, intent });
       const balks = who.talk === "curt" && state.distress >= 0.4 && PRYING.has(intent);
       // A dispatcher who simply asks again gets the answer (repetitive persistence).
       if ((panics || balks) && rng() < 0.6) {
         state.asked[key] = 1;
-        return say(out, t, pick(rng, DEFLECT[who.talk]), {}, { plain: true });
+        return say(out, t, pick(rng, DEFLECT[who.talk] ?? DEFLECT.rushed), {}, { plain: true });
       }
     }
     return answerOne(out, t, intent, text);

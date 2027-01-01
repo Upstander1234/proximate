@@ -84,6 +84,8 @@ export function profileFor(S, truth, rng, over = {}) {
     sight: over.sight ?? Math.min(1, t.sight + (["aide", "staff", "teacher"].includes(relation) ? 0.15 : 0)),
     patience: t.patience,
     talk: t.talk,
+    skill: source === "careHome" || source === "clinic" ? "clinical"
+      : ["aide", "staff", "teacher"].includes(relation) ? "trained" : "lay",
     withPatient: over.withPatient ?? (relation === "self" || rng() < 0.75),
     phoneType: over.phoneType ?? (house && rng() < 0.3 ? "wireline" : "wireless"),
     // 555-0100 to 555-0199 are reserved for fiction.
