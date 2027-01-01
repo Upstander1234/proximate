@@ -135,6 +135,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     recapped: false,
     away: false,              // W310: out of the room on an errand, not there to ask or to react
     obeyedOnce: false,        // somebody with very low trust can balk at the first instruction
+    radio: { heard: 0, last: null, lastAt: -99, pending: false }, // out-loud radio traffic they heard
   };
   const Subj = pr.subj[0].toUpperCase() + pr.subj.slice(1);
   const Poss = pr.poss[0].toUpperCase() + pr.poss.slice(1);
@@ -175,6 +176,8 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     // A person who does not trust the police is more frightened when officers are at the scene.
     if (policeHere && trust?.police != null) target = clamp(target * (1 + (0.5 - trust.police) * 0.7));
     target = clamp(target - 0.45 * state.reassured);
+    // Radio traffic out loud adds to what they are already feeling, up to a small ceiling.
+    if (state.radio.heard > 0) target = clamp(target + Math.min(0.25, 0.12 * state.radio.heard));
     state.panic += (target - state.panic) * (1 - Math.exp(-dt / PANIC_TAU_S));
 
     // The moments. Each fires once, on the change, and only if they have not just spoken.
@@ -217,6 +220,11 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
         state.insistedHelp = true;
         say = `"${traits.insist}"`;
       }
+    }
+    // They heard the crew's radio out loud. They say so once, then watch with that in mind.
+    if (!say && canHear && state.radio.pending && quiet) {
+      state.radio.pending = false;
+      say = `"I can hear your radio. What does that mean?"`;
     }
     // A question left hanging brings them in close. The first time, they also say why.
     if (asks && canHear) state.pending = { waited: 0, ignored: false };
@@ -358,8 +366,15 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
   }
   /** The player got past them. Taking the patient's side and carrying on always works. */
   function getPast() { return reactions.getPast(); }
+  /** They heard radio traffic because the speaker was out loud. Keeps what was said. */
+  function hearRadio(text, t = 0) {
+    const line = String(text ?? "").trim();
+    if (!line) return false;
+    state.radio.heard += 1; state.radio.last = line; state.radio.lastAt = t; state.radio.pending = true;
+    return true;
+  }
 
-  return { update, recap, reassure, answer, standBack, talkRound, getPast, state, label, role: traits.id, roleTitle: traits.title,
+  return { update, recap, reassure, answer, standBack, talkRound, getPast, hearRadio, state, label, role: traits.id, roleTitle: traits.title,
     get reaction() { return reactions.current?.reaction ?? null; },
     get action() { return reactions.current?.action ?? null; },
     get reassured() { return state.reassured; },

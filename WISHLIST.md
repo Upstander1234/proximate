@@ -549,7 +549,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 - Breathing you can hear across the room (wheeze, stridor, gurgling), matched to the case.
 - Gear sounds: cot wheels and latches, bag zippers, torn packets, the monitor printer, compartment doors.
-- The radio in an earpiece or out loud, so the patient and family can hear it.
 
 ### What you see
 
@@ -563,14 +562,12 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### Station life and career
 
-- Tones for each service that switch the station lights on and wake you from the bunk, and food left to go cold.
 - Your own badge, stethoscope and shears, which you can forget or lose.
 - A late call that keeps you past the end of your shift, with overtime on the pay stub.
 - Skill sign-offs during probation before you may do some things alone.
 
 ### Story (Zero-To-Hero)
 
-- Ride along as a student who watches and carries bags before you may touch a patient.
 - Practice vitals on classmates, who have their own numbers.
 - Practical exam stations with an examiner who says nothing and marks you.
 - Friends and family who text about your shift and notice when you are worn out.

@@ -43,7 +43,11 @@ export function normalizeSetup(raw) {
   return { level, rig, ...(raw?.limited ? { limited: true } : {}),
     ...(raw?.loadout ? { loadout: raw.loadout } : {}), ...(raw?.stock ? { stock: raw.stock } : {}),
     ...(raw?.vehicle && typeof raw.vehicle === "object" ? { vehicle: raw.vehicle } : {}),
-    ...(raw?.readiness && typeof raw.readiness === "object" ? { readiness: raw.readiness } : {}) };
+    ...(raw?.readiness && typeof raw.readiness === "object" ? { readiness: raw.readiness } : {}),
+    ...(raw?.student ? { student: true } : {}),
+    ...(Number.isFinite(Number(raw?.studentBags)) && Number(raw.studentBags) > 0 ? { studentBags: Math.floor(Number(raw.studentBags)) } : {}),
+    ...(Number.isFinite(Number(raw?.studentCalls)) && Number(raw.studentCalls) > 0 ? { studentCalls: Math.floor(Number(raw.studentCalls)) } : {}),
+    ...(raw?.studentCleared ? { studentCleared: true } : {}) };
 }
 
 const defaultStorage = () => { try { return globalThis.localStorage; } catch { return null; } };

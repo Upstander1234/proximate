@@ -841,6 +841,15 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     record("dose", { id: "naloxone_in", amount: mg, route: "IN" });
   }
 
+  /** Radio traffic reached an awake patient because the crew radio was out loud. */
+  function hearRadio(text) {
+    const line = String(text ?? "").trim();
+    if (!line || runtime.vitals._cons !== "awake") return false;
+    speak(`PATIENT: "I heard that on your radio."`);
+    record("radioHeard", { who: "patient", text: line.slice(0, 140) });
+    return true;
+  }
+
   /** The player's short answer to the patient's own question (W233). It is recorded and kept. */
   function answerPatient(id) {
     const a = reassurance.answer(id);
@@ -853,7 +862,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     return a;
   }
   const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, onPick: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(), faceEvent: (kind) => face.trigger(kind, now()),
-    onPatientAsk: null, answerPatient, mechanical, reassurance,
+    onPatientAsk: null, answerPatient, hearRadio, mechanical, reassurance,
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null, nitro3d: null, epi3d: null,
     epiFired, epiDud, epiThumb, epiOut,
