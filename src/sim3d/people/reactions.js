@@ -47,6 +47,13 @@ export function reactTo(w, index, what, dt) {
   if (d > SEE_M) return out;
   const temper = TEMPERS[index % TEMPERS.length];
   if (temper === "wary" || wary && temper !== "minder") { out.from = emergency; return out; }
+  // A person's own risk tolerance and trust in EMS decide whether they keep their distance.
+  const risk = w.life?.riskTolerance ?? null;
+  const trustEms = w.life?.trust?.ems ?? null;
+  if ((risk != null && risk < 0.3) || (trustEms != null && trustEms < 0.3 && temper !== "minder")) {
+    out.from = emergency;
+    return out;
+  }
   if (temper === "minder" || d < KEEP_M) return out;
   out.stance = temper === "filmer" ? "film" : "watch";
   out.face = emergency;

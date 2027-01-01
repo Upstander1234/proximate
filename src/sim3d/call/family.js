@@ -85,11 +85,13 @@ const ASK_AGAIN_PANIC = 0.55;
 export const FEARS = ["dying", "legal"];
 
 export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him", poss: "his" },
-  fears = ["dying"], past = null, role = "layperson", rng = Math.random } = {}) {
+  fears = ["dying"], past = null, role = "layperson", rng = Math.random, traits: person = null } = {}) {
   // Who they are beyond their label (./callerRole.js): a layperson by default, so every existing
   // call and test keeps the behavior it had. A nurse or off-duty medic starts calmer, is steadier
   // while the crew work, gives a counted account of what they watched, and offers to help.
   const traits = roleTraits(role);
+  const trust = person?.trust ?? null;
+  const trustEms = trust?.ems ?? (typeof trust === "number" ? trust : null);
   // W139: help, panic, interfere or refuse, chosen from the call state and acted out before speech.
   const reactions = createCivilianReactions({ role: traits.id, rng });
   let lastReactionState = {};
@@ -101,11 +103,14 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
   // not afraid they will bring the police, and starts part of the way settled; somebody who was left
   // unanswered last time runs out of patience sooner.
   const trusts = (past?.trust ?? 0) >= TRUSTS, fedUp = past?.frustration ?? 0;
-  const fears0 = Object.fromEntries((carried.length ? carried : ["dying"]).map((f) => [f, trusts && f === "legal" ? 1 : (past?.trust ?? 0) * 0.5]));
+  const fears0 = Object.fromEntries((carried.length ? carried : ["dying"]).map((f) => [f, (trusts && f === "legal") || (person && (trust?.police ?? 0) >= 0.75 && f === "legal") ? 1 : (past?.trust ?? 0) * 0.5]));
   const vals0 = Object.values(fears0);
   const answerWait = ANSWER_WAIT_S * (1 - 0.5 * fedUp);
+  const startPanic = person && Number.isFinite(person.panic)
+    ? clamp(person.panic + (trustEms != null ? (0.5 - trustEms) * 0.5 : 0) - (person.familiar ? 0.1 : 0))
+    : traits.startPanic;
   const state = {
-    panic: traits.startPanic + 0.3 * fedUp, // they called 911 and are standing in the doorway: not calm to start with
+    panic: startPanic + 0.3 * fedUp, // they called 911 and are standing in the doorway: not calm to start with
     offeredHelp: false,       // a trained bystander has offered to help
     insistedHelp: false,      // and asked once more after nobody answered
     helpOfferedAt: -99,
@@ -129,6 +134,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     watched: { first: null, last: null, stopped: false, woke: false, fit: false, blue: false },
     recapped: false,
     away: false,              // W310: out of the room on an errand, not there to ask or to react
+    obeyedOnce: false,        // somebody with very low trust can balk at the first instruction
   };
   const Subj = pr.subj[0].toUpperCase() + pr.subj.slice(1);
   const Poss = pr.poss[0].toUpperCase() + pr.poss.slice(1);
@@ -141,7 +147,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
    */
   function update(signs, t, { crewWorking = false, canHear = true, seizing = false, arrest = false, bleeding = false,
     cprActive = false, hasAed = false, aedFetched = false, pressureHeld = false, people = 1, safe = true,
-    shielded = false, backedOut = false } = {}) {
+    shielded = false, backedOut = false, policeHere = false } = {}) {
     if (!state.recapped && t >= SETTLE_S) watch(signs, t, seizing);
     const dt = Math.max(0, Math.min(1, t - (state._at ?? t)));
     state._at = t;
@@ -166,6 +172,8 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     // gives them room to calm down instead of winding up.
     if (shielded) target *= 0.8;
     if (backedOut) target *= 0.55;
+    // A person who does not trust the police is more frightened when officers are at the scene.
+    if (policeHere && trust?.police != null) target = clamp(target * (1 + (0.5 - trust.police) * 0.7));
     target = clamp(target - 0.45 * state.reassured);
     state.panic += (target - state.panic) * (1 - Math.exp(-dt / PANIC_TAU_S));
 
@@ -235,8 +243,14 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     lastReactionState = { signs, panic: state.panic, arrest: arrest || signs.breathing === "none", bleeding,
       cprActive, hasAed, aedFetched, pressureHeld, people, safe, toldToStandBack: heldBack,
       shielded, backedOut };
+    lastReactionState = { ...lastReactionState, firstAid: person?.firstAid ?? null, riskTolerance: person?.riskTolerance ?? null,
+      trust: trust ?? null, familiar: !!person?.familiar, service: "ems" };
     const reaction = reactions.update(lastReactionState, t);
-    let wantDistance = crowding ? CROWD_M : STAND_BACK_M;
+    // A person's own trust and risk tolerance also set how close they stand.
+    const keepBack = person
+      ? (trustEms != null ? (0.5 - trustEms) * 2.2 : 0) + (person.riskTolerance != null ? (0.5 - person.riskTolerance) * 1.0 : 0) - (person.familiar ? 0.3 : 0)
+      : 0;
+    let wantDistance = crowding ? CROWD_M : Math.max(1.4, STAND_BACK_M + keepBack);
     if (!heldBack && reaction.reaction === "help" && ["compress", "holdPressure"].includes(reaction.action.kind)) wantDistance = CROWD_M;
     if (!heldBack && reaction.reaction === "interfere" && reaction.urgency >= 2 && ["block", "grabArm", "refuseLeaveRoom"].includes(reaction.action.kind)) wantDistance = CROWD_M;
     return {
@@ -328,9 +342,10 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     state.answered += 1;
     return true;
   }
-  /** The player told them to stand back. */
+  /** The player told them to stand back. Very low trust balks once before obeying. */
   function standBack() {
     if (state.toldToStandBack) return false;
+    if (!state.obeyedOnce && trustEms != null && trustEms < 0.25) { state.obeyedOnce = true; return false; }
     state.toldToStandBack = true;
     reactions.getPast();
     return true;

@@ -103,6 +103,7 @@ import { createParkedCars } from "../world/parkedCars.js";
 import { createRail3d } from "../rail/rail3d.js";
 import { createCrowd } from "../people/crowd.js";
 import { createPlacePeople } from "../people/placePeople.js";
+import { createLife, createLives, traitsFor, homeReason } from "../people/npcLives.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { keepCallSave, dropCallSave, makeCallSave, validCallSave, snapshotPileup, restorePileup, restoreCallState, restoreCot, restoreStairChair, restoreKitState } from "../call/callSave.js";
 import { savePatientSession, restorePatientSession } from "../call/callPatientSession.js";
@@ -517,7 +518,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let partnerMood = createPartnerMood({ seed: SEED + 101, saved: savedCall?.patient?.partnerMood ?? null });
   const partnerMistakeRng = mulberry32(SEED + 307);
   const bystanderMistakeRng = mulberry32(SEED + 311);
+  const callerLabel = sc.staging?.bystander?.label ?? "caller";
   const callerMemId = sc.staging?.bystander?.label === "neighbor" ? `neighbor:${casualtyId}` : `caller:${casualtyId}`;
+  // The caller's own life (../people/npcLives.js): job, home, routine, relationships and traits.
+  // They are home at this hour because their routine puts them there, and their trait numbers are
+  // the same on every load from the run seed.
+  const callerRecord = readRunMemory(runMemory.state, callerMemId);
+  const callerRelation = callerLabel === "friend" ? "friend" : callerLabel === "roommate" ? "roommate" : callerLabel === "neighbor" ? "neighbor" : "partner";
+  const callerLife = createLife({ id: callerMemId, role: callerLabel, label: callerLabel,
+    name: sc.staging?.bystander?.name ?? null, mustBeHome: true, hour: CALL_HOUR, homeBuilding: MAP.callAddress,
+    related: [{ id: `patient:${sc.key}`, name: sc.name, relation: callerRelation }] }, { seed: SEED, hour: CALL_HOUR });
+  const callerPerson = traitsFor(callerLife, callerRecord);
+  let callerGreeted = false, homeReasonTold = false;
   const pastFor = (id) => {
     const old = peopleMemory?.about(id) ?? {};
     const felt = memoryPast(readRunMemory(runMemory.state, id));
@@ -575,7 +587,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   progress.begin("props");
   await new Promise((resolve) => setTimeout(resolve, 0));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
-  const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: pastFor(callerMemId), hour: CALL_HOUR }) : null;
+  const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: pastFor(callerMemId), callerRecord, callerLife, hour: CALL_HOUR }) : null;
   if (patientRt) patientRt.hour = CALL_HOUR; // what the patient says when asked the time
   if (patientRt) patientRt.state[RUN_MEMORY_FIELD] = runMemory.state; // saved with the call inside the run
   if (patientRt) patientRt.state.partnerMood = partnerMood;
@@ -909,7 +921,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const r = 8 + crowdRng() * 14, a0 = crowdRng() * Math.PI * 2, cx = (crowdRng() - 0.5) * 30, cz = 20 + crowdRng() * 40;
     peds.push({ p, r, a: a0, cx, cz, v: 1.1 + crowdRng() * 0.4, dir: crowdRng() < 0.5 ? 1 : -1, phase: 0 });
   }
-  const crowd = world ? createCrowd({ roads: world.roads, rng: crowdRng, count: nPeds, focus: { x: chassis.position.x, z: chassis.position.z }, inBuilding: world.inBuilding }) : null;
+  const pedLives = world ? createLives({ seed: SEED, hour: CALL_HOUR, records: Array.from({ length: nPeds }, (_, i) => ({
+    id: `ped:${i}`, role: "passerby", label: "passerby", mustBeOut: true,
+  })) }).list() : null;
+  const crowd = world ? createCrowd({ roads: world.roads, rng: crowdRng, count: nPeds, focus: { x: chassis.position.x, z: chassis.position.z }, inBuilding: world.inBuilding, lives: pedLives, hour: CALL_HOUR }) : null;
   progress.finish("lights");
   progress.begin("first draw");
   /** Loose things, after the engine's own steps: the ambulance and passing cars can set them moving. */
@@ -1571,6 +1586,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       crowd: by ? { x: by.x, z: by.z } : null, hostile, crowded,
       partnerPresent: !!partner && mover?.mode !== "seat", dt });
     patientRt.setSceneContext({ shielded: s.shielded && !s.backedOut, backedOut: s.backedOut,
+      policeHere: police?.state.phase === "here" || police?.state.phase === "secure",
       people: 2 + (by ? 1 : 0) + (police?.state.phase === "here" ? 2 : 0),
       safe: !hostile || police?.state.phase === "secure" });
     return s;
@@ -1698,7 +1714,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const job = chooseFireJob({ cardiacArrest: arrest, playerCompressing: !!sceneUi?.cpr?.on,
         partnerCompressing: !!partner?.compressing, playerAlone, cspineNeeded, headHeld, doorBlocked,
         patientNeedsLift, gearWaiting: true });
-      if (job) fireCrew.start(job, {});
+      if (job) fireCrew.start(job, { serviceTrust: callerPerson?.trust?.fire, familiar: !!callerPerson?.familiar, label: callerLabel });
     }
     if (fireCrew.phase === "working") {
       if (fireCrew.job === "compressions" && patientRt && clock.simTime - fireCprAt >= 4) {
@@ -2529,6 +2545,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     spareHands: () => !["compress", "holdPressure"].includes(patientRt?.pres?.family?.action?.kind),
     atDoor: () => call?.state.phase !== "available",
     itemAvailable: () => true, medsAvailable: () => true, now: () => clock.simTime,
+    // Trust in EMS and the person's own obedience set whether they will help, and how soon.
+    willing: () => !callerPerson || callerPerson.familiar || (callerPerson.trust?.ems ?? 0.5) >= 0.22,
+    obeyDelay: () => !callerPerson ? 0 : (callerPerson.familiar ? callerPerson.obeyDelay : 0)
+      + Math.max(0, (0.6 - (callerPerson.obey ?? 0.6)) * 3 + (0.5 - (callerPerson.trust?.ems ?? 0.5)) * 2),
     rng: bystanderMistakeRng,
     mistake: (jobId, st) => rollMistake({ role: "bystander", panic: patientRt?.family?.panic ?? 0,
       mood: moodOf(partnerMood), near: st.near ?? true, hearing: 1, running: false, languageMismatch: 0 }, bystanderMistakeRng),
@@ -2722,6 +2742,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         } });
     }
     return out;
+  });
+  // Why the caller is home at this hour, from their own routine. Asked once, from close by.
+  menu.addProvider((ctx) => {
+    const by = scenePeople.bystander;
+    if (ctx.self || !ctx.onFoot || !by || !ctx.mesh || !isUnder(ctx.mesh, by.root) || ctx.distance > HEARING_M || callerAway() || homeReasonTold) return [];
+    const reason = homeReason(callerLife, CALL_HOUR);
+    if (!reason) return [];
+    return [{ id: "bystander_home", label: `Ask why the ${bystanderLabel} is home`,
+      run: () => { homeReasonTold = true; sceneUi?.note(`${bystanderLabel.toUpperCase()}: "${reason.text}"`); } }];
   });
   // Ask the person on scene for their story again when the player is close enough (W237).
   if (testimony) menu.addProvider((ctx) => {
@@ -3461,7 +3490,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
 
   // People at places: shop clerks, hospital staff, station crews, somebody at home (../people/placePeople.js).
-  const places = world ? createPlacePeople(scene, world, { skip: [MAP.callAddress] }) : null;
+  const places = world ? createPlacePeople(scene, world, { skip: [MAP.callAddress], hour: CALL_HOUR, seed: SEED }) : null;
 
   // Escape pauses; render distance is how far out the city is drawn.
   let ambient = null, ownAudio = null;
@@ -3526,9 +3555,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         listened: partnerOrders > 0, detail, at });
       if (knownPerson || patientRt.vitals?._cons === "awake") recordMemory(runMemory.state, `patient:${sc.key}`, { role: "patient", outcome,
         listened: answered > 0, detail: "I remember the crew from my call.", at });
-      if (sc.staging?.bystander?.label === "neighbor") recordMemory(runMemory.state, `neighbor:${casualtyId}`, { role: "neighbor", outcome,
+      // Whoever called remembers this crew. Per-service entries show which service treated them how.
+      recordMemory(runMemory.state, callerMemId, { role: callerLabel, outcome, service: "ems",
         listened: answered > 0, brushed: asked.length > 0 && answered === 0,
-        detail: "I saw the crew at my neighbor's place.", at });
+        detail: callerLabel === "neighbor" ? "I saw the crew at my neighbor's place." : "I called the crew.", at });
+      if (kinds("fireJob").some((e) => e.phase === "start")) recordMemory(runMemory.state, callerMemId, { role: callerLabel, outcome, service: "fire",
+        listened: answered > 0, brushed: asked.length > 0 && answered === 0, at });
+      if (police?.state?.phase === "here" || police?.state?.phase === "secure") recordMemory(runMemory.state, callerMemId, { role: callerLabel,
+        outcome: police?.unsafe ? "rough" : outcome, service: "police", at });
       if (transport?.hospital?.id && (transport.report || transport.state?.onBedAt != null)) recordMemory(runMemory.state, `ed:${transport.hospital.id}`, { role: "ed", outcome,
         listened: answered > 0, brushed: asked.length > 0 && answered === 0,
         detail: transport.report ? String(transport.report).slice(0, 80) : null, at });
@@ -4067,6 +4101,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           callEvents.push({ t: clock.simTime, kind: "callerReturn", who: bystanderLabel, line: back.line });
         }
       }
+      if (callerPerson?.familiar && !callerGreeted && patientRt.state.onSceneAt != null && inEarshot && callerPerson.greeting) {
+        callerGreeted = true;
+        sceneUi?.note(`${callerLabel.toUpperCase()}: "${callerPerson.greeting}"`);
+      }
       patientRt.hearingCaller(inEarshot && !callerAway());
       syncCaller?.(clock.simTime, inEarshot && !callerAway());
       stepSceneExit(n / 60);
@@ -4377,7 +4415,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { loose, looseRoots, patientAnswerPrompt, mechView, seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, patientCard, knownPerson, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, sceneExit, liftCount, fireCrew, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { loose, looseRoots, patientAnswerPrompt, mechView, seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, patientCard, knownPerson, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, sceneExit, liftCount, fireCrew, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }), callerLife, callerPerson };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
   if (devBridge) window.__proximate3d.ch1Cards = ch1Cards;

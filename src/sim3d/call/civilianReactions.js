@@ -4,7 +4,7 @@
 // comes first: each reaction carries an action the person performs, and a short line comes
 // after it. Refusing help never locks the player out of the patient.
 export const REACTIONS = ["help", "panic", "interfere", "refuse"];
-export const HELP_KINDS = ["compress", "fetchAed", "holdPressure", "offer"];
+export const HELP_KINDS = ["compress", "fetchAed", "holdPressure", "offer", "call"];
 export const PANIC_KINDS = ["freeze", "shout", "cry", "runDoor", "wrongInfo"];
 export const INTERFERE_KINDS = ["block", "grabArm", "argue", "refuseLeaveRoom"];
 export const REFUSE_KINDS = ["refuseTreat", "refuseAnswer", "refuseMove"];
@@ -13,8 +13,10 @@ const TRAINED = new Set(["firstAid", "nurse", "medic"]);
 const clamp01 = (n) => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
 const pick = (list, rng) => list[Math.min(list.length - 1, Math.floor(clamp01(rng()) * list.length))];
 
-/** True when this person has real first aid training rather than a layperson's guess. */
-export function isTrained(role) { return TRAINED.has(role); }
+/** True when this person has real first aid training or enough first-aid knowledge. */
+export function isTrained(role, firstAid = null) {
+  return TRAINED.has(role) || (firstAid != null && Number(firstAid) >= 0.5);
+}
 
 /** How urgent the patient looks from signs already on the call, never from new physiology. */
 export function urgencyOf({ signs = {}, arrest = false, bleeding = false } = {}) {
@@ -25,8 +27,8 @@ export function urgencyOf({ signs = {}, arrest = false, bleeding = false } = {})
 }
 
 /** Layperson technique is visibly and measurably worse than a trained helper's. */
-export function techniqueFor(role, kind) {
-  if (isTrained(role)) return { depth: "good", rate: "good", spot: kind === "compress" ? "center of the chest" : "on the wound" };
+export function techniqueFor(role, kind, firstAid = null) {
+  if (isTrained(role, firstAid)) return { depth: "good", rate: "good", spot: kind === "compress" ? "center of the chest" : "on the wound" };
   if (kind === "compress") return { depth: "shallow", rate: "too fast", spot: "too low on the chest" };
   if (kind === "holdPressure") return { depth: "light", rate: "uneven", spot: "beside the wound" };
   return { depth: "good", rate: "good", spot: "as asked" };
@@ -35,12 +37,18 @@ export function techniqueFor(role, kind) {
 /** The action for a chosen reaction. It is what the person does before anything is said. */
 export function actionFor(reaction, state = {}, role = "layperson", rng = Math.random) {
   const { arrest = false, cprActive = false, hasAed = false, aedFetched = false,
-    bleeding = false, pressureHeld = false, people = 1 } = state;
+    bleeding = false, pressureHeld = false, people = 1, firstAid = null } = state;
   if (reaction === "help") {
     if (arrest && !cprActive) {
-      const trained = isTrained(role);
+      const trained = isTrained(role, firstAid);
+      // Somebody with little first-aid knowledge calls for help and stays clear of the chest.
+      // A person with first-aid knowledge or a trained role starts compressions.
+      if (firstAid != null && !trained) {
+        return { kind: "call", movement: "stay by the door and call for help", target: "door",
+          line: "I've called 911. I don't know CPR.", lineAfterAction: true };
+      }
       return {
-        kind: "compress", movement: "kneel at the patient's chest", target: "patient", quality: techniqueFor(role, "compress"),
+        kind: "compress", movement: "kneel at the patient's chest", target: "patient", quality: techniqueFor(role, "compress", firstAid),
         line: trained ? "I know CPR. I'm starting compressions." : "I'll push on his chest. Like this?",
         lineAfterAction: true,
       };
@@ -49,9 +57,9 @@ export function actionFor(reaction, state = {}, role = "layperson", rng = Math.r
       return { kind: "fetchAed", movement: "turn and go for the AED", target: "aed", line: "I'll get the AED.", lineAfterAction: true };
     }
     if (bleeding && !pressureHeld) {
-      const trained = isTrained(role);
+      const trained = isTrained(role, firstAid);
       return {
-        kind: "holdPressure", movement: "kneel and put a hand on the wound", target: "patient", quality: techniqueFor(role, "holdPressure"),
+        kind: "holdPressure", movement: "kneel and put a hand on the wound", target: "patient", quality: techniqueFor(role, "holdPressure", firstAid),
         line: trained ? "I'll hold pressure on that." : "I'll put my hand on it.", lineAfterAction: true,
       };
     }
@@ -94,9 +102,11 @@ export function actionFor(reaction, state = {}, role = "layperson", rng = Math.r
 /** Weights from the call state. All four stay reachable; urgency, people and safety shift them. */
 export function reactionWeights(state = {}) {
   const { people = 1, safe = true, role = "layperson", arrest = false, cprActive = false, hasAed = false,
-    bleeding = false, pressureHeld = false, panic = 0, talkedRound = 0, shielded = false, backedOut = false } = state;
+    bleeding = false, pressureHeld = false, panic = 0, talkedRound = 0, shielded = false, backedOut = false,
+    firstAid = null, riskTolerance = null, trust = null, familiar = false, service = "ems" } = state;
   const urgency = state.urgency ?? urgencyOf(state);
-  const trained = isTrained(role);
+  const trained = isTrained(role, firstAid);
+  const trustValue = typeof trust === "number" ? trust : trust?.[service] ?? null;
   const w = { help: 0.4, panic: 0.4, interfere: 0.3, refuse: 0.4 };
   if (urgency >= 3) {
     w.help += 3.2 + (trained ? 1.5 : 0) + (arrest && !cprActive ? 2.5 : 0) + (hasAed ? 0.4 : 0) + (bleeding && !pressureHeld ? 1.5 : 0);
@@ -130,6 +140,24 @@ export function reactionWeights(state = {}) {
     w.help += 1.2 * talkedRound;
     w.panic += 0.3 * talkedRound;
   }
+  // A person's own numbers (people/npcLives.js) move the same weights the call state does.
+  if (firstAid != null && trained) w.help += 0.4;
+  if (riskTolerance != null) {
+    const r = clamp01(riskTolerance);
+    if (!safe) {
+      w.help *= 0.15 + 1.35 * r; // low risk keeps clear of danger; high risk goes in
+      w.panic *= 1.25 - 0.5 * r;
+      w.refuse *= 1.35 - 0.9 * r;
+    } else w.help *= 0.7 + 0.6 * r;
+  }
+  if (trustValue != null) {
+    const t = clamp01(trustValue);
+    w.help *= 0.5 + t; // trusted crew gets more help, distrusted crew gets less
+    w.refuse *= 1.4 - 0.9 * t;
+    w.interfere *= 1.15 - 0.4 * t;
+    w.panic *= 1.15 - 0.35 * t;
+  }
+  if (familiar) { w.help += 0.7; w.refuse *= 0.7; }
   return w;
 }
 
@@ -217,7 +245,9 @@ export function createCivilianGroup({ members = [{ id: "a", role: "layperson" },
     const choices = members.map((m) => ({
       id: m.id, label: m.label ?? m.id, role: m.role ?? "layperson",
       authority: m.authority ?? 0.5, calm: m.calm ?? 0.5,
-      ...chooseCivilianReaction({ ...state, role: m.role ?? "layperson", people, urgency, forceReaction: m.forceReaction, rng: m.rng ?? rng }),
+      ...chooseCivilianReaction({ ...state, role: m.role ?? "layperson", people, urgency, forceReaction: m.forceReaction, rng: m.rng ?? rng,
+        firstAid: m.firstAid ?? state.firstAid, riskTolerance: m.riskTolerance ?? state.riskTolerance,
+        trust: m.trust ?? state.trust, familiar: m.familiar ?? state.familiar }),
     }));
     const reactions = new Set(choices.map((c) => c.reaction));
     if (reactions.size <= 1) {

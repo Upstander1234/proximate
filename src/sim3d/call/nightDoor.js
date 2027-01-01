@@ -12,12 +12,24 @@ export function isLateNightHour(hour) {
   return h >= NIGHT_START_HOUR || h < NIGHT_END_HOUR;
 }
 
-/** Seconds before somebody asleep answers the door. Zero in the daytime. */
-export function doorAnswerDelayS(hour, rand = Math.random) {
+/**
+ * Seconds before somebody asleep answers the door. Zero in the daytime.
+ * traits (optional): { trust, familiar, riskTolerance } from people/npcLives.js. A trusted or
+ * familiar responder gets an answer sooner; somebody who does not trust the crew takes longer.
+ */
+export function doorAnswerDelayS(hour, rand = Math.random, traits = null) {
   if (!isLateNightHour(hour)) return 0;
   const r = typeof rand === "function" ? Number(rand()) : Number(rand);
   const f = Number.isFinite(r) ? Math.max(0, Math.min(0.999, r)) : 0.5;
-  return DOOR_DELAY_BASE_S + f * DOOR_DELAY_EXTRA_S;
+  let seconds = DOOR_DELAY_BASE_S + f * DOOR_DELAY_EXTRA_S;
+  if (traits) {
+    const trust = typeof traits.trust === "number" ? traits.trust : traits.trust?.ems ?? null;
+    let factor = 1;
+    if (trust != null) factor *= 1.4 - 0.8 * Math.max(0, Math.min(1, trust));
+    if (traits.familiar) factor *= 0.7;
+    seconds *= Math.max(0.35, factor);
+  }
+  return seconds;
 }
 
 export const NIGHT_GREETINGS = Object.freeze([

@@ -16,6 +16,7 @@ import { createRefusal } from "./refusal.js";
 import { createFamily } from "./family.js";
 import { callerRoleForCall } from "./callerRole.js";
 import { isLateNightHour, doorAnswerDelayS, nightDoorGreeting } from "./nightDoor.js";
+import { traitsFor } from "../people/npcLives.js";
 
 const STEP = 0.1;
 
@@ -33,7 +34,7 @@ const shared = (host) => new Proxy({}, {
  * the full controls) the state and the engine's steps belong to it: this reads the same patient, and
  * what the player's hands do is written into it.
  */
-export function createPatientRuntime(scenario = "od", { host = null, callerPast = null, callerRole = null, hour = 12 } = {}) {
+export function createPatientRuntime(scenario = "od", { host = null, callerPast = null, callerRole = null, hour = 12, callerLife = null, callerRecord = null } = {}) {
   const sc = typeof scenario === "string" ? loadScenario(scenario) : scenario;
   const { S, pr, Subj, Poss } = sc;
   const s = host ? shared(host) : { scen: sc.custom ? "custom" : sc.key, customParams: sc.custom, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
@@ -57,8 +58,9 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   // often this caller has been met, unless a role is passed in. Mostly laypeople, sometimes first
   // aid trained, a nurse or an off-duty medic.
   const hasCaller = !!sc.staging.bystander;
+  const callerTraits = callerLife ? traitsFor(callerLife, callerRecord ?? callerPast) : null;
   const family = createFamily({ label: sc.staging.bystander?.label ?? "caller", pr, fears: sc.staging.fears, past: callerPast,
-    role: callerRole ?? callerRoleForCall(sc.key ?? "call", callerPast?.met ?? 0) });
+    traits: callerTraits, role: callerRole ?? callerRoleForCall(sc.key ?? "call", callerPast?.met ?? 0) });
   // What the scene has not been told yet: vomiting, waking, going back under, refusing.
   const changes = [];
   let seenVomits = 0, wasAwake = null, refusalState = "quiet";
@@ -74,6 +76,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   // At the door late at night the person gets there and answers more slowly. This is greeting
   // behaviour only: no patient state is read for it and none is written.
   let doorAt = null, doorAnswered = false;
+  const doorTraits = callerTraits ? { trust: callerTraits.trust?.ems ?? null, familiar: !!callerTraits.familiar, riskTolerance: callerTraits.riskTolerance } : null;
 
   // Call speed: how many seconds the patient lives for each second on the player's clock.
   // What is seen (breathing, retching) and the hands keep real time.
@@ -158,12 +161,12 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     const late = isLateNightHour(hour);
     const answering = late && !doorAnswered;
     const waited = near ? s.t - doorAt : 0;
-    const answerNow = answering && near && waited >= doorAnswerDelayS(hour, () => 0.5);
+    const answerNow = answering && near && waited >= doorAnswerDelayS(hour, () => 0.5, doorTraits);
     const f = hasCaller ? family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld),
       canHear: near && !(late && !doorAnswered), seizing: !!pat.seizing,
       arrest: signs.breathing === "none" || v.rr === 0, cprActive: !!pat.cprActive,
       bleeding: !!pat.bleeding, hasAed: !!sceneContext.hasAed, pressureHeld: !!sceneContext.pressureHeld,
-      people: sceneContext.people, safe: sceneContext.safe,
+      people: sceneContext.people, safe: sceneContext.safe, policeHere: !!sceneContext.policeHere,
       shielded: !!sceneContext.shielded, backedOut: !!sceneContext.backedOut }) : null;
     pres.family = f ? { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering,
       reaction: f.reaction, action: f.action, line: f.actionLine,
