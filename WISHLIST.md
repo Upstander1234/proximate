@@ -374,7 +374,6 @@ From your longer list. Only what is not built and not already on a line above (a
 - Apparatus you work: the engine, ladder, rescue, brush, tender, hazmat and airport roles, pump, hose, hydrant, aerial ladder and hazmat entry controls and station inspections and pump tests are built in the dispatch workstation. What is left: tank and hose stock, staffing and driver qualifications, outriggers, ground ladders, parking for access and fire conditions (the rescue boat and campus carts have no role).
 
 ### Police
-- Scene work: traffic diversion and roadblocks now close the block automatically in a dispatch shift at collisions, fires and reported road hazards. Still to do: perimeters, crowd and bystander control, witnesses, evidence, evacuation and shelter orders, ambulance escorts, access routes and reopening.
 - Specialists: K9, traffic, motorcycle, air, marine, transit and airport units, search teams, crisis negotiation, tactical medical standby, bomb squad, custody transfers, hospital security, events.
 - Gear: car computer, radios, body and dash cameras, cones, flares, barricades, signs, evidence kits, first aid and AEDs, scene lights.
 
@@ -496,8 +495,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### Arriving and working the scene
 
-- Knock and announce, wait for someone to open, use a lockbox code, or have fire force the door.
-- A buzzer or gate code, and an elevator too small for the cot laid flat.
 - House numbers that are hard to read at night, a porch light flashed to guide you, the wrong house.
 - Pets that bark, get underfoot or need shutting in another room.
 - Hazards to notice for yourself: gas smell, car running in a closed garage, downed wire, broken glass, someone smoking near oxygen, something unsafe in view.

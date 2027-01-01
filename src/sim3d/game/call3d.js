@@ -121,7 +121,7 @@ import { FLASHLIGHT_KEY } from "../call/flashlight.js";
 import { createRadioPanel } from "../../dispatch/radio/radioPanel.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
 import { createRunMemory, recordMemory, readRunMemory, greetingFor, obeyDelay, memoryPast, outcomeOf, RUN_MEMORY_FIELD, reputationEffects, reputationDeltaForCall, recordReputation, reputationSummary, seedReputation } from "../people/runMemory.js";
-import { reactTo } from "../people/reactions.js";
+import { reactTo, TEMPERS } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
 import { createFireView } from "../world/fire.js";
 import { createPoliceResponse } from "../call/police.js";
@@ -204,7 +204,8 @@ import { stationReadiness } from "../shift/stationReadiness.js";
 import { createHospitalBoard } from "../../hospital/status.js";
 import { needFromCall } from "../../hospital/accept.js";
 import { createRoadBlockView } from "../world/roadBlockView.js";
-import { watchFireClosures } from "../world/roadBlocks.js";
+import { createSceneWorkView } from "../world/sceneWorkView.js";
+import { watchFireClosures, frontEdges, buildingPlace } from "../world/roadBlocks.js";
 import { vehicleStart, normalizeCondition } from "../vehicle/readiness.js";
 import { fuelFrac, fuelIsEmpty, fuelIsLow } from "../vehicle/fuel.js";
 import { LEVELS } from "../../scope.js";
@@ -225,6 +226,9 @@ import { createBayMove } from "../call/bayMove.js";
 import { crewAtBed } from "../call/edBay.js";
 import { createBystander } from "../call/bystander.js";
 import { createBystanderJobs, JOBS, JOB_IDS } from "../call/bystanderJobs.js";
+import { createSceneWork, crowdResponse, CROWD_RADIUS_M } from "../call/sceneWork.js";
+import { accessPlan, createAccessState, accessReviewLine, SIT_UP_DEG } from "../call/sceneAccess.js";
+import { createDoorGate } from "../call/doorOptions.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, createStuckWatch, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { atPatrolSite } from "../call/patrolSites.js";
 import { curbEdge, pathToCurb, edPlace, edDoorway, workDoors } from "../call/erArrival.js";
@@ -511,6 +515,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const be = pr.plural ? "are" : "is";
   // What this incident's world, medical and agency sides all know (src/incident/).
   const incident = createIncident();
+  traffic?.setClosed(() => closedEdges(incident));
   // Who on this call already knows the player, unless the setting is off (people/memory.js).
   const peopleMemory = settings.get().peopleRemember ? createPeopleMemory() : null;
   if (peopleMemory) rememberIncident(incident, peopleMemory);
@@ -548,6 +553,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       frustration: Math.max(old.frustration ?? 0, felt.frustration), attitude: felt.attitude === "frustrated" ? "frustrated" : (old.attitude ?? felt.attitude) };
   };
   let fieldRadio = null;
+  // Access details for this call's building (call/sceneAccess.js) and the two door gates
+  // (call/doorOptions.js): the street entry, and the flat door when the caller has a lockbox.
+  const callAccessPlan = accessPlan(SCEN_KEY);
+  const callAccess = createAccessState({ plan: callAccessPlan, now: () => clock.simTime });
+  const extraCallNotes = [];
+  let accessCodesGiven = false;
+  const entryGate = createDoorGate({ id: "entry", locked: !!callAccessPlan.entry, code: callAccessPlan.entry?.code,
+    codeKind: callAccessPlan.entry?.kind, knownCode: () => callAccess.knownCode("entry"), occupant: false, now: () => clock.simTime });
+  const flatGate = createDoorGate({ id: "apt2a", locked: !!callAccessPlan.flat, code: callAccessPlan.flat?.code,
+    codeKind: callAccessPlan.flat?.kind, knownCode: () => callAccess.knownCode("flat"), occupant: true, now: () => clock.simTime });
   const call = world ? createSliceCall(scene, {
     startHour: CALL_HOUR,
     map: MAP, scenario: sc.S, address: MAP.callAddress,
@@ -558,6 +573,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     dispatchAt: PATROL ? 0 : Number(qs.get("dispatch") ?? (home ? Infinity : 15)), audio: () => controls?.audioCtx ?? null, radio: () => senses.radio, roadLine: qs.get("gpsline") === "1", closed: () => closedEdges(incident),
     notes: () => fieldRadio?.callerNotes() ?? [],
   }) : null;
+  // Keep the MDT caller notes callback shape above, and add any code the caller later gives.
+  const callNotesBase = call?.notes?.bind(call) ?? null;
+  if (call) call.notes = () => [...(callNotesBase?.() ?? []), ...extraCallNotes];
   on("keydown", (e) => { if (e.code === "KeyP") call?.dispatchNow(); });
   // The call address: furnished, with the patient and whoever is with them where the scenario puts them.
   const scenePeople = {};
@@ -644,6 +662,81 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
+  const noteScene = (text) => { if (text) { if (sceneUi) sceneUi.note(text); else say(text); } };
+  const recordCall = (kind, extra) => { if (sceneUi) sceneUi.record(kind, extra); else callEvents.push({ t: clock.simTime, kind, ...extra }); };
+  // W192: the scene jobs around the patient, on the street the call building fronts.
+  const sceneWork = call && incident && !PATROL ? createSceneWork({ incident,
+    edges: MAP.callAddress ? frontEdges(MAP, buildingPlace(MAP, MAP.callAddress)) : [],
+    now: () => clock.simTime, note: (text) => say(text),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  // W291: the caller gives the building code while the crew are on the way, and it goes on the call notes.
+  function giveAccessCodes() {
+    if (accessCodesGiven || !call || call.state.phase === "available" || call.state.dispatchedAt == null) return;
+    accessCodesGiven = true;
+    for (const [kind, spec] of [["entry", callAccessPlan.entry], ["flat", callAccessPlan.flat]]) {
+      if (!spec?.code || callAccess.known(kind)) continue;
+      const g = callAccess.callerGives(kind);
+      if (!g.ok) continue;
+      extraCallNotes.push(g.line);
+      if (sceneUi) sceneUi.note(`Caller: "${g.line}"`); else say(`Caller: "${g.line}"`);
+      callEvents.push({ t: clock.simTime, kind: "sceneAccess", action: "code", door: kind, text: accessReviewLine(g) });
+    }
+  }
+  // W290: the ring entries for a locked door. Each action is one of the door options, and the
+  // door lets the player through only after one of them has opened it.
+  function doorGateEntries(gate, kind) {
+    const spec = kind === "flat" ? callAccessPlan.flat : callAccessPlan.entry;
+    const word = spec?.kind === "buzzer" ? "buzzer" : spec?.kind === "gate" ? "gate" : "lockbox";
+    const st = gate.status();
+    const run = (r, action, extra = {}) => {
+      if (r?.text) noteScene(r.text);
+      if (r && r.ok !== false) recordCall("doorAccess", { action, door: kind, text: r.text, ...extra });
+      return r;
+    };
+    return [
+      { id: `door_${kind}_knock`, label: "Knock and announce", run: () => run(gate.knock(), "knock") },
+      { id: `door_${kind}_wait`, label: "Wait and listen for movement inside",
+        ...(st.knocked ? {} : { disabled: true, reason: "Knock and announce first." }),
+        run: () => {
+          const w = gate.wait();
+          if (w?.text) noteScene(w.text);
+          if (w?.ok !== false) recordCall("doorAccess", { action: "waitStart", door: kind, text: w.text });
+          return w;
+        } },
+      { id: `door_${kind}_code`, label: `Use the ${word} code`,
+        ...(callAccess.knownCode(kind) ? {} : { disabled: true, reason: "The caller did not give you a code." }),
+        run: () => run(gate.useCode(callAccess.knownCode(kind)), "code") },
+      { id: `door_${kind}_fire`, label: "Have fire force the door",
+        disabled: () => gate.status().fire === "forcing", reason: "Fire is already working on the door.",
+        run: () => fireAtDoor(gate, kind) },
+    ];
+  }
+  function fireAtDoor(gate, kind) {
+    const ready = backup.engine?.state.phase === "here";
+    if (!ready && backup.engine?.state.phase === "none") backup.engine.request(clock.simTime);
+    const r = gate.callFire(clock.simTime, { ready });
+    if (r?.text) noteScene(r.text);
+    if (r?.ok !== false) recordCall("doorAccess", { action: r?.waiting ? "fireCalled" : "fire", door: kind, text: r?.text });
+    return r;
+  }
+  let entryDoorReleased = !callAccessPlan.entry, flatDoorReleased = !callAccessPlan.flat;
+  function stepDoorGates() {
+    const fireReady = backup.engine?.state.phase === "here";
+    for (const [gate, kind] of [[entryGate, "entry"], [flatGate, "flat"]]) {
+      const ev = gate.update(clock.simTime, { fireReady });
+      if (!ev) continue;
+      noteScene(ev.text);
+      recordCall("doorAccess", { action: ev.kind, door: kind, text: ev.text, ...(ev.damaged ? { damaged: true } : {}) });
+    }
+    if (!entryDoorReleased && entryGate.isOpen()) {
+      entryDoorReleased = true;
+      if (MAP.callAddress) world?.doors.openBuilding(MAP.callAddress);
+    }
+    if (!flatDoorReleased && flatGate.isOpen()) {
+      flatDoorReleased = true;
+      if (walkUp) { walkUp.setDoor("apt2a", true, null); apartment?.setDoor?.("apt2a", true); }
+    }
+  }
   const sceneExit = createSceneExit({ now: () => clock.simTime, note: say,
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) });
   // W317: police or fire who reach the patient first follow their own protocol with their own kit.
@@ -1005,7 +1098,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const eye = scene.activeCamera?.globalPosition;
       const what = whatPedsSee();
       crowd.step(dt, eye ?? chassis.position, scene.activeCamera?.getForwardRay(1).direction, (w, i, s) => {
-        const r = reactTo(w, i, what, s);
+        let r = reactTo(w, i, what, s);
+        // W192: an order to keep back changes what a nearby bystander does, using their own
+        // temper, service trust and risk tolerance. They move, argue, refuse, or help.
+        const order = sceneWork?.state.crowdOrder;
+        if (order && what?.emergency) {
+          const dist = Math.hypot(w.x - what.emergency.x, w.z - what.emergency.z);
+          const response = crowdResponse({ temper: TEMPERS[i % TEMPERS.length], wary: what.wary,
+            trust: w.life?.trust?.ems ?? 0.5, risk: w.life?.riskTolerance ?? 0.5, distance: dist,
+            radius: order === "move" ? CROWD_RADIUS_M + 2 : CROWD_RADIUS_M });
+          if (response === "move") r = { stance: "walk", face: what.emergency, from: what.emergency, nearMiss: false, shout: null, gather: false };
+          else if (response === "argue" || response === "refuse" || response === "help") r = { ...r, stance: "watch", face: what.emergency, gather: false };
+        }
         if (r.nearMiss) {
           nearMissed(incident, ++nearMisses, clock.simTime);
           if (r.shout) sceneUi?.note(`A passerby shouts, "${r.shout}"`);
@@ -1125,14 +1229,21 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   };
   // A door is not shut on whoever is standing in it (world/doorway.js).
   const inTheWay = () => say("You are standing in the doorway.");
-  const toggleStreetDoor = (name) => { if (!world.doors.set(name, !world.doors.isOpen(name), foot.active ? foot.position : null)) inTheWay(); };
+  const toggleStreetDoor = (name, door = null) => {
+    const d = door ?? world?.doors.nearest(foot.position?.x ?? 0, foot.position?.z ?? 0);
+    if (callAccessPlan.entry && d?.building === MAP.callAddress && !entryGate.isOpen()) {
+      say("The building entry is locked. Use the code the caller gave, or have fire force it.");
+      return;
+    }
+    if (!world.doors.set(name, !world.doors.isOpen(name), foot.active ? foot.position : null)) inTheWay();
+  };
   on("keydown", (e) => {
     if (e.code === "KeyF" && !e.repeat) {
       // Behind the module the same hand works the rear doors.
       const street = foot.active && !atDriverDoor() ? world?.doors.nearest(foot.position.x, foot.position.z) : null;
       if (foot.active && !atDriverDoor() && atRear(2.2)) toggleRearDoors();
       else if (foot.active && !atDriverDoor() && atSideDoor()) doors.set("side", !doors.isOpen("side"));
-      else if (street) toggleStreetDoor(street.name);
+      else if (street) toggleStreetDoor(street.name, street);
       else toggleFoot();
       return;
     }
@@ -1379,6 +1490,23 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // A turn onto a side is about the body's own long axis, so it goes on before the lying-down pitch.
     const lq = lyingQuat(0, rollAngle);
     pt.root.rotationQuaternion = new Quaternion(lq[0], lq[1], lq[2], lq[3]);
+  }
+  function sitPatientUpForElevator() {
+    if (!cot?.state.patient) { say("There is nobody on the cot."); return; }
+    if (!cot.backrest(SIT_UP_DEG + 10)) return;
+    const text = "You raise the backrest and sit the patient up on the cot.";
+    noteScene(text);
+    recordCall("sceneAccess", { action: "sitUp", text });
+  }
+  function takeCotThroughSmallElevator() {
+    const rule = callAccess.elevatorRule({ onCot: !!cot?.state.patient, backrestDeg: cot?.state.backrestDeg ?? 0, floor: apartment?.patient.floor ?? 1 });
+    if (!rule.canFlat) { noteScene(rule.why); return rule; }
+    const text = cot?.state.backrestDeg >= SIT_UP_DEG
+      ? "You roll the cot through the small elevator with the patient sitting up."
+      : "You roll the cot through the elevator.";
+    noteScene(text);
+    recordCall("sceneAccess", { action: "elevator", text });
+    return { ok: true, text };
   }
   const COT_KEYS = new Set(["KeyU", "BracketLeft", "BracketRight", "KeyR", "KeyT", "KeyG"]);
   on("keydown", (e) => { if (COT_KEYS.has(e.code) && !e.repeat) cotAction(e.code); });
@@ -1755,7 +1883,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const headHeld = !!headHolder?.holding() || !!patientRt?.state.done?.cspine;
       const cspineNeeded = !!trauma && !!pt && !headHeld && !!family;
       const doorBlocked = !!walkUp && !!apartment && call?.state.arrivedAt != null
-        && walkUp.doors().some((d) => d.id === "apt2a" && !d.open);
+        && walkUp.doors().some((d) => d.id === "apt2a" && !d.open) && !(callAccessPlan.flat && flatGate.isLocked());
       const patientNeedsLift = !!cot?.state.patient && cot.state.site === "ground" && !transport?.state.patientAboard;
       const job = chooseFireJob({ cardiacArrest: arrest, playerCompressing: !!sceneUi?.cpr?.on,
         partnerCompressing: !!partner?.compressing, playerAlone, cspineNeeded, headHeld, doorBlocked,
@@ -2357,12 +2485,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ctx.self || !ctx.onFoot) return [];
     const d = world.doors.nearest(foot.position.x, foot.position.z);
     if (!d) return [];
+    if (callAccessPlan.entry && d.building === MAP.callAddress && !entryGate.isOpen()) return doorGateEntries(entryGate, "entry");
     if (world.doors.isWedged(d.name)) return [{ id: "door_street_free", label: "Pull the wedge free",
       run: () => { if (world.doors.free(d.name)) say("You pull the wedge free."); } }];
     const open = world.doors.isOpen(d.name);
     const miss = missingBagFor("wedge", bagsHere());
     return [
-      { id: "door_street", label: open ? "Close the door" : "Open the door", run: () => toggleStreetDoor(d.name) },
+      { id: "door_street", label: open ? "Close the door" : "Open the door", run: () => toggleStreetDoor(d.name, d) },
       ...(open ? [{ id: "door_street_wedge", label: "Wedge the door open",
         ...(miss ? { disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : {}),
         run: () => { if (world.doors.wedge(d.name)) say("You drive the wedge under the door."); } }] : []),
@@ -2379,6 +2508,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!what) return [];
     const at = toLocal ? toLocal(foot.position.x, foot.position.z) : null;
     if (what.kind === "door") {
+      if (what.id === "apt2a" && callAccessPlan.flat && !flatGate.isOpen()) return doorGateEntries(flatGate, "flat");
       if (what.locked) return [{ id: `apt_door_${what.id}`, label: "Try the handle", disabled: () => true, reason: "It is locked." }];
       if (walkUp.isWedged(what.id)) return [{ id: `apt_door_${what.id}_free`, label: "Pull the wedge free",
         run: () => { if (walkUp.freeWedge(what.id)) say("You pull the wedge free."); } }];
@@ -2448,6 +2578,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         disabled: () => !!st.patient || st.site === "mount",
         reason: () => (st.patient ? "Somebody is already on the cot." : "The cot is still in the ambulance."),
         run: () => cotAction("KeyG") },
+      ...(callAccess.elevatorRule({ onCot: !!st.patient, backrestDeg: st.backrestDeg, floor: apartment?.patient.floor ?? 1 }).required ? [
+        { id: "cot_elevator_sit", label: "Sit the patient up on the cot",
+          disabled: () => !st.patient || st.backrestDeg >= SIT_UP_DEG,
+          reason: () => (st.patient ? "The patient is already sitting up." : "There is nobody on the cot."),
+          run: () => sitPatientUpForElevator() },
+        { id: "cot_elevator_ride", label: "Take the cot through the small elevator",
+          run: () => takeCotThroughSmallElevator() },
+      ] : []),
     ];
   });
 
@@ -3602,6 +3740,52 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
 
   // People at places: shop clerks, hospital staff, station crews, somebody at home (../people/placePeople.js).
   const places = world ? createPlacePeople(scene, world, { skip: [MAP.callAddress], hour: CALL_HOUR, seed: SEED }) : null;
+  // W192: the scene ring. Every job uses the existing road, crowd and bystander systems, and
+  // each result goes to the scene feed and the call's own record for the handoff and review.
+  let sceneWorkView = null;
+  if (sceneWork) {
+    sceneWorkView = createSceneWorkView(scene);
+    const scenePoint = () => {
+      const pt = scenePeople.patient?.root.getAbsolutePosition();
+      return pt ? { x: pt.x, y: pt.y, z: pt.z } : { x: chassis.position.x, y: chassis.position.y, z: chassis.position.z };
+    };
+    const crowdPeople = () => (crowd?.walkers ?? []).map((w, i) => {
+      const p = scenePoint();
+      return { id: `p${i}`, who: "A bystander", temper: TEMPERS[i % TEMPERS.length], wary: townWary,
+        trust: w.life?.trust?.ems ?? 0.5, risk: w.life?.riskTolerance ?? 0.5, distance: Math.hypot(w.x - p.x, w.z - p.z) };
+    });
+    const runSW = (r) => {
+      if (!r?.ok && r?.text) say(r.text);
+      sceneWorkView?.sync(sceneWork.state, scenePoint(), { x: chassis.position.x, z: chassis.position.z });
+      return r;
+    };
+    menu.addProvider((ctx) => {
+      if (!ctx.self || !ctx.onFoot || !call || call.state.phase === "available" || PATROL) return [];
+      return [
+        { id: "scene_perimeter", label: sceneWork.state.perimeter ? "Take the perimeter down" : "Set up a perimeter",
+          run: () => runSW(sceneWork.setPerimeter(!sceneWork.state.perimeter)) },
+        { id: "scene_divert", label: "Divert traffic around the block", run: () => runSW(sceneWork.divertTraffic()) },
+        { id: "scene_roadblock", label: "Set a roadblock on the street", run: () => runSW(sceneWork.setRoadblock()) },
+        { id: "scene_crowd_back", label: "Keep the crowd back", run: () => runSW(sceneWork.orderCrowd(crowdPeople(), "back")) },
+        { id: "scene_crowd_move", label: "Move the crowd back from the patient", run: () => runSW(sceneWork.orderCrowd(crowdPeople(), "move")) },
+        { id: "scene_witness", label: "Ask a witness what they saw",
+          run: () => {
+            const who = thirdParty?.label ?? staging.bystander?.label ?? "witness";
+            const sighting = String(sc.S?.bystanders ?? "They went down before we got here.").replace(/\s+/g, " ").trim();
+            return runSW(sceneWork.interviewWitness({ who, sighting }));
+          } },
+        { id: "scene_evacuate", label: "Have the building evacuated",
+          run: () => runSW(sceneWork.orderBuilding("evacuate", { people: Array.isArray(places?.people) ? places.people.length : 0 })) },
+        { id: "scene_shelter", label: "Have the building sheltered in place",
+          run: () => runSW(sceneWork.orderBuilding("shelter", { people: Array.isArray(places?.people) ? places.people.length : 0 })) },
+        { id: "scene_escort_in", label: "Escort another ambulance in",
+          run: () => { if (backup.ambulance && backup.ambulance.state.phase === "none") backup.ambulance.request(clock.simTime); return runSW(sceneWork.escort("in")); } },
+        { id: "scene_escort_out", label: "Escort the ambulance out", run: () => runSW(sceneWork.escort("out")) },
+        { id: "scene_access_route", label: "Point out the access route", run: () => runSW(sceneWork.pointAccessRoute()) },
+        { id: "scene_reopen_road", label: "Reopen the road", run: () => runSW(sceneWork.reopenRoad()) },
+      ];
+    });
+  }
 
   // Escape pauses; render distance is how far out the city is drawn.
   let ambient = null, ownAudio = null;
@@ -4274,6 +4458,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const amb = { x: chassis.position.x, y: chassis.position.z, vx: lv.x, vy: lv.z };
       // A volunteer's response is their own walk: the call tracks the player, not the truck.
       call.update(n / 60, clock.simTime, patrol ? { x: foot.position.x, y: foot.position.z, vx: 0, vy: 0 } : amb);
+      giveAccessCodes();
       if (!chartNoticeShown && call.state.phase !== "available" && sceneUi) {
         chartNoticeShown = true;
         const openCharts = loadDrafts();
@@ -4320,6 +4505,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       syncIncident?.(clock.simTime);
       stepPolice(n / 60);
       stepBackup(n / 60);
+      stepDoorGates();
       stepFireCrew();
       firstResponder?.update(clock.simTime);
       // The receiving bay: the hospital's stretcher beside where our cot comes off, and whoever is standing there.
@@ -4555,7 +4741,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
+      () => ambient?.dispose(), () => sceneWorkView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

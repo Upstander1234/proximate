@@ -217,6 +217,9 @@ function sentence(e, pr) {
       if (e.action === "first") return `You heard the first account from ${e.who} at ${clockText(e.t ?? 0)}.`;
       return `You asked ${e.who} to tell it again. ${e.summary ?? "The second telling was recorded."}${e.note ? ` ${e.note}` : ""}`;
     case "patrol": return e.text ?? "";
+    case "sceneWork": return e.text ?? "";
+    case "doorAccess": return e.text ?? "";
+    case "sceneAccess": return e.text ?? "";
     default: return "";
   }
 }
