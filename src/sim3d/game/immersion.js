@@ -61,7 +61,8 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
   const conditions = () => {
     if (cycle) return cycle.conditions();
     const w = weatherOf(fixedWeather);
-    return { kind: fixedWeather, grip: w.grip, drive: w.drive };
+    const wet = /rain|flood|lightning|snow|ice/.test(fixedWeather) ? 1 : 0;
+    return { kind: fixedWeather, grip: w.grip, drive: w.drive, wet, snowCover: fixedWeather === "snow" ? 1 : 0, iceCover: fixedWeather === "ice" ? 1 : 0 };
   };
   // Traffic reads the ambient conditions each step (world/ambientConditions.js).
   setAmbientConditions(conditions());

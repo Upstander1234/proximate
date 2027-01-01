@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { startLife3d } from "./game/life3d.js";
 import { startCall3d } from "./game/call3d.js";
 import { closeCall, callParams, isLifeSave } from "./life/lifeWorld.js";
+import { probationState } from "../campaign/probation.js";
 import { creditCall, recordCall } from "./shift/achievements3d.js";
 import { showAchievements } from "./ui/achievementToast.js";
 import { openStory } from "./menu/storySlot.js";
@@ -119,7 +120,8 @@ export default function StoryMode3d({ saveId = null, path = "university", diffic
             if (disposed) return;
             const t0 = performance.now();
             const look = lifeLook(state, savedLook() ?? DEFAULT_LOOK); // the save's character, in the job's clothes
-            call = await startCall3d({ canvas, params: callParams(pending), look,
+            const probation = probationState(state, pending.jobId);
+            call = await startCall3d({ canvas, params: callParams(pending, { probation: JSON.stringify(probation) }), look,
               onLeave: (result) => {
                 // The call's own result, or what it knows where the player left it (pause menu).
                 const r = result ?? call?.callResult?.() ?? null;

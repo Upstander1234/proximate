@@ -45,6 +45,15 @@ function JobCard({ job }) {
               {job.eligible ? <div className="mt-2 text-[14px] text-[#D4EE3C]">Promotion is ready. Finish a shift to take it.</div> : null}
             </>
           )}
+          {job.probation && (job.probation.signed.length || job.probation.blocked.length) ? (
+            <div className="mt-2 text-[14px]">
+              {job.probation.skills.map((s) => (
+                <div key={s.id} className={s.blocked ? "text-[#E0B36A]" : "text-[#D4EE3C]"}>
+                  {s.name}: {s.blocked ? "blocked until signed off" : "signed off"}
+                </div>
+              ))}
+            </div>
+          ) : null}
           {job.duties.length ? (
             <div className="mt-2 text-[14px] text-[#D2D0C6]">Duties: {job.duties.map((d) => d.name).join(", ")}</div>
           ) : null}

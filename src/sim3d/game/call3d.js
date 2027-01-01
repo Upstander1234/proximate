@@ -117,7 +117,9 @@ import { createPatientCard } from "../ui/patientCard.js";
 import { knownPatientFor } from "../call/knownPatient.js";
 import { loadDrafts, draftNotice } from "../call/unfinishedChart.js";
 import { createPlayerLight } from "../call/playerLight.js";
-import { FLASHLIGHT_KEY } from "../call/flashlight.js";
+import { FLASHLIGHT_KEY, darknessAt } from "../call/flashlight.js";
+import { createEmergencyLightsView } from "../vehicle/emergencyLightsView.js";
+import { gateProbationActions, probationDoneSkills, probationWitnessPresent } from "../../campaign/probation.js";
 import { createRadioPanel } from "../../dispatch/radio/radioPanel.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
 import { createRunMemory, recordMemory, readRunMemory, greetingFor, obeyDelay, memoryPast, outcomeOf, RUN_MEMORY_FIELD, reputationEffects, reputationDeltaForCall, recordReputation, reputationSummary, seedReputation } from "../people/runMemory.js";
@@ -320,6 +322,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // empty hands and a phone; PATROL takes over a minute after 911 (call/bystander.js).
   const BYSTANDER = qs.get("unit") === "bystander";
   const PATROL = qs.get("unit") === "patrol" || BYSTANDER;
+  // Probation view handed in by StoryMode3d for a paged life call, or null on other calls.
+  const probation = (() => { try { return JSON.parse(qs.get("probation") || "null"); } catch { return null; } })();
   // ?onscene: a test shortcut that starts the call already on scene (call/onScene.js).
   const ON_SCENE = qs.has("onscene") && !PATROL;
   // Dev only: ?timescale=N runs the whole sim N times faster (for automated checks).
@@ -469,6 +473,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const cam = new UniversalCamera("cam", new Vector3(0, 5, -15), scene);
   cam.minZ = 0.1; cam.fov = 1.0;
   const controls = model ? createEmergencyControls(model.materials) : null;
+  // Roof flashers and headlights that light the road, walls and people; levels follow the control head and weather.
+  const emergencyLights = model ? createEmergencyLightsView(scene, model.host) : null;
   // Partner in the passenger seat (curb side, +x in Babylon). Seat cushion top and
   // seat-back front edge per model, in the model's own frame (Blender y negated).
   const SEAT = { I: { top: 0.66 + 0.45, back: 0.92 }, II: { top: 0.55 + 0.45, back: 0.95 }, III: { top: 0.78 + 0.45, back: 0.98 } }[TYPE];
@@ -724,6 +730,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function gateForStudent(list) {
     const why = studentRefusal(studentNow());
     return why ? gateStudentActions(list, why) : list;
+  }
+  function probationWitness() {
+    return probationWitnessPresent({ partner: !!partnerPerson, supervisor: !!supervisorGuest, patrol: PATROL });
   }
   function clearStudent() {
     if (!shift || !studentNow().riding) return false;
@@ -2819,6 +2828,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return guardPatientActions(gated);
   }
   function guardPatientActions(gated) {
+    // A probationary crew member may not do a blocked task alone; with a witness it is allowed and signed off after.
+    gated = gateProbationActions(gated, probation, { witness: probationWitness() });
     const block = studentRefusal(studentNow());
     if (!block) return guardActions(gated, guardTreatmentRefusal);
     return gateStudentActions(guardActions(gated, guardTreatmentRefusal), block);
@@ -4081,6 +4092,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // The weather hazard while the call ran, its world effects and its plain review sentence.
       weather: riskPanel ? { ...senses.hazardState(), next: senses.nextWeatherKind(),
         review: weatherReviewLine(senses.hazardState(), call?.state.arrivedAt != null ? Math.max(0, clock.simTime - call.state.arrivedAt) : 0) } : null,
+      probation: probation?.active ? { jobId: probation.jobId, witness: probationWitness(), done: probationDoneSkills(callEvents) } : null,
       handoffScore: transportUi?.handoffScore ?? null,   // against what mattered (call/handoffScore.js)
       disposition: transportUi?.disposition ?? null,     // ended on scene, with nobody transported
       sceneForm: transportUi?.sceneReview ? { score: transportUi.sceneReview.score, alive: !!transportUi.sceneReview.alive } : null,
@@ -4895,6 +4907,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     cam.computeWorldMatrix(true);
     playerLight.update({ camera: scene.activeCamera, hour: CALL_HOUR,
       partnerHead: partnerPerson?.joints?.Head ?? null, insideVehicle: !foot.active });
+    emergencyLights?.update({ t: controls?.state.t ?? clock.simTime, lightsOn: !!controls?.state.lights,
+      darkness: darknessAt(CALL_HOUR, new Date()), conditions: cond });
     hover = view === "cab" ? controlNameOf(pickCenter()?.pickedMesh ?? null) : null;
     if (apartment && walkUp && foot.active) {
       const look = walkUp.labelOf(pickCenter()?.pickedMesh ?? null);
@@ -4973,7 +4987,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => ambient?.dispose(), () => stationLifeView?.dispose?.(), () => sceneWorkView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
-      () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
+      () => emergencyLights?.dispose(), () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
       () => third.dispose?.(), () => gearDrops?.dispose(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }

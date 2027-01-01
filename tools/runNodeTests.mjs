@@ -271,6 +271,9 @@ export const ALLOW_LIST = [
   "verifyServiceTones",          // service alert tones, station lights, bunk rest and meal cooling
   "verifyRadioVolume",           // radio earpiece or out loud, nearby listeners and the call note
   "verifyStudentRide",           // riding along as a student, bags and watched call before patient contact
+  "verifyEmergencyLights",       // roof red/blue flashers and headlights lighting the road and walls
+  "verifyLifeOvertime",          // a late call past shift end, overtime and the pay stub
+  "verifyProbation",             // probation skill sign-offs, blocked tasks and career display
   "verifySittingLeaning",         // sitting on seats, getting up and leaning with feet planted
   "verifyLimpUnresponsive",       // limp arms, head and legs when an unresponsive body is moved
   "verifyBodycamWeather",        // lens rain and fog, clearing, and windshield wipers in rain

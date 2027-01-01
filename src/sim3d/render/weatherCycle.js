@@ -130,7 +130,7 @@ export function createWeatherCycle({ rng = Math.random, start = "clear", hour = 
   const state = () => hazardState(kind, { intensity, remainingS: remainingS(), durationS: spellLen });
   const conditions = () => {
     const h = state();
-    return { kind, grip: gripNow(), drive: driveNow(), intensity: h.intensity, visibilityM: h.effects.visibilityM,
+    return { kind, grip: gripNow(), drive: driveNow(), wet, snowCover, iceCover, intensity: h.intensity, visibilityM: h.effects.visibilityM,
       windMps: h.effects.windMps, floodDepthM: h.effects.floodDepthM };
   };
 
