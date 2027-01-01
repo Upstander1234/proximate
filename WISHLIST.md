@@ -60,8 +60,6 @@ in this order:
 
 ## 1. Quick wins
 
-- Rough driving with a patient aboard, what is left: the monitor trace shakes and a blood pressure reading can fail.
-
 ## 2. Looks
 
 - Vehicles, what is left of the realism pass: the Type III cab's fuel and temperature needles stay still (the game now has a fuel level, but the needle is not wired to it, and it has no coolant temperature).
@@ -100,7 +98,6 @@ in this order:
 - 12-lead follow-ups: a chest for women and children.
 - Trauma: needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
-- Multiple patients, child patients.
 - Crew orders and rank as in 2D, and scope of practice for your own hands.
 
 ### Radio, handoff and chart
@@ -127,7 +124,6 @@ in this order:
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
-- The player walks from place to place instead of being teleported.
 - Next in opening order: the diner collapse, the flyer and the first aid course as fully staged scenes.
 - The heat stroke collapse: PATROL is only announced in text, nobody walks up; the drag moves the body without animating your hands or the patient.
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
@@ -156,7 +152,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
-- Public transport not linked to travel; travel time uses straight-line distance.
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.
 - Planned: next-day and same-day delivery, hospital gowns, head and neck clothing locks, footwear types.
 - Story ideas: a moral compass, secrets that can leak, callbacks to small early choices, several measures per relationship.
@@ -316,7 +311,6 @@ Stations (checked Dec 29):
 
 ### Emergency response systems
 - Shared incident command across EMS, fire and police, with agencies able to request additional resources.
-- Mutual aid between neighboring jurisdictions when local resources are unavailable.
 - Units should have realistic staffing, equipment, availability, response priorities and station assignments.
 - Hospitals should have changing capacity, staffing, specialty availability, diversion status and treatment capabilities. More hospitals to choose from, with real differences in capability and drive time. Includes beds and treatment spaces, staff and specialty teams (trauma, stroke, STEMI, pediatric, neonatal), OR, ICU, blood, imaging and lab, closures, boarding, ambulance offload delays, transfers and critical care transport. Receiving: activation requests, nurse and bay assignment, refusing the wrong destination, belongings, crew release. Differences in burn, neonatal and psychiatric care, hours, ambulance doors, helipads and diversion rules. (Live capacity, specialty acceptance, diversion, the receiving desk and crew release are built in dispatch and the 3D call; more hospitals, transfers and critical care transport, and wiring belongings into the call are still left.)
 - Emergency vehicles should be able to become unavailable due to damage, maintenance, fuel or equipment shortages. Includes defect reports, fuel and refueling, service schedules, tires, breakdowns, battery, alternator and overheating, collision damage, cleaning and decontamination, spare rigs and towing. (Fuel burn, tire damage and the station walk-around and refuel are built; the rest is still left.)
@@ -441,8 +435,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Looking the patient over
 
 - Count a pulse yourself by touch against your watch, at the wrist, neck, groin, upper arm and foot, with no number shown.
-- Count breathing yourself by watching the chest rise.
-- Feel skin temperature and moisture with the back of your hand.
 - Score alertness and the Glasgow Coma Scale yourself from what the patient does when you speak, then pinch.
 - Press the four parts of the belly: soft, guarded or rigid, with a flinch where it hurts.
 - Press the chest wall, pelvis, spine and long bones for tenderness, grating and looseness.
@@ -459,7 +451,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### How patients act
 
 - More positions people take on their own: knees drawn up, cradling an arm, curled on their side, refusing to lie flat.
-- Short phrases between breaths when short of breath, more words as they improve.
 - Flinching, groaning and pulling away when a hurt part is touched or moved.
 - A fear of needles or masks that reassurance and explanation can get past.
 - Pulling at the mask or wires, trying to stand, wandering off the cot.
@@ -482,7 +473,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Cold packs or ice water cooling for heat stroke, warm blankets and heat packs for cold.
 - Soft restraints under protocol, with circulation checks and a chart entry.
 - Count compressions and breaths aloud with your partner when you share them.
-- A shock while someone is still touching the patient has consequences.
 
 ### Medicines
 
@@ -511,7 +501,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 - Seat belts in the back; standing up to treat while moving throws you on hard turns.
 - Hands sway while working in a moving box, so a stick is harder unless you ask your partner to pull over.
-- Drivers who notice the siren late because their music is on.
 - Stopping at red lights before going through, even with lights and siren.
 - Speed limits that still apply in part, with complaints and a supervisor talk for reckless driving.
 - Turn signals, mirrors, a reversing camera and compartment doors left open.
@@ -575,7 +564,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Paperwork
 
 - A monitor event log beside your own notes, with mismatched times pointed out after filing.
-- Choose how to write the narrative, with no template forced on you.
 - Record what you checked and did not find, not only what you found.
 - Attach the printed heart tracing and a picture of the medicine bottles.
 - Separate reports for a vehicle bump, lost or broken equipment and a complaint.
