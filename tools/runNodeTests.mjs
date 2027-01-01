@@ -226,6 +226,10 @@ export const ALLOW_LIST = [
   "verifyUnfinishedChart",             // unfinished chart draft follows to the next call
   "verifyImpaledObject",               // steady and pad around an impaled object, never pull it out
   "verifyKnownPatient",                // patient recognises the player from class, work or the street
+  // W254, W233, W279: mechanical CPR, patient reassurance, loose kit.
+  "verifyMechanicalCpr",               // mechanical CPR setup steps, pause counting and steady compressions
+  "verifyPatientReassurance",          // scared patient asks and reacts to the player's answer
+  "verifyLooseKit",                    // loose kit slides and lifts; strapped kit stays put
 ];
 
 function parseArgs(argv) {

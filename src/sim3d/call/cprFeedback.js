@@ -7,6 +7,9 @@ export const METRONOME_RATE = 110; // [G] clicks a minute: the middle of the 100
 // monitor shows what they are working at rather than a measured press.
 export const PARTNER_DEPTH_CM = 5.5;
 export const PARTNER_RATE = METRONOME_RATE;
+/** The mechanical device runs its own steady compressions, shown as the same working target. [G] */
+export const DEVICE_DEPTH_CM = 5.5;
+export const DEVICE_RATE = METRONOME_RATE;
 
 export function createCprFeedback() {
   let seen = false;          // compressions have happened with the pads on at least once
@@ -31,7 +34,7 @@ export function createCprFeedback() {
    * (yours or the partner's). `partner` marks the partner's presses, which have no measured
    * depth; `depthCm` and `rateMin` are the player's last compression measurements.
    */
-  function tick(t, { pads = false, compressing = false, partner = false, depthCm: d = null, rateMin: r = null } = {}) {
+  function tick(t, { pads = false, compressing = false, partner = false, device = false, depthCm: d = null, rateMin: r = null } = {}) {
     const dt = lastT == null ? 0 : Math.max(0, Math.min(0.5, t - lastT));
     lastT = t;
     padsOn = !!pads;
@@ -39,7 +42,9 @@ export function createCprFeedback() {
     if (pressing) seen = true;
     if (seen && padsOn) {
       if (pressing) {
-        if (partner) {
+        if (device) {
+          depthCm = DEVICE_DEPTH_CM; rateMin = DEVICE_RATE; source = "device";
+        } else if (partner) {
           depthCm = PARTNER_DEPTH_CM; rateMin = PARTNER_RATE; source = "partner";
         } else {
           depthCm = d ?? depthCm; rateMin = r ?? rateMin; source = "you";

@@ -464,7 +464,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Short phrases between breaths when short of breath, more words as they improve.
 - Flinching, groaning and pulling away when a hurt part is touched or moved.
 - A fear of needles or masks that reassurance and explanation can get past.
-- Asking "am I going to be okay?" and reacting to how you answer.
 - Pulling at the mask or wires, trying to stand, wandering off the cot.
 - Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
 - Wanting to be covered when clothes are opened, and asking for a blanket or water.
@@ -482,7 +481,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Sling and swathe, roll bandage, and a pressure dressing over a packed wound.
 - Wrap, bag and cool a severed part and label it with the time.
 - Childbirth with the delivery kit: support the head, check the cord, dry and warm the baby, clamp and cut, deliver the placenta, score the newborn at one and five minutes.
-- Fit a mechanical CPR device without long pauses.
 - Cold packs or ice water cooling for heat stroke, warm blankets and heat packs for cold.
 - Soft restraints under protocol, with circulation checks and a chart entry.
 - Count compressions and breaths aloud with your partner when you share them.
@@ -514,7 +512,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### The ambulance and driving
 
 - Seat belts in the back; standing up to treat while moving throws you on hard turns.
-- Anything not strapped down slides or flies under hard braking.
 - Hands sway while working in a moving box, so a stick is harder unless you ask your partner to pull over.
 - Drivers who notice the siren late because their music is on.
 - Stopping at red lights before going through, even with lights and siren.
