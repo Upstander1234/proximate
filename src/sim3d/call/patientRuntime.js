@@ -68,6 +68,9 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   // Whether the crew are close enough to the caller to be asked something and answer it. The scene
   // knows; with no scene they are, once they have arrived.
   let crewNear = true;
+  // W139: how many people are around and whether the scene looks safe, set by the scene when it knows.
+  let sceneContext = { people: 1, safe: true };
+  let lastCivilianAction = null;
   // At the door late at night the person gets there and answers more slowly. This is greeting
   // behaviour only: no patient state is read for it and none is written.
   let doorAt = null, doorAnswered = false;
@@ -157,8 +160,18 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     const waited = near ? s.t - doorAt : 0;
     const answerNow = answering && near && waited >= doorAnswerDelayS(hour, () => 0.5);
     const f = hasCaller ? family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld),
-      canHear: near && !(late && !doorAnswered), seizing: !!pat.seizing }) : null;
-    pres.family = f ? { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering } : null;
+      canHear: near && !(late && !doorAnswered), seizing: !!pat.seizing,
+      arrest: signs.breathing === "none" || v.rr === 0, cprActive: !!pat.cprActive,
+      bleeding: !!pat.bleeding, hasAed: !!sceneContext.hasAed, pressureHeld: !!sceneContext.pressureHeld,
+      people: sceneContext.people, safe: sceneContext.safe }) : null;
+    pres.family = f ? { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering,
+      reaction: f.reaction, action: f.action, line: f.actionLine } : null;
+    // Movement and action first, then the short line: the scene reads this as an action before speech.
+    const actionKey = f?.action ? `${f.reaction}:${f.action.kind}` : null;
+    if (near && actionKey && actionKey !== lastCivilianAction) {
+      lastCivilianAction = actionKey;
+      changes.push({ kind: "civilianAction", who: family.label, reaction: f.reaction, action: f.action, line: f.actionLine });
+    } else if (!near) lastCivilianAction = null;
     // The first time the crew are there to be told, what they missed; it stands in for any reaction.
     const missed = hasCaller && near && (!answering || answerNow)
       ? family.recap(answering ? { greeting: nightDoorGreeting(hour, (sc.key ?? "").length + family.label.length) } : {})
@@ -334,6 +347,8 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     holdingAirway: (on) => { airwayHeld = !!on; },
     /** The player is, or is not, within earshot of the caller (family.js). */
     hearingCaller: (on) => { crewNear = !!on; },
+    /** W139: how many people are around and whether the scene looks safe. */
+    setSceneContext: (o = {}) => { sceneContext = { ...sceneContext, ...o }; },
     /**
      * Which way up the body is lying. Two consumers, both of them already in the engine and neither
      * of them reachable from 3D before this: pat.lateral, where respiratory.js lets gravity drain

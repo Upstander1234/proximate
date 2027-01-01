@@ -38,6 +38,7 @@
 
 import { TRUSTS } from "../people/memory.js";
 import { roleTraits } from "./callerRole.js";
+import { createCivilianReactions } from "./civilianReactions.js";
 
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 
@@ -84,11 +85,14 @@ const ASK_AGAIN_PANIC = 0.55;
 export const FEARS = ["dying", "legal"];
 
 export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him", poss: "his" },
-  fears = ["dying"], past = null, role = "layperson" } = {}) {
+  fears = ["dying"], past = null, role = "layperson", rng = Math.random } = {}) {
   // Who they are beyond their label (./callerRole.js): a layperson by default, so every existing
   // call and test keeps the behavior it had. A nurse or off-duty medic starts calmer, is steadier
   // while the crew work, gives a counted account of what they watched, and offers to help.
   const traits = roleTraits(role);
+  // W139: help, panic, interfere or refuse, chosen from the call state and acted out before speech.
+  const reactions = createCivilianReactions({ role: traits.id, rng });
+  let lastReactionState = {};
   // Somebody carrying no fear at all would read as settled on the first tick, which would open any
   // history their scenario holds back before a word had been said to them. Fall back to the one
   // fear every bystander on these calls has.
@@ -134,7 +138,8 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
    * question does not go stale while they are out of earshot.
    * @returns {{say:string|null, panic:number, wantDistance:number, interfering:boolean}}
    */
-  function update(signs, t, { crewWorking = false, canHear = true, seizing = false } = {}) {
+  function update(signs, t, { crewWorking = false, canHear = true, seizing = false, arrest = false, bleeding = false,
+    cprActive = false, hasAed = false, aedFetched = false, pressureHeld = false, people = 1, safe = true } = {}) {
     if (!state.recapped && t >= SETTLE_S) watch(signs, t, seizing);
     const dt = Math.max(0, Math.min(1, t - (state._at ?? t)));
     state._at = t;
@@ -212,13 +217,27 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
 
     // Where they want to be. Panic pulls them in; being told to stand back pushes them out until
     // something new frightens them.
-    const crowding = (state.panic > 0.7 || !!state.pending?.ignored) && !state.toldToStandBack;
+    const heldBack = state.toldToStandBack;
+    const crowding = (state.panic > 0.7 || !!state.pending?.ignored) && !heldBack;
     if (state.panic > 0.9) state.toldToStandBack = false;   // a new shock overrides being told
+    // W139: the action is chosen from the call state and handed back with the movement. Existing
+    // distance behaviour is kept, so a helper in arrest comes in to the chest like anyone crowding
+    // in, and somebody told to stand back still goes back.
+    lastReactionState = { signs, panic: state.panic, arrest: arrest || signs.breathing === "none", bleeding,
+      cprActive, hasAed, aedFetched, pressureHeld, people, safe, toldToStandBack: heldBack };
+    const reaction = reactions.update(lastReactionState, t);
+    let wantDistance = crowding ? CROWD_M : STAND_BACK_M;
+    if (!heldBack && reaction.reaction === "help" && ["compress", "holdPressure"].includes(reaction.action.kind)) wantDistance = CROWD_M;
+    if (!heldBack && reaction.reaction === "interfere" && reaction.urgency >= 2 && ["block", "grabArm", "refuseLeaveRoom"].includes(reaction.action.kind)) wantDistance = CROWD_M;
     return {
       say,
       panic: state.panic,
-      wantDistance: crowding ? CROWD_M : STAND_BACK_M,
+      wantDistance,
       interfering: crowding,
+      reaction: reaction.reaction,
+      action: reaction.action,
+      actionLine: reaction.line,
+      reactionState: reaction,
     };
   }
 
@@ -303,10 +322,21 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
   function standBack() {
     if (state.toldToStandBack) return false;
     state.toldToStandBack = true;
+    reactions.getPast();
     return true;
   }
+  /** The player talked them round: a refusal or interference resolves instead of blocking care. */
+  function talkRound(text = "") {
+    const r = reactions.talkRound({ ...lastReactionState, playerTalk: text });
+    state.toldToStandBack = false;
+    return r;
+  }
+  /** The player got past them. Taking the patient's side and carrying on always works. */
+  function getPast() { return reactions.getPast(); }
 
-  return { update, recap, reassure, answer, standBack, state, label, role: traits.id, roleTitle: traits.title,
+  return { update, recap, reassure, answer, standBack, talkRound, getPast, state, label, role: traits.id, roleTitle: traits.title,
+    get reaction() { return reactions.current?.reaction ?? null; },
+    get action() { return reactions.current?.action ?? null; },
     get reassured() { return state.reassured; },
     get panic() { return state.panic; } };
 }

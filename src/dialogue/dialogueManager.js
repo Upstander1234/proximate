@@ -14,6 +14,7 @@ import { modelChosen } from "./localEngine.js";
 import { buildDialogueContext } from "./dialogueContext.js";
 import { DeterministicProvider, TemplateProvider, LocalLLMProvider, WasmLLMProvider, progressStage, MODEL_DOWNLOAD_MB, WASM_MODEL_DOWNLOAD_MB, MODEL_ID } from "./dialogueProvider.js";
 import { importModelZip } from "./modelImport.js";
+import { truthfulLine } from "./dialogueFactGuard.js";
 
 // F0 item 10: "Disabled -> deterministic/contextual fallback dialogue." A
 // real on/off flag the player controls from Settings (SettingsOverlay.jsx's
@@ -67,6 +68,15 @@ const wasmLLM = new WasmLLMProvider();
 const UNPROMPTED_MIN_GAP_SEC = 45;
 const UNPROMPTED_BASE_CHANCE_PER_TICK = 0.02; // scaled by distress below
 
+// W073: the last gate before a line reaches a speaker. Anything not held by the context
+// is replaced with a neutral answer, whatever tier produced it.
+function truthful(event, ctx, result) {
+  if (!result || typeof result.text !== "string") return result;
+  const check = truthfulLine(result.text, { patient: ctx?.patient, recent: ctx?.recentEvents,
+    facts: event?.facts, restate: event?.restate, question: event?.text });
+  return check.ok ? result : { ...result, text: "I'm not sure." };
+}
+
 export async function generateDialogue(event, s, v) {
   const ctx = buildDialogueContext(s, v);
   if (!ctx) return null;
@@ -87,7 +97,7 @@ export async function generateDialogue(event, s, v) {
       } catch { /* fall through to tier 2/1 */ }
     }
   }
-  return template.generate(event, ctx) || deterministic.generate(event, ctx);
+  return truthful(event, ctx, template.generate(event, ctx) || deterministic.generate(event, ctx));
 }
 
 /**
@@ -121,7 +131,7 @@ export async function judgeWithLocalAi(prompt, s, opts = {}) {
 export function generateDialogueSync(event, s, v) {
   const ctx = buildDialogueContext(s, v);
   if (!ctx) return null;
-  return template.generate(event, ctx) || deterministic.generate(event, ctx);
+  return truthful(event, ctx, template.generate(event, ctx) || deterministic.generate(event, ctx));
 }
 
 // Reports whether ANY real dialogue backend beyond the deterministic/
@@ -375,7 +385,7 @@ export function pushDialogueMemory(memory, text) {
 // is skipped here on purpose: LocalLLMProvider always returns isAvailable()
 // false, and a synthetic ctx wouldn't satisfy its real interface anyway.
 export function generateDialogueFromContext(event, ctx) {
-  return template.generate(event, ctx) || deterministic.generate(event, ctx);
+  return truthful(event, ctx, template.generate(event, ctx) || deterministic.generate(event, ctx));
 }
 
 // DEV-ONLY TEST HOOK — mirrors App.jsx's own established

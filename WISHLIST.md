@@ -105,7 +105,6 @@ in this order:
 ### People and dialogue
 
 - Callers who describe only what they could see, with different skill and panic levels (caller roles now give a layperson, first-aid trained caller, nurse or off-duty medic with different calm and detail; full skill and panic levels are still left).
-- Better local AI dialogue. Never let it invent history or findings.
 - Cloud AI: after the next deploy, press Test and read the Worker logs to see which real providers answer and how fast. Thinking is switched off for Z.ai and NVIDIA from their docs; neither has been checked live from here.
 - A large library of prerecorded voice lines. Check the voices by ear.
 
@@ -272,7 +271,6 @@ Rough names only; check the code before building, since some have shipped.
 
 ### People and AI
 - NPCs other than the caller remember previous interactions with the player too (partners, ED staff, patients seen again, neighbors).
-- Civilians should also react by helping, panicking, interfering or refusing assistance (passers-by already watch, film, walk off and jump clear). Family and bystanders have their own personalities, can include two who disagree, and can fetch things. Also doing CPR and first aid, fetching AEDs, moving patients, refusing to leave, arguing, directing or blocking vehicles, creating hazards, becoming casualties and reporting what they saw, rightly or wrongly.
 - NPCs should have individual schedules, jobs, homes, relationships and daily routines. Also personalities, first-aid knowledge, risk tolerance, trust in each service and responder, and recognizing familiar responders.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.
@@ -355,7 +353,6 @@ From your longer list. Only what is not built and not already on a line above (a
 4. Fireground operations.
 5. Vehicle extrication.
 6. Hospital operations.
-7. Civilian first aid and AED retrieval.
 8. Incident command.
 9. Secondary incidents.
 10. Police scene management.
