@@ -215,6 +215,7 @@ export function buildWalkUp(ctx, plan) {
     const alongZ = d.axis === "z";                     // the opening runs along z, the leaf swings in x
     const hingeAt = d.at + d.hinge * d.w / 2;
     const h = toW(alongZ ? d.fixed : hingeAt, alongZ ? hingeAt : d.fixed);
+    const mid = toW(alongZ ? d.fixed : d.at, alongZ ? d.at : d.fixed);
     const pivot = new TransformNode(`leaf_${d.id}`, scene);
     pivot.parent = node; pivot.position.set(h.x, y, h.y);
     const m = MeshBuilder.CreateBox(`leaf_${d.id}_m`, { width: alongZ ? 0.05 : d.w - 0.02, height: 2.04, depth: alongZ ? d.w - 0.02 : 0.05 }, scene);
@@ -231,7 +232,6 @@ export function buildWalkUp(ctx, plan) {
     wedgeMesh.material = material("door_wedge", "#A97B48"); wedgeMesh.parent = node; wedgeMesh.isPickable = false; wedgeMesh.setEnabled(false);
     keep.push(wedgeMesh);
     keep.push(leverHandles(scene, `leaf_${d.id}`, { pivot, alongZ, dir: -d.hinge, w: d.w, thick: 0.05, material: material("door_hardware", "#B8B5AC") }));
-    const mid = toW(alongZ ? d.fixed : d.at, alongZ ? d.at : d.fixed);
     const blockW = alongZ ? 0.08 : d.w, blockD = alongZ ? d.w : 0.08;
     const leaf = {
       id: d.id, def: d, pivot, mesh: m, wedgeMesh, angle: 0,

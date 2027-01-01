@@ -246,6 +246,8 @@ export const ALLOW_LIST = [
   "verifyPartnerMoods",                 // partner habits, pet peeves, mood drift and between-call talk (W319)
   "verifyNpcMistake",                   // NPC mistake chance and kinds, recoverable, no invented facts (W144)
   "verifyCallerLeave",                  // caller leaves the patient, is out of the room, and returns (W310)
+  // 3D call start: no setup read before a later declaration, no risky import cycle at setup.
+  "verifyCall3dSetupNoDeadZone",        // call3d and setup modules read no const/let before its declaration
 ];
 
 function parseArgs(argv) {
