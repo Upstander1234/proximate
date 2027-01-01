@@ -24,6 +24,7 @@ jobs:
           hdr = 'diff --git a/src/sim3d/world/maps/gameMap.js b/src/sim3d/world/maps/gameMap.js\nindex d04ff5de..58fdee4a 100644\n--- a/src/sim3d/world/maps/gameMap.js\n+++ b/src/sim3d/world/maps/gameMap.js\n'
           if hdr not in s:
               s = s.replace(needle, hdr + needle, 1)
+          s = s.replace('   "verifyCommandMatcherTest",', '   "voiceCommandMatcherTest",')
           open(p, 'w').write(s)
           PY
           cat handoff-rough-mic-bays/patch-aa-aa handoff-rough-mic-bays/patch-aa-ab handoff-rough-mic-bays/patch-aa-ac handoff-rough-mic-bays/patch-ab > /tmp/rough.patch
