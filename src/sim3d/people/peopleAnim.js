@@ -4,6 +4,9 @@
 import { WALK_CYCLE_M } from "./clipPose.js";
 import { Vector3, Matrix, Ray, Quaternion } from "@babylonjs/core";
 import { bodyState, patientPose, bystanderPose, basePose } from "./pose.js";
+import { createLimpState, observeLimp, limpPose } from "./limp.js";
+import { leanPose } from "./sitLean.js";
+import { sharedLensWeather } from "../render/lensWeather.js";
 import { positionForPosture } from "../../call/position.js";
 import { ROLL_RAD, approach, bodyRollQuat } from "./rollPose.js";
 import { showArms } from "./showPose.js";
@@ -44,7 +47,7 @@ function headTurn(person, world) {
   return [clamp(-Math.atan2(d.y, flat), -0.5, 0.6), clamp(yaw, -1.1, 1.1)];
 }
 
-export function createPeopleAnim({ scene, patient, posture: posture0, facing, bystander, painAt = null, legUp = false, holds = null, pace = null }) {
+export function createPeopleAnim({ scene, patient, posture: posture0, facing, bystander, painAt = null, legUp = false, holds = null, pace = null, seatTop = null, bystanderLean = null }) {
   // The posture can change mid-call: a patient sitting on a sofa gets laid flat on the floor
   // (life/apartmentSearch.js's lower), and the joints have to follow the root or they stay folded
   // into a sofa that is no longer under them.
@@ -61,6 +64,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
   const look = { pt: [0, 0], by: [0, 0] };
   const home = bystander ? bystander.root.position.clone() : null;
   let stride = 0, walking = 0, yaw = bystander?.root.rotation.y ?? 0;
+  const limp = createLimpState();
 
   /** Hear who speaks: the player's questions, the answers, and the partner's lines. */
   function listen(ui) {
@@ -198,7 +202,17 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     const ptHead = patient.joints.Head.getAbsolutePosition();
 
     const strolling = !!pace && posture === "stand" && pacePatient(dt, [eye, partnerAt].filter(Boolean), now.awake);
-    const pose = strolling ? basePose("walk", pacing.stride % 1) : patientPose({ posture, levels, t, breath: pres.chest, painAt, legUp, holds });
+    const pose = strolling ? basePose("walk", pacing.stride % 1) : patientPose({ posture, levels, t, breath: pres.chest, painAt, legUp, holds, seatTop });
+    // An unresponsive body that is moved, turned or carried hangs and swings loosely.
+    {
+      const r = patient.root;
+      const m = r.computeWorldMatrix(true);
+      const fw = Vector3.TransformNormal(new Vector3(0, 0, -1), m), at = r.getAbsolutePosition();
+      observeLimp(limp, { x: at.x, y: at.y, z: at.z, yaw: Math.atan2(fw.x, fw.z), posture }, dt);
+      limpPose(pose, limp, { out: levels.out, posture });
+    }
+    // A patient breathing out close to the responder fogs the body camera lens.
+    sharedLensWeather.setBreath(eye && Vector3.Distance(eye, ptHead) < 1.4 ? clamp(pres.chest ?? 0, 0, 1) : 0);
     const speaker = t < talkUntil ? (talker === "partner" ? mover?.head : eye) : eye && Vector3.Distance(eye, ptHead) < 3 ? eye : null;
     // Eyes follow the responder when the patient can see them.
     const sees = !!speaker && !!pres.eyesOpen && Vector3.Distance(speaker, ptHead) < 5;
@@ -239,8 +253,10 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
       const watch = eye && Vector3.Distance(eye, bystander.root.position) < 4.5 ? eye : ptHead;
       const dx = watch.x - bystander.root.position.x, dz = watch.z - bystander.root.position.z;
       const off = wrap(Math.atan2(-dx, -dz) - yaw); // the unrotated model faces local -z
-      if (Math.abs(off) > 0.3) yaw += Math.sign(off) * Math.min(Math.abs(off) - 0.3, 1.8 * dt);
-      bystander.root.rotation.y = yaw;
+      if (!bystanderLean || moved) {
+        if (Math.abs(off) > 0.3) yaw += Math.sign(off) * Math.min(Math.abs(off) - 0.3, 1.8 * dt);
+        bystander.root.rotation.y = yaw;
+      }
       const speaking = t < byUntil ? 1 : 0;
       // A6: the bystander's own panic (family.js), which is derived from what they can see of the
       // patient, rather than from the patient's own distress levels standing in for it.
@@ -249,7 +265,9 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
       const poseAction = actionKind === "compress" || actionKind === "holdPressure" ? actionKind
         : job?.phase === "working" && (job.job === "light" || job.job === "fluidBag") ? "hold"
           : job?.phase === "working" && job.job === "gatherMeds" ? "hold" : null;
-      const bp = moved ? basePose("walk", stride % 1) : bystanderPose({ t, worry: speaking ? 0 : worry, speaking, action: poseAction });
+      const bp = moved ? basePose("walk", stride % 1)
+        : bystanderLean ? leanPose({ ...bystanderLean, t }).pose
+          : bystanderPose({ t, worry: speaking ? 0 : worry, speaking, action: poseAction });
       turnHead(bystander, bp, look.by, watch, 1, dt);
       bystander.drive(bp, ease(moved || walking > 0.3 ? 18 : 6, dt));
     }

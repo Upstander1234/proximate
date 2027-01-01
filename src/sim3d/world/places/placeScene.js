@@ -19,6 +19,7 @@ import { createPeopleAnim } from "../../people/peopleAnim.js";
 import { createHandsOn } from "../../people/handsOn.js";
 import { spawnCasualties } from "../../people/casualties.js";
 import { hipHeightFor, statureFor } from "../../people/childBody.js";
+import { sitRootY, CURB_TOP_M } from "../../people/sitLean.js";
 import { savedLook, DEFAULT_LOOK } from "../../ui/customize.js";
 
 const BODY_HALF = 0.09;               // [A] as call/callStage.js
@@ -167,7 +168,9 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   // The rig faces its own -z at yaw 0. Lying (pitched 90 degrees) its head points to +z, and
   // `face` then says which way the head lies from the feet.
   const [fx, fz] = spot.face;
-  const seatH = posture === "supine" || posture === "floorSit" ? 0 : spot.seat ?? 0, onFloor = !seatH;
+  const curbSit = posture === "floorSit" && spot.pose === "curbSit";
+  const seatH = posture === "supine" ? 0 : posture === "floorSit" ? (curbSit ? CURB_TOP_M : 0) : spot.seat ?? 0;
+  const onFloor = posture === "floorSit" && !curbSit;
   let facing = null;
   /** Lying, turned `roll` radians about their own length (0 on the back, + onto the left side). */
   function layDown(roll = 0) {
@@ -176,6 +179,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     // On a side the body rests on a shoulder and a hip, so its middle is higher.
     pt.root.position.y = at(spot).y + seatH + bodyHalf + (SIDE_HALF - BODY_HALF) * (profile?.widthScale ?? 1) * Math.abs(Math.sin(roll));
   }
+  let upright = false;
   if (lying) {
     pt.setPose("stand");
     // `spot` is the middle of the body; the root is at the feet.
@@ -183,9 +187,9 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     pt.root.position.set(p.x, p.y, p.z);
     layDown();
   } else {
-    const upright = posture === "stand";
+    upright = posture === "stand";
     pt.setPose(upright ? "stand" : onFloor ? "floorSit" : "sit");
-    const p = at(spot, upright ? 0 : seatH + bodyHalf - hip);
+    const p = at(spot, upright ? 0 : sitRootY(seatH, hip));
     pt.root.position.set(p.x, p.y, p.z);
     pt.root.rotation.set(0, yawTo(spot.face) + Math.PI, 0);
     facing = new Vector3(Math.sin(yawTo(spot.face)), 0, Math.cos(yawTo(spot.face)));
@@ -201,12 +205,15 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     const b = at(stage.bystander);
     by.root.position.set(b.x, b.y, b.z);
     const ptAt0 = at(spot);
-    by.root.rotation.y = Math.atan2(ptAt0.x - b.x, ptAt0.z - b.z) + Math.PI;
+    by.root.rotation.y = stage.bystander.face
+      ? yawTo(stage.bystander.face) + Math.PI
+      : Math.atan2(ptAt0.x - b.x, ptAt0.z - b.z) + Math.PI;
   }
   const ptAt = at(spot);
 
   const anim = createPeopleAnim({ scene, patient: pt, posture: spot.pose ?? ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, holds: spot.holds ?? null,
-    pace: spot.pace ? [at(spot), at(spot.pace)] : null });
+    pace: spot.pace ? [at(spot), at(spot.pace)] : null,
+    seatTop: !upright && !onFloor && !lying ? seatH : null, bystanderLean: stage.bystanderLean ?? null });
   anim.hostRolls = true;   // the root is laid down here, so the roll goes on here (layDown)
   // The other patients, where the call has more than one.
   const casualties = stage.others ? await spawnCasualties(scene, stage.others, { at, yawTo, collider, rng }) : null;

@@ -28,6 +28,7 @@ import { createRadio } from "../audio/radio.js";
 import { createCaptions } from "../ui/captions.js";
 import { createWeather } from "../render/weather.js";
 import { createRain } from "../audio/rain.js";
+import { sharedLensWeather } from "../render/lensWeather.js";
 import { ambientGain } from "../ui/settings.js";
 
 /**
@@ -148,6 +149,7 @@ export function createImmersion({ scene, look, skyLook = look, world = null, thi
       const heard = acoustics.update(dt, at, { vehicle, feet });
       mixer?.setRoom(heard.room);
       weather?.update(at, heard.room);
+      sharedLensWeather.setWeather(weather?.kind ?? conditions().kind);
       if (mixer && weather?.kind === "rain") rain ??= createRain(mixer.ctx, mixer.bus("ambience"));
       if (rain) {
         const inside = heard.room !== "open" && heard.room !== "street";

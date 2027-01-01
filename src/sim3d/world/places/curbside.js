@@ -70,7 +70,8 @@ const SETUPS = {
     return {
       patient: { x, z, face: [1, 0], posture: "floorSit" },
       props: [{ prop: "leafRake", x: x + 0.45, z: z - 0.95, face: [1, 0.35] }, { prop: "leafBag", x: x + 0.15, z: z - 1.9, face: [1, 0] }],
-      bystander: { x: x + 1.5, z: z - 1.0 },
+      bystander: { x: fenceX(S) + 0.48, z: SPOT - 1.15, face: [-1, 0] },
+      bystanderLean: { distance: 0.36, height: 1.04 },
       player: { x: x + 1.3, z: z + 1.0 },
       partner: { x: x + 0.4, z: z + 1.4 },
       monitor: { x: x + 0.55, z: z + 0.7 },

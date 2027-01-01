@@ -10,6 +10,7 @@ import { createPeopleAnim } from "../people/peopleAnim.js";
 import { createHandsOn } from "../people/handsOn.js";
 import { savedLook, DEFAULT_LOOK } from "../ui/customize.js";
 import { hipHeightFor } from "../people/childBody.js";
+import { sitRootY } from "../people/sitLean.js";
 
 const BODY_HALF = 0.09;     // [A] half the depth of a supine trunk
 // Hip joint above the feet of a standing rig: 0.90 m for build a (1.75 m), 0.849 for b (1.65 m).
@@ -44,7 +45,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   // With the quaternion cleared the model faces local -z at yaw 0.
   const faceFront = house.rotY + Math.PI; // toward the house's own +z
   const put = (at, y, rx, ry) => { pt.root.position.set(at.x, y, at.y); pt.root.rotation.set(rx, ry, 0); };
-  let facing = null, kneelOff;
+  let facing = null, kneelOff, seatTop = null;
   if (posture === "supine") {
     // Face up, head toward local +z: along the bathroom's long side, feet toward the door wall.
     // A smaller body keeps its middle where the adult's was, so the feet move toward the head.
@@ -70,9 +71,10 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
       chairSit: [house.toW(CHAIR.x, CHAIR.z + SEAT_IN), "loungeChair"],
     }[posture];
     const at = seat ? seat[0] : house.toW(X - 5.55, -Z + 1.2);
-    const seatTop = seat ? surfaceAt(scene, furniture, seat[1], seat[2] ?? seat[0]) : FLOOR;
+    seatTop = seat ? surfaceAt(scene, furniture, seat[1], seat[2] ?? seat[0]) : FLOOR;
     pt.setPose(seat ? "sit" : "floorSit");
-    put(at, seatTop + bodyHalf - hip, 0, faceFront);
+    put(at, seat ? sitRootY(seatTop, hip) : seatTop + bodyHalf - hip, 0, faceFront);
+    if (!seat) seatTop = null;
     facing = new Vector3(Math.sin(house.rotY), 0, Math.cos(house.rotY));
   }
   const face = attachPatientBody(pt, { limbs: false });
@@ -90,7 +92,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
 
   // The body's own posture rules (pose.js) know four: a seat is an edge, as the bed's is, and
   // lying on the sofa is lying on a bed.
-  const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, legUp: !!sc.staging.legUp });
+  const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, legUp: !!sc.staging.legUp, seatTop });
   // body.update drives the face and chest, then everyone's posture.
   const body = { info: face.info, look: look.info, anim, update(pres, dt, ctx) { anim.update(pres, dt, ctx); face.update(pres, dt); look.update(pres, dt); } };
 

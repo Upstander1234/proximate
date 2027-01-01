@@ -10,6 +10,7 @@
 import { Constants, EffectRenderer, EffectWrapper, Matrix, PostProcess, Effect, Texture } from "@babylonjs/core";
 import { fovOf } from "../ui/settings.js";
 import { WALK_CYCLE_M } from "../people/clipPose.js";
+import { sharedLensWeather } from "./lensWeather.js";
 
 export const BODYCAM = {
   widen: 0.24,            // extra vertical field of view, radians (about 92 to 106 degrees across at 16:9)
@@ -98,6 +99,9 @@ uniform vec2 size;
 uniform float seed;
 uniform float lens;
 uniform float smear;
+uniform float fog;
+uniform float wet;
+uniform float clock;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -126,6 +130,34 @@ void main(void) {
   col = col * gain / (1.0 + (gain - 1.0) * col);
   col = mix(col, col * col * (3.0 - 2.0 * col), 0.18); // a narrow sensor range: whites clip, shadows sink
   col *= 1.0 - 0.16 * r2 * r2;
+  // Rain on the lens: drops sit, then run down in short trails, bending the picture a little.
+  float drops = 0.0;
+  if (wet > 0.001) {
+    vec2 lp = vUV * vec2(aspect, 1.0);
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      vec2 g = lp * (6.5 + fi * 3.0);
+      vec2 id = floor(g), f = fract(g) - 0.5;
+      float h = hash(id + fi * 19.0);
+      if (h > 0.58) {
+        float run = fract(clock * (0.07 + h * 0.11) + h * 5.0);
+        float slide = smoothstep(0.25, 0.8, run);
+        vec2 off = vec2((h - 0.5) * 0.4, 0.45 - slide * 0.95);
+        vec2 d = f - off;
+        float rad = 0.08 + 0.08 * h;
+        float blob = smoothstep(rad, rad * 0.25, length(d * vec2(1.0, 0.8)));
+        float trail = smoothstep(0.045, 0.0, abs(d.x)) * smoothstep(0.0, 0.35, d.y) * smoothstep(rad * 0.8, 0.0, abs(d.x));
+        drops = max(drops, max(blob, trail * 0.4));
+      }
+    }
+    drops *= wet;
+  }
+  col = mix(col, col * 0.84 + vec3(0.08, 0.12, 0.16), drops * 0.55);
+  col += drops * 0.07;
+  // Cold or a patient's breath fogs the glass: a soft lift, kept light enough to read through.
+  float fogAmt = clamp(fog, 0.0, 1.0) * 0.30;
+  float lum = dot(col, LUMA);
+  col = mix(col, vec3(0.78, 0.82, 0.86) * (0.42 + 0.58 * lum), fogAmt);
   // Sensor grain, coarser than a pixel and stronger in the shadows and at high gain.
   float grain = hash(floor(vUV * size / 1.5) + seed * 17.0) - 0.5;
   col += grain * 0.055 * gain * (1.0 - 0.65 * dot(col, LUMA));
@@ -151,14 +183,17 @@ export function createBodycam(scene, { settings, stampTop = 64, doc = globalThis
     });
   }
 
-  let pp = null, on = null, time = 0, lens = 0, smear = 0;
+  let pp = null, on = null, time = 0, lens = 0, smear = 0, fogAmt = 0, wetAmt = 0, lensClock = 0;
   function makePass() {
-    pp = new PostProcess("bodycam", "pxBodycam", ["size", "seed", "lens", "smear"], ["meter"], 1.0, null, Texture.BILINEAR_SAMPLINGMODE, engine, false);
+    pp = new PostProcess("bodycam", "pxBodycam", ["size", "seed", "lens", "smear", "fog", "wet", "clock"], ["meter"], 1.0, null, Texture.BILINEAR_SAMPLINGMODE, engine, false);
     pp.onApplyObservable.add((effect) => {
       effect.setFloat2("size", pp.width, pp.height);
       effect.setFloat("seed", Math.floor(time * 30) % 997);
       effect.setFloat("lens", lens);
       effect.setFloat("smear", smear);
+      effect.setFloat("fog", fogAmt);
+      effect.setFloat("wet", wetAmt);
+      effect.setFloat("clock", lensClock);
       effect._bindTexture("meter", meters[at].texture);
     });
     makeMeter();
@@ -257,6 +292,8 @@ export function createBodycam(scene, { settings, stampTop = 64, doc = globalThis
       if (!v.bodyCam || !mode || !camera) { if (on || moved || fovSet.size || stamp?.style.display === "block") off(); return; }
       dt = Math.max(0, Math.min(0.1, dt));
       time += dt;
+      const wx = sharedLensWeather.update(dt, { mode, vehicleMps });
+      fogAmt = wx.fog; wetAmt = wx.wet; lensClock = wx.clock;
       if (!pp) makePass();
       rate = metered ? Math.min(1, dt * 3.5) : 1;
       const close = mode === "close";
