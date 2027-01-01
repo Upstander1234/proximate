@@ -674,3 +674,62 @@ Nothing of a police career is in the story yet.
 - Pain from rough moves and bumps that shows in the vital signs (physiology, later).
 - Age that changes normal vital signs and how fast someone worsens (physiology, later).
 - Days of poor eating and drinking that show as dehydration and low sugar (physiology, later).
+
+## AI characters and a living simulation (added Dec 31)
+
+Noted by the owner as the way to make the AI much better over time. Each line is one piece; pick them up slowly, smallest useful piece first. Same rule as everywhere: no physiology changes, and every AI person acts through the same simulation the player uses.
+
+### How AI characters decide (shared brain)
+
+- One shared brain record for every AI person: personality, mood and stress, fatigue, experience, what they know, what they remember and what they want.
+- Every AI person knows only what they can see, hear, measure or be told: sight, sound, medical findings, social cues, surroundings, operations. A responder does not know what the dispatcher knows, and the dispatcher does not know what a witness saw.
+- Competence changes what an AI person notices, understands and chooses first, beyond a random chance to fail. Two EMTs at the same arrest should work differently.
+- AI people make mistakes, ask for help, disagree and change their plan.
+- The model handles conversation, reading vague information and explaining choices. Every action it proposes goes through one checked action layer that tests permission, scope and the current state.
+- Every AI character uses the same world, incident, person and agency systems as the player. No shortcut where an AI crew simply declares a treatment done or a call closed.
+
+### AI EMS crews
+
+- An AI crew works a whole call with no player: dispatch, driving, scene safety, number of patients, first and second assessment, plan, treatment, rechecks, more resources, medical control, a destination, transport, hand over, restock and back in service.
+- An AI crew treats through the same intervention system as the player, so the patient's state decides if it helps.
+- AI crews work from the protocols and their scope, and can ask for a senior hand when a task is outside their scope.
+
+### Dispatch, fire, police and hospitals on their own
+
+- The dispatcher re-reads a call as new information comes in: add units, cancel them, move a unit to a bigger call, ask for mutual aid, and notice a unit that is too far away to help.
+- Dispatchers with different experience: a veteran reads a serious call from a vague description, a trainee underrates it at first.
+- Fire, police and hospitals each have their own goals, limits, people and resources, and act without the player.
+- An emergency department that fills up, gets busy, says what it can and cannot take, and hands over in its own way.
+
+### Civilians and routines
+
+- Civilians with routines: work, shops, dog walks, commuting and sleep, broken by the emergency.
+- Civilians remember responders, recognise a returning crew, and treat them differently from past calls.
+- Bystanders who help, panic, interfere, refuse, film, livestream, comfort, guard access or hide, in visible actions and not only words.
+
+### Talk, radio and voices
+
+- Talk to your dispatcher on the radio in your own words: ask for another unit, an engine or a hospital, or cancel a unit you no longer need.
+- Radio traffic from other units that they make themselves as their call changes.
+- Voices that stay with a character across calls: dispatchers, patients, witnesses, crews, fire, police and hospital staff.
+- Patients whose speech matches their condition: confused, short of breath, intoxicated, anxious, or saying nothing.
+
+### AI running costs and models
+
+- One AI gateway: several providers and models, failover, rate-limit and timeout handling, caching, conversation memory, usage tracking, local models and player-supplied keys.
+- Route each request to a model that fits the task, and keep each character's personality and memory when the model changes, so the model can be swapped without a reset.
+
+### Testing the AI
+
+- A headless simulation lab that runs many calls with no player and records what happened.
+- Node checks for whether AI crews finish calls, spot a changing patient, follow their scope, get stuck, or produce impossible states.
+- The same call compared across personalities and competence levels, so different people behave differently.
+
+### Later (persistent world)
+
+- Responders with careers, training, strengths, weaknesses and employment history.
+- Supervisors who watch staffing, equipment, response times and readiness.
+- Senior officers who supervise trainees, give feedback and flag unsafe practice.
+- Working relationships between agencies: trust, disagreements and communication problems.
+- Community trust that changes with how responders treat people.
+- Traffic that reacts to emergency vehicles, closures, jams and crashes.
