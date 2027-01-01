@@ -10,9 +10,10 @@ export function spokenPart(say) {
   return m ? m[1].trim() : null;
 }
 
-/** Sentence by sentence; someone short of breath also breaks at commas. */
-export function chunks(text, { breathless = false } = {}) {
-  return String(text).split(breathless ? /(?<=[.!?,;])\s+/ : /(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+/** Sentence by sentence; a breathless, slurred, faint or weak voice also breaks at commas. */
+export function chunks(text, { breathless = false, slurred = false, faint = false, weak = false } = {}) {
+  const short = breathless || slurred || faint || weak;
+  return String(text).split(short ? /(?<=[.!?,;])\s+/ : /(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
 }
 
 /** One person, one voice, the same every time the scenario is played. */

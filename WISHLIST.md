@@ -311,7 +311,6 @@ Stations (checked Dec 29):
 - Medical equipment should have functional limitations, battery life, consumables, faults and maintenance requirements. Monitor faults: poor waveform, misplaced leads, motion, skin tone.
 - Treatment should have realistic delays, preparation steps, contraindications and possible complications.
 - Patient movement should account for weight, body mechanics, number of rescuers, available space and obstacles. A move should refuse to count a partner who is busy or elsewhere as a second pair of hands. Includes two and four person lifts and carries, tight spaces, narrow doors, furniture, stairs, elevators, rough ground, snow, sand and mud, spinal precautions, attached equipment, fatigue, choosing the device, and getting patients out of cars, water, heights and damaged buildings.
-- Communication barriers, hearing impairment, language differences and altered mental status should affect assessments and treatment. Includes an interpreter.
 - A patient's medical history, medications, allergies and baseline function should influence the presentation and treatment of an emergency.
 
 ### Game systems
@@ -547,14 +546,12 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### City and time
 
-- Homes and shops that keep hours: dark houses at night, crowded streets at school pickup.
 - Heat waves, cold snaps and storms that change which calls come in on a 3D shift.
 - Road work and double parked cars that force you to park farther away and carry gear.
 
 ### Sound
 
 - Breathing you can hear across the room (wheeze, stridor, gurgling), matched to the case.
-- Voices that sound breathless, slurred, hoarse or faint.
 - Gear sounds: cot wheels and latches, bag zippers, torn packets, the monitor printer, compartment doors.
 - The radio in an earpiece or out loud, so the patient and family can hear it.
 

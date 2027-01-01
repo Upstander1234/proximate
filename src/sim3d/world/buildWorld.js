@@ -21,6 +21,7 @@ import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { dressFoliage } from "../render/foliage.js";
 import { treePieces } from "./trees.js";
 import { DEFAULT_SEASON, seasonLook, seasonOf, sidewalkDress } from "./seasons.js";
+import { placeHoursAt } from "./placesWithHours.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { edPieces } from "./edRoom.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface, STATION_H } from "./interiors.js";
@@ -135,8 +136,9 @@ function distToSegment(x, y, a, b) {
   return Math.hypot(x - a.x - dx * t, y - a.y - dy * t);
 }
 
-export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, preload = 300, parked = false, defer = false, season = DEFAULT_SEASON } = {}) {
+export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, preload = 300, parked = false, defer = false, season = DEFAULT_SEASON, hour = null } = {}) {
   const SEASON = seasonOf(season), LOOK = seasonLook(SEASON);
+  const HOUR = hour == null ? null : ((Number(hour) % 24) + 24) % 24;
   const root = new TransformNode(`world_${map.id}`, scene);
   const nodeById = new Map(map.nodes.map((n) => [n.id, n]));
   const mats = new Map();
@@ -147,6 +149,10 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       m.zOffset = LAYER_SLOPE[key] ?? 0;
       // Window glass seen from the street mirrors the sky more than it shows its own color.
       if (key === "glass") { m.metallic = 0.7; m.roughness = 0.04; }
+      // A room with its light on shows warm glass; a shut shop shows a grey roller shutter.
+      if (key === "glass_lit") { m.emissiveColor = new Color3(0.9, 0.62, 0.28); m.roughness = 0.2; }
+      if (key === "glass_dark") { m.roughness = 0.1; m.metallic = 0.4; }
+      if (key === "shutter") { m.roughness = 0.7; m.metallic = 0.3; }
       // Indoor floor finishes lie millimeters over the ground, one quad too big to interpolate depth
       // that finely: without a pull toward the eye the grass shows through them at a low angle.
       if (key.startsWith("floor_")) { m.zOffset = -2; m.zOffsetUnits = -16; }
@@ -662,8 +668,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // Window sizes and spacing: ./facades.js (the trim there has to match the openings cut here).
 
   /** An outside wall with its doorways and real window openings, each glazed. */
-  function windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open, floorH = FLOOR_H, bayDoorH, slideDoorH }) {
+  function windowedWall(ctx, rec, { axis, fixed, half, gaps, partitions, key, color, top, floors, open, floorH = FLOOR_H, bayDoorH, slideDoorH }) {
     const thick = 0.2;
+    const hours = HOUR == null ? null : placeHoursAt(rec, HOUR);
     for (const [g0, g1] of gaps) wallSeg(ctx, axis, fixed, g0, g1, (g1 - g0 >= 2.9 && (bayDoorH || slideDoorH)) || 2.1, top, key, color, thick); // 2.9 m and up is a vehicle or ambulance door
     const wins = wallWindows(half, gaps, partitions, axis, fixed);
     for (const [a, b] of wallSpans(-half, half, gaps)) {
@@ -677,6 +684,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         for (let f = 0; f < open; f++) {
           wallSeg(see, axis, fixed, w0, w1, y, f * floorH + SILL, key, color, thick);
           pane(ctx, axis, fixed, mid, f * floorH, "pane", PALETTE.glass, 0.02);
+          if (hours && f === 0) {
+            if (hours.kind === "shop" && hours.closed) pane(ctx, axis, fixed, mid, f * floorH, "shutter", "#8A857C", thick + 0.05);
+            else if (hours.kind === "home" && hours.dark) pane(ctx, axis, fixed, mid, f * floorH, "glass_dark", "#141A20", 0.03);
+            else if (hours.lit) pane(ctx, axis, fixed, mid, f * floorH, "glass_lit", "#FFD58A", 0.03);
+          }
           y = f * floorH + HEAD;
         }
         wallSeg(see, axis, fixed, w0, w1, y, top, key, color, thick);
@@ -1137,7 +1149,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const floors = Math.max(1, Math.round((h - 0.6) / floorH));
     const open = layout.stair || layout.walkUp ? floors : 1;
     for (const [axis, fixed, half, gaps] of [["z", X, Z, D.px], ["z", -X, Z, D.mx], ["x", Z, X, D.pz], ["x", -Z, X, D.mz]]) {
-      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH, bayDoorH: layout.bayDoorH, slideDoorH: layout.slideDoorH });
+      windowedWall(ctx, rec, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH, bayDoorH: layout.bayDoorH, slideDoorH: layout.slideDoorH });
     }
     // The roof, for a kit with a pitched one: part of the shell, so it is there at any distance.
     if (st.roof) colored.add(clipToNeighbors(roofPieces(st, X, Z, h), neighborsOf(rec)), pos, rotY);

@@ -258,6 +258,9 @@ export const ALLOW_LIST = [
   "verifyAddressConfirm",       // address read-back, cross street, unit, gate code, landmark and wrong-address cost
   "verifyFirstResponderHandover", // police or fire before EMS: protocol care and handover
   "verifyThirdPartyHistory",    // neighbour, coworker or carer account on scene beside the family's
+  "verifyCommunicationBarriers", // hearing, language and confusion barriers and ways round them
+  "verifyVoiceQuality",         // breathless, slurred, hoarse, faint and weak voices from call state
+  "verifyPlacesWithHours",      // homes and shops keep hours, school pickup crowds
 ];
 
 function parseArgs(argv) {
