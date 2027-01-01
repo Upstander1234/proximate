@@ -3,10 +3,10 @@
 // compression depth and rate, the optional metronome, and the total time the hands were off the
 // chest. The monitor draws it; the call review reads handsOffS as one of its key time rows.
 export const METRONOME_RATE = 110; // [G] clicks a minute: the middle of the 100 to 120 band in call/cprScore.js
-// [G] The partner pushes at a steady target; their presses are not simulated one by one, so the
-// monitor shows what they are working at rather than a measured press.
-export const PARTNER_DEPTH_CM = 5.5;
-export const PARTNER_RATE = METRONOME_RATE;
+// [G] The partner pushes at a steady target until they tire; the wear comes from
+// call/partnerFatigue.js on the call's own compression clock.
+import { PARTNER_DEPTH_CM, PARTNER_RATE } from "../../call/partnerFatigue.js";
+export { PARTNER_DEPTH_CM, PARTNER_RATE };
 /** The mechanical device runs its own steady compressions, shown as the same working target. [G] */
 export const DEVICE_DEPTH_CM = 5.5;
 export const DEVICE_RATE = METRONOME_RATE;
@@ -34,7 +34,7 @@ export function createCprFeedback() {
    * (yours or the partner's). `partner` marks the partner's presses, which have no measured
    * depth; `depthCm` and `rateMin` are the player's last compression measurements.
    */
-  function tick(t, { pads = false, compressing = false, partner = false, device = false, depthCm: d = null, rateMin: r = null } = {}) {
+  function tick(t, { pads = false, compressing = false, partner = false, device = false, depthCm: d = null, rateMin: r = null, partnerDepthCm: pd = null, partnerRateMin: pr = null } = {}) {
     const dt = lastT == null ? 0 : Math.max(0, Math.min(0.5, t - lastT));
     lastT = t;
     padsOn = !!pads;
@@ -45,7 +45,7 @@ export function createCprFeedback() {
         if (device) {
           depthCm = DEVICE_DEPTH_CM; rateMin = DEVICE_RATE; source = "device";
         } else if (partner) {
-          depthCm = PARTNER_DEPTH_CM; rateMin = PARTNER_RATE; source = "partner";
+          depthCm = pd ?? PARTNER_DEPTH_CM; rateMin = pr ?? PARTNER_RATE; source = "partner";
         } else {
           depthCm = d ?? depthCm; rateMin = r ?? rateMin; source = "you";
         }

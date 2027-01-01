@@ -55,7 +55,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
   cad = () => ({}), partnerName = null, rideAlong = () => null, supervisor = () => null,
-  onSceneAt = () => null, handsOffS = () => null, softState = () => ({}),
+  onSceneAt = () => null, handsOffS = () => null, softState = () => ({}), greeting = () => "",
   getGrade = () => null, storage = null }) {
   const runStore = storage ?? runStorage();
   const draftStore = storage ?? chartStorage();
@@ -315,6 +315,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   function openHandoff() {
     report = buildReport();
     entry.value = "";
+    const greetingLine = typeof greeting === "function" ? greeting() : "";
+    if (greetingLine) { speak?.(greetingLine); transport.sayAtBay?.(now(), [greetingLine]); }
     show("handoff", `Handing over at ${transport.hospital?.name ?? "the hospital"}`, "", "Give the report", giveReport);
   }
   /** The hospital refused the patient (hospital/accept.js): say why and where they can go instead. */

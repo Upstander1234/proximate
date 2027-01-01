@@ -270,7 +270,6 @@ Rough names only; check the code before building, since some have shipped.
 - Technical rescue incidents involving ropes, confined spaces, heights, machinery and unstable structures. Also water rescue, hazards, fire standby and mass casualty. Kinds: high and low angle, trench, collapse, machinery, elevator, escalator, tower, crane, mine, tunnel, cave, ice, flood, swiftwater, boat, shore, cliff, mountain and wilderness search with dogs. Gear: tripod, winches, rope and haul systems, harnesses, baskets, gas monitors, listening devices and search cameras, air supply, shoring and struts, lifting bags.
 
 ### People and AI
-- NPCs other than the caller remember previous interactions with the player too (partners, ED staff, patients seen again, neighbors).
 - NPCs should have individual schedules, jobs, homes, relationships and daily routines. Also personalities, first-aid knowledge, risk tolerance, trust in each service and responder, and recognizing familiar responders.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.
@@ -299,7 +298,6 @@ Stations (checked Dec 29):
 
 - Play a desk call in 3D: the dispatcher's crews are all AI, and a 3D call makes its own incident (paged and worked over the radio there). `crews.claim` is the hook; nothing connects the desk to the 3D scene yet.
 - Hear it: voiced callers and radio, and talking to the caller instead of typing.
-- AI crews assess and transport but do not treat.
 - The workstation on a phone or iPad, and a pass on a real graphics card and speakers.
 
 ### Emergency response systems
@@ -532,7 +530,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### Partners and other crews
 
-- A partner who tires on compressions and asks to swap at the two minute mark.
 - A spoken count before every lift and move, and a partner who waits for it.
 - Fire crews who hold the head, lift, carry gear, force doors or take over compressions.
 - Police or fire who got there first may have started CPR or given naloxone, and hand over what they did.

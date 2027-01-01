@@ -18,6 +18,7 @@ import { NO_TQ_LIMB_LINE } from "../orderTargets.js";
 import { startHold, isRepeatArrival } from "../traceRules.js";
 import { limitedItemsActive, crewGateCtx, resolveOrderTarget } from "./crewTask.js";
 import { MONITOR_DEVICES } from "./crewAutonomy.js";
+import { isTreatmentTask } from "./aiCrew.js";
 
 // The order an arriving unit that takes command gives the player: the first one in scope that the
 // patient needs and that has not been done, else the first in scope not yet done, else "bag them".
@@ -68,7 +69,10 @@ export function unitArrivalsTick(n, physioFn, { crewFn }) {
       // line goes on a limb derived from what is observable; with no
       // observed bleeding limb the task is skipped, no hand occupied.
       const tg=t&&hand&&!why?resolveOrderTarget(n,t,null,null):null;
-      if(hand&&why){n.log=[...n.log,{t:n.t,kind:"warn",text:`${hand.name.toUpperCase()}: "${why}"`}];}
+      if(hand&&isTreatmentTask(t)){
+        // AI crews assess and transport only; a treatment order is handed back to dispatch.
+        n.log=[...n.log,{t:n.t,kind:"warn",text:`${hand.name.toUpperCase()}: "We can assess and transport, but not ${t.name.toLowerCase()}. Dispatch, send the treating unit."`}];}
+      else if(hand&&why){n.log=[...n.log,{t:n.t,kind:"warn",text:`${hand.name.toUpperCase()}: "${why}"`}];}
       else if(hand&&tg&&!tg.limb){
         if(t.tqAttempt&&!n.tqNoLimbSaid){n.tqNoLimbSaid=1;n.log=[...n.log,{t:n.t,kind:"warn",text:`${hand.name.toUpperCase()}: "${NO_TQ_LIMB_LINE}"`}];}}
       else if(hand&&t.monitor&&!MONITOR_DEVICES.some(d=>n.devices?.[d])){

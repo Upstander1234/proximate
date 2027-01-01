@@ -238,6 +238,10 @@ export const ALLOW_LIST = [
   "verifyMechanicalCpr",               // mechanical CPR setup steps, pause counting and steady compressions
   "verifyPatientReassurance",          // scared patient asks and reacts to the player's answer
   "verifyLooseKit",                    // loose kit slides and lifts; strapped kit stays put
+  // W314, W151, W138: partner fatigue on compressions, AI crew assess/transport guard, NPC memory.
+  "verifyPartnerFatigue",              // partner tires on compressions, asks to swap at two minutes (W314)
+  "verifyAiCrewGuard",                 // AI crews assess and transport only, treatment verbs refused (W151)
+  "verifyNpcMemory",                   // partner, ED staff, patient and neighbor memory saved with the run (W138)
 ];
 
 function parseArgs(argv) {

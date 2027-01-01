@@ -25,6 +25,7 @@ import { fireAt } from "../../incident/domains/fires.js";
 import { isPoliceOnly } from "../police/patrolTypes.js";
 import { responseModeOf } from "../core/response.js";
 import { welfareText } from "../core/timers.js";
+import { AI_CREW_STEPS, guardAiCrewAction } from "../../call/aiCrew.js";
 
 const ACK_S = [4, 10], TURNOUT_S = [20, 50], REPLY_S = [3, 6], ON_SCENE_S = [2, 4];
 const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
@@ -138,12 +139,14 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   }
 
   function assess(c) {
+    guardAiCrewAction("assess");
     report(c);
     backup(c);
     then(c, between(SCENE_S), "decide");
   }
 
   function report(c) {
+    guardAiCrewAction("report");
     const rt = callOf(c.incident).patient;
     if (!rt) return;
     c.found = findingsOf(rt, dispatch.unit(c.id));
@@ -153,13 +156,14 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
 
   /** What an ambulance crew asks for once they have seen the patient. */
   function backup(c) {
+    guardAiCrewAction("request");
     const others = onCall(c.incident), view = dispatch.unit(c.id);
     if (c.found?.critical && view.level !== "ALS" && !others.some((u) => u.kind === "ambALS")) own(c, () => c.radio.request("als", "the patient is critical"));
     if (c.found?.arrest && !others.some((u) => u.kind === "engine" || u.kind === "truck")) own(c, () => c.radio.request("engine", "cardiac arrest, we need hands"));
   }
 
   /** Engines, police and the supervisor: hold the scene, and call for what is missing. */
-  function support(c) { then(c, between(CONTACT_S), "hold"); }
+  function support(c) { guardAiCrewAction("wait"); then(c, between(CONTACT_S), "hold"); }
 
   function hold(c) {
     const view = dispatch.unit(c.id), call = inc(c.incident);
@@ -234,6 +238,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   }
 
   function transport(c, hospital) {
+    guardAiCrewAction("transport");
     const x = callOf(c.incident);
     x.taken = true;
     c.hospital = hospital; c.stage = "transporting";
@@ -394,9 +399,13 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     return true;
   }
 
+  // Every AI crew step is checked against the guard; a treatment verb added to this list throws.
+  for (const step of AI_CREW_STEPS) guardAiCrewAction(step);
+
   // ---- What is due ----
   /** At the hospital door: the patient, as the crew last found them, and who is handing over. */
   function handoff(c) {
+    guardAiCrewAction("handoff");
     if (c.stage !== "atHospital") return;
     const roles = rolesOf(dispatch.unit(c.id));
     own(c, () => c.radio.handoff(c.hospital, handoffText({ place: place(c.hospital), found: c.found, roles })));
