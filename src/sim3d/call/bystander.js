@@ -46,6 +46,10 @@ export function createBystander({ patient, shade, you, pronouns, note, moved }) 
       ];
     },
     get over() { return state.over; },
+    get calledAt() { return state.calledAt; },
+    get arrivedAt() { return state.arrivedAt; },
+    get dragActive() { return !!state.drag && state.drag.done < 1; },
+    get dragEffort() { return state.drag && state.drag.done < 1 ? 0.65 + 0.35 * Math.abs(Math.sin((state.now - state.drag.t0) * 4)) : 0; },
     get outcome() { return { movedToShade: state.shaded, hesitated: state.calledAt != null && state.calledAt - state.start >= HESITATED_S }; },
   };
 }

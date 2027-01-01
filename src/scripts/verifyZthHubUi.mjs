@@ -16,7 +16,7 @@ for (const noise of [/residents/, /businesses open/, /^Week /, /Life satisfactio
   ok(!labels.some((l) => noise.test(l)), `noise chip ${noise}`);
 }
 // A new phone has nothing for the home grid, so the screen has to say where apps come from.
-const gridFor = (apps) => installedApps({ life: { digital: { apps } } }).filter((a) => !["phone", "messages", "settings", "store", "camera"].includes(a.id));
+const gridFor = (apps) => installedApps({ life: { digital: { apps } } }).filter((a) => !["phone", "messages", "settings", "store", "camera", "notes"].includes(a.id));
 ok(gridFor([]).length === 0 && gridFor([{ id: "bank" }]).length === 1, "home grid empty only before a download");
 ok(/gridApps\.length === 0 && <div[^\n]*App Store/.test(readFileSync(new URL("../campaign/PhoneUI.jsx", import.meta.url), "utf8")), "empty home grid points at the App Store");
 console.log(`${pass} passed, ${fail} failed`);

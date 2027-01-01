@@ -79,6 +79,8 @@ const STARTING_CONTACTS = [
   { id: "cousin", name: "Nina", relationship: "family", closeness: 48 }, // no anchor
   { id: "friend", name: "Jules", relationship: "friend", closeness: 52 }, // no anchor
   { id: "boss", name: "Supervisor", relationship: "coworker", closeness: 38 }, // no anchor
+  { id: "partner", name: "Riley", relationship: "coworker", closeness: 45 }, // no anchor
+  { id: "dispatch", name: "County Dispatch", relationship: "coworker", closeness: 30 }, // no anchor
 ];
 
 const emptyPhone = (day = INITIAL_DAY) => ({
@@ -100,10 +102,13 @@ export function phoneOf(g) {
   const day = dayOf(g);
   const saved = g?.life?.phone;
   const base = emptyPhone(day);
+  const savedContacts = (saved?.contacts || base.contacts).map((contact) => ({ ...contact }));
+  const contacts = [...savedContacts,
+    ...base.contacts.filter((contact) => !savedContacts.some((own) => own.id === contact.id)).map((contact) => ({ ...contact }))];
   return {
     ...base,
     ...(saved || {}),
-    contacts: (saved?.contacts || base.contacts).map((contact) => ({ ...contact })),
+    contacts,
     inbox: (saved?.inbox || []).map((message) => ({
       ...message,
       options: (message.options || []).map((option) => ({ ...option })),

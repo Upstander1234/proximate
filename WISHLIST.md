@@ -120,7 +120,6 @@ in this order:
 
 ### Story mode (Zero-To-Hero) in 3D
 - Next in opening order: the diner collapse, the flyer and the first aid course as fully staged scenes.
-- The heat stroke collapse: PATROL is only announced in text, nobody walks up; the drag moves the body without animating your hands or the patient.
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
 - Room realism, still to do: dress `campus_quad`, `hospital_bay`, `volunteer_rescue`, `station_dusk`, `patrol_station`, `crosswind`, `community_college`, `bikeshop` and `dispatch` with CC0 Poly Haven props (`polyhaven()` in `tools/blender/story_common.py`); model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
@@ -139,7 +138,6 @@ in this order:
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes are still in the log lines of the physiology engine (src/physio, src/physiology.js) and in src/data/procedures.js.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
-- Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.

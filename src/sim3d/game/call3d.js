@@ -236,7 +236,10 @@ import { basePose, reach, LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { createBayMove } from "../call/bayMove.js";
 import { crewAtBed } from "../call/edBay.js";
-import { createBystander } from "../call/bystander.js";
+import { createBystander, PATROL_ETA_S } from "../call/bystander.js";
+import { patrolPlan, patrolOfficerState, patrolPlace, patrolOfficerPose } from "../call/patrolWalkUp.js";
+import { dragHandSites } from "../call/dragPose.js";
+import { bodySites } from "../people/handsOn.js";
 import { createBystanderJobs, JOBS, JOB_IDS } from "../call/bystanderJobs.js";
 import { createSceneWork, crowdResponse, CROWD_RADIUS_M } from "../call/sceneWork.js";
 import { accessPlan, createAccessState, accessReviewLine, SIT_UP_DEG } from "../call/sceneAccess.js";
@@ -2920,6 +2923,40 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     patient: scenePeople.patient, shade: scenePeople.shade, you: () => foot.position, pronouns: pr, note: (text) => sceneUi.note(text), moved: () => patientRt.moveToShade(),
   }) : null;
   if (bystanding) menu.addProvider((ctx) => bystanding.entries(ctx.self, !!ctx.mesh && isUnder(ctx.mesh, scenePeople.patient.root) && ctx.distance <= sceneUi.reach));
+  // The two real PATROL volunteers who walk up and kneel on the heat stroke collapse.
+  const patrolOfficers = [];
+  let dragHolding = false;
+  if (BYSTANDER && scenePeople.patient) {
+    const pp = scenePeople.patient.root.getAbsolutePosition();
+    const from = scenePeople.shade ? { x: pp.x - scenePeople.shade.x, z: pp.z - scenePeople.shade.z } : { x: 1, z: 0 };
+    const plans = patrolPlan({ patient: { x: pp.x, z: pp.z }, from });
+    const patrolRng = mulberry32(SEED + 707);
+    const groundY = scenePeople.floorY ?? pp.y;
+    for (const plan of plans) {
+      const person = await spawnPerson(scene, { ...randomLook(patrolRng), build: plan.index ? "b" : "a", hairStyle: plan.index ? "Hair_Pony" : "Hair_Short",
+        top: "#2E6B63", bottom: "#26343E", shoes: "#1C1C20" }, { name: `patrol${plan.index}` });
+      person.root.rotationQuaternion = null;
+      person.root.position.set(plan.start.x, groundY, plan.start.z);
+      person.root.rotation.y = plan.yaw;
+      person.root.setEnabled(false);
+      patrolOfficers.push({ person, plan });
+    }
+    scenePeople.patrol = patrolOfficers;
+  }
+  function updatePatrolOfficers(dt) {
+    if (!patrolOfficers.length) return;
+    const calledAt = bystanding?.calledAt ?? null;
+    for (const { person, plan } of patrolOfficers) {
+      const state = patrolOfficerState(clock.simTime, calledAt, { eta: PATROL_ETA_S, approachS: plan.approachS });
+      if (!state.visible) { person.root.setEnabled(false); continue; }
+      const place = patrolPlace(plan, state);
+      person.root.setEnabled(true);
+      person.root.position.x = place.x; person.root.position.z = place.z;
+      person.root.position.y = scenePeople.groundAt?.(place.x, place.z, person.root.position.y) ?? person.root.position.y;
+      person.root.rotation.y = place.yaw;
+      person.drive(patrolOfficerPose(clock.simTime, state, plan), 1 - Math.exp(-(state.phase === "walking" ? 18 : 10) * dt));
+    }
+  }
   // Talking: a typed line to the patient or to whoever is with them, from across the room at most.
   const HEARING_M = 4; // [G] an ordinary indoor conversation
   // How a line to the patient or family is said (W072), shared by the talk box and the microphone.
@@ -4653,7 +4690,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         sceneUi?.note(`The ${bystanderLabel} ${jobNow.movement}.`);
         if (jobNow.phase === "working" && jobNow.line) sceneUi?.note(`${bystanderLabel.toUpperCase()}: "${jobNow.line}"`);
       }
-      scenePeople.body?.update(patientRt.pres, n / 60, { rt: patientRt, foot, mover, sceneUi });
+      scenePeople.body?.update(patientRt.pres, n / 60, { rt: patientRt, foot, mover, sceneUi,
+        drag: bystanding?.dragActive ? { active: true, effort: bystanding.dragEffort ?? 1 } : null });
       // The truck parked outside, or somebody walking up to the patient however they got there.
       const pt = scenePeople.patient?.root.getAbsolutePosition();
       if (call.state.arrivedAt != null || (pt && foot.active && Math.hypot(foot.position.x - pt.x, foot.position.z - pt.z) < 8)) patientRt.arrive();
@@ -4714,8 +4752,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
       if (bystanding) {
         bystanding.update(clock.simTime);
+        if (scenePeople.handsOn && scenePeople.patient) {
+          if (bystanding.dragActive) {
+            const w = dragHandSites(bodySites(scenePeople.patient), { t: clock.simTime, effort: bystanding.dragEffort ?? 1 });
+            scenePeople.handsOn.hold({ L: new Vector3(w.L.x, w.L.y, w.L.z), R: new Vector3(w.R.x, w.R.y, w.R.z), pose: w.pose, poseL: w.poseL, grip: w.grip });
+            dragHolding = true;
+          } else if (dragHolding) { scenePeople.handsOn.hold(null); dragHolding = false; }
+        }
         if (bystanding.over && !callOver && onLeave && !devBridge) { callOver = true; onLeave({ ...callResult(), bystander: bystanding.outcome }); }
       }
+      updatePatrolOfficers(n / 60);
       if (patrol) {
         patrol.update(clock.simTime, patrolHooks);
         if (patrol.state.phase === "over" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }

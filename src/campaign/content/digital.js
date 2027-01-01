@@ -52,6 +52,7 @@ export const APP_CATALOG = {
   bank: { name: "Bank", storage: 120 }, // no anchor: game estimate.
   news: { name: "News", storage: 80 }, // no anchor: game estimate.
   fitness: { name: "Fitness", storage: 200 }, // no anchor: game estimate.
+  notes: { name: "Notes", storage: 0 }, // preinstalled notes app.
 };
 
 const HARDWARE = {

@@ -3,7 +3,7 @@
 
 import { APP_CATALOG } from "./content/digital.js";
 
-const PREINSTALLED_IDS = new Set(["phone", "messages", "settings", "camera", "store"]);
+const PREINSTALLED_IDS = new Set(["phone", "messages", "settings", "camera", "store", "notes"]);
 
 export const PHONE_APPS = [
   // Preinstalled apps
@@ -12,6 +12,7 @@ export const PHONE_APPS = [
   { id: "settings", name: "Settings", color: "#8a8a8a", preinstalled: true, storage: 0, screen: "settings" },
   { id: "camera", name: "Camera", color: "#aa44cc", preinstalled: true, storage: 0, screen: "camera" },
   { id: "store", name: "App Store", color: "#007aff", preinstalled: true, storage: 0, screen: "store" },
+  { id: "notes", name: "Notes", color: "#e0a23c", preinstalled: true, storage: 0, screen: "notes" },
 
   // Downloadable apps (name and storage from APP_CATALOG)
   { id: "dating", color: "#e84a8a", preinstalled: false, screen: "dating" },
