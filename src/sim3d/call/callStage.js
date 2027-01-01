@@ -9,14 +9,8 @@ import { attachPatientLook } from "../people/patientLook.js";
 import { createPeopleAnim } from "../people/peopleAnim.js";
 import { createHandsOn } from "../people/handsOn.js";
 import { savedLook, DEFAULT_LOOK } from "../ui/customize.js";
-import { hipHeightFor } from "../people/childBody.js";
-import { sitRootY } from "../people/sitLean.js";
+import { SEAT_IN, lyingUp, sittingUp, baseStatureShift } from "../world/bodyPlacement.js";
 
-const BODY_HALF = 0.09;     // [A] half the depth of a supine trunk
-// Hip joint above the feet of a standing rig: 0.90 m for build a (1.75 m), 0.849 for b (1.65 m).
-const HIP = { a: 0.9, b: 0.849 };
-// [A] the hips sit about 10 cm in front of the middle of a sofa or armchair seat, on its cushion.
-const SEAT_IN = 0.1;
 export const ANIM_POSTURE = { sofaSit: "bedSit", chairSit: "bedSit", sofaLie: "bed" };
 
 /** Height of the top surface of a piece of furniture under a point. */
@@ -36,10 +30,9 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   const { posture } = sc.staging;
   const female = sc.sex === "female", build = female ? "b" : "a";
   const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient", age: sc.age });
-  const child = pt.child, profile = pt.profile, bodyHalf = profile?.bodyHalf ?? child?.bodyHalf ?? BODY_HALF, hip = hipHeightFor(HIP[build], profile);
-  const heightScale = profile?.heightScale ?? 1, baseStature = female ? 1.65 : 1.75;
+  const profile = pt.profile ?? pt.child ?? null, baseStature = female ? 1.65 : 1.75;
   // A smaller body keeps its middle where the adult's was, so the feet move toward the head.
-  const shift = (baseStature - baseStature * heightScale) / 2;
+  const shift = baseStatureShift(baseStature, profile);
   const look = attachPatientLook(pt); // while the head is still square to the body
   pt.root.rotationQuaternion = null;
   // With the quaternion cleared the model faces local -z at yaw 0.
@@ -50,18 +43,18 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
     // Face up, head toward local +z: along the bathroom's long side, feet toward the door wall.
     // A smaller body keeps its middle where the adult's was, so the feet move toward the head.
     pt.setPose("stand");
-    put(house.toW(bx - 0.75, bz + 0.35 + shift), FLOOR + bodyHalf, Math.PI / 2, house.rotY);
+    put(house.toW(bx - 0.75, bz + 0.35 + shift), lyingUp(FLOOR, profile), Math.PI / 2, house.rotY);
   } else if (posture === "bed" || posture === "bedProp" || posture === "bedLegUp" || posture === "bedLeft" || posture === "bedRight") {
     // The bed's long side runs along x with its head to the -x wall.
     pt.setPose("stand");
     const z = -Z + 1.2, top = surfaceAt(scene, furniture, "bedSingle", house.toW(-X + 1.1, z));
-    put(house.toW(-X + 1.98 + shift, z), top + bodyHalf, Math.PI / 2, house.rotY - Math.PI / 2);
+    put(house.toW(-X + 1.98 + shift, z), lyingUp(top, profile), Math.PI / 2, house.rotY - Math.PI / 2);
     kneelOff = 0.8;
   } else if (posture === "sofaLie") {
     // Lying along the sofa seat, head at its -x arm, feet at the other end (the sofa faces +z).
     pt.setPose("stand");
     const z = SOFA.z + SEAT_IN, top = surfaceAt(scene, furniture, "loungeSofa", house.toW(SOFA.x, z));
-    put(house.toW(SOFA.x + SOFA.half - 0.15 + shift, z), top + bodyHalf, Math.PI / 2, house.rotY - Math.PI / 2);
+    put(house.toW(SOFA.x + SOFA.half - 0.15 + shift, z), lyingUp(top, profile), Math.PI / 2, house.rotY - Math.PI / 2);
   } else {
     // Sitting: on the near edge of the bed, on the sofa or the armchair (both face +z), or on the
     // floor with their back to the front of the sofa. `at` is where the hips are.
@@ -73,7 +66,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
     const at = seat ? seat[0] : house.toW(X - 5.55, -Z + 1.2);
     seatTop = seat ? surfaceAt(scene, furniture, seat[1], seat[2] ?? seat[0]) : FLOOR;
     pt.setPose(seat ? "sit" : "floorSit");
-    put(at, seat ? sitRootY(seatTop, hip) : seatTop + bodyHalf - hip, 0, faceFront);
+    put(at, sittingUp(seatTop, build, profile), 0, faceFront);
     if (!seat) seatTop = null;
     facing = new Vector3(Math.sin(house.rotY), 0, Math.cos(house.rotY));
   }

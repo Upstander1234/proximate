@@ -3,7 +3,7 @@
 // here is the game. It knows what the scenario's dispatch lines said and what comes over the air,
 // nothing else. No Babylon and no DOM; ./radioPanel.js draws it.
 //
-// createCallRadio({ map, incident, scen, scenario, address, state, startHour, police, backup, medcon, onLine }) ->
+// createCallRadio({ map, incident, scen, scenario, address, state, scene, startHour, police, backup, medcon, onLine }) ->
 // null when the map has no such unit, else
 // { options(), send(id), say(text), step(t), log(), incidentId, dispose() }
 //   state()   -> { call: "available"|"enroute"|"onScene", transport: the transport's phase }
@@ -11,29 +11,25 @@
 //   backup    { ambulance, engine } from ../../sim3d/call/backup.js, or none
 //   medcon    medical control (../../sim3d/call/medicalControl.js), or null. While it is on the
 //             line, what is sent and said goes to the physician and not to dispatch.
+//   scene     optional () => the held scene evidence for radio claims (sim3d/call/radioScene.js)
 //   onLine    hears every line dispatch puts on the air, to speak and show it
 import { createDispatch } from "../core/index.js";
 import { attachCrews } from "./index.js";
-import { parseRadioReport } from "../../sim3d/call/radioReport.js";
+import { readRadioClaims } from "./claimCheck.js";
 import { clockHM } from "../../sim3d/call/callClock.js";
 import { callerNotePlan } from "../../sim3d/call/callNotes.js";
 
 const REPLY_S = [2, 4], COPY_NAG_S = 45, STATUS_CHECK_S = 480; // [G]
 
-/** The reported fields a crew's own words carry, on the hospital patch's vocabulary. */
-export function reportedIn(text) {
-  const { tags, age, sex } = parseRadioReport(text);
-  const info = {};
-  if (tags.has("unresponsive")) info.conscious = "no";
-  else if (/\b(awake|alert|conscious|talking)\b/i.test(text)) info.conscious = "yes";
-  if (tags.has("apneic")) info.breathing = /\bnot breathing|apnei?c|no respirations/i.test(text) ? "none" : "abnormal";
-  else if (/\bbreathing (normally|fine|adequately)\b/i.test(text)) info.breathing = "normal";
-  if (age != null) info.age = age;
-  if (sex) info.sex = sex;
-  return info;
+/**
+ * The reported fields a crew's own words carry: a claim counts when it names the thing it is about
+ * and the scene state supports it (claimCheck.js, through the W073 fact guard). No keyword tags.
+ */
+export function reportedIn(text, scene = null) {
+  return readRadioClaims(text, scene);
 }
 
-export function createCallRadio({ map, incident, scen, scenario, address, state, startHour = 14, police = null, backup = {}, medcon = null, unit = "medic1", rng = Math.random, onLine = () => {} }) {
+export function createCallRadio({ map, incident, scen, scenario, address, state, scene = null, startHour = 14, police = null, backup = {}, medcon = null, unit = "medic1", rng = Math.random, onLine = () => {} }) {
   const dispatch = createDispatch({ map, incident });
   if (!dispatch.unit(unit)) return null;
   // The other units are the desk's business; on a call only this crew is on the air.
@@ -150,7 +146,7 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     if (/\bon.?scene\b/.test(q) && q.length < 40 && has("onscene")) return send("onscene");
     if (/^(copy|responding|en ?route|show us)\b/.test(q) && q.length < 40) return has("copy") ? send("copy") : (me.copy(words), true);
     if (/\b(clear|available)\b/.test(q) && q.length < 40 && has("clear")) return send("clear");
-    me.report(words, reportedIn(words));
+    me.report(words, reportedIn(words, scene?.() ?? null));
     answer("copy your report.");
     return true;
   }

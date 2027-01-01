@@ -9,19 +9,12 @@
 // (src/sim3d/call/scenario3d.js), and the same two words already drive the body's own joints
 // through peopleAnim.js. All this does is put the root where those joints belong.
 //
-// The arithmetic is callStage.js's, deliberately: it is the same body on the same rig, and two
-// files disagreeing about how high a hip sits is how a patient ends up kneeling through a sofa.
+// The arithmetic lives in bodyPlacement.js, shared with the generic call house (callStage.js), so
+// the two cannot drift apart about how high a hip sits or where a lying body is centered.
 
-import { bodyMetrics, hipHeightFor, statureFor } from "../people/childBody.js";
+import { BODY_HALF, HIP, SEAT_IN, EDGE_IN, STATURE, bodyRootAt, placePosture } from "./bodyPlacement.js";
 
-/** [A] Half the depth of a trunk lying on its back. callStage.js's own figure. */
-export const BODY_HALF = 0.09;
-/** Hip joint above the feet of a standing rig: build a is 1.75 m tall, build b 1.65 m. */
-export const HIP = { a: 0.9, b: 0.849 };
-/** [A] The hips sit about 10 cm in front of the middle of a seat, on its cushion. */
-export const SEAT_IN = 0.1;
-/** [A] Sitting on an edge, the hips are about 15 cm in from it. */
-export const EDGE_IN = 0.15;
+export { BODY_HALF, HIP, SEAT_IN, EDGE_IN, STATURE };
 
 /**
  * The pieces a body can be on, by the plan's own id.
@@ -55,18 +48,7 @@ export const POSTURE_PIECE = {
 export const LYING = new Set(["supine", "bed", "sofaLie", "bedProp", "bedLegUp", "bedLeft", "bedRight"]);
 /** The postures that sit on the edge of something rather than back in it. */
 const ON_EDGE = new Set(["bedSit"]);
-/**
- * Where someone sitting on the floor is turned. They have their back to the nearest thing to lean
- * on, and in every room of this flat that puts the room itself in front of them, which is local +z.
- */
-const FLOOR_SIT_YAW = 180;
-
-/** Standing height of each rig, which is how long it is lying down. */
-export const STATURE = { a: 1.75, b: 1.65 };
-
 const rad = (deg) => (deg * Math.PI) / 180;
-/** Where a body at yaw `t` is facing. The rig faces local -z at yaw 0. */
-const facing = (t) => ({ x: -Math.sin(t), z: -Math.cos(t) });
 
 /**
  * Where a patient staged as `{ room, posture }` lies or sits in this flat.
@@ -81,7 +63,6 @@ const facing = (t) => ({ x: -Math.sin(t), z: -Math.cos(t) });
 export function walkUpPosture(plan, { room, posture, seat }, build = "a", profile = null) {
   const anchor = plan.rooms?.[room];
   if (!anchor) throw new Error(`walkUpPosture: no room "${room}" in this plan`);
-  const hip = hipHeightFor(HIP[build] ?? HIP.a, profile), bh = bodyMetrics(profile).bodyHalf;
   const lying = LYING.has(posture);
   // A call that names a hard chair says so with `seat`; a chair is otherwise the armchair.
   const pieceId = (posture === "chairSit" && seat) || (POSTURE_PIECE[posture] ?? null);
@@ -90,33 +71,17 @@ export function walkUpPosture(plan, { room, posture, seat }, build = "a", profil
   if (!pieceId) {
     // On the floor: flat on their back, or sitting on it with their legs out in front.
     // supine keeps the yaw the bathroom was laid out for, head toward +z along the long side.
-    const yaw = lying ? anchor.lieYaw ?? Math.PI / 2 : rad(FLOOR_SIT_YAW);
-    return { ...base, x: anchor.x, z: anchor.z, yaw,
-      up: lying ? bh : bh - hip };
+    const placed = placePosture({ anchor, lying, onFloor: true, build, profile });
+    return { ...base, ...placed };
   }
 
   const q = plan.props?.find((p) => p.id === pieceId);
   if (!q) throw new Error(`walkUpPosture: no piece "${pieceId}" in this plan`);
   if (q.room !== room) throw new Error(`walkUpPosture: ${pieceId} is in ${q.room}, not ${room}`);
   const surface = SURFACES[pieceId].seat * q.h;
-
-  if (lying) {
-    // Along the piece's own length, head at its low end. The yaw that puts the head toward -x is
-    // -90 and toward -z is 180, both measured the way SURFACES does.
-    const alongX = q.w >= q.d;
-    return { ...base, x: q.x, z: q.z, yaw: alongX ? -Math.PI / 2 : Math.PI,
-      up: surface + bh };
-  }
-
-  // Sitting: the hips in front of the middle of the seat, or in from its near edge.
-  const yaw = rad(SURFACES[pieceId].yaw), f = facing(yaw);
-  // Back in a seat the hips are just in front of its middle; on an edge they are in from that
-  // edge, which is half the piece measured along whichever way the body is facing.
-  const out = ON_EDGE.has(posture)
-    ? (Math.abs(f.x) > Math.abs(f.z) ? q.w / 2 : q.d / 2) - EDGE_IN
-    : SEAT_IN;
-  return { ...base, x: q.x + f.x * out, z: q.z + f.z * out, yaw,
-    up: surface + bh - hip };
+  const placed = placePosture({ anchor: { yaw: rad(SURFACES[pieceId].yaw), onEdge: ON_EDGE.has(posture) },
+    piece: q, surfaceTop: surface, build, profile, lying, onFloor: false });
+  return { ...base, ...placed };
 }
 
 /**
@@ -128,8 +93,5 @@ export function walkUpPosture(plan, { room, posture, seat }, build = "a", profil
  * furniture, and for the renderer, the head of a body lying down points to (sin, cos).
  */
 export function bodyRoot({ local, yaw, lying, onFloor }, build = "a", profile = null) {
-  if (!lying) return { x: local.x, z: local.z, yaw };
-  const turn = onFloor ? Math.PI / 2 - yaw : yaw;
-  const back = statureFor(STATURE[build] ?? STATURE.a, profile) / 2;
-  return { x: local.x - Math.sin(turn) * back, z: local.z - Math.cos(turn) * back, yaw: turn };
+  return bodyRootAt({ local, yaw, lying, onFloor }, build, profile);
 }
