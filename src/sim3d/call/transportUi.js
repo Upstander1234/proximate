@@ -24,6 +24,8 @@ import { clockHM, clockMinutes } from "./callClock.js";
 import { blankFields, cadLines, firstContact, reviewFields, withFields } from "./reportFields.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { rideAlongNote } from "./rideAlongChoice.js";
+import { saveDraft, dropDraft, loadDrafts, draftNotice, makeChartDraft, newDraftId, chartStorage } from "./unfinishedChart.js";
+import { openChartDraftEditor } from "./chartDraftEditor.js";
 
 // How long the replay holds each moment.
 const REPLAY_STEP_MS = 1800;
@@ -56,6 +58,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   onSceneAt = () => null, handsOffS = () => null, softState = () => ({}),
   getGrade = () => null, storage = null }) {
   const runStore = storage ?? runStorage();
+  const draftStore = storage ?? chartStorage();
   ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
@@ -82,6 +85,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   entry.style.cssText = `display:none;width:100%;margin:0 0 10px;padding:10px 12px;font:15px/1.55 ${FONT.body};resize:vertical`;
   // Releases are let through, so a key held when the field took the focus still comes up.
   entry.addEventListener("keydown", (e) => e.stopPropagation());
+  entry.addEventListener("input", () => syncChartDraft());
   // The provider impression, from the same candidate list the 2D game offers for this call.
   const pick = document.createElement("select");
   pick.dataset.transportImpression = "";
@@ -115,6 +119,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   shut.style.cssText = "display:none;width:auto;min-width:100px;margin-left:10px";
   shut.onclick = () => {
     if (listening) { try { rec?.stop(); } catch { /* already stopped */ } }
+    if (screen === "chart") { syncChartDraft(); finish(); return; }
     hide();
   };
   // The review's own controls: which way to look back over the call, and the replay's transport.
@@ -175,6 +180,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   let rec = null, listening = false;
   let judged = null, impression = null;   // the scenario's judgement, once the debrief has shown it
   let chart = null, chartReview = null;   // the patient care report and the audit of it
+  let chartDraft = null, chartForm = null; // the saved unfinished chart and its open form
   let fields = blankFields();             // its times, crew and signatures (call/reportFields.js)
   let reviewStyle = settings?.get?.().callReview ?? "debrief";
   let review = null;            // what the review screens draw from, fixed when the call ends
@@ -205,7 +211,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     talk.style.display = which === "radio" && speechRecognizer() ? "inline-block" : "none";
     entry.rows = which === "bay" ? 3 : 8;
     entry.setAttribute("aria-label", which === "bay" ? "Your answer" : "Your report");
-    shut.style.display = which === "radio" || which === "refusal" || which === "death" ? "inline-block" : "none";
+    shut.style.display = which === "radio" || which === "refusal" || which === "death" || which === "chart" ? "inline-block" : "none";
+    shut.textContent = which === "chart" ? "Leave it open" : "Close";
     act.disabled = false;
     act.textContent = label;
     act.onclick = onPress;
@@ -603,27 +610,58 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
    * works and how a crew learns to write notes during the call.
    */
   function openChart() {
-    entry.value = "";
-    fields = blankFields();
     const transported = !disposition && !!transport.report;
+    const rec = recordForReport({ refusal: events.find((e) => e.kind === "refusal") ?? null, disposition });
+    const title = patient.title ?? patient.name ?? patient.scen ?? "the call";
+    chartDraft = makeChartDraft({ id: newDraftId(), savedAt: Date.now(), scen: patient.scen ?? "", title,
+      narrative: "", fields: blankFields(), record: rec, cad: cad() ?? {}, startHour, transported,
+      truth: { contact: firstContact(events), partner: partnerName ?? null, transported, startHour } });
+    saveDraft(draftStore, chartDraft);
+    fields = { ...blankFields(), ...chartDraft.fields };
+    entry.value = chartDraft.narrative;
+    const others = loadDrafts(draftStore).filter((d) => d.id !== chartDraft.id);
     const form = createFormFields([
+      ...(others.length ? [
+        { type: "note", id: "unfinishedChart", label: draftNotice(others) },
+        { id: "finishOpenChart", type: "button", label: "Finish the open chart", onPress: () => {
+          const open = loadDrafts(draftStore).filter((d) => d.id !== chartDraft?.id);
+          if (!open.length) { form.note("unfinishedChart", "The open chart is filed."); return; }
+          openChartDraftEditor({ draft: open[0], storage: draftStore, mount, onClose: (res) => {
+            const left = loadDrafts(draftStore).filter((d) => d.id !== chartDraft?.id);
+            form.note("unfinishedChart", left.length ? draftNotice(left) : (res ? "The open chart is filed." : "The open chart is still open."));
+          } });
+        } },
+      ] : []),
       { type: "heading", label: "From dispatch" },
       { type: "note", id: "cad", label: cadLines(cad(), startHour).join("\n") },
-      { id: "contact", type: "text", label: "Patient contact time", value: "" },
-      { id: "crew", type: "text", label: "Crew on this call", value: "" },
-      { id: "signature", type: "text", label: "Your signature", value: "" },
+      { id: "contact", type: "text", label: "Patient contact time", value: fields.contact },
+      { id: "crew", type: "text", label: "Crew on this call", value: fields.crew },
+      { id: "signature", type: "text", label: "Your signature", value: fields.signature },
       ...(transported ? [
-        { type: "note", id: "received", label: "Received by: not signed" },
+        { type: "note", id: "received", label: fields.received ? "Received by: signed" : "Received by: not signed" },
         { id: "receive", type: "button", label: "Get the receiving signature", onPress: () => {
           fields.received = true;
           form.note("received", `Received by: signed, ${transport.hospital?.name ?? "the hospital"} emergency department`);
+          syncChartDraft();
         } },
       ] : []),
       { type: "heading", label: "Narrative" },
     ]);
+    chartForm = form;
     form.node.style.maxHeight = "none";
+    form.node.addEventListener("input", () => syncChartDraft());
+    form.node.addEventListener("change", () => syncChartDraft());
     show("chart", "Patient care report", "", "File it", () => { Object.assign(fields, form.values()); fileChart(); }, form);
     entry.rows = 6;
+  }
+  /** Save what has been typed so far, so a reload or a next call never loses it. */
+  function syncChartDraft() {
+    if (!chartDraft || screen !== "chart") return;
+    chartDraft.narrative = entry.value;
+    if (chartForm) Object.assign(fields, chartForm.values());
+    Object.assign(chartDraft.fields, fields);
+    chartDraft.savedAt = Date.now();
+    saveDraft(draftStore, chartDraft);
   }
   /** The narrative against the record, and the fields against the clock. */
   function fieldFaults() {
@@ -631,7 +669,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
   function fileChart() {
     chart = entry.value.trim();
-    const rec = recordForReport({ refusal: events.find((e) => e.kind === "refusal") ?? null, disposition });
+    const rec = chartDraft?.record ?? recordForReport({ refusal: events.find((e) => e.kind === "refusal") ?? null, disposition });
+    if (chartDraft) { dropDraft(draftStore, chartDraft.id); chartDraft.filed = true; }
     const read = reviewCareReport(chart, rec), faults = fieldFaults();
     chartReview = withFields(read, faults);
     showChartReview();

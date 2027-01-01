@@ -108,6 +108,9 @@ import { rayBoxT, pointOnRay, PATIENT_AIM_MARGIN, PATIENT_AIM_RANGE } from "../c
 import { linkCall } from "../call/incidentLink.js";
 import { createCallRadio } from "../../dispatch/radio/callRadio.js";
 import { createCallNotesPanel } from "../call/callNotesPanel.js";
+import { createPatientCard } from "../ui/patientCard.js";
+import { knownPatientFor } from "../call/knownPatient.js";
+import { loadDrafts, draftNotice } from "../call/unfinishedChart.js";
 import { createPlayerLight } from "../call/playerLight.js";
 import { FLASHLIGHT_KEY } from "../call/flashlight.js";
 import { createRadioPanel } from "../../dispatch/radio/radioPanel.js";
@@ -301,6 +304,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     ? loadScenario(SCEN_KEY, { ...(SCEN_KEY === "od" ? { varyApartment: true } : {}), code: variantCode })
     : loadScenario(SCEN_KEY, SCEN_KEY === "od" ? { varyApartment: true } : undefined);
   if (coop?.patientName) sc.name = coop.patientName; // a name drawn at random has to be the host's
+  // Sometimes this patient is someone the player knows from class, work or their street. Picked
+  // from the call's own existing data; it changes no condition, vital or way the case plays.
+  const knownPerson = knownPatientFor({ key: sc.key, age: sc.age, sex: sc.sex, bystander: sc.staging?.bystander, name: sc.name });
   // The city is the default; ?map=slice is the small test map, ?world=lot the flat test lot.
   // A case staged somewhere other than the flat is called to that place (../world/places/).
   // ?site=N: a PATROL call's address, one of the campus houses (call/patrolSites.js).
@@ -3147,6 +3153,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // weigh the written record beside the spoken patch (call/careReport.js).
       chart: transportUi?.chartReview ? { score: chartScore(transportUi.chartReview) } : null,
       treatments: [...kinds("dose"), ...kinds("procedure")].map((e) => e.id),
+      known: knownPerson ? { relation: knownPerson.id, label: knownPerson.label, tone: knownPerson.tone, line: knownPerson.review } : null,
       usedStock: [...new Set(callEvents.map(itemUsed).filter(Boolean))],
       treatmentRefusals: kinds("treatmentRefusal").map((e) => e.label ?? e.action ?? e.id),
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60),
@@ -3172,6 +3179,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   on("keydown", (e) => { if (e.code === FLASHLIGHT_KEY && !e.repeat && !pause.open && !talk?.open && !transportUi?.screen && !menu.isOpen) playerLight.toggle(); });
   const minimap = world ? createMinimap(world.roads) : null;
   const callNotesPanel = createCallNotesPanel({ signal: ac.signal });
+  const patientCard = patientRt && sc.name ? createPatientCard({ signal: ac.signal }) : null;
   // The first-call tutorial card (../ui/tutorial.js): keyboard only, and not for a volunteer's walk-in.
   const tutorial = call && !PATROL && !touch && !GUEST ? createTutorial({ settings }) : null;
   // Hints for a new player on the first call (../ui/firstHints.js): click the view to look around,
@@ -3287,6 +3295,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   }
   let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
+  let knownTold = false, chartNoticeShown = false;
   let loadKey = "", fuelWarned = false, lastHospital = transport?.hospital?.id ?? null, lastRadio = null;
   const wheelNames = { FL: "left front", FR: "right front", RL: "left rear", RR: "right rear" };
   coopSeat?.attach({ veh, chassis, foot, eyeM: foot.eyeM, partnerPerson, seatPartner, doors, walkUp, apartment, world, call, patientRt });
@@ -3612,6 +3621,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const pt = scenePeople.patient?.root.getAbsolutePosition();
       if (call.state.arrivedAt != null || (pt && foot.active && Math.hypot(foot.position.x - pt.x, foot.position.z - pt.z) < 8)) patientRt.arrive();
       for (const text of patientRt.takeEvents()) sceneUi.note(text);
+      if (knownPerson && !knownTold && patientRt.state.onSceneAt != null) {
+        knownTold = true;
+        const awake = patientRt.vitals?._cons === "awake";
+        sceneUi.record("known", { relation: knownPerson.id, label: knownPerson.label, tone: knownPerson.tone, text: knownPerson.review });
+        sceneUi.note(knownPerson.seen);
+        if (awake) {
+          sceneUi.note(`PATIENT: "${knownPerson.greet}"`);
+          sceneUi.note(`PATIENT: "${knownPerson.follow}"`);
+        } else {
+          sceneUi.note(knownPerson.followNarr);
+        }
+      }
       // The act the player's hands are on finishes here, after the patient has moved on in the
       // seconds it took, so the finding is of the patient as they are now and not as they were.
       examHands.update();
@@ -3630,6 +3651,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const amb = { x: chassis.position.x, y: chassis.position.z, vx: lv.x, vy: lv.z };
       // A volunteer's response is their own walk: the call tracks the player, not the truck.
       call.update(n / 60, clock.simTime, patrol ? { x: foot.position.x, y: foot.position.z, vx: 0, vy: 0 } : amb);
+      if (!chartNoticeShown && call.state.phase !== "available" && sceneUi) {
+        chartNoticeShown = true;
+        const openCharts = loadDrafts();
+        if (openCharts.length) sceneUi.note(draftNotice(openCharts));
+      }
       if (bystanding) {
         bystanding.update(clock.simTime);
         if (bystanding.over && !callOver && onLeave && !devBridge) { callOver = true; onLeave({ ...callResult(), bystander: bystanding.outcome }); }
@@ -3843,6 +3869,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     callNotesPanel.update({ show: !!call && !foot.active && call.state.phase !== "available",
       address: call?.address ?? "", lines: call?.notes?.() ?? [] });
+    patientCard?.update({ show: !!call && call.state.phase !== "available",
+      name: patientRt?.state.patientName ?? sc.name, age: sc.age, sex: sc.sex === "female" ? "woman" : "man",
+      relation: knownPerson?.card ?? "" });
     ch1Cards?.update({
       show: !!call && call.state.phase === "onScene",
       busy: pause.open || !!board?.open || menu.isOpen || !!talk?.open || !!transportUi?.screen || fineWork(),
@@ -3868,7 +3897,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { seatPlan, get partnerAtWheel() { return partnerAtWheel; }, get partnerDest() { return partnerDest; }, spent, fieldRadio, playerLight, callNotesPanel, patientCard, knownPerson, backup, backupViews, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, extrication, extricationPanel, extricationViews, fluids, fluidPanel, fluidViews, testimony, testimonyPanel, riskPanel, patrolActions, patrolActionsPanel, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
   if (devBridge) window.__proximate3d.ch1Cards = ch1Cards;
@@ -3888,7 +3917,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
+      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

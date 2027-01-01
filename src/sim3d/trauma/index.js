@@ -4,6 +4,8 @@
 import { createCloseUp } from "./closeUp.js";
 import { createBlood } from "./blood.js";
 import { createPressureTool } from "./pressure.js";
+import { createImpaledTool } from "./impaled.js";
+import { isImpaledWound, impaledActionLabel, impaledDoneNote, impaledPullNote } from "./impaledObject.js";
 import { createTourniquetTool } from "./tourniquet.js";
 import { createSplintTool } from "./splint.js";
 import { createCollarTool } from "./collar.js";
@@ -134,10 +136,10 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   function treatedLocs() {
     const out = new Set();
     for (const w of wounds) {
-      if (done.has(`press:${w.loc}`) || done.has(`pack:${w.loc}`) || done.has(`tq:${w.loc}`) || done.has(`seal:${w.loc}`)) out.add(w.loc);
+      if (done.has(`press:${w.loc}`) || done.has(`pack:${w.loc}`) || done.has(`tq:${w.loc}`) || done.has(`seal:${w.loc}`) || done.has(`impaled:${w.loc}`)) out.add(w.loc);
     }
     const t = closeUp.tool;
-    if (t && t.loc && ["press", "pack", "tq", "seal"].includes(t.kind)) out.add(t.loc);
+    if (t && t.loc && ["press", "pack", "tq", "seal", "impaled"].includes(t.kind)) out.add(t.loc);
     return [...out];
   }
 
@@ -295,6 +297,32 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     return out;
   }
 
+  function finishImpaled(wound) {
+    const where = SITE_NAME[wound.loc] ?? "body";
+    done.add(`impaled:${wound.loc}`);
+    sceneUi.record("procedure", { id: "impaled", site: wound.loc });
+    blood.cover(wound.loc);
+    sceneUi.note(impaledDoneNote(where));
+  }
+
+  function impaledPullRefused(wound) {
+    const where = SITE_NAME[wound.loc] ?? "body";
+    sceneUi.note(impaledPullNote(where));
+    sceneUi.record("procedure", { id: "impaledPull", site: wound.loc, refused: true });
+  }
+
+  function impaledTool(wound) {
+    const key = `impaled:${wound.loc}`;
+    let tool = tools.get(key);
+    if (!tool) {
+      tool = createImpaledTool({ scene, patient, handsOn, wound, where: SITE_NAME[wound.loc] ?? "body",
+        onDone: () => finishImpaled(wound), onPull: () => impaledPullRefused(wound), say: sceneUi.note });
+      tool.loc = wound.loc; tool.kind = "impaled";
+      tools.set(key, tool);
+    }
+    return tool;
+  }
+
   function open(kind, wound) {
     const key = `${kind}:${wound.loc}`;
     let tool = tools.get(key);
@@ -304,10 +332,15 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
         : kind === "cut" ? createShearsTool({ scene, patient, handsOn, wound, onCut: () => cutOpen(wound) })
         : kind === "tq" ? createTourniquetTool({ scene, patient, handsOn, wound, onClip: () => tourniquetOn(wound) })
         : kind === "splint" ? createSplintTool({ scene, patient, handsOn, wound, onHold: () => splinted(wound), say: sceneUi.note })
+        : kind === "impaled" ? impaledTool(wound)
         : createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound), graphicContent: graphic });
       tool.loc = wound.loc; tool.kind = kind;
       if (kind === "seal" || kind === "pack") onSpent?.("pouch"); // torn open once per wound
       tools.set(key, tool);
+    }
+    if (kind === "impaled" && !tool.spentPouch && !done.has(`impaled:${wound.loc}`)) {
+      tool.spentPouch = true;
+      onSpent?.("pouch");
     }
     if (hand.ttl > 0) { hand.ttl = 0; handsOn.hold(null); }
     freeHands();
@@ -336,6 +369,8 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     return ice && !done.has("ice:legR") ? [{ id: "trauma_ice_legR", label: ice.label, run: applyIce }] : [];
   }
 
+  for (const w of wounds) if (isImpaledWound(w)) impaledTool(w);
+
   function entries() {
     return [...clothingActions(), ...bleeds(), ...tqTimes(), ...seals(), ...splints(), ...ices(), ...collars()];
   }
@@ -344,6 +379,12 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     return wounds.flatMap((w) => {
       const where = SITE_NAME[w.loc] ?? w.loc;
       if (done.has(`pack:${w.loc}`) || done.has(`tq:${w.loc}`)) return [];
+      if (isImpaledWound(w)) {
+        if (done.has(`impaled:${w.loc}`)) return [];
+        const why = gate("dressing");
+        return [{ id: `trauma_impaled_${w.loc}`, label: impaledActionLabel(where),
+          ...(why ? { disabled: true, reason: why } : {}), run: () => open("impaled", w) }];
+      }
       const out = [];
       if (!done.has(`press:${w.loc}`)) out.push({ id: `trauma_press_${w.loc}`, label: `Press on the ${where} wound`, run: () => open("press", w) });
       if (packable(w)) {
