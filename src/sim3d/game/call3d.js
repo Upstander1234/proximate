@@ -881,7 +881,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     stairChairView = await createStairChairView(scene, { lightDir: new Vector3(-0.4, -1, 0.3) });
     stairChairCall = createStairChairCall({ chair: stairChair, steps: walkUp.plan.stairs.stepsPerFlight,
       rise: walkUp.plan.stairs.rise, run: walkUp.plan.stairs.run, rate: CARRY_RATE,
-      onEvent: (ev) => { if (ev.type === "jolt" && stairChair.state.patient) patientRt?.jolted(ev.hard); },
+      onEvent: (ev) => { if (ev.type === "jolt" && stairChair.state.patient) { patientRt?.jolted(ev.hard); sceneUi?.faceEvent?.("pain"); sceneUi?.faceEvent?.("fear"); } },
       onLeg: (leg) => { if (leg === 0) { chairLeg = 1; say("The chair reaches the half landing."); } else say("The chair is down on the street floor."); } });
     placeChairAt(0, 0);
   }

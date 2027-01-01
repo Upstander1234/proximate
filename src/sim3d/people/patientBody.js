@@ -27,7 +27,8 @@ export function attachPatientBody(person, { armRest = -0.12, limbs = true } = {}
     for (const k of ["L", "R"]) if (c[k][3]) for (let j = 0; j < 3; j++) c[k][j] /= c[k][3];
     return { m, pos, side, c };
   });
-  let lastMm = -1, t = 0, turn = 0;
+  let lastMm = -1, lastGx = 0, lastGy = 0, t = 0, turn = 0;
+  const PUPIL_GAZE_M = 0.003; // [G] a few millimetres of look across the eye
   const { Head, LowerArm_L, LowerArm_R, Chest } = person.joints;
   // The skinned patient has lid shells over its eyes, and breathes with a chest bone.
   const lids = meshes.filter((m) => /MH_Lid/.test(matName(m)));
@@ -54,16 +55,19 @@ export function attachPatientBody(person, { armRest = -0.12, limbs = true } = {}
     Chest?.scaling.set(1, 1, s);
     for (const l of lids) l.isVisible = !pres.eyesOpen;
     for (const e of eyeParts) e.isVisible = pres.eyesOpen;
-    // Pupil diameter: scale each pupil about its own center (in the face plane).
-    if (Math.abs(pres.pupilMm - lastMm) > 0.05) {
-      lastMm = pres.pupilMm;
+    // Pupil diameter and gaze: scale each pupil about its own center, then shift it a little
+    // toward the responder when the eyes can see them.
+    const g = pres.gaze?.visible ? pres.gaze : { x: 0, y: 0 };
+    if (Math.abs(pres.pupilMm - lastMm) > 0.05 || Math.abs(g.x - lastGx) > 0.01 || Math.abs(g.y - lastGy) > 0.01) {
+      lastMm = pres.pupilMm; lastGx = g.x; lastGy = g.y;
       const k = pres.pupilMm / MODEL_PUPIL_MM;
+      const gx = g.x * PUPIL_GAZE_M, gy = g.y * PUPIL_GAZE_M;
       for (const p of pupilRest) {
         const out = new Float32Array(p.pos.length);
         for (let i = 0; i < p.side.length; i++) {
           const c = p.c[p.side[i]];
-          out[3 * i] = c[0] + (p.pos[3 * i] - c[0]) * k;
-          out[3 * i + 1] = c[1] + (p.pos[3 * i + 1] - c[1]) * k;
+          out[3 * i] = c[0] + (p.pos[3 * i] - c[0]) * k + gx;
+          out[3 * i + 1] = c[1] + (p.pos[3 * i + 1] - c[1]) * k + gy;
           out[3 * i + 2] = p.pos[3 * i + 2];
         }
         p.m.setVerticesData(VertexBuffer.PositionKind, out, true);

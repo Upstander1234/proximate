@@ -7,6 +7,7 @@ import { bodyState, patientPose, bystanderPose, basePose } from "./pose.js";
 import { positionForPosture } from "../../call/position.js";
 import { ROLL_RAD, approach, bodyRollQuat } from "./rollPose.js";
 import { showArms } from "./showPose.js";
+import { eyeGaze } from "./patientFace.js";
 
 const PERSONAL_M = 0.95;    // closer than this and the bystander gives way
 const RETURN_M = 1.7;       // and goes back once the crew is this far from where they stood
@@ -29,11 +30,15 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** Head turn toward a world point, in the frame of the spine (mirrored roots come out right). */
-function headTurn(person, world) {
+function headDir(person, world) {
   const { Spine, Head } = person.joints;
   Spine.computeWorldMatrix(true);
   const inv = Matrix.Invert(Spine.getWorldMatrix());
-  const d = Vector3.TransformCoordinates(world, inv).subtract(Vector3.TransformCoordinates(Head.getAbsolutePosition(), inv));
+  return Vector3.TransformCoordinates(world, inv).subtract(Vector3.TransformCoordinates(Head.getAbsolutePosition(), inv));
+}
+
+function headTurn(person, world) {
+  const d = headDir(person, world);
   const flat = Math.hypot(d.x, d.z), yaw = Math.atan2(d.x, d.z);
   if (Math.abs(yaw) > 2.2) return null; // behind them
   return [clamp(-Math.atan2(d.y, flat), -0.5, 0.6), clamp(yaw, -1.1, 1.1)];
@@ -195,6 +200,9 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     const strolling = !!pace && posture === "stand" && pacePatient(dt, [eye, partnerAt].filter(Boolean), now.awake);
     const pose = strolling ? basePose("walk", pacing.stride % 1) : patientPose({ posture, levels, t, breath: pres.chest, painAt, legUp, holds });
     const speaker = t < talkUntil ? (talker === "partner" ? mover?.head : eye) : eye && Vector3.Distance(eye, ptHead) < 3 ? eye : null;
+    // Eyes follow the responder when the patient can see them.
+    const sees = !!speaker && !!pres.eyesOpen && Vector3.Distance(speaker, ptHead) < 5;
+    pres.gaze = eyeGaze(sees ? headDir(patient, speaker) : null, sees);
     turnHead(patient, pose, look.pt, speaker, now.awake ? 1 - 0.6 * levels.panic : now.drowsy && t < talkUntil ? 0.4 : 0, dt);
     // Hands on the head: brought to midline, and tipped back for a head tilt (a jaw thrust keeps it neutral).
     const hold = ui?.hands?.airway;

@@ -35,6 +35,8 @@ import { createReassurance, isScared, ANSWER_CHOICES } from "./patientReassuranc
 import { createStrokeCheck } from "./strokeCheck.js";
 import { createToneState, saidAs } from "./micTone.js";
 import { createCommunication, communicationPlan } from "./communicationBarriers.js";
+import { WAKE_S, createSleepyPatient, isDrowsy } from "./sleepyPatient.js";
+import { createPatientFace } from "../people/patientFace.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { bpGaugeSvg, createManualBpHands } from "../interact/manualBpHands.js";
 
@@ -52,6 +54,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     plan: communicationPlan({ key: runtime.scenario.key, seed, hasBystander: !!runtime.scenario.staging?.bystander }),
     key: `${runtime.scenario.key}:${seed}`, now: () => now(),
   });
+  const sleepy = createSleepyPatient({ rng });
+  const face = createPatientFace();
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
   const Poss = runtime.scenario.Poss;
@@ -164,8 +168,24 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
    */
   const slow = (id, fn) => (!takes || takes(id, fn) === "now" ? fn() : null);
 
+  /** Waking a drowsy patient by name or touch: opens a short window, records the waking. */
+  function wakePatient(how) {
+    if (!isDrowsy(runtime.vitals)) { note(`${Subj} ${be} awake.`); return null; }
+    const w = sleepy.wake(now(), how);
+    if (!w) return null;
+    runtime.rouse?.(WAKE_S);
+    const text = how === "name"
+      ? `You say ${poss} name clearly. ${Subj} wake${pr.plural ? "" : "s"} enough to look at you.`
+      : `You touch ${poss} shoulder. ${Subj} wake${pr.plural ? "" : "s"} enough to look at you.`;
+    note(text);
+    record("finding", { what: "response", by: "player", key: `wake_${how}`, wokeBy: how, text: `Woke by ${how}.` });
+    return w;
+  }
+
   const ACTIONS = [
     { id: "rouse", label: "Tap shoulders and shout", run: () => slow("rouse", () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", by: "player", key: "rouse", text: s }); }) },
+    { id: "wake_name", label: "Wake by name", run: () => slow("wake_name", () => wakePatient("name")) },
+    { id: "wake_touch", label: "Touch their shoulder", run: () => slow("wake_touch", () => wakePatient("touch")) },
     { id: "pupils", label: "Penlight: pupils", run: () => slow("pupils", () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); }) },
     // Looking at him: breathing, airway noise, color, skin, posture — every one of them read off
     // the engine (patientSigns.js), none of them a number and none of them a measurement.
@@ -200,6 +220,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       if (bag.on) { maskOff(); return; }
       bag.on = true; bag.down = null; bag.breaths = []; bag.helper = false;
       note(`You bring the mask to ${poss} face with the bag in your other hand.`); record("attach", { id: "bvm" });
+      face.trigger("fear", now());
       // Hands-on in the 3D scene: placing and pressing the mask is the player's own work.
       api.bvm3d?.start();
     } },
@@ -355,7 +376,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     }
     runtime.adjunctIn(kind, { obstruction: result.obstruction, opensAirway: result.opensAirway });
     record("procedure", { id: kind, size, fit: result.fit, opens: result.opensAirway, fault: result.fault });
-    if (result.opensAirway) note(oral ? `The ${name} seats at the teeth. The snoring stops.` : `The ${name} slides back along the floor of the nose and seats at the nostril.`);
+    if (result.opensAirway) { note(oral ? `The ${name} seats at the teeth. The snoring stops.` : `The ${name} slides back along the floor of the nose and seats at the nostril.`); face.trigger("relief", now()); }
     else if (result.fault === "long") note(`The ${name} is in, but it goes a long way back and the breathing has not changed.`);
     else if (result.fault === "short") note(`The ${name} is in, but the snoring is no better.`);
     else if (result.fault === "tongueBack") note(`The ${name} is in. The snoring is worse than it was.`);
@@ -380,7 +401,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   /** One suction pass is over. */
   function suctioned(r) {
     const bits = [];
-    if (r.cleared > 0.05) bits.push("Fluid comes up the tube.");
+    if (r.cleared > 0.05) { bits.push("Fluid comes up the tube."); face.trigger("relief", now()); }
     else bits.push("Almost nothing comes up.");
     if (r.pushedShunt > 0.005) bits.push("Some of it goes the other way.");
     if (r.tooDeep) bits.push(`The catheter went past where you could see.`);
@@ -393,6 +414,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   /** The lancet has fired. What the player sees is the finger, not a score. */
   function lanced(r) {
     if (!r.struck) { note(r.why); return; }
+    if (r.pain > 0.5 || r.flinch > 0.45) face.trigger("pain", now());
     const bits = [`The lancet goes into ${poss} ${r.finger} finger${r.onSide ? ", on the side of the ball" : ", in the middle of the pad"}.`];
     if (!r.broke) bits.push(r.why);
     if (!r.cleaned) bits.push("That tip was never wiped.");
@@ -415,6 +437,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   function oxygenPlaced({ device, flowLpm, by }) {
     const d = O2_DEVICES[device];
     if (!by) note(`${d.name} on ${poss} face at ${flowLpm} liters a minute.`); // the partner says their own
+    face.trigger("fear", now());
+    face.trigger("relief", now());
     record("attach", { id: d.proc, flowLpm, ...(by && { by }) });
   }
   function oxygenRemoved({ device, id }) {
@@ -424,6 +448,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   function holdHead(id) {
     cpr.stop();
     airwayHold = id;
+    face.trigger("fear", now());
     runtime.give(id);
     note(id === "headTilt" ? `One hand on ${poss} forehead, two fingers under the chin, and you tip the head back.`
       : `Fingers behind the angles of ${poss} jaw, thumbs on the cheekbones, and you lift the jaw forward.`);
@@ -456,6 +481,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     if (why === "trauma") { note(`Not with this mechanism. Rolling ${pr.obj} single-handed would take the spine with it.`); return; }
     if (why) return;
     roll = { target, done: 0 };
+    face.trigger("fear", now());
     note(target === "supine" ? `You take ${poss} shoulder and hip and bring ${pr.obj} back down.`
       : `${Poss} far arm across the chest, far knee up, and you pull the shoulder and the hip toward you.`);
   }
@@ -551,6 +577,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     updateBp();
     ears.update();
     stroke.update();
+    if (isDrowsy(runtime.vitals)) {
+      const faded = sleepy.fade(now());
+      if (faded) { note(faded.note); record("finding", { what: "response", key: "drowsy", text: "Faded again while drowsy." }); }
+    }
+    runtime.pres.expression = face.at({ now: now(), cons: runtime.vitals._cons, signs: runtime.pres.signs ?? {}, vitals: runtime.vitals });
     // A6. The one thing patientSigns cannot read off the engine: whether anything is physically
     // holding the airway open right now (a hand, or a device that is actually in and working).
     runtime.holdingAirway?.(!!airwayHold || !!api.adjunct3d?.placed);
@@ -633,6 +664,14 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     const commVia = commGate.via ?? null;
     const commNote = comm.noteFor(who, commGate, { otherLabel });
     if (commVia) record("communication", { who, barrier: commGate.barrier, via: commVia, exact: commGate.exact !== false });
+    // A drowsy patient fades between questions: wake them by name or touch to ask, and if they
+    // fade again without a wake window their question waits.
+    if (!toBystander && isDrowsy(runtime.vitals) && !sleepy.awake(now())) {
+      const line = `${Subj} ${be} drowsy and does not answer. Wake ${pr.obj} by name or touch first.`;
+      note(line);
+      record("finding", { what: "response", key: "drowsy", text: "Drowsy and did not answer until woken." });
+      return [{ say: line, drowsy: true, needsWake: ["name", "touch"] }];
+    }
     if (/allerg/i.test(q)) askedAllergies = true;
     // Before nitroglycerin: the drugs that must not meet it. No call's history names one, so an
     // awake patient asked outright says no.
@@ -702,6 +741,24 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     if (oriented.length && !heard.some((h) => h.say?.startsWith("PATIENT:"))) heard = oriented.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }));
     // A line that was not a history question gets taken in, not met with "I don't know".
     if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${(runtime.scenario.staging.bystander?.label ?? "caller").toUpperCase()}: ${ack}` }];
+    // Within a wake window a drowsy patient can lose the rest of an answer. The full line is kept
+    // and recovered after they are woken again; the notes say both what happened and that they woke.
+    if (!toBystander && isDrowsy(runtime.vitals)) {
+      const patientLine = heard.find((h) => h.say?.startsWith("PATIENT:"));
+      const full = patientLine?.say ?? "";
+      const r = sleepy.answer(now(), full);
+      if (r.status === "lost") {
+        const short = r.partial ? `PATIENT: "${r.partial}"` : null;
+        if (short && patientLine) heard = heard.map((h) => (h === patientLine ? { ...h, say: short } : h));
+        note(r.partial ? `${Subj} murmur${pr.plural ? "" : "s"} a few words, then ${poss} eyes close. You lose the rest of the answer.` : r.note);
+        record("finding", { what: "response", key: "answer_lost", partial: r.partial, text: "Faded part way through an answer." });
+      } else if (r.status === "recovered") {
+        if (patientLine) heard = heard.map((h) => (h === patientLine ? { ...h, say: r.say } : h));
+        else heard = [...heard, { say: r.say }];
+        note(r.note);
+        record("finding", { what: "response", key: "answer_recovered", text: "Recovered the rest of the answer after waking." });
+      }
+    }
     const deliver = (list) => {
       if (commNote) note(esc(commNote));
       const all = [...list, ...reaction];
@@ -721,12 +778,13 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   let askedAllergies = false, askedEdDrugs = false, ageWrong = null;
   /** Nitroglycerin spray (../interact/nitroSession.js): asked to open up, then what each press did. */
   /** The auto-injector (../interact/epiSession.js): fired, a dud, into the thumb, taken out. */
-  function epiFired() { note(runtime.vitals._cons === "awake" ? `It clicks against ${poss} thigh. ${Subj} flinch${pr.plural ? "" : "es"}.` : `It clicks against ${poss} thigh.`); }
+  function epiFired() { face.trigger("pain", now()); face.trigger("fear", now()); note(runtime.vitals._cons === "awake" ? `It clicks against ${poss} thigh. ${Subj} flinch${pr.plural ? "" : "es"}.` : `It clicks against ${poss} thigh.`); }
   function epiDud(what) { note(what === "spent" ? "It has already fired. Nothing happens." : "You push, and nothing happens."); }
   function epiThumb() { note("It clicks, and the needle goes into your own thumb."); record("wasted", { id: "epiAuto", how: "thumb" }); }
   function epiOut({ held, mg }) {
     // What went in is what was held in, which the engine scales for itself.
     runtime.give("epiAuto", mg);
+    face.trigger("relief", now());
     note("You draw the injector out.");
     record("dose", { id: "epiAuto", injector: true, held: Math.round(held * 10) / 10, early: mg < DOSE_MG });
   }
@@ -745,6 +803,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     const sbp = measured.bp?.value?.sys ?? measured.bp?.value?.sbp ?? null;
     // Part of a spray is part of a dose, which the engine scales for itself.
     runtime.give("nitro", mg);
+    face.trigger("relief", now());
     note(`${mg < SPRAY_MG ? "A thin puff" : "A spray"} lands under ${poss} tongue.`);
     record("dose", { id: "nitro", sprayed: true, part: mg < SPRAY_MG, shaken: !!shaken, sbp, askedEdDrugs, askedAllergies });
   }
@@ -752,7 +811,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   const tablets = createLedger();
   function tabletsInMouth(t, awake) {
     const what = t.count === 1 ? "tablet" : `${t.count} tablets`;
-    if (awake) { note(`${Subj} take${pr.plural ? "" : "s"} the ${what} in ${poss} mouth.`); return; }
+    if (awake) { face.trigger("relief", now()); note(`${Subj} take${pr.plural ? "" : "s"} the ${what} in ${poss} mouth.`); return; }
     // Not awake: nothing is swallowed, so nothing is given.
     note(`The ${what} sit${t.count === 1 ? "s" : ""} in ${poss} mouth. ${Subj} do${pr.plural ? "" : "es"} not swallow.`);
     for (const [drug, mg] of Object.entries(t.mg)) record("dose", { id: "tablets", name: drug, mg, count: t.count, held: true });
@@ -777,6 +836,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       return;
     }
     runtime.give("naloxone_in", mg);
+    face.trigger("relief", now());
     note(`Naloxone ${mg} mg into the ${target} nostril.`);
     record("dose", { id: "naloxone_in", amount: mg, route: "IN" });
   }
@@ -786,12 +846,13 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     const a = reassurance.answer(id);
     if (!a) return null;
     if (a.said) note(`YOU: "${a.said}"`);
+    if (a.id === "reassure" || a.id === "comfort") face.trigger("relief", now());
     talk?.setPatientManner?.(a.manner);
     speak(`PATIENT: "${a.reaction}"`);
     record("reassure", { who: "patient", answer: a.id, said: a.said, reaction: a.reaction, manner: a.mannerName });
     return a;
   }
-  const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, onPick: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
+  const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, onPick: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(), faceEvent: (kind) => face.trigger(kind, now()),
     onPatientAsk: null, answerPatient, mechanical, reassurance,
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null, nitro3d: null, epi3d: null,
