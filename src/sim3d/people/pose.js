@@ -399,11 +399,22 @@ function checkWrist(p, t, w) {
  * caller decays while the patient is vomiting). t seconds, breath -1..1 (chest), painAt only where
  * the scenario says where it hurts; holds is the same places, for a hand kept there pain or no pain.
  */
-export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false, holds = null }) {
+export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false, holds = null, seatTop = null }) {
   const side = SIDE_DOWN[posture] ?? null, propped = posture === "bedProp", legUp = posture === "bedLegUp";
   const lying = posture === "supine" || posture === "bed" || propped || legUp || !!side, edge = posture === "bedSit";
   const upright = posture === "stand";
   const p = basePose(lying || upright ? "stand" : edge ? "sit" : posture === "curbSit" ? "curbSit" : "floorSit");
+  // Sitting on a real surface: solve both legs to keep the soles flat on the floor.
+  // The host puts the root so the hip joint sits a thigh radius over the seat top.
+  if (edge && seatTop != null) {
+    const rootY = seatTop + 0.085 - STAND_HIP;
+    const leg = legIK(STAND_HIP + p.hips[1], p.hips[2], ANKLE_H - rootY, 0.38);
+    for (const s of ["L", "R"]) {
+      const out = s === "L" ? 0.08 : -0.08;
+      p.a[`Thigh_${s}`] = [leg.thigh, 0, out]; p.a[`Shin_${s}`] = [leg.shin, 0, 0];
+      p.a[`Foot_${s}`] = [-(leg.thigh + leg.shin), 0, -out];
+    }
+  }
   if (propped) {
     // Propped on pillows, the semi-Fowler position taught for breathing trouble: trunk about 45 degrees up
     // off the mattress, head back against the pillow, legs out with the knees a little soft. Modeling choice, no anchor.

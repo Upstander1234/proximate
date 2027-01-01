@@ -3,7 +3,7 @@
 // travel, steering and rolling spin. The physics box mesh is hidden; the model
 // is a child of it, so it follows the body exactly.
 import "@babylonjs/loaders/glTF";
-import { ImportMeshAsync, TransformNode, Quaternion, Vector3, VertexBuffer, DynamicTexture, ParticleSystem, Color3, Color4 } from "@babylonjs/core";
+import { ImportMeshAsync, TransformNode, Quaternion, Vector3, VertexBuffer, DynamicTexture, ParticleSystem, Color3, Color4, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
 import { finishCarMaterial } from "../render/finishes.js";
 import { GRAVITY } from "../../world/units.js";
@@ -11,6 +11,7 @@ import { engineRpm } from "../audio/ambient.js";
 import { applyCrumple, createCrumpleState, CRUMPLE } from "./crumple.js";
 import { fuelFrac } from "./fuel.js";
 import { tempFrac } from "./engineTemp.js";
+import { createWipers, sharedLensWeather } from "../render/lensWeather.js";
 
 const NAMES = { FL: "Wheel_FL", FR: "Wheel_FR", RL: "Wheel_RL", RR: "Wheel_RR" };
 
@@ -86,6 +87,29 @@ export function createCabControls(root, veh) {
  * cab is what the cab's controls show beyond the vehicle's own inputs:
  * { driven: somebody is at the wheel, handbrake, isDown(name) for the console }.
  */
+/** Two wiper arms on the windshield, turning about the glass's own rake when it rains. */
+function makeWipers(scene, host, root) {
+  const hasGlass = root.getChildMeshes?.(false)?.some((m) => /windshield/i.test(m.name));
+  const sweeps = [];
+  if (hasGlass) {
+    const mat = new StandardMaterial("wiper_rubber", scene);
+    mat.diffuseColor = Color3.FromHexString("#15171A").toLinearSpace(); mat.specularColor = new Color3(0.04, 0.04, 0.04);
+    // Windshield spans y 1.5 to 2.16 and z 2.10 to 1.62: base at the lower edge, raked back.
+    for (const x of [-0.42, 0.42]) {
+      const base = new TransformNode(`wiper_base_${x}`, scene);
+      base.parent = host; base.position.set(x, 1.53, 2.04); base.rotation.x = -0.61;
+      const sweep = new TransformNode(`wiper_sweep_${x}`, scene);
+      sweep.parent = base; sweep.rotation.z = -1.05;
+      const arm = MeshBuilder.CreateBox(`wiper_arm_${x}`, { width: 0.022, height: 0.29, depth: 0.014 }, scene);
+      arm.parent = sweep; arm.position.y = 0.145; arm.material = mat; arm.isPickable = false;
+      const blade = MeshBuilder.CreateBox(`wiper_blade_${x}`, { width: 0.028, height: 0.52, depth: 0.022 }, scene);
+      blade.parent = sweep; blade.position.set(0, 0.43, 0.006); blade.material = mat; blade.isPickable = false;
+      sweeps.push(sweep);
+    }
+  }
+  return { set(angle) { for (const s of sweeps) s.rotation.z = angle; }, count: sweeps.length };
+}
+
 export async function attachVehicleModel(scene, veh, url, { toon = true, lightDir } = {}) {
   const p = veh.params;
   const he = p.halfExtents;
@@ -120,10 +144,13 @@ export async function attachVehicleModel(scene, veh, url, { toon = true, lightDi
   }
 
   const cabSync = createCabControls(root, veh);
+  const wipers = makeWipers(scene, host, root), wipeState = createWipers();
 
   function sync(dt, cab) {
     cabSync(dt, cab);
     const v = veh.forwardSpeed();
+    wipeState.update(dt, { rain: sharedLensWeather.isRaining(), driving: Math.abs(v) > 0.2, speed: v });
+    wipers.set(wipeState.angle);
     for (const w of wheels) {
       // Contact: compression above static raises the wheel; airborne: full droop.
       const c = w.wh.contact ? w.wh.compression : 0;
@@ -134,7 +161,7 @@ export async function attachVehicleModel(scene, veh, url, { toon = true, lightDi
       Quaternion.RotationYawPitchRollToRef(steer, w.spin, 0, w.pivot.rotationQuaternion);
     }
   }
-  return { root, host, sync, materials, wheelCount: wheels.length, crumple: createCrumpleState() };
+  return { root, host, sync, materials, wipers, wheelCount: wheels.length, crumple: createCrumpleState() };
 }
 
 // --- Crumple zones (vehicle/crumple.js) ----------------------------------------------

@@ -555,10 +555,7 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Tears, sweat that beads and runs, and color that returns as they improve.
 - A side of the chest that does not rise when the case calls for it.
 - Gloves that get bloody, clothes that get wet, dirty and creased.
-- Limbs that hang and heads that loll when an unresponsive person is moved.
 - Emergency lights flashing across walls and faces at night, headlights in rain.
-- Rain drops and fog on the body camera lens, wipers on the windshield.
-- People sitting, getting up and leaning on furniture without sliding or floating.
 
 ### Station life and career
 
