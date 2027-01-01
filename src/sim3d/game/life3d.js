@@ -31,6 +31,8 @@ import { installPhotoreal } from "../render/photoreal.js";
 import { createBodycam } from "../render/bodycam.js";
 import { buildWorld } from "../world/buildWorld.js";
 import { createRail3d } from "../rail/rail3d.js";
+import { createEmergencyTraffic } from "../traffic/emergencyTraffic.js";
+import { createEmergencyView } from "../traffic/emergencyView.js";
 import { createParkedCars } from "../world/parkedCars.js";
 import { createPlacePeople } from "../people/placePeople.js";
 import { gameMap } from "../world/maps/gameMap.js";
@@ -123,6 +125,9 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   await world.prime();
   const parkedCars = await createParkedCars(scene, world);
   const rail = createRail3d(scene, { map: MAP, hour: g.life.hour });
+  // Other crews working calls across the city. Capped, and skipped while far from the player.
+  const emergency = createEmergencyTraffic(MAP, { count: 4 });
+  const emergencyView = await createEmergencyView(scene, emergency.units);
 
   // Home: pinned so its rooms stay built, and furnished.
   let homeId = places.get("home").building;
@@ -470,6 +475,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     parkedCars.sync();
     placePeople.update(scene.activeCamera.globalPosition, n / 60);
     rail?.update(clock.simTime, { eye: foot.position, dist: pause.distance, shelter: heard.room === "open" || heard.room === "street" ? 0 : 1 });
+    for (let i = 0; i < n; i++) emergency.step(1 / 60, clock.simTime - (n - 1 - i) / 60, { x: foot.position.x, y: foot.position.z });
+    emergencyView.sync(clock.simTime);
     hud.update(g, { where: here ? here.ids.map((id) => places.get(id).display)[0] : null });
     bodycam.update(dtReal, { camera: scene.activeCamera, mode: !third.active && scene.activeCamera === foot.camera ? "foot" : null, base: 1.05,
       x: foot.position.x, z: foot.position.z, yaw: foot.viewYaw, seconds: g.life.hour * 3600 });
@@ -489,7 +496,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     try { onSave(g); } catch { /* the caller's store may be gone */ }
     restoreGeo();
     try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); travelView.dispose(); foot.dispose(); bodycam.dispose(); } catch { /* already gone */ }
-    try { placePeople.dispose(); ambient?.dispose(); rail?.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
+    try { placePeople.dispose(); ambient?.dispose(); rail?.dispose(); emergencyView.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
     scene.dispose();
     engine.dispose();
     if (devBridge) delete window.__proximateLife;

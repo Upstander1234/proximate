@@ -22,6 +22,8 @@ import { VEHICLES, buyBlock, buyCampusPermit, buyBusPass, buyVehicle, licenseVal
 import { bac, crashing, hungover, unpaidFines } from "./conduct.js";
 import { dueInterrupt, waitingHere, resolveEvent, choiceBlock, eventById, speaker, portraitOf, choiceOutcome, cprGrade, BEA_BP, CAST, storyClockAdvance } from "./storyEvents.js";
 import { VnViewContext } from "../components/vnView.js";
+import StoryBeat3d from "../sim3d/story/beat/StoryBeat3d.jsx";
+import { BEAT3D_IDS } from "../sim3d/story/beat/beats.js";
 import { homeKind } from "../sim3d/life/homePlans.js";
 import { hubChromeVisible } from "./hubLayout.js";
 import LecturePlayer from "../education/LecturePlayer.jsx";
@@ -106,6 +108,8 @@ function StoryScene({ g, scene, setScene, set, bar }) {
   const firstName = (id) => (CAST[id]?.name.startsWith("Dr.") ? CAST[id].name : CAST[id]?.name.split(" ")[0]);
   const speakers = [...new Set([...(ev?.lines ?? []), ...playing].map((l) => l.who).filter((w) => CAST[w]))];
   const speakerKey = speakers.join(" "), current = firstName(playing[Math.min(scene.step, playing.length - 1)]?.who) ?? null;
+  const beatEntry = { speakers: speakers.map(firstName), current,
+    known: Object.fromEntries(speakers.map((id) => [firstName(id), { gender: CAST[id].gender, role: CAST[id].role }])) };
   useEffect(() => {
     if (!vn) return undefined;
     const ids = speakerKey ? speakerKey.split(" ") : [];
@@ -146,31 +150,29 @@ function StoryScene({ g, scene, setScene, set, bar }) {
   // whoever speaks in this scene stands on the right while it plays
   const cast = [...ev.lines, ...(ev.choices || []).flatMap((c) => c.reply || [])].map((l) => l.who).find((w) => portraitOf(w));
   const face = !vn && cast && portraitOf(cast);
-  return (
-    <div style={{ position: "absolute", inset: 0, zIndex: 40, display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 24, overflowY: "auto",
-      // In 3D the room behind stays in sight: no painted event backdrop, and only a light dim over the people.
-      background: vn ? "rgba(0,0,0,0.12)" : ev.bg ? `linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.45)), url(${publicUrl(`/assets/backgrounds/events/${ev.bg}.jpg`)}) center/cover` : "rgba(0,0,0,0.35)" }}>
-      {face && <img src={face} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }}
-        style={{ position: "absolute", right: "6%", bottom: 0, height: `min(88%, calc(100% - ${bar + 8}px))`, pointerEvents: "none", filter: `drop-shadow(0 10px 24px rgba(0,0,0,0.5))${line?.who === cast ? "" : " brightness(0.6)"}` }} />}
-      <div style={{ ...glass, background: "rgba(11,15,18,0.9)", width: "min(900px, 100%)", padding: "18px 22px" }}>
-        <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: ".16em", color: C.amber, marginBottom: 8 }}>{ev.title.toUpperCase()}</div>
-        {line && <>
-          {line.who && <div style={{ fontWeight: 600, color: line.who === "you" ? C.hr : "#ffd28a", marginBottom: 4 }}>{speaker(line.who, g)}</div>}
-          <div style={{ fontSize: 16, lineHeight: 1.6, color: line.who ? "#fff" : HUB_DIM, fontStyle: line.who ? "normal" : "italic" }}>{line.text}</div>
-        </>}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
-          {!atEnd && <button onClick={next} style={{ ...btn, alignSelf: "flex-end" }}>Next ▸</button>}
-          {showChoices && (ev.choices?.length
-            ? ev.choices.map((c, i) => { const why = choiceBlock(g, ev.id, i);
-                return <button key={i} disabled={!!why} onClick={() => pick(i)} style={{ ...btn, opacity: why ? 0.5 : 1, cursor: why ? "default" : "pointer" }}>{c.text}{why ? ` (${why})` : ""}</button>; })
-            : <button onClick={() => { set((s) => resolveEvent(s, ev.id, null)); close(); }} style={{ ...btn, alignSelf: "flex-end" }}>Continue ▸</button>)}
-          {mgChoice && atEnd && !scene.playing && !needs911 && <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-            <button onClick={() => finish(scene.mg, null)} style={btn}>Skip</button>
-            <button onClick={() => setScene({ ...scene, playing: true })} style={btn}>{mgChoice.minigame === "cpr" ? "Take over ▸" : "Take her pressure ▸"}</button>
-          </div>}
-          {scene.choice != null && atEnd && <button onClick={close} style={{ ...btn, alignSelf: "flex-end" }}>Continue ▸</button>}
-        </div>
+  const boxEl = (
+    <div style={{ ...glass, background: "rgba(11,15,18,0.9)", width: "min(900px, 100%)", padding: "18px 22px" }}>
+      <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: ".16em", color: C.amber, marginBottom: 8 }}>{ev.title.toUpperCase()}</div>
+      {line && <>
+        {line.who && <div style={{ fontWeight: 600, color: line.who === "you" ? C.hr : "#ffd28a", marginBottom: 4 }}>{speaker(line.who, g)}</div>}
+        <div style={{ fontSize: 16, lineHeight: 1.6, color: line.who ? "#fff" : HUB_DIM, fontStyle: line.who ? "normal" : "italic" }}>{line.text}</div>
+      </>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
+        {!atEnd && <button onClick={next} style={{ ...btn, alignSelf: "flex-end" }}>Next ▸</button>}
+        {showChoices && (ev.choices?.length
+          ? ev.choices.map((c, i) => { const why = choiceBlock(g, ev.id, i);
+              return <button key={i} disabled={!!why} onClick={() => pick(i)} style={{ ...btn, opacity: why ? 0.5 : 1, cursor: why ? "default" : "pointer" }}>{c.text}{why ? ` (${why})` : ""}</button>; })
+          : <button onClick={() => { set((s) => resolveEvent(s, ev.id, null)); close(); }} style={{ ...btn, alignSelf: "flex-end" }}>Continue ▸</button>)}
+        {mgChoice && atEnd && !scene.playing && !needs911 && <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          <button onClick={() => finish(scene.mg, null)} style={btn}>Skip</button>
+          <button onClick={() => setScene({ ...scene, playing: true })} style={btn}>{mgChoice.minigame === "cpr" ? "Take over ▸" : "Take her pressure ▸"}</button>
+        </div>}
+        {scene.choice != null && atEnd && <button onClick={close} style={{ ...btn, alignSelf: "flex-end" }}>Continue ▸</button>}
       </div>
+    </div>
+  );
+  const extras = (
+    <>
       {needs911 && <Call911Step onDone={() => setScene({ ...scene, called911: true, step: 0, playing: false })} />}
       {mgChoice && scene.playing && <>
         {mgChoice.minigame === "cpr" && <CprMinigame View={scene.id === "diner_collapse" ? cprViews?.diner : null} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
@@ -178,8 +180,26 @@ function StoryScene({ g, scene, setScene, set, bar }) {
         {mgChoice.minigame === "bp" && <BpMinigame open kind="bp" pat={BEA_PAT} interrupted={false} onResolve={onBp} />}
         <div style={MG_CORNER}><button onClick={() => finish(scene.mg, null)} style={MG_BTN}>Skip</button></div>
       </>}
+    </>
+  );
+  const oldPanel = (
+    <div style={{ position: "absolute", inset: 0, zIndex: 40, display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 24, overflowY: "auto",
+      background: vn ? "rgba(0,0,0,0.12)" : ev.bg ? `linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.45)), url(${publicUrl(`/assets/backgrounds/events/${ev.bg}.jpg`)}) center/cover` : "rgba(0,0,0,0.35)" }}>
+      {face && <img src={face} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }}
+        style={{ position: "absolute", right: "6%", bottom: 0, height: `min(88%, calc(100% - ${bar + 8}px))`, pointerEvents: "none", filter: `drop-shadow(0 10px 24px rgba(0,0,0,0.5))${line?.who === cast ? "" : " brightness(0.6)"}` }} />}
+      {boxEl}
+      {extras}
     </div>
   );
+  if (vn && BEAT3D_IDS.has(scene.id)) {
+    return (
+      <StoryBeat3d beatId={scene.id} save={g} entries={[beatEntry]} fallback={oldPanel}
+        onSkip={() => setScene({ ...scene, step: Math.max(0, lines.length - 1) })}>
+        {boxEl}{extras}
+      </StoryBeat3d>
+    );
+  }
+  return oldPanel;
 }
 
 // First Aid's hands-on check after the lectures: compressions on the manikin, graded like the diner (cprGrade). A
@@ -540,6 +560,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
   // Home follows the story's housing; a place with no room (the courthouse) is left plain.
   const roomArt = sceneLoc === "home" && homeKind(g).startsWith("dorm") ? "dorm_room.jpg" : LIFE_SCENES[sceneLoc];
   const backdrop = vn ? { background: "#0E100E" } : sceneStyle(sceneLoc);
+  const beat3d = !!vn && shown && BEAT3D_IDS.has(shown.id);
   // Heads go below the top bar.
   const headAt = Math.max(0.14, Math.min(0.5, (fit.bar + 36) / (fit.height || 800)));
   const waiting = waitingHere(g);
@@ -569,7 +590,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
   return (
     <div ref={rootRef} style={{ position: "relative", height: fit.height ?? "calc(100vh - 68px)", minHeight: 520, overflow: "hidden", color: C.text, ...backdrop }}>
       {/* The room is let go while a hands-on minigame has its own 3D view up, so a phone holds one scene. */}
-      {vn && roomArt && !faCheck && !scene?.playing ? <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}><vn.View bg={IMG + roomArt} headAt={headAt} /></div> : null}
+      {vn && roomArt && !faCheck && !scene?.playing && !beat3d ? <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}><vn.View bg={IMG + roomArt} headAt={headAt} /></div> : null}
       {/* corrections to the paintings (scenePatches.js) are baked into the files by tools/avatar/bakePatches.mjs */}
       <div style={{ position: "absolute", inset: 0, background: `rgba(5,10,30,${shade(life.hour)})`, transition: "background .6s" }} />
 
