@@ -1,7 +1,7 @@
 // The credit union's checking account is the same balance the player spends, and a
 // transfer to savings moves both the spendable balance and the savings row.
 import pack from "../campaign/content/finance.js";
-import { newLife, doActivity } from "../campaign/life.js";
+import { newLife, doActivity, workShift } from "../campaign/life.js";
 import { bankSummary, stationRows, receipt, blockFor } from "../sim3d/story/bank/model.js";
 
 let pass = 0, fail = 0;
@@ -59,6 +59,32 @@ const base = (money = 200, overrides = {}) => ({
   ok(next.life.finance.savings === 25, "a bank week hook leaves savings unchanged when there is no transfer");
   const swept = doActivity({ ...g, money: 200 }, "setSweep", () => 0.5);
   ok(swept.money === 200 && swept.life.finance.checking === 200, "changing auto-sweep does not split the spendable balance");
+}
+
+// Auto-sweep moves part of each shift wage to savings without splitting the one balance.
+{
+  const rng = Math.random;
+  Math.random = () => 0.999;
+  try {
+    const shifted = (sweepPct, savings = 0) => ({
+      ...base(200, { sweepPct, savings }),
+      knowledge: 14,
+      life: {
+        ...base(200, { sweepPct, savings }).life,
+        day: 60, hour: 18, location: "gym", jobs: ["cprAide"], certs: ["firstaid"],
+      },
+    });
+    const swept = workShift(shifted(10), "cprAide");
+    ok(swept.money === 243.2, `a $48 wage with 10% sweep leaves $243.20 to spend (${swept.money})`);
+    ok(swept.life.finance.checking === swept.money, "checking stays equal to spending money after the sweep");
+    ok(swept.life.finance.savings === 4.8, `a $48 wage with 10% sweep adds $4.80 to savings (${swept.life.finance.savings})`);
+    const zero = workShift(shifted(0, 25), "cprAide");
+    ok(zero.money === 248, `a $48 wage with 0% sweep leaves the full wage to spend (${zero.money})`);
+    ok(zero.life.finance.checking === 248, "0% sweep keeps checking equal to spending money");
+    ok(zero.life.finance.savings === 25, "0% sweep leaves savings unchanged");
+  } finally {
+    Math.random = rng;
+  }
 }
 
 console.log(`${pass} passed, ${fail} failed`);

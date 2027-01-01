@@ -35,6 +35,17 @@ function withFinance(g, finance) {
   return { ...g, money: checking, life: { ...g.life, finance: { ...finance, checking } } };
 }
 
+// Move the chosen percent of one wage from checking to savings on the one balance.
+export function applyWageSweep(g, wage) {
+  if (!g?.life) return g;
+  const fin = financeOf(g);
+  const pct = clamp(Number(fin.sweepPct) || 0, 0, 100);
+  const amount = Number(wage) || 0;
+  const move = pct > 0 && amount > 0 ? cents(Math.min(fin.checking, amount * (pct / 100))) : 0;
+  if (move <= 0) return g.life.finance ? withFinance(g, fin) : g;
+  return withFinance(g, { ...fin, checking: fin.checking - move, savings: cents((fin.savings || 0) + move) });
+}
+
 function addLog(g, text) {
   const life = { ...g.life, log: [...(g.life.log || []), { day: g.life.day, hour: g.life.hour, text }] };
   return { ...g, life };
