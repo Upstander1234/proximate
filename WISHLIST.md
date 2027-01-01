@@ -109,7 +109,6 @@ in this order:
 ### People and dialogue
 
 - Callers who describe only what they could see, with different skill and panic levels (caller roles now give a layperson, first-aid trained caller, nurse or off-duty medic with different calm and detail; full skill and panic levels are still left).
-- How you say it counts: shouting or staying calm on the microphone changes how the patient and family respond.
 - Better local AI dialogue. Never let it invent history or findings.
 - Cloud AI: after the next deploy, press Test and read the Worker logs to see which real providers answer and how fast. Thinking is switched off for Z.ai and NVIDIA from their docs; neither has been checked live from here.
 - A large library of prerecorded voice lines. Check the voices by ear.
@@ -134,7 +133,6 @@ in this order:
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
 - Room realism, still to do: dress `campus_quad`, `hospital_bay`, `volunteer_rescue`, `station_dusk`, `patrol_station`, `crosswind`, `community_college`, `bikeshop` and `dispatch` with CC0 Poly Haven props (`polyhaven()` in `tools/blender/story_common.py`); model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
-- Some EMS and fire stations have their bay door against the building next door: turn or move them so the bay faces the street.
 - The credit union's checking and savings are a separate ledger from the money you spend, so moving or saving there never changes what you can buy.
 
 ### Code cleanup

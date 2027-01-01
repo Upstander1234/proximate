@@ -22,6 +22,7 @@
 // CityMap.jsx's convention (dy positive to the SOUTH).
 
 import { mulberry32 } from "../../../mapGraph.js";
+import { bayApronCorners, isStation } from "../bayDoor.js";
 
 // ---- geometry -------------------------------------------------------------
 
@@ -232,7 +233,10 @@ export function fillLots(map, { seed = 1, westEastSplitX = 840, stationPos = nul
   for (const r of map.rail || []) for (let i = 0; i + 1 < r.points.length; i++) addSeg(r.points[i], r.points[i + 1], r.widthM / 2);
   const addRect = (corners) => rectHash.add(corners, bboxOf(corners));
   for (const st of map.stations || []) addRect(rectCorners(st.pos, st.footprint.w, st.footprint.d, st.footprint.rot || 0));
-  for (const b of map.buildings || []) if (b.pos && b.footprint) addRect(rectCorners(b.pos, b.footprint.w, b.footprint.d, b.footprint.rot || 0));
+  for (const b of map.buildings || []) if (b.pos && b.footprint) {
+    addRect(rectCorners(b.pos, b.footprint.w, b.footprint.d, b.footprint.rot || 0));
+    if (isStation(b)) addRect(bayApronCorners(b));   // no lot packs into a station's bay apron
+  }
 
   const W = map.bounds.width, H = map.bounds.height;
   const fits = (corners) => {

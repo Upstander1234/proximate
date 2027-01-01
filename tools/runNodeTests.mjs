@@ -97,6 +97,8 @@ export const ALLOW_LIST = [
   "voiceCommandMatcherTest",     // pure voice command matcher
   "verifyJotPad",                // call notes formatting
   "verifyRoughRide",             // rough-driving review logic
+  "verifyMicTone",               // calm or shout tone with the patient and family (W072)
+  "verifyStationBayDoors",       // every station's bay opens on open ground (W091)
   "verifySimClock",              // simulation clock
   "verifyShiftScore",            // shift score aggregation
   "verifySyntheticDifficultyCalibration", // education difficulty checks

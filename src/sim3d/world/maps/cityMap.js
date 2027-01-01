@@ -27,6 +27,7 @@ import { fillLots, rectCorners, rectHitsSegment } from "./fillLots.js";
 import { addSkeleton } from "./skeleton.js";
 import { addSites } from "./sites.js";
 import { addSignals } from "./signals.js";
+import { bayFacingFootprint, isStation } from "../bayDoor.js";
 import { localLines, fillRegion, ord } from "./fillRegion.js";
 
 export const CITY_BOUNDS = { width: 2400, height: 1900 };
@@ -232,7 +233,10 @@ function landmarks(nodes, lines) {
   const put = (x, y, b) => {
     const { pos, footprint, face } = onBlock(lines, x, y, b.footprint);
     const n = nearest(nodes, pos.x, pos.y);
-    const rec = { ...b, node: n.id, pos, footprint,
+    // A station's bay door is in the plan's -x wall, so turn its footprint to open on the
+    // frontage it faces. The map rectangle stays where onBlock put it.
+    const stationFp = isStation(b) ? bayFacingFootprint(footprint, face) : footprint;
+    const rec = { ...b, node: n.id, pos, footprint: stationFp,
       offset: { dx: Math.round(pos.x - n.x), dy: Math.round(n.y - pos.y) },  // dy positive south
       face };
     if (b.bay) {

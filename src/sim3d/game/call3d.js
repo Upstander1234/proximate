@@ -150,6 +150,7 @@ import { voiceFor, spokenPart } from "../../dialogue/voice/lines.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createMic } from "../../dialogue/voice/mic.js";
 import { createTalkBox } from "../ui/talkBox.js";
+import { toneLabel } from "../call/micTone.js";
 import { createJotPad } from "../ui/jotPad.js";
 import { createVoiceCommands, createListener, answerTo } from "../call/voiceCommands.js";
 import { PI } from "../../gear.js";
@@ -2343,7 +2344,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (bystanding) menu.addProvider((ctx) => bystanding.entries(ctx.self, !!ctx.mesh && isUnder(ctx.mesh, scenePeople.patient.root) && ctx.distance <= sceneUi.reach));
   // Talking: a typed line to the patient or to whoever is with them, from across the room at most.
   const HEARING_M = 4; // [G] an ordinary indoor conversation
-  const talk = sceneUi ? createTalkBox({ canvas, onSay: (text, to) => (to.id === "partner" ? tellPartner(text) : sceneUi.ask(text, { toBystander: to.id === "bystander" })) }) : null;
+  // How a line to the patient or family is said (W072), shared by the talk box and the microphone.
+  let micTone = "calm", talk = null;
+  const setMicTone = (id) => { micTone = id === "shout" ? "shout" : "calm"; talk?.setTone?.(micTone); };
+  talk = sceneUi ? createTalkBox({ canvas, tone: micTone, onTone: setMicTone,
+    onSay: (text, to, tone) => {
+      setMicTone(tone);
+      return to.id === "partner" ? tellPartner(text) : sceneUi.ask(text, { toBystander: to.id === "bystander", tone });
+    } }) : null;
   const talkEntries = (to, distance) => [{ id: `talk_${to.id}`, label: `Talk to ${to.name}`,
     ...(distance > HEARING_M ? { disabled: true, reason: "Too far to talk." } : {}), run: () => talk.show(to) }];
   const bystander = staging.bystander ? { id: "bystander", name: `the ${staging.bystander.label}` } : null;
@@ -2570,9 +2578,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     speakingTo = listener();
     if (!speakingTo) return;
     voice.speaker.stop();
-    sign("Listening");
+    sign(`Listening - 1 calm, 2 shout (${toneLabel(micTone)})`);
     micFailed = false;
     mic.start().catch(() => { micFailed = true; speakingTo = null; sign("The microphone could not be opened"); setTimeout(() => sign(""), 3000); });
+  });
+  // While the talk key is held, 1 and 2 pick calm or shout for the line being spoken.
+  on("keydown", (e) => {
+    if (!speakingTo || e.repeat) return;
+    if (e.code === "Digit1" || e.code === "Numpad1") setMicTone("calm");
+    else if (e.code === "Digit2" || e.code === "Numpad2") setMicTone("shout");
+    else return;
+    sign(`Listening - 1 calm, 2 shout (${toneLabel(micTone)})`);
   });
   const endTalk = async () => {
     if (!speakingTo) return;
@@ -2581,7 +2597,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try {
       const text = await mic.stop();
       sign("");
-      if (text && !ac.signal.aborted && !voiceCmd?.heard(text)) { if (to === "partner") tellPartner(text); else sceneUi.ask(text, { toBystander: to === "bystander" }); }
+      if (text && !ac.signal.aborted && !voiceCmd?.heard(text)) { if (to === "partner") tellPartner(text); else sceneUi.ask(text, { toBystander: to === "bystander", tone: micTone }); }
     } catch (err) {
       console.warn("speech to text failed:", err.message);
       // A finger can lift before the permission prompt is answered; say what actually went wrong.

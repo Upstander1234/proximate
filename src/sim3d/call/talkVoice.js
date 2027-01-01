@@ -20,6 +20,7 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
   const label = (who) => (who === "bystander" ? (staging.bystander?.label ?? "caller").replace(/^./, (c) => c.toUpperCase()) : "Patient");
   const profile = (who) => voiceFor(key, who, who === "bystander" ? "male" : sex);
   const recent = [];
+  const toneManner = { patient: null, bystander: null };
   let filler = 0, ready = false, patientManner = null;
 
   const sheet = (toBystander) => buildFactSheet({ probes: S.probes, state: runtime.state, vitals: runtime.vitals, name: runtime.state.patientName,
@@ -32,7 +33,10 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
       const text = spokenPart(h.say);
       if (!text) continue;
       // [G] inverse distance from arm's length, never silent in the same room
-      const manner = toBystander ? nightTalkManner(hour) : { ...sheet(false).manner, ...(patientManner ?? {}), ...(h.manner ?? {}) };
+      const tone = toneManner[who];
+      const manner = toBystander
+        ? { ...nightTalkManner(hour), ...(tone ?? {}), ...(h.manner ?? {}) }
+        : { ...sheet(false).manner, ...(patientManner ?? {}), ...(tone ?? {}), ...(h.manner ?? {}) };
       speaker.say(text, profile(who), { gain: Math.max(0.15, Math.min(1, 1.2 / Math.max(1, d))), manner, who: label(who) });
       recent.push(`${who === "patient" ? "You" : (staging.bystander?.label ?? "caller")}: ${text}`);
     }
@@ -45,7 +49,10 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
     recent.push(`Clinician: ${question}`);
     if (!wantsModel(scripted, c)) return null;
     // A person says "um" while they think.
-    speaker.say(FILLERS[filler++ % FILLERS.length], profile(toBystander ? "bystander" : "patient"), { manner: toBystander ? nightTalkManner(hour) : {}, who: label(toBystander ? "bystander" : "patient") });
+    const who = toBystander ? "bystander" : "patient";
+    const manner = toBystander ? { ...nightTalkManner(hour), ...(toneManner.bystander ?? {}) }
+      : { ...sheet(false).manner, ...(patientManner ?? {}), ...(toneManner.patient ?? {}) };
+    speaker.say(FILLERS[filler++ % FILLERS.length], profile(who), { manner, who: label(who) });
     return converse(question, scripted, { sheet: sheet(toBystander), config: c, recent }).then((r) => {
       // Scripted answers need their own "obs" lines; the model's chart entries are silent.
       api.lastSource = r.source; api.lastWhy = r.why ?? null;
@@ -75,6 +82,8 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
 
   /** How the patient talks for the rest of the call, from their answer to being asked (W233). */
   function setPatientManner(manner) { patientManner = manner ? { ...manner } : null; }
-  const api = { say, improve, prefetch, setPatientManner, speaker, lastSource: null, lastWhy: null, pr, suspend: speaker.suspend, resume: speaker.resume, dispose: speaker.dispose };
+  /** How the patient or family talks for the rest of the conversation after calm or shouting (W072). */
+  function setManner(who, manner) { toneManner[who === "bystander" ? "bystander" : "patient"] = manner ? { ...manner } : null; }
+  const api = { say, improve, prefetch, setPatientManner, setManner, speaker, lastSource: null, lastWhy: null, pr, suspend: speaker.suspend, resume: speaker.resume, dispose: speaker.dispose };
   return api;
 }
