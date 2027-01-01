@@ -2,6 +2,7 @@
 // how hard it is to get it out of them.
 import { drawNameByGender, firstName } from "../../names.js";
 import { pick } from "./truth.js";
+import { CALL_SOURCES } from "./sources.js";
 
 // The caller's relation to the patient: what they call a female or a male patient, and what they know.
 export const RELATIONS = {
@@ -70,10 +71,15 @@ export function profileFor(S, truth, rng, over = {}) {
     : ["husband", "son", "father", "brother", "boyfriend"].includes(relation) ? false : rng() < 0.5;
   const name = over.name ?? (relation === "self" ? truth.name : drawNameByGender(female ? "female" : "male").name);
   const house = truth.place?.type === "house";
+  const source = CALL_SOURCES[over.source] ? over.source : "person";
   const worse = (!truth.conscious || truth.breathing === "none" ? 0.15 : 0) + (truth.bleeding === "heavy" ? 0.1 : 0);
   return {
     relation, temperament, name, first: firstName(name),
-    knows: RELATIONS[relation][2],
+    source,
+    // A pendant or alarm account and a care home chart carry the patient's own details; a clinic
+    // receptionist knows the patient by sight but not the clinical record. The source's own
+    // knows list in sources.js still decides every answer.
+    knows: source === "person" ? RELATIONS[relation][2] : (source === "clinic" ? "friend" : "family"),
     start: Math.min(1, t.start + (relation === "staff" ? 0 : worse)),
     sight: over.sight ?? Math.min(1, t.sight + (["aide", "staff", "teacher"].includes(relation) ? 0.15 : 0)),
     patience: t.patience,

@@ -83,6 +83,7 @@ function callerFor(map, id, situation, seed) {
   if (TEMPERAMENTS[persona]) profile.temperament = persona;
   if (s.caller?.name) profile.name = s.caller.name;
   if (s.caller?.phone) profile.callback = s.caller.phone;
+  if (s.caller?.source) profile.source = s.caller.source;
   if (s.caller?.location === "vague") profile.vague = true;
   if (s.caller?.location === "exact") profile.knowsAddress = true;
   if (!s.scen) profile.relation ??= "bystander";

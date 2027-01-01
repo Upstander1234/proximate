@@ -14,6 +14,7 @@ import { profileFor, referredAs } from "./profile.js";
 import { intentsOf } from "./questions.js";
 import { words, COMPLAINT, sorePart, HURTS, HAZARD, OPENERS, DEFLECT, NAG, REASSURED } from "./phrases.js";
 import { guessMedical } from "./guess.js";
+import { CALL_SOURCES, sourceDetails, sourceOpening, sourceWhat, sourceDoubt, sourceRelation } from "./sources.js";
 
 // Questions that need eyes on the patient.
 const LOOK = new Set(["conscious", "breathing", "breathingCount", "bleeding", "color", "seizure", "stroke", "pain"]);
@@ -42,6 +43,8 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
   const who = profileFor(SCEN[real.scen] ?? {}, real, rng, profile);
   const c = words(real, who.relation, referredAs(who.relation, real.sex));
   const place = real.place;
+  const source = who.source && who.source !== "person" && CALL_SOURCES[who.source] ? CALL_SOURCES[who.source] : null;
+  const sourceInfo = source ? sourceDetails(source.id, real, key) : null;
 
   const state = {
     status: "ringing", distress: who.start, withPatient: who.withPatient,
@@ -175,8 +178,41 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
     return say(out, t, `Oh, and ${real.clue}.`, { clue: real.clue });
   }
 
+  // What a source can answer, and what it says when the question is outside its slice of the call.
+  function sourceAnswer(out, t, intent) {
+    const soft = intent === "goodbye" || intent === "stay" || intent === "reassure";
+    if (!soft && !TOLD.has(intent) && !source.knows.includes(intent)) return say(out, t, sourceDoubt(source.id, intent), {}, { plain: true });
+    if (TOLD.has(intent) && source.noVoice && !soft) {
+      return instruction(out, t, intent, false, "", source.id === "pendant"
+        ? "The pendant cannot hear you. There is no one on the line."
+        : "I'm at the alarm company. There is no one at the address to do that.");
+    }
+    if (intent === "what") {
+      const said = sourceWhat(source.id, real, c);
+      return say(out, t, said, { complaint: { kind: real.kind, text: said } }, { plain: true });
+    }
+    if (intent === "address" || intent === "verify") {
+      if (!place) return say(out, t, "I don't have an address for this call.", {}, { plain: true });
+      const where = place.road ?? place.address ?? place.street;
+      return say(out, t, `It's ${where}.`, { location: { text: where, id: place.id, exact: true, ...(intent === "verify" ? { verified: true } : {}) } }, { plain: true });
+    }
+    if (intent === "access") return say(out, t, sourceInfo?.access?.text ?? "The door is open, you can come right in.", { access: sourceInfo?.access?.kind ?? "open" }, { plain: true });
+    if (intent === "relation") return say(out, t, sourceRelation(source.id), { relation: who.relation }, { plain: true });
+    if (intent === "callback") return say(out, t, `The callback number is ${who.callback}.`, { callback: who.callback }, { plain: true });
+    if (intent === "callerName") return say(out, t, `It's ${who.name}.`, { callerName: who.name }, { plain: true });
+    if (intent === "age" && source.id === "clinic") {
+      const a = real.age;
+      return say(out, t, a < 1 ? `${Math.max(1, Math.round(a * 12))} months.` : `${a}.`, { age: a }, { plain: true });
+    }
+    return null;
+  }
+
   function answerOne(out, t, intent, text) {
     const times = (state.asked[intent] = (state.asked[intent] ?? 0) + 1);
+    if (source) {
+      const handled = sourceAnswer(out, t, intent);
+      if (handled) return handled;
+    }
     switch (intent) {
       case "what": return say(out, t, times === 1 ? complaint() : `Like I said. ${complaint()}`, { complaint: { kind: real.kind, text: COMPLAINT[real.kind](c, real) } });
       case "address": return address(out, t, times, false);
@@ -328,6 +364,16 @@ export function createCaller({ scen, map = null, at = null, truth = null, seed =
       state.status = "talking"; state.answeredAt = state.lastAt = t;
       event(out, "answered", t);
       if (real.prank) return say(out, t, "Yeah, um, my buddy's not breathing.", { complaint: { kind: "unresponsive", text: "My buddy's not breathing." } }, { plain: true });
+      if (source) {
+        const text = sourceOpening(source.id, real, c, who, sourceInfo);
+        const generic = source.id === "careHome" || source.id === "clinic" ? sourceWhat(source.id, real, c)
+          : `Medical ${source.id === "pendant" ? "alert pendant" : "alarm"} activation.`;
+        return say(out, t, text, {
+          complaint: { kind: real.kind, text: generic },
+          ...(place?.address ? { location: { text: place.address, id: place.id, exact: true } } : {}),
+          ...(sourceInfo ? { access: sourceInfo.access.kind } : {}),
+        }, { plain: true });
+      }
       const text = OPENERS[who.temperament](complaint());
       const told = ["calm", "anxious", "panicked", "chatty"].includes(who.temperament);
       return say(out, t, text, told ? { complaint: { kind: real.kind, text: COMPLAINT[real.kind](c, real) } } : {}, { plain: true });
