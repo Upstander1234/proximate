@@ -1,0 +1,245 @@
++  const button = (text, go, parent = row) => {
+     const b = document.createElement("button");
+     b.type = "button"; b.className = "px-btn" + (go ? " px-go" : ""); b.textContent = text;
+     b.style.cssText = "width:auto;min-width:96px;justify-content:center";
+-    row.append(b);
++    parent.append(b);
+     return b;
+   };
++  const toneButtons = new Map();
++  for (const c of TONE_CHOICES) {
++    const b = button(c.label, false, toneRow);
++    b.dataset.tone = c.id;
++    b.style.cssText = "width:auto;min-width:72px;justify-content:center";
++    b.addEventListener("click", () => setTone(c.id));
++    toneButtons.set(c.id, b);
++  }
+   const cancel = button("Close"), send = button("Say it", true);
+-  wrap.append(label, input, row);
++  wrap.append(label, input, toneRow, row);
+   mount.append(wrap);
+-  let target = null;
++  let target = null, currentTone = toneFor(tone).id;
++  paintTone();
+ 
++  function paintTone() {
++    for (const [id, b] of toneButtons) {
++      const on = id === currentTone;
++      b.setAttribute("aria-pressed", String(on));
++      b.style.opacity = on ? "1" : "0.6";
++    }
++  }
++  function setTone(id, notify = true) {
++    if (!TONE_CHOICES.some((c) => c.id === id)) return false;
++    currentTone = id;
++    paintTone();
++    if (notify) onTone(currentTone);
++    return true;
++  }
+   function close() {
+     if (!target) return;
+     target = null; wrap.style.display = "none"; input.blur(); canvas?.focus();
+@@ -37,7 +71,7 @@ export function createTalkBox({ canvas, onSay, mount = document.body }) {
+     if (!to) return;
+     if (!text.trim()) { close(); return; }
+     input.value = "";
+-    onSay(text, to);
++    onSay(text, to, currentTone);
+   }
+   cancel.addEventListener("click", close);
+   send.addEventListener("click", () => { say(); input.focus(); });
+@@ -53,6 +87,8 @@ export function createTalkBox({ canvas, onSay, mount = document.body }) {
+ 
+   return {
+     get open() { return !!target; },
++    get tone() { return currentTone; },
++    setTone(id) { return setTone(id, false); },
+     /** to: { id, name } — who is being spoken to. */
+     show(to) {
+       target = to; input.value = "";
+diff --git a/src/sim3d/world/bayDoor.js b/src/sim3d/world/bayDoor.js
+new file mode 100644
+index 00000000..a4665a3d
+--- /dev/null
++++ b/src/sim3d/world/bayDoor.js
+@@ -0,0 +1,76 @@
++// bayDoor.js: where an EMS or fire station's apparatus bay opens. The station plan puts the bay
++// door in its local -x wall (interiors.js), so the building's footprint rotation has to face that
++// wall at open ground. Pure geometry: no DOM, no Babylon, no physiology. Used by map building and
++// src/scripts/verifyStationBayDoors.mjs.
++
++export const BAY_DOOR_M = 4.2;  // [A] the drive-through bay door width in interiors.js
++export const BAY_APRON_M = 12;  // [G] room for an ambulance to pull out of the bay
++
++// From the plan's -x bay wall to the map face it should open onto.
++export const STATION_TURN = { s: 1, n: -1, e: 2, w: 0 };
++
++export const isStation = (b) => b?.type === "emsStation" || b?.type === "fireStation";
++
++function rectCorners(pos, w, d, rot = 0) {
++  const c = Math.cos(rot), s = Math.sin(rot);
++  return [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [
++    pos.x + c * a * w / 2 - s * b * d / 2,
++    pos.y + s * a * w / 2 + c * b * d / 2,
++  ]);
++}
++
++function project(corners, ax, ay) {
++  let lo = Infinity, hi = -Infinity;
++  for (const [x, y] of corners) { const p = x * ax + y * ay; if (p < lo) lo = p; if (p > hi) hi = p; }
++  return [lo, hi];
++}
++
++// Separating-axis test for two convex quads; touching walls are separated, as in fillLots.js.
++function overlaps(a, b, tol = 0.05) {
++  for (const poly of [a, b]) {
++    for (let i = 0; i < 4; i++) {
++      const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % 4];
++      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
++      const ax = -(y2 - y1) / len, ay = (x2 - x1) / len;
++      const [alo, ahi] = project(a, ax, ay), [blo, bhi] = project(b, ax, ay);
++      if (Math.min(ahi, bhi) - Math.max(alo, blo) <= tol) return false;
++    }
++  }
++  return true;
++}
++
++/** A station footprint turned so its local -x bay wall opens onto `face` (s/n/e/w). */
++export function bayFacingFootprint(fp, face) {
++  const turn = STATION_TURN[face] ?? 0;
++  const swap = Math.abs(turn) % 2 === 1;
++  return { w: swap ? fp.d : fp.w, d: swap ? fp.w : fp.d, rot: (fp.rot ?? 0) + turn * (Math.PI / 2) };
++}
++
++/** The clear apron just outside the bay door, in map coordinates (four corners). */
++export function bayApronCorners(b) {
++  const { w, rot = 0 } = b.footprint;
++  const X = w / 2;
++  const c = Math.cos(rot), s = Math.sin(rot);
++  const local = [[-X - BAY_APRON_M, -BAY_DOOR_M / 2], [-X, -BAY_DOOR_M / 2], [-X, BAY_DOOR_M / 2], [-X - BAY_APRON_M, BAY_DOOR_M / 2]];
++  return local.map(([x, y]) => [b.pos.x + x * c - y * s, b.pos.y + x * s + y * c]);
++}
++
++/** The point just outside the bay door, for measuring what it opens toward. */
++export function bayMouth(b) {
++  const { w, rot = 0 } = b.footprint;
++  const x = -w / 2 - 0.5, c = Math.cos(rot), s = Math.sin(rot);
++  return { x: b.pos.x + x * c, y: b.pos.y + x * s };
++}
++
++/** Unit vector out of the bay door. */
++export function bayFacing(b) {
++  const rot = b.footprint.rot ?? 0;
++  return { x: -Math.cos(rot), y: -Math.sin(rot) };
++}
++
++/** True when no building (parks are open ground) stands in the bay's apron. */
++export function bayClear(b, buildings = []) {
++  const apron = bayApronCorners(b);
++  return !buildings.some((o) => o.id !== b.id && o.type !== "park" && o.pos && o.footprint
++    && overlaps(apron, rectCorners(o.pos, o.footprint.w, o.footprint.d, o.footprint.rot ?? 0)));
++}
+diff --git a/src/sim3d/world/maps/cityMap.js b/src/sim3d/world/maps/cityMap.js
+index 675dd680..077fb433 100644
+--- a/src/sim3d/world/maps/cityMap.js
++++ b/src/sim3d/world/maps/cityMap.js
+@@ -27,6 +27,7 @@ import { fillLots, rectCorners, rectHitsSegment } from "./fillLots.js";
+ import { addSkeleton } from "./skeleton.js";
+ import { addSites } from "./sites.js";
+ import { addSignals } from "./signals.js";
++import { bayFacingFootprint, isStation } from "../bayDoor.js";
+ import { localLines, fillRegion, ord } from "./fillRegion.js";
+ 
+ export const CITY_BOUNDS = { width: 2400, height: 1900 };
+@@ -232,7 +233,10 @@ function landmarks(nodes, lines) {
+   const put = (x, y, b) => {
+     const { pos, footprint, face } = onBlock(lines, x, y, b.footprint);
+     const n = nearest(nodes, pos.x, pos.y);
+-    const rec = { ...b, node: n.id, pos, footprint,
++    // A station's bay door is in the plan's -x wall, so turn its footprint to open on the
++    // frontage it faces. The map rectangle stays where onBlock put it.
++    const stationFp = isStation(b) ? bayFacingFootprint(footprint, face) : footprint;
++    const rec = { ...b, node: n.id, pos, footprint: stationFp,
+       offset: { dx: Math.round(pos.x - n.x), dy: Math.round(n.y - pos.y) },  // dy positive south
+       face };
+     if (b.bay) {
+diff --git a/src/sim3d/world/maps/fillLots.js b/src/sim3d/world/maps/fillLots.js
+index b1a59d75..4a4746b1 100644
+--- a/src/sim3d/world/maps/fillLots.js
++++ b/src/sim3d/world/maps/fillLots.js
+@@ -22,6 +22,7 @@
+ // CityMap.jsx's convention (dy positive to the SOUTH).
+ 
+ import { mulberry32 } from "../../../mapGraph.js";
++import { bayApronCorners, isStation } from "../bayDoor.js";
+ 
+ // ---- geometry -------------------------------------------------------------
+ 
+@@ -232,7 +233,10 @@ export function fillLots(map, { seed = 1, westEastSplitX = 840, stationPos = nul
+   for (const r of map.rail || []) for (let i = 0; i + 1 < r.points.length; i++) addSeg(r.points[i], r.points[i + 1], r.widthM / 2);
+   const addRect = (corners) => rectHash.add(corners, bboxOf(corners));
+   for (const st of map.stations || []) addRect(rectCorners(st.pos, st.footprint.w, st.footprint.d, st.footprint.rot || 0));
+-  for (const b of map.buildings || []) if (b.pos && b.footprint) addRect(rectCorners(b.pos, b.footprint.w, b.footprint.d, b.footprint.rot || 0));
++  for (const b of map.buildings || []) if (b.pos && b.footprint) {
++    addRect(rectCorners(b.pos, b.footprint.w, b.footprint.d, b.footprint.rot || 0));
++    if (isStation(b)) addRect(bayApronCorners(b));   // no lot packs into a station's bay apron
++  }
+ 
+   const W = map.bounds.width, H = map.bounds.height;
+   const fits = (corners) => {
+@@ -50,13 +50,9 @@ export function gameMap(id = "city", place = null) {
+   hospital.bay = { dx: hospital.pos.x - 5 - corner.x, dy: corner.y - (ER_STREET_Y + LANE_OFF) };
+   hospital.curbside = true;
+   // The player starts in their own station, EMS Station 1 on the drawn map (the closest to this
+-  // call). The map faces it on 7th Street, with other buildings hard against two of its other walls,
+-  // so it is turned in place until its bay opens on that street.
++  // call). Its footprint is already turned in cityMap so the bay opens on 7th Street.
+   const home = map.buildings.find((b) => b.id === "ems-1");
+   home.interior = "quarters";
+-  const quarterTurns = { s: 1, n: -1, e: 2, w: 0 }[home.face] ?? 0; // from the plan's -x to the face
+-  const { w, d, rot = 0 } = home.footprint;
+-  home.footprint = { ...(quarterTurns % 2 ? { w: d, d: w } : { w, d }), rot: rot + quarterTurns * (Math.PI / 2) };
+   applyPlaces(map, new Set([house.id, home.id]));
+   const site = place ? map.sites[place] : null;
+   const def = place ? PLACES[place] : null;
+diff --git a/src/sim3d/world/maps/sites.js b/src/sim3d/world/maps/sites.js
+index 58069a43..f0a763d4 100644
+--- a/src/sim3d/world/maps/sites.js
++++ b/src/sim3d/world/maps/sites.js
+@@ -10,6 +10,7 @@
+ // (offset dy positive south), and a bay on the street it faces where an ambulance stops.
+ // Apparatus counts are [G]; designations follow the US categories named beside them.
+ import { regionDistrictAt } from "./region.js";
++import { bayFacingFootprint, isStation } from "../bayDoor.js";
+ 
+ const FIRE = "Northwood Fire & EMS", PD = "Northwood PD", EMS = "Northwood Fire & EMS";
+ 
+@@ -106,10 +107,12 @@ export function addSites(map) {
+     const sx = q.includes("e") ? 1 : -1, sy = q.includes("n") ? 1 : -1;
+     const w = b.footprint.w, d = b.footprint.d;
+     const pos = { x: n.x + sx * (ROAD_CLEAR + w / 2), y: n.y + sy * (ROAD_CLEAR + d / 2) };
+-    // The street door (the local +x wall, interiors.js) faces the north-south road, and the bay
+-    // is on that street: turned half round when the site is east of the road.
++    // A station's bay (the local -x wall, interiors.js) opens on the north-south road: turn its
++    // footprint to that face. The street door is moved by doors.js to a reachable wall. Other
++    // sites keep their street door (local +x) toward the road.
+     const face = sx > 0 ? "w" : "e";
+-    const rec = { ...b, node: n.id, pos, footprint: { w, d, rot: sx > 0 ? Math.PI : 0 }, face, region: true, neighborhood: regionDistrictAt(pos.x, pos.y)?.id,
++    const footprint = isStation(b) ? bayFacingFootprint({ w, d }, face) : { w, d, rot: sx > 0 ? Math.PI : 0 };
++    const rec = { ...b, node: n.id, pos, footprint, face, region: true, neighborhood: regionDistrictAt(pos.x, pos.y)?.id,
+       offset: { dx: Math.round(pos.x - n.x), dy: Math.round(n.y - pos.y) } };
+     if (b.bay) {
+       const bx = pos.x - sx * (w / 2 + 9);
+diff --git a/tools/runNodeTests.mjs b/tools/runNodeTests.mjs
+index 8fe4d11f..7b2abf46 100644
+--- a/tools/runNodeTests.mjs
++++ b/tools/runNodeTests.mjs
+@@ -97,6 +97,8 @@ export const ALLOW_LIST = [
+   "voiceCommandMatcherTest",     // pure voice command matcher
+   "verifyJotPad",                // call notes formatting
+   "verifyRoughRide",             // rough-driving review logic
++  "verifyMicTone",               // calm or shout tone with the patient and family (W072)
++  "verifyStationBayDoors",       // every station's bay opens on open ground (W091)
+   "verifySimClock",              // simulation clock
+   "verifyShiftScore",            // shift score aggregation
+   "verifySyntheticDifficultyCalibration", // education difficulty checks
