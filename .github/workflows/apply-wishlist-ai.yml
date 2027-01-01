@@ -1,0 +1,30 @@
+name: Apply wishlist AI docs patch
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-wishlist-ai.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: docs/wishlist-ai-section
+
+      - name: Apply patch
+        run: |
+          set -e
+          git apply --check handoff-ai-wishlist/wishlist.patch
+          git apply handoff-ai-wishlist/wishlist.patch
+          rm -rf handoff-ai-wishlist
+          rm -f .github/workflows/apply-wishlist-ai.yml
+          git add -A
+          git config user.name "Proximate CI"
+          git config user.email "noreply@github.com"
+          git commit -m "Docs: add AI characters and living simulation wishlist section"
+          git push
