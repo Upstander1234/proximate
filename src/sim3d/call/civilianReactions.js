@@ -232,7 +232,7 @@ export function createCivilianReactions({ role = "layperson", rng = Math.random 
   return { update, talkRound, getPast, reset, get current() { return current; }, get talkedRound() { return talkedRound; }, get gotPast() { return gotPast; } };
 }
 
-/** W382: the quality a civilian's own first-aid knowledge allows, good to poor. */
+/** the quality a civilian's own first-aid knowledge allows, good to poor. */
 export function firstAidQuality(role = "layperson", kind = "still", firstAid = null) {
   const trained = isTrained(role, firstAid);
   const skill = firstAid != null && Number.isFinite(Number(firstAid)) ? clamp01(Number(firstAid)) : (trained ? 0.75 : 0.25);
@@ -320,7 +320,7 @@ export function createPreArrivalFirstAid({ role = "layperson", firstAid = null, 
     get startedAt() { return state.startedAt; } };
 }
 
-/** Player-facing first-aid handover text for the W073 check. */
+/** Player-facing first-aid handover text for the fact guard. */
 export const FIRST_AID_LINES = Object.freeze([
   "I pushed on their chest until you got here.",
   "I kept pressure on it until you got here.",

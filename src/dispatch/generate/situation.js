@@ -89,7 +89,7 @@ export function situationOf(call, { building, point, rng }) {
   const relation = written && !(child && written === "self") ? written
     : child ? (call.place === "school" ? "teacher" : from(["mother", "father"], rng))
       : from(RELATION_AT[call.place] ?? ["bystander"], rng);
-  // W309: a call from a care home or clinic has its own desk on the line, and some home calls
+  // a call from a care home or clinic has its own desk on the line, and some home calls
   // come from a pendant or an alarm company. The source is drawn from the call alone.
   const source = sourceForCall({ call, place: call.place, scen: call.scen, relation, seed: `${call.scen ?? "call"}:${building}` });
   const callerRelation = source === "person" ? relation

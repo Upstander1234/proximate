@@ -514,7 +514,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const casualtyId = `${SCEN_KEY}@${MAP.callAddress}`;
   // What people other than the caller remember from earlier calls, saved with the run's call state.
   const runMemory = createRunMemory(savedCall?.patient?.[RUN_MEMORY_FIELD] ?? null);
-  // W170: the player's group reputation is kept on this browser between calls. A resumed call
+  // the player's group reputation is kept on this browser between calls. A resumed call
   // keeps the copy saved with it; a fresh call starts from the browser's profile.
   const REPUTATION_KEY = "proximate.reputation.v1";
   const savedReputation = () => { try { return JSON.parse(localStorage.getItem(REPUTATION_KEY) ?? "null"); } catch { return null; } };
@@ -2548,7 +2548,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // W301: jobs the player can give the bystander. They walk to the place, do the job, and say what
   // they are doing; a job they cannot do gets a short refusal, and clearing the call or taking the
   // item back ends it.
-  // W170: the community's standing makes a bystander quicker to help or slower to move.
+  // the community's standing makes a bystander quicker to help or slower to move.
   const repSpeed = Math.max(0, Math.min(1, 0.5 + 0.5 * repStart.bystanderSpeed));
   const bystanderJobs = createBystanderJobs({
     spareHands: () => !["compress", "holdPressure"].includes(patientRt?.pres?.family?.action?.kind),
@@ -2731,7 +2731,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ctx.distance > HEARING_M) return [{ id: "bystander_jobs_far", label: "Ask them for a hand", disabled: true, reason: "Get closer to talk." }];
     const who = bystanderLabel;
     const out = [];
-    // W382: the civilian hands over what they did and what they saw before the crew arrived.
+    // the civilian hands over what they did and what they saw before the crew arrived.
     const firstAid = patientRt?.firstAidHandover?.();
     if (firstAid) out.push({ id: "bystander_first_aid", label: "Take the first-aid handover",
       run: () => {

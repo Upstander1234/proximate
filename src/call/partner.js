@@ -56,7 +56,7 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
   // every call already calibrated against that one is unmoved.
   person = DEFAULT_PERSON, backup = 0.5 } = {}) {
   const c = { id: "partner", name, level, ...DEFAULT_PERSON, ...person };
-  // W170: the crew's standing with coworkers moves how reliably the partner backs the player up.
+  // the crew's standing with coworkers moves how reliably the partner backs the player up.
   const support = Math.max(-1, Math.min(1, (Number(backup) - 0.5) * 2));
   if (support) c.morale = Math.max(0, Math.min(1, (c.morale ?? 0.6) + support * 0.25));
   let backedOut = false;

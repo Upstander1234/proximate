@@ -1,4 +1,4 @@
-// verifyReputationGroups.mjs: W170 player reputation per group. Keeps the run memory's per-service
+// verifyReputationGroups.mjs: player reputation per group. Keeps the run memory's per-service
 // trust numbers, adds standing with five groups from what the player did, and checks each group's
 // effect on the call: open patients, a backing coworker, a stricter supervisor, a warmer or colder
 // ED handover and a quicker bystander. Pure Node, no browser, no physiology.

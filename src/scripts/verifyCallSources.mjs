@@ -1,4 +1,4 @@
-// verifyCallSources.mjs: W309 call sources for dispatch. Pure Node checks for the pendant, alarm
+// verifyCallSources.mjs: call sources for dispatch. Pure Node checks for the pendant, alarm
 // company, care home nurse and clinic receptionist: different voices, what each can know, address
 // and access details, and how the existing caller and generator are wired to them.
 // Run: node src/scripts/verifyCallSources.mjs
@@ -74,7 +74,7 @@ for (const id of sources) {
 }
 ok("pendant and alarm cannot carry out instructions over the phone",
   CALL_SOURCES.pendant.noVoice && CALL_SOURCES.alarm.noVoice && !CALL_SOURCES.careHome.noVoice && !CALL_SOURCES.clinic.noVoice);
-ok("source text passes the W073 fact guard and has no em dash",
+ok("source text passes the fact guard and has no em dash",
   SOURCE_LINES.every((line) => truthfulLine(line, {}).ok && noDash(line))
   && sources.every((id) => noDash(sourceWhat(id, truth, c)) && noDash(sourceDoubt(id))));
 ok("sources.js reads no physiology", !/from\s+["'][^"']*physiolog/i.test(read("../dispatch/caller/sources.js")));

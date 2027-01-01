@@ -7,7 +7,7 @@
 export const RUN_MEMORY_FIELD = "relationMemory";
 export const MEMORY_OUTCOMES = Object.freeze(["calm", "rough", "refusal", "save", "loss"]);
 export const MEMORY_SERVICES = Object.freeze(["ems", "fire", "police"]);
-// W170: the player's standing with each group, kept beside the per-person trust numbers in the
+// the player's standing with each group, kept beside the per-person trust numbers in the
 // same run memory. A group starts neutral at 50 and moves with what the player actually did.
 export const REPUTATION_GROUPS = Object.freeze(["patients", "coworkers", "supervisors", "hospitals", "community"]);
 export const REPUTATION_START = 50;
@@ -189,7 +189,7 @@ export function familiarResponder(record) {
 
 /** How they greet the player on the next meeting, or "" for a stranger. */
 export function greetingFor(record, { name = "", role = "npc", warmth = null } = {}) {
-  // W170: the player's standing with hospitals moves the ED handoff tone even for a first meeting.
+  // the player's standing with hospitals moves the ED handoff tone even for a first meeting.
   if (role === "ed" && warmth != null) {
     const w = Math.max(-1, Math.min(1, Number(warmth) || 0));
     if (w >= 0.35) return record?.met ? "Good to see you again. We're ready for your handoff." : "Welcome in. We're ready for your handoff.";

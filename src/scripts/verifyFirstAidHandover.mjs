@@ -1,4 +1,4 @@
-// verifyFirstAidHandover.mjs: W382 first aid on scene before EMS arrives and the handover action.
+// verifyFirstAidHandover.mjs: first aid on scene before EMS arrives and the handover action.
 // Pure Node checks for what a civilian starts from their own first-aid knowledge, the quality that
 // knowledge allows, the handover of what they did and saw, and the existing call wiring.
 // Run: node src/scripts/verifyFirstAidHandover.mjs
@@ -83,7 +83,7 @@ ok("the call ring offers the first-aid handover and records what was said",
 ok("the rules extend civilianReactions rather than a parallel module",
   reactions.includes("export function preArrivalAction") && reactions.includes("export function createPreArrivalFirstAid")
   && !/preArrival/i.test(family));
-ok("civilianReactions imports no physiology and the W073 fact guard still exists",
+ok("civilianReactions imports no physiology and the fact guard still exists",
   !/from\s+["'][^"']*physiolog/i.test(reactions) && /export function truthfulLine/.test(read("../dialogue/dialogueFactGuard.js")));
 
 console.log(`verifyFirstAidHandover: ${pass} passed, ${fail} failed`);

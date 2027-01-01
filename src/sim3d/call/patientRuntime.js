@@ -54,7 +54,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1, signs: null, retch: 0 };
   // A6. The patient's own position on going or staying, and the person who called it in. Both read
   // the engine (through patientSigns) and neither writes to it.
-  // W170: a patient group's standing moves how open they are to the crew and to staying for care.
+  // a patient group's standing moves how open they are to the crew and to staying for care.
   const patientOpen = Math.max(-1, Math.min(1, Number(reputation?.patientOpen) || 0));
   const refusal = createRefusal({ openness: patientOpen });
   // Who called 911 beyond their label (call/callerRole.js): drawn from the scenario key and how
@@ -68,7 +68,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   }
   const family = createFamily({ label: sc.staging.bystander?.label ?? "caller", pr, fears: sc.staging.fears, past: callerPast,
     traits: callerTraits, role: roleId });
-  // W382: first aid a civilian with first-aid knowledge starts from dispatch, before the crew arrive.
+  // first aid a civilian with first-aid knowledge starts from dispatch, before the crew arrive.
   const preFirstAid = callerTraits?.firstAid ?? (roleId === "layperson" ? 0.2 : roleId === "firstAid" ? 0.65 : 0.8);
   const preArrival = hasCaller ? createPreArrivalFirstAid({ role: roleId, firstAid: preFirstAid, now: () => s.t }) : null;
   // What the scene has not been told yet: vomiting, waking, going back under, refusing.
@@ -138,7 +138,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     // A6: everything the body SHOWS, worked out from engine fields only (patientSigns.js).
     const signs = patientSigns(v, pat, { airwayHeld });
     pres.signs = signs;
-    // W382: before the crew arrive, the person with first-aid knowledge starts what they know.
+    // before the crew arrive, the person with first-aid knowledge starts what they know.
     if (preArrival && s.onSceneAt == null) {
       const started = preArrival.update(signs, s.t, { bleeding: !!pat.bleeding, arrest: signs.breathing === "none" || v.rr === 0, seizing: !!pat.seizing });
       if (started) pres.firstAid = started;
@@ -371,7 +371,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     holdingAirway: (on) => { airwayHeld = !!on; },
     /** The player is, or is not, within earshot of the caller (family.js). */
     hearingCaller: (on) => { crewNear = !!on; },
-    /** W382: what the civilian did before arrival, ready for the handover action once on scene. */
+    /** what the civilian did before arrival, ready for the handover action once on scene. */
     firstAidHandover: () => (s.onSceneAt == null ? null : preArrival?.handover() ?? null),
     takeFirstAidHandover: (t = s.t) => preArrival?.take(t) ?? null,
     /** W139: how many people are around and whether the scene looks safe. */

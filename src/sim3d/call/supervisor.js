@@ -96,7 +96,7 @@ function transportLine(result) {
 /** The supervisor's short signed evaluation for one call, from what the call recorded. */
 export function supervisorEvaluation(result = {}, { strict = result.supervisorStrict ?? 0.5 } = {}) {
   const base = rateCall(result);
-  // W170: strict 0..1, neutral at 0.5. A supervisor with a poor view of the player grades harder.
+  // strict 0..1, neutral at 0.5. A supervisor with a poor view of the player grades harder.
   const lean = Math.max(-1, Math.min(1, (Number(strict) - 0.5) * 2));
   const overall = Math.max(0, Math.min(100, Math.round(base.overall - lean * 10)));
   const rating = { ...base, overall, grade: gradeOf(overall) };

@@ -135,7 +135,7 @@ export function sourceRelation(source) {
   return "";
 }
 
-/** Player-facing source text for the W073 check. */
+/** Player-facing source text for the fact guard. */
 export const SOURCE_LINES = Object.freeze([
   "Medical alert pendant activation. This is a recorded message.",
   "This is an alarm company. We received a medical alarm activation.",
