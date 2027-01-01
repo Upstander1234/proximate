@@ -1,0 +1,28 @@
+name: apply-story3d-patch
+on:
+  push:
+    branches: [feat/story3d-traffic-replay]
+    paths:
+      - '.transfer/READY'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patch and remove transfer files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .transfer/chunk_* | base64 -d | gunzip > /tmp/patch.diff
+          git apply --whitespace=nowarn /tmp/patch.diff
+          rm -rf .transfer
+          rm -f .github/workflows/apply-story3d.yml
+          git add -A
+          git config user.name "Proximate CI"
+          git config user.email "noreply@github.com"
+          git commit -m "Add 3D story beats, background emergency traffic and first call replay"
+          git push origin HEAD:feat/story3d-traffic-replay
