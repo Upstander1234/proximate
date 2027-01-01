@@ -2,10 +2,10 @@
 # Blender frame as vehicle_common.py: meters, Z up, -Y forward, the driver at +X. Shape and
 # sizes follow a US cutaway van cab; nothing is copied from a maker. Uses only materials the
 # body already has. Each part the game moves is its own node with its origin at the pivot:
-# "SteeringWheel" (local Z is the column axis), "SpeedoNeedle" and "TachNeedle" (about the face
-# normal), "GasPedal", "BrakePedal" and "ParkPedal" (hung from the arm's top), "Shifter" (the
-# column lever) and "GearMark" (the marker on the gear letters, modeled at P). The fuel and
-# temperature needles have no value behind them in the game, so they stay part of Body.
+# "SteeringWheel" (local Z is the column axis), "SpeedoNeedle", "TachNeedle", "FuelNeedle" and
+# "TempNeedle" (about the face normal), "GasPedal", "BrakePedal" and "ParkPedal" (hung from
+# the arm's top), "Shifter" (the column lever) and "GearMark" (the marker on the gear letters,
+# modeled at P). The game moves all of them.
 #
 # The driving view is the limit: nothing here rises above the dash top (DASH_TOP) ahead of the
 # driver except the instrument hood, which stays below the windshield's lower edge.
@@ -144,8 +144,8 @@ def dash():
     ]
     out += gauge("Speedo", 0.54, 1.332, 0.062, 13, ("0", "20", "40", "60", "80", "100", "120"), "MPH", live=True)
     out += gauge("Tach", 0.36, 1.332, 0.062, 11, ("0", "1", "2", "3", "4", "5"), "RPM", live=True)
-    out += gauge("Fuel", 0.45, 1.362, 0.024, 5)
-    out += gauge("Temp", 0.45, 1.305, 0.024, 5)
+    out += gauge("Fuel", 0.45, 1.362, 0.024, 5, live=True)
+    out += gauge("Temp", 0.45, 1.305, 0.024, 5, live=True)
     y = DASH_FACE + 0.02
     out += [lettering("E    F", ("+y", y), -0.45, 1.348, 0.007, M["label"], out=0.012),
             lettering("P R N D 2 1", ("+y", y), -0.45, 1.248, 0.011, M["label"], out=0.002)]

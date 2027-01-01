@@ -418,7 +418,7 @@ function base(overrides = {}) {
   const chips3 = pack.status(g3);
   ok(chips3.some(c => c.label === "Gambling problem"), "gambling problem chip shows");
   // under 1 month -> bad
-  const g4 = base({ life: { ...base().life, finance: { ...base().life.finance, checking: 100, savings: 50, creditScore: 700 } } });
+  const g4 = base({ money: 100, life: { ...base().life, finance: { ...base().life.finance, checking: 100, savings: 50, creditScore: 700 } } });
   const chips4 = pack.status(g4);
   ok(chips4.some(c => c.label === "No cushion" && c.tone === "bad"), "no cushion chip shows");
 }

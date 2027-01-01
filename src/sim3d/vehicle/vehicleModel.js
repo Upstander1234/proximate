@@ -9,6 +9,8 @@ import { finishCarMaterial } from "../render/finishes.js";
 import { GRAVITY } from "../../world/units.js";
 import { engineRpm } from "../audio/ambient.js";
 import { applyCrumple, createCrumpleState, CRUMPLE } from "./crumple.js";
+import { fuelFrac } from "./fuel.js";
+import { tempFrac } from "./engineTemp.js";
 
 const NAMES = { FL: "Wheel_FL", FR: "Wheel_FR", RL: "Wheel_RL", RR: "Wheel_RR" };
 
@@ -31,13 +33,17 @@ export function createCabControls(root, veh) {
   const find = (name) => nodes.find((n) => n.name === name);
   const turn = (name, axis) => {
     const node = find(name);
-    const rest = node?.rotationQuaternion?.clone();
-    return rest ? (angle) => rest.multiplyToRef(Quaternion.RotationAxis(axis, angle), node.rotationQuaternion) : () => {};
+    if (!node) return () => {};
+    if (!node.rotationQuaternion) node.rotationQuaternion = Quaternion.Identity();
+    const rest = node.rotationQuaternion.clone();
+    return (angle) => rest.multiplyToRef(Quaternion.RotationAxis(axis, angle), node.rotationQuaternion);
   };
   const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
   const wheel = turn("SteeringWheel", Y);
   const speedo = turn("SpeedoNeedle", Z);
   const tach = turn("TachNeedle", Z);
+  const fuelNeedle = turn("FuelNeedle", Z);
+  const tempNeedle = turn("TempNeedle", Z);
   const pedals = Object.entries(PEDAL_TRAVEL).map(([name, travel]) => ({ name, travel, set: turn(name, X), at: 0 }));
   const lever = turn("Shifter", Z);
   const mark = find("GearMark");
@@ -53,6 +59,9 @@ export function createCabControls(root, veh) {
     speedo((Math.min(120, speed * 2.23694) / 120) * SWEEP);
     rpm += (engineRpm(speed, throttle) - rpm) * k;
     tach((Math.min(5000, rpm) / 5000) * SWEEP);
+    // Fuel and coolant needles read the truck's own state (fuel.js, engineTemp.js).
+    if (veh.state?.fuel) fuelNeedle(fuelFrac(veh.state.fuel) * SWEEP);
+    if (veh.state?.engineTemp) tempNeedle(tempFrac(veh.state.engineTemp) * SWEEP);
     // Nobody at the wheel: in Park with the parking brake set, feet off the pedals.
     const want = {
       GasPedal: driven ? throttle : 0,

@@ -18,7 +18,7 @@
 //     minigame      "cpr" | "bp": the hub plays that minigame before the choice is resolved (choiceOutcome below)
 //     bridge        lines shown before the minigame opens (default: the choice's reply)
 // Dialogue rule: no dashes in anything a player reads.
-import { applyEffects, enrollCourse, courseBlock, seasonIndex, dayOfSeason, RENT, cents } from "./life.js";
+import { applyEffects, advance, enrollCourse, courseBlock, seasonIndex, dayOfSeason, RENT, cents, OPENING_DAY } from "./life.js";
 import { EXTRA_EVENTS } from "./events/index.js";
 import { createRelationship, adjustFriendship, adjustRomance } from "../relationships.js";
 import { scale } from "./content/difficulty.js";
@@ -49,12 +49,25 @@ export const portraitOf = (who) => (CAST[who]?.portrait ? publicUrl(`/assets/cha
 export const speaker = (who, g) => (who === "you" ? (g.playerFirst || "You") : CAST[who]?.name || "");
 
 const seen = (g, id) => !!g.life.seen?.[id];
+/** The player's day number (1 is opening day), whether the save starts at internal day 57 or an older day 1. */
+export function storyDay(g) {
+  const life = g?.life;
+  if (!life) return 1;
+  const open = life.openDay ?? OPENING_DAY;
+  return life.day >= open ? life.day - open + 1 : life.day;
+}
+/** The story call clock runs at one game minute per ten real seconds. */
+export const STORY_CLOCK_MINUTES_PER_SECOND = 0.1;
+export function storyClockAdvance(g, seconds) {
+  if (!g?.life || !(seconds > 0)) return g;
+  return advance(g, (seconds * STORY_CLOCK_MINUTES_PER_SECOND) / 60, { noDrain: true });
+}
 
 const CORE = [
   // ── The opening ────────────────────────────────────────────────────────
   {
     id: "arrival", title: "Moving day", where: "home", interrupt: true,
-    when: (g) => g.life.day === 1,
+    when: (g) => storyDay(g) === 1,
     lines: [
       { who: "", text: "The last box hits the floor of a one-bedroom apartment in Northwood. Your name is on a lease now, and rent is due every Sunday." },
       { who: "", text: "You came here for a fresh start. You don't know anyone yet. You don't have a plan yet either." },
@@ -67,7 +80,7 @@ const CORE = [
   },
   {
     id: "diner_collapse", title: "The Corner Diner", where: "any", interrupt: true,
-    when: (g) => seen(g, "arrival") && (g.life.hour >= 17 || g.life.day >= 2),
+    when: (g) => seen(g, "arrival") && (g.life.hour >= 17 || storyDay(g) >= 2),
     lines: [
       { who: "", text: "You end up at the Corner Diner for dinner. Two stools down, a man in a work jacket is laughing with the cook." },
       { who: "", text: "Then he stops laughing. His coffee cup tips over. He slides off the stool and hits the floor, and he does not move." },
@@ -79,7 +92,7 @@ const CORE = [
       { text: "Make the call and count with her",
         reply: [{ who: "", text: "Your voice shakes. You count anyway. Eight minutes later the ambulance crew takes over, and he has a pulse when they wheel him out." },
           { who: "dana", text: "You did good. Most people freeze. You didn't stay frozen." }],
-        minigame: "cpr",
+        minigame: "cpr", call911: true,
         // shown before the compressions overlay opens
         bridge: [{ who: "", text: "You make the call, put it on speaker, and count with her. A couple of minutes in, her arms start to shake." },
           { who: "dana", text: "My arms are going. Get down here, hands right where mine are. I'll keep the count. You push." }],

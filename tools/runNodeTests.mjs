@@ -130,6 +130,9 @@ export const ALLOW_LIST = [
   "verifyCaseBoardText",         // station call board text
   "verifyKeyList",               // pause menu key list data
   "verifyCabNotes",              // caller notes on the cab MDT and the phone-width card
+  "verifyBankUnified",           // credit union checking is spending money; transfers show in both balances
+  "verifyDay1Call",              // day 1 diner cardiac arrest: first evening, 911 then CPR, clock runs
+  "verifyCabNeedles",             // Type III cab fuel and temperature needles with fuel and engine temperature
   "verifyFlashlight",            // player light cone, crew headlamp and key/touch wiring
   "verifyInjuryRepeat",          // awake head-injured patient repeats their own question
   "verifyCallCrewSeat",          // who drives and who rides in the patient compartment

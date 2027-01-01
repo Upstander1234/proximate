@@ -21,7 +21,7 @@ export function stationActivities(activities, stationId) {
 /** Why a button is greyed, or null: the campaign's reason, and a transfer with nothing to move. */
 export function blockFor(activity, g) {
   return blockedReason(activity, g)
-    || (activity.id === "transferFunds" && !((g.life.finance?.checking ?? 0) > 0) ? "Your checking account is empty" : null);
+    || (activity.id === "transferFunds" && !((g.money ?? 0) > 0) ? "Your checking account is empty" : null);
 }
 
 /** The money figures of a state. A life with no finance record yet has the pack's starting values. */
@@ -30,7 +30,7 @@ export function bankSummary(g) {
   const goal = (fin.goals ?? []).find((x) => !x.complete) ?? null;
   return {
     money: g.money || 0,
-    checking: fin.checking || 0,
+    checking: g.money || 0,
     savings: fin.savings || 0,
     sweepPct: fin.sweepPct || 0,
     creditScore: fin.creditScore ?? 650,
@@ -54,10 +54,10 @@ const dueWords = (days) => (days <= 0 ? "tonight" : `in ${days} day${days > 1 ? 
 export function stationRows(summary, stationId) {
   const s = summary;
   if (stationId === "atm") {
-    return [["Money on hand", signed(s.money)], ["Checking", signed(s.checking)], ["Savings", signed(s.savings)]];
+    return [["Checking", signed(s.checking)], ["Savings", signed(s.savings)]];
   }
   if (stationId === "teller") {
-    const rows = [["Savings", signed(s.savings)], ["Auto-sweep", `${s.sweepPct}% of pay`],
+    const rows = [["Checking", signed(s.checking)], ["Savings", signed(s.savings)], ["Auto-sweep", `${s.sweepPct}% of pay`],
       ["Rent", `${usd(s.rent)} due ${dueWords(s.rentDueIn)}`]];
     if (s.tuition) rows.push(["Tuition", `${usd(s.tuition)} due ${dueWords(s.rentDueIn)}`]);
     if (s.overdue > 0) rows.push(["Overdue rent", usd(s.overdue)]);
@@ -75,7 +75,7 @@ export function stationRows(summary, stationId) {
 /** What an action did, in lines a player reads: money that moved, then the campaign's own log lines. */
 export function receipt(before, after) {
   const a = bankSummary(before), b = bankSummary(after), out = [];
-  for (const [key, label] of [["money", "Money on hand"], ["checking", "Checking"], ["savings", "Savings"],
+  for (const [key, label] of [["checking", "Checking"], ["savings", "Savings"],
     ["studentLoan", "Student loan"]]) {
     if (Math.abs(a[key] - b[key]) >= 0.005) out.push(`${label}: ${signed(a[key])} to ${signed(b[key])}`);
   }

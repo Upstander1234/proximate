@@ -26,6 +26,6 @@
 - **Size now:** about 60k triangles, 2.6 MB. Not optimized yet (owner: optimize later).
 - **Cab:** `tools/blender/ambulance_type3_cab.py`, built into `Body`. Extra nodes the game
   moves (`src/sim3d/vehicle/vehicleModel.js`), each with its origin at the pivot: `SteeringWheel`
-  (column axis), `SpeedoNeedle`, `TachNeedle`, `GasPedal`, `BrakePedal`, `ParkPedal`, `Shifter`
-  and `GearMark`.
+  (column axis), `SpeedoNeedle`, `TachNeedle`, `FuelNeedle`, `TempNeedle`, `GasPedal`,
+  `BrakePedal`, `ParkPedal`, `Shifter` and `GearMark`.
   Nothing ahead of the driver rises into the windshield view. The `Ctl_*` buttons are picked by name.

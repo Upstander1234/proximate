@@ -25,6 +25,9 @@ import { createTireSkid, stepTireSkid } from "./skid.js";
 import { loadedMassProperties, boxLoad } from "./load.js";
 import { createWheelDamage, applyKerbStrike, KERB, wheelGripFactor, rollingResistanceFactor, pullFactor, repairWheel } from "./damage.js";
 import { createFuel, burnFuel, refuel as addFuel, fuelIsEmpty } from "./fuel.js";
+import { createEngineTemp, updateEngineTemp } from "./engineTemp.js";
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
 // Type III ambulance on a Ford E-450 cutaway chassis (the most common US
 // Type III platform). Babylon axes: +x right, +y up, +z forward.
@@ -210,7 +213,8 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
   const input = { throttle: 0, brake: 0, steer: 0, reverse: false, analogSteer: false };
   const state = { steerAngle: 0, accel: new Vector3(), lastVel: new Vector3(), wheels, skidding: false, skidWheels: 0,
     loadKg: props.mass - p.mass, mass: props.mass, kerbStrikes: 0,
-    fuel: opts.fuel && typeof opts.fuel === "object" ? opts.fuel : createFuel({ frac: Number.isFinite(opts.fuel) ? opts.fuel : 1 }) };
+    fuel: opts.fuel && typeof opts.fuel === "object" ? opts.fuel : createFuel({ frac: Number.isFinite(opts.fuel) ? opts.fuel : 1 }),
+    engineTemp: createEngineTemp() };
   const events = []; // kerb strikes, drained by takeEvents()
 
   const wm = () => { mesh.computeWorldMatrix(true); return mesh.getWorldMatrix(); };
@@ -377,6 +381,11 @@ export function createRaycastVehicle(scene, mesh, params = AMBULANCE_TYPE_III, o
     state.skidding = skidWheels > 0;
     // Fuel: the work put down at the wheels this step, plus idle (fuel.js).
     if (dt > 0) burnFuel(state.fuel, dt, driveTotal * Math.abs(speedFwd));
+    // Coolant: warms while the engine has fuel, runs hotter under load (engineTemp.js).
+    if (dt > 0) updateEngineTemp(state.engineTemp, dt, {
+      running: !fuelIsEmpty(state.fuel),
+      load: clamp01(input.throttle) + 0.35 * Math.min(1, Math.abs(speedFwd) / 18),
+    });
 
     // Aerodynamic drag at the center of mass.
     const vMag = v.length();

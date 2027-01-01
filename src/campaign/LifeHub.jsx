@@ -20,12 +20,13 @@ import {
 } from "./life.js";
 import { VEHICLES, buyBlock, buyCampusPermit, buyBusPass, buyVehicle, licenseValid, payTickets, sellVehicle } from "./transport.js";
 import { bac, crashing, hungover, unpaidFines } from "./conduct.js";
-import { dueInterrupt, waitingHere, resolveEvent, choiceBlock, eventById, speaker, portraitOf, choiceOutcome, cprGrade, BEA_BP, CAST } from "./storyEvents.js";
+import { dueInterrupt, waitingHere, resolveEvent, choiceBlock, eventById, speaker, portraitOf, choiceOutcome, cprGrade, BEA_BP, CAST, storyClockAdvance } from "./storyEvents.js";
 import { VnViewContext } from "../components/vnView.js";
 import { homeKind } from "../sim3d/life/homePlans.js";
 import { hubChromeVisible } from "./hubLayout.js";
 import LecturePlayer from "../education/LecturePlayer.jsx";
 import CprMinigame from "../components/CprMinigame.jsx";
+import Call911Step from "../components/Call911Step.jsx";
 import { CprViewContext } from "../sim3d/story/cpr/view.js";
 import BpMinigame from "../components/BpMinigame.jsx";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
@@ -97,7 +98,8 @@ function StoryScene({ g, scene, setScene, set, bar }) {
   const cprViews = useContext(CprViewContext);
   // The lines now on screen: the bridge to a minigame, the event's own lines, or the reply to a choice.
   const mgChoice = scene.mg != null ? ev?.choices?.[scene.mg] : null;
-  const playing = (mgChoice ? (mgChoice.bridge || mgChoice.reply)
+  const needs911 = !!(mgChoice?.call911 && !scene.called911);
+  const playing = (mgChoice ? (needs911 ? [] : (mgChoice.bridge || mgChoice.reply))
     : scene.choice == null ? ev?.lines : (scene.reply || ev?.choices?.[scene.choice]?.reply)) || [];
   // In 3D whoever speaks stands in the room (sim3d/story/vn) instead of as a flat picture.
   const vn = useContext(VnViewContext);
@@ -111,6 +113,12 @@ function StoryScene({ g, scene, setScene, set, bar }) {
       known: Object.fromEntries(ids.map((id) => [firstName(id), { gender: CAST[id].gender, role: CAST[id].role }])) });
     return () => vn.store.remove("week-event");
   }, [vn, speakerKey, current]); // firstName only reads CAST
+  // The diner call's clock runs while the 911 call and compressions play: one game minute per ten real seconds.
+  useEffect(() => {
+    if (ev?.id !== "diner_collapse" || scene.choice != null) return undefined;
+    const id = setInterval(() => set((s) => storyClockAdvance(s, 1)), 1000);
+    return () => clearInterval(id);
+  }, [ev?.id, scene.choice, set]);
   if (!ev) return null;
   const lines = playing;
   const atEnd = scene.step >= lines.length - 1;
@@ -156,13 +164,14 @@ function StoryScene({ g, scene, setScene, set, bar }) {
             ? ev.choices.map((c, i) => { const why = choiceBlock(g, ev.id, i);
                 return <button key={i} disabled={!!why} onClick={() => pick(i)} style={{ ...btn, opacity: why ? 0.5 : 1, cursor: why ? "default" : "pointer" }}>{c.text}{why ? ` (${why})` : ""}</button>; })
             : <button onClick={() => { set((s) => resolveEvent(s, ev.id, null)); close(); }} style={{ ...btn, alignSelf: "flex-end" }}>Continue ▸</button>)}
-          {mgChoice && atEnd && !scene.playing && <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          {mgChoice && atEnd && !scene.playing && !needs911 && <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <button onClick={() => finish(scene.mg, null)} style={btn}>Skip</button>
             <button onClick={() => setScene({ ...scene, playing: true })} style={btn}>{mgChoice.minigame === "cpr" ? "Take over ▸" : "Take her pressure ▸"}</button>
           </div>}
           {scene.choice != null && atEnd && <button onClick={close} style={{ ...btn, alignSelf: "flex-end" }}>Continue ▸</button>}
         </div>
       </div>
+      {needs911 && <Call911Step onDone={() => setScene({ ...scene, called911: true, step: 0, playing: false })} />}
       {mgChoice && scene.playing && <>
         {mgChoice.minigame === "cpr" && <CprMinigame View={scene.id === "diner_collapse" ? cprViews?.diner : null} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
           onProgress={NOOP} onFinish={(sum) => finish(scene.mg, sum)} onAbort={() => finish(scene.mg, null)} onHandoff={NOOP} />}
