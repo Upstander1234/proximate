@@ -13,7 +13,8 @@ jobs:
           ref: feat/desk-phone-fitness
       - name: Apply the task patch and remove transfer files
         run: |
-          cat .transfer/a .transfer/b .transfer/c .transfer/d .transfer/e | base64 -d | xz -d > /tmp/task.patch
+          if [ ! -f .transfer/READY ]; then echo waiting for transfer; exit 0; fi
+          cat .transfer/p40_* | base64 -d | xz -d > /tmp/task.patch
           git apply --index /tmp/task.patch
           git rm -r .transfer .github/workflows/apply-desk-phone-fitness.yml
           git config user.name "github-actions[bot]"
