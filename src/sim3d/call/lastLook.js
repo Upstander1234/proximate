@@ -24,8 +24,9 @@ export const SHARPS_ITEM = Object.freeze({ id: "sharps", label: "Loose sharps" }
  *   monitor: true when the monitor was set down and not picked up
  *   sharps:  true when a used needle or sharp is out on scene
  *   personal: personal item ids that came with the patient, default all three
+ *   litter:  opened pack wrappers left on scene ([{ id, label }])
  */
-export function lastLookList({ gear = [], monitor = false, sharps = false, personal = PERSONAL_IDS } = {}) {
+export function lastLookList({ gear = [], monitor = false, sharps = false, personal = PERSONAL_IDS, litter = [] } = {}) {
   const items = [];
   for (const g of gear ?? []) {
     if (!g?.id) continue;
@@ -36,6 +37,11 @@ export function lastLookList({ gear = [], monitor = false, sharps = false, perso
     collect: "Pick up the monitor" });
   if (sharps) items.push({ id: SHARPS_ITEM.id, kind: "sharp", ref: SHARPS_ITEM.id, label: SHARPS_ITEM.label,
     collect: "Put the loose sharps in the sharps container" });
+  for (const w of litter ?? []) {
+    if (!w?.id) continue;
+    items.push({ id: w.id, kind: "litter", ref: w.id, label: w.label ?? "wrapper",
+      collect: `Pick up the ${String(w.label ?? "wrapper").toLowerCase()}` });
+  }
   for (const p of PERSONAL_ITEMS) {
     if (!(personal ?? []).includes(p.id)) continue;
     items.push({ id: `personal:${p.id}`, kind: "personal", ref: p.id, label: p.label,
@@ -52,9 +58,10 @@ export function lastLookSummary(list = [], collected = new Set()) {
   const leftSharps = by("sharp", false).map((i) => i.ref);
   const leftPersonal = by("personal", false).map((i) => i.ref);
   const carriedPersonal = by("personal", true).map((i) => i.ref);
+  const leftLitter = by("litter", false).map((i) => i.ref);
   const gearNames = by("gear", false).map((i) => i.label);
-  return { items, leftGear, leftSharps, leftPersonal, carriedPersonal, gearNames,
-    clean: leftGear.length === 0 && leftSharps.length === 0 && leftPersonal.length === 0 };
+  return { items, leftGear, leftSharps, leftPersonal, carriedPersonal, leftLitter, gearNames,
+    clean: leftGear.length === 0 && leftSharps.length === 0 && leftPersonal.length === 0 && leftLitter.length === 0 };
 }
 
 /**
@@ -85,7 +92,8 @@ export function createLastLook({ now = () => 0, note = () => {}, record = () => 
     history.push({ at, id, kind: item.kind, ref: item.ref });
     const text = item.kind === "gear" ? `You pick up the ${item.label.toLowerCase()}.`
       : item.kind === "sharp" ? "You pick up the loose sharps and put them in the sharps container."
-        : `You take the patient's ${item.label.toLowerCase()}.`;
+        : item.kind === "litter" ? `You pick up the used ${item.label.toLowerCase()} and put it in the trash.`
+          : `You take the patient's ${item.label.toLowerCase()}.`;
     if (!quiet) note(text);
     record("lastLook", { item: item.id, itemKind: item.kind, ref: item.ref, text });
     if (item.kind === "personal") record("belongings", { item: item.ref, label: item.label, withPatient: true, text });

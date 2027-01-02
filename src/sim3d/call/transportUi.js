@@ -26,6 +26,7 @@ import { ensureLook, FONT, INK } from "../ui/look.js";
 import { rideAlongNote } from "./rideAlongChoice.js";
 import { saveDraft, dropDraft, loadDrafts, draftNotice, makeChartDraft, newDraftId, chartStorage } from "./unfinishedChart.js";
 import { openChartDraftEditor } from "./chartDraftEditor.js";
+import { writingSeconds, writePlaceLine } from "./emsDesk.js";
 import { UNIT_STATUSES, STATUS_LABELS } from "./unitStatus.js";
 
 // How long the replay holds each moment.
@@ -58,7 +59,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   cad = () => ({}), partnerName = null, rideAlong = () => null, supervisor = () => null,
   reputation = () => null,
   onSceneAt = () => null, handsOffS = () => null, softState = () => ({}), greeting = () => "", unitStatus = () => null,
-  getGrade = () => null, storage = null }) {
+  getGrade = () => null, storage = null, writePlace = () => "hallway" }) {
   const runStore = storage ?? runStorage();
   const draftStore = storage ?? chartStorage();
   ensureLook();
@@ -182,6 +183,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   let rec = null, listening = false;
   let judged = null, impression = null;   // the scenario's judgement, once the debrief has shown it
   let chart = null, chartReview = null;   // the patient care report and the audit of it
+  let chartPlace = null, chartSeconds = null; // where the report was written (call/emsDesk.js) and how long
   let chartDraft = null, chartForm = null; // the saved unfinished chart and its open form
   let fields = blankFields();             // its times, crew and signatures (call/reportFields.js)
   let reviewStyle = settings?.get?.().callReview ?? "debrief";
@@ -623,6 +625,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
    * works and how a crew learns to write notes during the call.
    */
   function openChart() {
+    chartPlace = writePlace();
+    chartSeconds = null;
     const transported = !disposition && !!transport.report;
     const rec = recordForReport({ refusal: events.find((e) => e.kind === "refusal") ?? null, disposition });
     const title = patient.title ?? patient.name ?? patient.scen ?? "the call";
@@ -682,6 +686,9 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
   function fileChart() {
     chart = entry.value.trim();
+    chartSeconds = writingSeconds((chart.match(/\S+/g) ?? []).length, chartPlace ?? "hallway");
+    events.push({ t: now(), kind: "chartWritten", place: chartPlace ?? "hallway", seconds: chartSeconds,
+      text: writePlaceLine(chartPlace ?? "hallway") });
     const rec = chartDraft?.record ?? recordForReport({ refusal: events.find((e) => e.kind === "refusal") ?? null, disposition });
     if (chartDraft) { dropDraft(draftStore, chartDraft.id); chartDraft.filed = true; }
     const read = reviewCareReport(chart, rec), faults = fieldFaults();
@@ -705,7 +712,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   function showChartReview() {
     const signed = `Patient contact ${fields.contact.trim() || "not written"}. Crew: ${fields.crew.trim() || "not listed"}. `
       + `Signed: ${fields.signature.trim() || "no"}.`;
-    show("chartReview", "Chart review", `${cadLines(cad(), startHour).join("\n")}\n${signed}\n\n${chart}\n\n${reviewLines(chartReview).join("\n")}`, "Close", () => finish());
+    const place = chartPlace ?? "hallway";
+    show("chartReview", "Chart review", `${cadLines(cad(), startHour).join("\n")}\n${signed}\n${writePlaceLine(place)}\n\n${chart}\n\n${reviewLines(chartReview).join("\n")}`, "Close", () => finish());
   }
 
   // --- a call that ends on scene: a signed refusal or a death (refusalForm.js, deathForm.js) ------
@@ -812,6 +820,9 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     /** The chart the player filed and the audit of it against the record. Null until they file one. */
     get chart() { return chart; },
     get chartReview() { return chartReview; },
+    /** Where the report was written: "desk", "cab" or "hallway". Null until a chart is opened. */
+    get chartPlace() { return chartPlace; },
+    get chartSeconds() { return chartSeconds; },
     get screen() { return screen; },
     /** How the player is looking back over the call: "debrief", "replay", "story" or "compare". */
     get reviewStyle() { return reviewStyle; },

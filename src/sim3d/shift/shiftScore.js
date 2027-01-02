@@ -74,6 +74,10 @@ export const PATIENT_ACTION_COST = 4;
 /** [G] What each comfort need the patient asked for and never got costs the care axis. */
 export const COMFORT_COST = 4;
 
+/** [G] What each medicine preparation fault costs the care axis: a draw with a regular needle
+ * from an ampule, or giving an unlabelled syringe (call/medicinePrep.js). */
+export const MED_PREP_COST = 6;
+
 /** What the bedside handoff is worth, scaled by how much of what mattered it held (call/handoffScore.js). */
 export const HANDOFF_WEIGHT = 7;
 
@@ -134,6 +138,9 @@ export function rateCall(r) {
   const roadSafety = r.sceneSafety?.applies ? r.sceneSafety : null;
   const roadMissed = roadSafety ? (roadSafety.missing ?? []).map((m) => (typeof m === "string" ? m : m.id)) : [];
   practice -= roadMissed.length * ROAD_SAFETY_COST;
+  // Medicine preparation faults: a regular needle from an ampule, or an unlabelled syringe given.
+  const medFaults = r.medFaults ?? [];
+  practice -= medFaults.length * MED_PREP_COST;
   if (dead && r.sceneForm?.alive) practice -= ALIVE_COST;
   const abandoned = r.abandoned === true || r.disposition === "abandoned";
   // Every unanswered patient signal costs the same care points under one cap: an unanswered
@@ -158,6 +165,7 @@ export function rateCall(r) {
   if (positionUnresolved) gaps.push("the patient's own position was not worked with");
   if (comfortUnresolved) gaps.push("a patient asked for cover or water and it was not given");
   if (fearUnresolved) gaps.push("a fear of the needle or mask was left unanswered");
+  for (const f of new Set(medFaults)) gaps.push(`a medicine preparation fault: ${f}`);
   if (!r.impression) gaps.push("no impression declared");
   else if (!r.correct) gaps.push("impression did not match the patient");
   for (const m of missing) gaps.push(`${m} not measured`);

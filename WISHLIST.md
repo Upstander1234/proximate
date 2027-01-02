@@ -415,7 +415,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Medicines
 
 - Read every vial: name, strength, expiry, cloudiness, with look-alike vials side by side.
-- Snap an ampule, use a filter needle, draw the volume yourself, clear the air, label the syringe.
 - Push speed matters: slow pushes, fast pushes with a flush.
 - Work out doses from weight yourself, with a calculator or length tape if you choose to use one.
 - Read the dose back with your partner before giving it, or skip it at your own risk.
@@ -432,7 +431,7 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Kit bags with real pockets: you open the pocket a thing is in, and can arrange your own layout.
 - Powered cot with its own battery, loading hook and safety catch; forget the catch and it drops.
 - Cot shoulder harness and leg straps, a child restraint for the cot, a bariatric cot with a ramp.
-- Packaging you tear open, caps you lose, and wrappers to clean up.
+- Caps you lose.
 
 ### The ambulance and driving
 
@@ -479,7 +478,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 - A trauma or stroke team waiting: more people, more noise, one person who takes your report, or straight to the scanner.
 - Fresh linen, a wiped cot and restock from the hospital supply room.
-- An EMS room to sit, write the report and get a drink before clearing.
 
 ### Paperwork
 
