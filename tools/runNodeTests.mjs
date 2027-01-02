@@ -348,6 +348,8 @@ export const ALLOW_LIST = [
   "verifyControlledMedications",     // sealed box, shift count with partner, witnessed waste, discrepancy report
   "verifyKitPockets",                // named bag pockets, opening, per-bag session layout, ring gate
   "verifyCrewReports",               // bump, equipment and complaint forms filed apart from the chart
+  // Scene realism: hazards, room noise, clutter and cot ground.
+  "verifySceneRealism",              // hazards to notice, loud room noise, blocked paths and cot ground rules
 ];
 
 function parseArgs(argv) {

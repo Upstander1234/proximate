@@ -443,10 +443,8 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Arriving and working the scene
 
 - House numbers that are hard to read at night, a porch light flashed to guide you, the wrong house.
-- Hazards to notice for yourself: gas smell, car running in a closed garage, downed wire, broken glass, someone smoking near oxygen, something unsafe in view.
-- A loud television or music to turn off before you can hear breath sounds.
+- Pets that bark, get underfoot or need shutting in another room.
 - Getting the patient out of rain, off hot pavement or off a cold floor.
-- Clutter to clear and furniture to shift so the cot or chair has a path.
 
 ### Family, bystanders and the public
 
@@ -466,7 +464,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Moving and transporting
 
 - Load the cot into its floor mount until it latches; an unlatched cot rolls.
-- Curbs, gravel, grass and door sills that can stop or tip a rolling cot.
 - Rechecks on the way are up to you; nothing reminds you, and the review shows the gaps.
 - Bad lifting that strains your back and can take you off shift.
 

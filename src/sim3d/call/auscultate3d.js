@@ -64,7 +64,7 @@ const LIFT_M = 1.2;
  * The player's ears. `where` is the player's floor position [x, z] or null; `volume` 0..1.
  * update() is called every frame; time is wall time, since that is what audio runs on.
  */
-export function createEars({ runtime, note = () => {}, volume = () => 1, where = () => null,
+export function createEars({ runtime, note = () => {}, volume = () => 1, where = () => null, muffle = () => 1,
   now = () => (globalThis.performance?.now?.() ?? Date.now()) / 1000,
   make = () => new AuscultationPlayer(), signal } = {}) {
   let player = null, on = null, left = 0, last = 0, from = null, paused = false, failed = false;
@@ -76,8 +76,11 @@ export function createEars({ runtime, note = () => {}, volume = () => 1, where =
   }
   function listen(id) {
     const v = runtime.vitals;
-    const gain = volume();
-    const layers = earSpec(runtime.patient, v, id, runtime.state).map((l) => ({ ...l, gain: l.gain * gain }));
+    const gain = volume(), quiet = Math.max(0, Math.min(1, Number(muffle()) || 1));
+    const layers = earSpec(runtime.patient, v, id, runtime.state).map((l) => ({
+      ...l, gain: l.gain * gain * quiet,
+      ...(quiet < 1 ? { lowpass: Math.min(l.lowpass ?? 20000, 700) } : {}),
+    }));
     const canPlay = player || typeof window === "undefined" || window.AudioContext || window.webkitAudioContext;
     if (!canPlay) return [];
     player ??= make();

@@ -124,7 +124,7 @@ const FIELD_SEVERE = new Set(["absent", "diminished", "none", "dull", "stridor"]
  * `seesColor()` is whether there is light enough on the patient to tell color (./patientLight.js).
  * `burns` is what was painted on the body for a built burn case (../people/burns.js), or null.
  */
-export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null, seesColor = () => true, burns = null, extraSweep = null }) {
+export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null, seesColor = () => true, burns = null, extraSweep = null, quietGate = null }) {
   // A number, or a function read each time: a shift's certification can change at the lockers.
   const top = () => (typeof maxLevel === "function" ? maxLevel() : maxLevel);
   const s = runtime.state;
@@ -356,6 +356,13 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
 
   /** One heart spot. A scenario's own words for this heart win, as they do in 2D. */
   function listenHeart(spot) {
+    const blocked = quietGate?.();
+    if (blocked) {
+      const say = `${spot.label}: unclear, muffled by ${blocked.source}.`;
+      note(say);
+      record("finding", { what: "heart", text: say, key: `heart:${spot.id}`, label: `heart sounds at the ${spot.label.toLowerCase()}`, unclear: true });
+      return { spot: spot.id, say, unclear: true };
+    }
     const own = probes().heart;
     let say, find;
     if (own) {
@@ -385,6 +392,13 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
 
   /** One field. The finding is the engine's; the wording is the provider's. */
   function listen(f) {
+    const blocked = quietGate?.();
+    if (blocked) {
+      const say = `${f.label}: unclear, muffled by ${blocked.source}.`;
+      note(say);
+      record("finding", { what: "breath sounds", text: say, key: `lung:${f.id}`, label: `breath sounds at the ${f.label.toLowerCase()}`, unclear: true });
+      return { field: f.id, say, unclear: true };
+    }
     const pat = runtime.patient;
     const finding = lungSound(pat, runtime.vitals, f.id, s).finding;
     const word = FIELD_WORDS[finding] ?? finding;

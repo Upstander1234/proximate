@@ -234,6 +234,20 @@ function sentence(e, pr) {
       return `You asked ${e.who} to tell it again. ${e.summary ?? "The second telling was recorded."}${e.note ? ` ${e.note}` : ""}`;
     case "patrol": return e.text ?? "";
     case "sceneWork": return e.text ?? "";
+    case "sceneHazard": return e.text ?? "";
+    case "sceneNoise": return e.text ?? "";
+    case "sceneClutter": return e.text ?? "";
+    case "cotGround": {
+      const label = e.type === "sill" ? "door sill" : e.type ?? "ground";
+      if (e.action === "problem") {
+        if (e.type === "curb" || e.type === "sill") return `The cot reached the ${label} without lifting it.`;
+        return e.text ?? "";
+      }
+      if (e.action === "stopped") return `${e.text ?? `The ${label} stopped the cot.`} The cot was not lifted.`;
+      if (e.action === "tipped") return `${e.text ?? `The cot tipped at the ${label}.`} The cot was not lifted.`;
+      if (e.action === "crossed") return e.lifted ? `You lifted the cot over the ${label}.` : e.text ?? "";
+      return e.text ?? "";
+    }
     case "sceneSafety": return e.text ?? "";
     case "shorePower": return e.mark ? e.mark : e.text ?? "";
     case "lastLook": return e.text ?? "";
