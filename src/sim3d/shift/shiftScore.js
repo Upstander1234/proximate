@@ -134,8 +134,13 @@ export function rateCall(r) {
   practice -= roadMissed.length * ROAD_SAFETY_COST;
   if (dead && r.sceneForm?.alive) practice -= ALIVE_COST;
   const abandoned = r.abandoned === true || r.disposition === "abandoned";
+  // Every unanswered patient signal costs the same care points under one cap: an unanswered
+  // physical action (patientActions), a position of their own that was never worked with
+  // (patientComfort) and a fear of the needle or mask left unanswered (patientFear).
   const patientUnresolved = Math.max(0, r.patientBehavior?.unresolved ?? 0);
-  practice -= Math.min(12, patientUnresolved * PATIENT_ACTION_COST);
+  const comfortUnresolved = Math.max(0, r.patientComfort?.unresolved ?? 0);
+  const fearUnresolved = Math.max(0, r.patientFear?.unresolved ?? 0);
+  practice -= Math.min(12, (patientUnresolved + comfortUnresolved + fearUnresolved) * PATIENT_ACTION_COST);
   if (abandoned) practice = 0;
   practice = Math.max(0, Math.min(100, practice));
 
@@ -144,6 +149,8 @@ export function rateCall(r) {
   const gaps = [];
   if (abandoned) gaps.push("left the scene before the call was closed");
   if (patientUnresolved) gaps.push("a patient pulled at equipment or tried to leave the cot");
+  if (comfortUnresolved) gaps.push("the patient's own position was not worked with");
+  if (fearUnresolved) gaps.push("a fear of the needle or mask was left unanswered");
   if (!r.impression) gaps.push("no impression declared");
   else if (!r.correct) gaps.push("impression did not match the patient");
   for (const m of missing) gaps.push(`${m} not measured`);

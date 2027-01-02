@@ -203,7 +203,10 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     const ptHead = patient.joints.Head.getAbsolutePosition();
 
     const strolling = !!pace && posture === "stand" && pacePatient(dt, [eye, partnerAt].filter(Boolean), now.awake);
-    const pose = strolling ? basePose("walk", pacing.stride % 1) : patientPose({ posture, levels, t, breath: pres.chest, painAt, legUp, holds, seatTop });
+    const flinch = pres.flinch > 0.001 ? { part: pres.flinchPart, k: pres.flinch, react: pres.flinchReact } : null;
+    const fear = pres.fear > 0.001 ? { kind: pres.fearKind, k: pres.fear } : null;
+    const pose = strolling ? basePose("walk", pacing.stride % 1)
+      : patientPose({ posture, levels, t, breath: pres.chest, painAt, legUp, holds, seatTop, comfort: pres.comfort ?? null, flinch, fear });
     // An unresponsive body that is moved, turned or carried hangs and swings loosely.
     {
       const r = patient.root;

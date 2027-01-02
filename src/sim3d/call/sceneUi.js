@@ -35,6 +35,8 @@ import { createEars } from "./auscultate3d.js";
 import { createCompressions } from "./compressions.js";
 import { createMechanicalCpr } from "./mechanicalCpr.js";
 import { createReassurance, isScared, ANSWER_CHOICES } from "./patientReassurance.js";
+import { flinchFor, areaForAction, hurtAreas } from "./patientFlinch.js";
+import { createPatientFear, fearProfileFor } from "./patientFear.js";
 import { createStrokeCheck } from "./strokeCheck.js";
 import { createToneState, saidAs } from "./micTone.js";
 import { createCommunication, communicationPlan } from "./communicationBarriers.js";
@@ -215,6 +217,74 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
    */
   const slow = (id, fn) => (!takes || takes(id, fn) === "now" ? fn() : null);
 
+  // ---- W231: a hurt part touched or moved, and W232: a fear of needles or masks --------
+  // Both read the patient's existing state and case data only. The rules are pure
+  // (patientFlinch.js, patientFear.js); this turns them into what the player sees and what the
+  // call record keeps, and sets the presentation values the body animates from.
+  const awakeNow = () => {
+    const c = runtime.vitals?._cons;
+    return c === "awake" || c === "confused";
+  };
+  const caseHurt = () => hurtAreas({
+    painAt: runtime.scenario.staging?.painAt ?? null,
+    complaint: runtime.scenario.staging?.complaint ?? "",
+    title: runtime.scenario.name ?? runtime.scenario.S?.title ?? "",
+    impression: runtime.scenario.S?.impression ?? "",
+    wounds: runtime.patient?.woundBleedByLocation ?? {},
+  });
+  /** The patient reacts to a hurt area being touched or moved. Returns the rule's result. */
+  function flinchAt(area) {
+    const pat = runtime.patient ?? {};
+    const r = flinchFor({ area, hurt: caseHurt(), pain: runtime.vitals?.pain ?? pat.pain ?? 0,
+      sensitivity: pat.painSensitivity ?? 1, awake: awakeNow() });
+    if (r.react === "none") return r;
+    runtime.pres.flinch = r.strength; runtime.pres.flinchPart = r.part; runtime.pres.flinchReact = r.react;
+    face.trigger("pain", now());
+    note(r.action);
+    if (r.line) speak(`PATIENT: "${r.line}"`);
+    record("patientFlinch", { area: r.part, react: r.react, strength: r.strength });
+    return r;
+  }
+  /** The act id from the exam or a procedure, mapped to the body area it works on. */
+  function flinchAct(id) {
+    const area = areaForAction(id);
+    return area ? flinchAt(area) : null;
+  }
+  /** A procedure that needs the part still: true when the patient lets it go ahead. */
+  function flinchAllows(area) {
+    const r = flinchAt(area);
+    return !r.interrupt;
+  }
+  const fear = createPatientFear({ profile: fearProfileFor({ key: runtime.scenario.key, seed }) });
+  const fearCtx = () => ({
+    relationship: Math.max(0, runtime.patientOpen ?? 0),
+    cooperation: patientCooperation(patientStyle, { action: "still", reassured: runtime.refusal?.track?.reassured ?? 0 }).score,
+  });
+  /** Bring a needle or mask near. False means the patient pulled away or refused, so it stops. */
+  function fearGate(kind) {
+    const r = fear.attempt(kind, { awake: awakeNow() });
+    if (r.allowed) return true;
+    runtime.pres.fear = 1; runtime.pres.fearKind = kind;
+    face.trigger("fear", now());
+    note(r.action.replace(/^They /, `${Subj} `));
+    if (r.line) speak(`PATIENT: "${r.line}"`);
+    record("patientFear", { kind, reaction: r.reaction, level: fear.levels[kind], blocked: true });
+    return false;
+  }
+  /** The player's short reassurance or explanation action. Drops the fear one level. */
+  function reassureFearAction(kind) {
+    return slow(`fear_${kind}`, () => {
+      const r = fear.reassure(kind, fearCtx());
+      if (!r.action) return null;
+      note(r.action);
+      if (r.line) speak(`PATIENT: "${r.line}"`);
+      if (r.allowed) face.trigger("relief", now());
+      record("reassure", { who: "patient", what: "fear", kind });
+      record("patientFear", { kind, reaction: r.allowed ? "calmed" : "waiting", level: r.level, resolved: r.allowed });
+      return r;
+    });
+  }
+
   /** Waking a drowsy patient by name or touch: opens a short window, records the waking. */
   function wakePatient(how) {
     if (!isDrowsy(runtime.vitals)) { note(`${Subj} ${be} awake.`); return null; }
@@ -265,6 +335,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       const why = bag.on ? null : airwayBlockReason("bvm", { v: runtime.vitals, measuredSpo2: measured.spo2?.value });
       if (why) { note(why); return; }
       if (bag.on) { maskOff(); return; }
+      if (!fearGate("mask")) return;
       bag.on = true; bag.down = null; bag.breaths = []; bag.helper = false;
       note(`You bring the mask to ${poss} face with the bag in your other hand.`); record("attach", { id: "bvm" });
       face.trigger("fear", now());
@@ -291,30 +362,39 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     } },
     { id: "epiAuto", label: "Epinephrine auto-injector", run: () => {
       // The injector goes into the player's hands (../interact/epiSession.js).
+      if (!fearGate("needle")) return;
+      if (!flinchAllows("legR")) return;
       api.onPick?.("epiAuto");
       api.epi3d?.start();
     } },
     // Intramuscular drugs: the syringe is aimed and pushed in the player's own hands
     // (../interact/imSession.js), and the angle the needle actually enters at decides the result.
     { id: "epiIM", label: "Epinephrine 0.5 mg IM", run: () => {
+      if (!fearGate("needle")) return;
+      if (!flinchAllows("legR")) return;
       api.onPick?.("epiIM");
       api.im3d?.start({ actionId: "epiIM", drugId: "epiIM", doseId: "epiIM", drugName: "Epinephrine 0.5 mg" });
     } },
     { id: "glucagonIM", label: "Glucagon 1 mg IM", run: () => {
+      if (!fearGate("needle")) return;
+      if (!flinchAllows("legR")) return;
       api.onPick?.("glucagonIM");
       api.im3d?.start({ actionId: "glucagonIM", drugId: "glucagon", doseId: "glucagon", drugName: "Glucagon 1 mg" });
     } },
     // Nebulized drugs: the mask and the flow dial are handled on the device itself
     // (../interact/nebSession.js), and the dialed flow decides the result.
     { id: "albuterolNeb", label: "Albuterol 5 mg neb", run: () => {
+      if (!fearGate("mask")) return;
       api.onPick?.("albuterolNeb");
       api.neb3d?.start({ actionId: "albuterolNeb", drugId: "albuterol", doseId: "albuterol", drugName: "Albuterol 5 mg" });
     } },
     { id: "nebEpiTask", label: "Nebulized epinephrine", run: () => {
+      if (!fearGate("mask")) return;
       api.onPick?.("nebEpiTask");
       api.neb3d?.start({ actionId: "nebEpiTask", drugId: "nebEpi", doseId: "nebEpi", drugName: "Nebulized epinephrine" });
     } },
     { id: "ipratropiumNeb", label: "Ipratropium 0.5 mg neb", run: () => {
+      if (!fearGate("mask")) return;
       api.onPick?.("ipratropiumNeb");
       api.neb3d?.start({ actionId: "ipratropiumNeb", drugId: "ipratropium", doseId: "ipratropium", drugName: "Ipratropium 0.5 mg" });
     } },
@@ -363,12 +443,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     { id: "oxygen", label: () => (api.oxygen3d?.onFace ? "Take the oxygen off" : "Oxygen"),
       children: () => (api.oxygen3d?.onFace
         ? [{ id: "o2_off", label: "Take it off", run: () => { const id = api.oxygen3d.takeOff(); note("You take the oxygen off."); if (id) record("detach", { id }); } }]
-        : Object.entries(O2_DEVICES).map(([k, d]) => ({ id: `o2_${k}`, label: d.name, run: () => api.oxygen3d?.start(k) }))) },
+        : Object.entries(O2_DEVICES).map(([k, d]) => ({ id: `o2_${k}`, label: d.name, run: () => { if (d.proc !== "o2nc" && !fearGate("mask")) return; api.oxygen3d?.start(k); } }))) },
     // BLOOD SUGAR. The meter is the one assessment tool that can be wrong: it reads the blood
     // that reached the fingertip, and in shock that is not the blood that is circulating. Which
     // finger, where on it, how deep, how hard to squeeze and which drop to use are all the
     // player's, and none of them is labelled.
-    { id: "gluc", label: "Blood glucose", run: () => api.fingerstick3d?.start() },
+    { id: "gluc", label: "Blood glucose", run: () => { if (!fearGate("needle")) return; if (!flinchAllows("armR")) return; api.fingerstick3d?.start(); } },
     // AVPU. Graded: a tap and a shout is the rouse above, and this is the scale it
     // puts the patient on, down to a painful stimulus for somebody who does not
     // answer to voice.
@@ -596,7 +676,14 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   /** Actions a separate kit brings (./vascularKit.js): starting one takes the hands off the head too. */
   function add(list) {
     const take = (node) => ({ ...node,
-      ...(node.run ? { run: () => { letGo(true); node.run(); } } : {}),
+      ...(node.run ? { run: () => {
+        letGo(true);
+        const id = String(node.id ?? "");
+        const limb = /^(?:iv|io)_(armR|armL|legR|legL)/.exec(id);
+        if (/^(?:iv|io)_/.test(id) && !fearGate("needle")) return;
+        if (limb && !flinchAllows(limb[1])) return;
+        node.run();
+      } } : {}),
       ...(node.children ? { children: () => node.children().map(take) } : {}) });
     ACTIONS.push(...list.map(take));
   }
@@ -1011,8 +1098,20 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     /** A partner put a device on: it is the same device, with the same error and delay. */
     deviceOn(id) {
       if (id === "pulseox" && !oxState.on) ACTIONS.find((a) => a.id === "ox").raw(); // the partner's hands, not the player's
-      if (id === "bpcuff" && !bpHands.cuffed) putCuff("adult");
+      if (id === "bpcuff" && !bpHands.cuffed) { flinchAt("armR"); putCuff("adult"); }
     },
+    /** W231: the partner or the scene touches a hurt area. Returns the flinch rule's result. */
+    flinch: flinchAt,
+    /** W231: an exam or procedure id about to start; the scene's timer holds or refuses it. */
+    flinchArea: flinchAct,
+    /** W232: kinds the patient is still refusing until reassured, for the ring. */
+    fearPending: () => fear.pending,
+    /** W232: the player's short reassurance or explanation action. */
+    reassureFear: reassureFearAction,
+    /** W232: what stayed refused for the care-point rule. */
+    fearSummary: () => fear.summary,
+    /** W229: the patient's existing cooperation score, for asking them to lie flat. */
+    cooperationScore: () => patientCooperation(patientStyle, { action: "still", reassured: runtime.refusal?.track?.reassured ?? 0 }).score,
     /** A reading the partner called out goes on the same record as the player's own. */
     heard(readings) { for (const [k, value] of Object.entries(readings)) measured[k] = { value, at: now() }; },
     /** Pausing holds the stethoscope's sound with everything else. */
