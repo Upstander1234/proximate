@@ -1,0 +1,210 @@
+EXIT 0
+
+> proximate@0.0.0 test
+> node tools/runNodeTests.mjs
+
+Proximate node tests (202 scripts)
+PASS  mapGraphValidate                            0.0s  0 error(s), 0 warning(s) across 3 maps.
+PASS  verifyAdaptiveBlueprint                     0.2s  127 passed, 0 failed
+PASS  verifyStoryEvents                           0.1s  all checks passed
+PASS  verifyLifeLoop                              0.3s  62 passed, 0 failed
+PASS  voiceCommandMatcherTest                     0.0s  13 passed, 0 failed
+PASS  verifyJotPad                                0.0s  5 passed, 0 failed
+PASS  verifyRoughRide                             0.0s  6 passed, 0 failed
+PASS  verifyMicTone                               0.0s  25 passed, 0 failed.
+PASS  verifyStationBayDoors                       2.4s  10 passed, 0 failed.
+PASS  verifySimClock                              0.0s  0 failed
+PASS  verifyShiftScore                            0.1s  105 passed, 0 failed
+PASS  verifySyntheticDifficultyCalibration        0.4s  Synthetic difficulty calibration: 22 checks passed
+PASS  verifyDispatchResources                     5.1s  26 passed, 0 failed
+SKIP  verifyBodySystems                           0.0s  not in this branch yet (skipped)
+SKIP  verifyScenarios                             0.0s  not in this branch yet (skipped)
+SKIP  verifyLectures                              0.0s  not in this branch yet (skipped)
+SKIP  verifyDispatchReopen                        0.0s  not in this branch yet (skipped)
+SKIP  verifyDispatchDuplicates                    0.0s  not in this branch yet (skipped)
+SKIP  verifyDispatchSummary                       0.0s  not in this branch yet (skipped)
+PASS  verifyHospitalStatus                        2.9s  47 passed, 0 failed
+PASS  verifyHospitalAccept                        2.8s  50 passed, 0 failed
+PASS  verifyHospitalReceiving                     2.8s  54 passed, 0 failed
+PASS  verifyDispatchHospitalBoard                 4.7s  29 passed, 0 failed
+PASS  verifyQualityGovernor                       0.0s  50 passed, 0 failed
+PASS  verifyGraphicsAutoLower                     0.1s  24 passed, 0 failed
+PASS  verifyDeskTimers                            4.4s  31 passed, 0 failed
+PASS  verifyFirstCallMenu                         0.0s  14 passed, 0 failed
+PASS  verifyLoadProgress                          0.0s  51 passed, 0 failed
+PASS  verifyCallLoadStages                        0.0s  32 passed, 0 failed
+PASS  verifySirenEcho                             0.0s  20 passed, 0 failed
+PASS  verifyCrumple                               0.0s  18 passed, 0 failed
+PASS  verifyAnkleCall                             0.0s  37 passed, 0 failed
+PASS  verifySeasons                               0.1s  42 passed, 0 failed
+PASS  verifyMapLabels                             0.0s  11 passed, 0 failed
+PASS  verifyWallSounds                            0.1s  22 passed, 0 failed
+PASS  verifyResponseMode                          4.5s  20 passed, 0 failed
+PASS  verifyCaseSearch                            0.1s  48 passed, 0 failed
+PASS  verifyFullControls3d                        0.1s  6 passed, 0 failed
+PASS  verifyGameLoop                              0.0s  21 passed, 0 failed
+PASS  verifyCaseBoardText                         0.0s  39 passed, 0 failed
+PASS  verifyKeyList                               0.0s  31 passed, 0 failed
+PASS  verifyCabNotes                              4.3s  28 passed, 0 failed.
+PASS  verifyBankUnified                           0.1s  21 passed, 0 failed
+PASS  verifyDay1Call                              0.1s  16 passed, 0 failed
+PASS  verifyOpenersActivities                     0.1s  25 passed, 0 failed
+PASS  verifyTransitTravel                         0.1s  24 passed, 0 failed
+PASS  verifyRelationships3d                       0.1s  36 passed, 0 failed
+PASS  verifyCabNeedles                            0.0s  19 passed, 0 failed
+PASS  verifyFlashlight                            1.2s  29 passed, 0 failed.
+PASS  verifyInjuryRepeat                          0.0s  17 passed, 0 failed.
+PASS  verifyCallCrewSeat                          0.0s  24 passed, 0 failed.
+PASS  verifyHalfAsleep                            0.0s  30 passed, 0 failed.
+PASS  verifyTourniquetTime                        0.0s  17 passed, 0 failed.
+PASS  verifyUiWiring                              0.0s  76 passed, 0 failed
+PASS  verifyCareerRanks                           0.1s  76 passed, 0 failed
+PASS  verifyCareerScreen                          0.1s  54 passed, 0 failed
+PASS  verifyCoopShared                            0.0s  58 passed, 0 failed
+PASS  verifyFreeHands                             0.0s  19 passed, 0 failed
+PASS  verifyScenarioObjectives                    0.1s  65 passed, 0 failed
+PASS  verifySceneVariation                        0.1s  61 passed, 0 failed
+PASS  verifyTraining                              0.1s  36 passed, 0 failed
+PASS  verifyHydrantSupply                         1.3s  37 passed, 0 failed
+PASS  verifyRoadBlocks                            1.3s  70 passed, 0 failed
+PASS  verifyReadiness                             1.2s  35 passed, 0 failed
+PASS  verifyVehicle                               2.2s  21 passed, 0 failed
+PASS  verifyVehicleDynamics                       2.5s  verifyVehicleDynamics: 68 passed, 0 failed
+PASS  verifyVehicleCondition                      2.0s  verifyVehicleCondition: 58 passed, 0 failed
+PASS  verifyVehicleReadiness                      0.0s  verifyVehicleReadiness: 44 passed, 0 failed
+PASS  verifyPolicePatrol                          4.7s  198 passed, 0 failed
+PASS  verifyTrafficStop                           4.6s  47 passed, 0 failed
+PASS  verifyMissingPerson                         4.5s  34 passed, 0 failed
+PASS  verifyCrowdLine                             4.4s  38 passed, 0 failed
+PASS  verifyPursuitPolicy                         4.9s  66 passed, 0 failed
+PASS  verifyPolicePatrolW191                      4.9s  101 passed, 0 failed
+PASS  verifyMciTriage                             0.0s  34 passed, 0 failed
+PASS  verifyMciOrder                              0.1s  24 passed, 0 failed
+PASS  verifyMciBoard                              0.0s  14 passed, 0 failed
+PASS  verifyMciIncident                           4.3s  60 passed, 0 failed
+PASS  verifyMciResume                             4.3s  8 passed, 0 failed
+PASS  verifyMciWiring                             0.1s  31 passed, 0 failed
+PASS  verifyAirAmbulance                          4.6s  32 passed, 0 failed
+PASS  verifyApparatusRoles                        0.0s  25 passed, 0 failed
+PASS  verifyApparatusWork                         0.0s  53 passed, 0 failed
+PASS  verifyApparatusInspections                  0.0s  33 passed, 0 failed
+PASS  verifyApparatusWiring                       1.6s  52 passed, 0 failed
+PASS  verifyExtrication                           0.0s  87 passed, 0 failed
+PASS  verifyExtricationPanel                      0.0s  26 passed, 0 failed
+PASS  verifyFluids                                0.0s  98 passed, 0 failed
+PASS  verifyFluidsPanel                           0.0s  36 passed, 0 failed
+PASS  verifyTestimony                             0.0s  56 passed, 0 failed
+PASS  verifyTestimonyPanel                        0.0s  24 passed, 0 failed
+PASS  verifyCivilianReactions                     0.0s  28 passed, 0 failed
+PASS  verifyBystanderJobs                         0.0s  57 passed, 0 failed
+PASS  verifySceneWork                             1.2s  32 passed, 0 failed
+PASS  verifyAccessCode                            0.0s  24 passed, 0 failed
+PASS  verifyDoorOptions                           0.0s  26 passed, 0 failed
+PASS  verifyDialogueFactGuard                     0.1s  25 passed, 0 failed
+PASS  verifySmallFixes                            1.8s  29 passed, 0 failed
+PASS  verifySmallFixes2                           0.0s  27 passed, 0 failed
+PASS  verifySmallFixes3                           1.3s  54 passed, 0 failed
+PASS  verifySmallFixes4                           1.2s  30 passed, 0 failed
+PASS  verifyQuickWins1                            0.0s  53 passed, 0 failed
+PASS  checkImportCycles                           0.1s  harmless: src/sim3d/people/clipPose.js -> src/sim3d/people/pose.js -> src/sim3d/people/clipPose.js
+PASS  verifyCallStartTdz                          0.5s  6 passed, 0 failed
+PASS  verifyWalkUpProps                           0.3s  355 passed, 0 failed
+PASS  verifyWeatherHazards                       15.6s  66 passed, 0 failed
+PASS  verifyFiregroundCommand                     1.3s  Fireground command: 95 passed, 0 failed
+PASS  verifyDoorWedge                             0.0s  verifyDoorWedge: 17 passed, 0 failed
+PASS  verifyGraphicContent                        0.1s  verifyGraphicContent: 21 passed, 0 failed
+PASS  verifyPrivacySheet                          0.0s  verifyPrivacySheet: 20 passed, 0 failed
+PASS  verifyAirwayLabelsGrip                      0.0s  26 passed, 0 failed
+PASS  verifyPatientRoll                           0.0s  22 passed, 0 failed
+PASS  verifyCallExposure                          0.0s  26 passed, 0 failed
+PASS  verifyApartmentVariety                      0.1s  190 passed, 0 failed
+PASS  verifyBeachCall                             9.4s  31 passed, 0 failed
+PASS  verifyCh1Coaching                           1.2s  40 passed, 0 failed
+PASS  verifyStairChairCall                        0.0s  16 passed, 0 failed
+PASS  verifyPileupPatients                        0.0s  26 passed, 0 failed
+PASS  verifyChildBody                             0.0s  13 passed, 0 failed
+PASS  verifyChildBodiesEverywhere                 0.2s  25 passed, 0 failed
+PASS  verifyTwoRuns                               0.0s  20 passed, 0 failed
+PASS  verifyElderlyBody                           0.0s  15 passed, 0 failed
+PASS  verifyCallSave                              0.0s  23 passed, 0 failed
+PASS  verifySkillsRoom                            0.0s  51 passed, 0 failed
+PASS  verifyDailyCall                             0.1s  27 passed, 0 failed
+PASS  verifyScopeEditor3d                         0.1s  30 passed, 0 failed
+PASS  verifyStationLore                           0.0s  29 passed, 0 failed
+PASS  verifyHoldKeys                              0.1s  verifyHoldKeys: 38 passed, 0 failed
+PASS  verifyRigHandover                           0.0s  verifyRigHandover: 20 passed, 0 failed
+PASS  verifyRideAlong                             0.1s  verifyRideAlong: 20 passed, 0 failed
+PASS  verifySupervisor                            0.0s  verifySupervisor: 20 passed, 0 failed
+PASS  verifyTreatmentRefusal                      0.0s  verifyTreatmentRefusal: 17 passed, 0 failed
+PASS  verifyRigCleaning                           0.1s  verifyRigCleaning: 22 passed, 0 failed
+PASS  verifyUnfinishedChart                       0.1s  verifyUnfinishedChart: 16 passed, 0 failed
+PASS  verifyImpaledObject                         0.0s  verifyImpaledObject: 23 passed, 0 failed
+PASS  verifyKnownPatient                          0.0s  verifyKnownPatient: 15 passed, 0 failed
+PASS  verifyMechanicalCpr                         0.0s  33 passed, 0 failed.
+PASS  verifyPatientReassurance                    0.0s  32 passed, 0 failed.
+PASS  verifyLooseKit                              0.1s  28 passed, 0 failed.
+PASS  verifyPartnerFatigue                        0.0s  31 passed, 0 failed.
+PASS  verifyAiCrewGuard                           0.0s  215 passed, 0 failed.
+PASS  verifyNpcMemory                             0.0s  29 passed, 0 failed.
+PASS  verifyPartnerMoods                          0.0s  32 passed, 0 failed.
+PASS  verifyNpcMistake                            0.0s  45 passed, 0 failed.
+PASS  verifyCallerLeave                           0.0s  26 passed, 0 failed.
+PASS  verifyCall3dSetupNoDeadZone                 4.3s  8 passed, 0 failed.
+PASS  verifyKeepSceneExit                         0.0s  20 passed, 0 failed
+PASS  verifyLiftCount                             0.0s  16 passed, 0 failed
+PASS  verifyFloorLift                             0.0s  32 passed, 0 failed
+PASS  verifyCameraModes                           0.0s  15 passed, 0 failed
+PASS  verifyDelegateJobs                          1.7s  22 passed, 0 failed
+PASS  verifyMonitorSelfTest                       0.0s  15 passed, 0 failed
+PASS  verifyPrinterPaper                          0.0s  13 passed, 0 failed
+PASS  verifyUnitStatus                            0.0s  38 passed, 0 failed
+PASS  verifyFireCrewJobs                          0.0s  32 passed, 0 failed
+PASS  verifyNpcLives                              0.1s  41 passed, 0 failed
+PASS  verifyCallSources                           0.0s  verifyCallSources: 46 passed, 0 failed
+PASS  verifyReputationGroups                      0.0s  verifyReputationGroups: 28 passed, 0 failed
+PASS  verifyFirstAidHandover                      0.0s  verifyFirstAidHandover: 18 passed, 0 failed
+PASS  verifyAddressConfirm                        0.0s  verifyAddressConfirm: 28 passed, 0 failed
+PASS  verifyFirstResponderHandover                0.0s  verifyFirstResponderHandover: 24 passed, 0 failed
+PASS  verifyThirdPartyHistory                     0.0s  verifyThirdPartyHistory: 26 passed, 0 failed
+PASS  verifyCommunicationBarriers                 0.1s  verifyCommunicationBarriers: 35 passed, 0 failed
+PASS  verifyVoiceQuality                          0.0s  verifyVoiceQuality: 22 passed, 0 failed
+PASS  verifyShortPhrases                          0.0s  verifyShortPhrases: 14 passed, 0 failed
+PASS  verifySleepyPatient                         0.0s  verifySleepyPatient: 16 passed, 0 failed
+PASS  verifyPatientFaces                          0.0s  verifyPatientFaces: 26 passed, 0 failed
+PASS  verifyPlacesWithHours                       0.0s  verifyPlacesWithHours: 26 passed, 0 failed
+PASS  verifyServiceTones                          0.0s  26/26 passed
+PASS  verifyRadioVolume                           0.0s  18/18 passed
+PASS  verifyStudentRide                           0.0s  19/19 passed
+PASS  verifyEmergencyLights                       0.0s  21/21 passed
+PASS  verifyLifeOvertime                          0.1s  12/12 passed
+PASS  verifyProbation                             0.1s  23/23 passed
+PASS  verifySittingLeaning                        0.1s  verifySittingLeaning: 665/665 passed
+PASS  verifyLimpUnresponsive                      0.1s  verifyLimpUnresponsive: 20/20 passed
+PASS  verifyBodycamWeather                        0.0s  verifyBodycamWeather: 23/23 passed
+PASS  verifyPersonalGear                          0.0s  verifyPersonalGear: 29/29 passed
+PASS  verifyWearGrime                             0.0s  verifyWearGrime: 27/27 passed
+PASS  verifyGearSounds                            0.0s  verifyGearSounds: 21/21 passed
+PASS  verifyShiftTexts                            0.0s  verifyShiftTexts: 23 passed, 0 failed
+PASS  verifyDeskCall3d                            0.0s  verifyDeskCall3d: 27 passed, 0 failed
+PASS  verifyEmergencyTraffic                      4.4s  verifyEmergencyTraffic: 15 passed, 0 failed
+PASS  verifyStoryBeat3d                           0.0s  verifyStoryBeat3d: 8 passed, 0 failed
+PASS  verifyStoryStaging                          0.0s  verifyStoryStaging: 26 passed, 0 failed
+PASS  verifyStory3dSurfaces                       0.0s  verifyStory3dSurfaces: 30 passed, 0 failed
+PASS  verifyMedHands3d                            0.0s  verifyMedHands3d: 24 passed, 0 failed
+PASS  verifyDimensions                            1.2s  157 passed, 0 failed
+PASS  verifyRoomDressing                          0.0s  773 passed, 0 failed
+PASS  verifyCrewOrders                            0.1s  31 passed, 0 failed
+PASS  verifyCallVariety                           0.0s  verifyCallVariety: 16 passed, 0 failed
+PASS  verifyFirstCallReplay                       4.0s  Problems: none
+PASS  verifyPhysicalAbilityTest                   0.0s  verifyPhysicalAbilityTest: 34 passed, 0 failed
+PASS  verifyPatientPersonalities                  0.0s  verifyPatientPersonalities: 31 passed, 0 failed
+PASS  verifyResponderProfiles                     0.1s  verifyResponderProfiles: 30 passed, 0 failed
+PASS  verifyCallerSkillPanic                      0.1s  verifyCallerSkillPanic: 33 passed, 0 failed
+PASS  verifyShiftCalls                            7.5s  16 passed, 0 failed
+PASS  verifyRadioClaims                           0.1s  26 passed, 0 failed
+PASS  verifyBodyPlacement                         0.1s  16 passed, 0 failed
+PASS  verifyPhoneContent                          0.0s  27 passed, 0 failed
+PASS  verifyTravelTransition                      0.0s  18 passed, 0 failed
+PASS  verifyPatrolDrag                            0.1s  26 passed, 0 failed
+
+196 passed, 6 skipped, 0 failed in 153.4s
