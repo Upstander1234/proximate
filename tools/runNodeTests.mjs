@@ -344,6 +344,10 @@ export const ALLOW_LIST = [
   "verifyMedicinePrep",              // ampule break, filter/blunt needle, syringe label, vial air
   "verifyPackaging",                 // sealed packs, opening time and hands, wrappers as litter
   "verifyEmsDesk",                   // EMS room desk pieces, writing places, chart bonus and time
+  // Controlled medicine box, kit bag pockets and separate crew reports:
+  "verifyControlledMedications",     // sealed box, shift count with partner, witnessed waste, discrepancy report
+  "verifyKitPockets",                // named bag pockets, opening, per-bag session layout, ring gate
+  "verifyCrewReports",               // bump, equipment and complaint forms filed apart from the chart
 ];
 
 function parseArgs(argv) {

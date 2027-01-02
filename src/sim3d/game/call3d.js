@@ -190,11 +190,13 @@ import { hangAwardsBoard } from "../shift/awardsBoard.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot, BAG_LOOK } from "../equipment/kitBag.js";
 import { createBagPanel } from "../equipment/bagPanel.js";
+import { pocketBlock } from "../equipment/kitPockets.js";
 import { createKeepOut } from "../player/keepOut.js";
 import { createWorldPhysics } from "../world/physics.js";
 import { createSpentItems } from "../world/spentItems.js";
 import { createPrivacySheet } from "../call/privacySheet.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
+import { CREW_REPORT_KINDS, CREW_REPORT_TITLES } from "../call/crewReports.js";
 import { createMonitor } from "../equipment/monitor.js";
 import { createMonitorSelfTest } from "../equipment/monitorSelfTest.js";
 import { createPrinterPaper } from "../equipment/printerPaper.js";
@@ -221,6 +223,8 @@ import { createBodyFindingView } from "../people/bodyFindingView.js";
 import { createShiftSetup, gateByScope, scopeBlock, gateByStock, spendItem, topUp, itemUsed } from "../shift/shiftSetup.js";
 import { createShelfPanel } from "../shift/shelfPanel.js";
 import { createStationSignOn } from "../shift/stationSignOn.js";
+import { normalizeControlledBox, breakSeal, countWithPartner, dispense as dispenseControlled, waste as wasteControlled,
+  fileDiscrepancy, checkDiscrepancy, controlledLines, DISCREPANCY_REASONS, CONTROLLED_MEDS, EVENT_MED } from "../shift/controlledBox.js";
 import { createStationLife, foodStageLabel } from "../shift/stationLife.js";
 import { createStationLifeView } from "../world/stationLifeView.js";
 import { serviceForScenario, SERVICE_LABELS } from "../audio/serviceTone.js";
@@ -1959,12 +1963,23 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // W327: the truck stock on the station's supply shelves follows the same stock count.
   const supplyShelfView = home && rigSupply ? createSupplyShelfView(scene, home, () => rigSupply.get()) : null;
   // Looking inside a bag: what it holds, and how much of each counted supply is left (../equipment/bagPanel.js).
-  const bagPanel = shift ? createBagPanel({ setup: shift, signal: ac.signal }) : null;
+  // W274: the bag panel is available in every call, not only on a shift, so sealed pockets can be
+  // opened and arranged wherever the bags are.
+  const bagPanel = model ? createBagPanel({ setup: shift, signal: ac.signal }) : null;
+  // W182: the controlled medicine box in the ambulance cabinet. Its state rides on the shift setup
+  // when there is one, and stays in the call otherwise (shift/controlledBox.js).
+  let controlledLocal = normalizeControlledBox(null);
+  const getBox = () => normalizeControlledBox(shift ? shift.get().controlledBox : controlledLocal);
+  const setBox = (next) => { controlledLocal = next; if (shift) shift.set({ controlledBox: next }); };
   let stockSeen = 0;
   const useSupplies = () => {
     for (; stockSeen < callEvents.length; stockSeen++) {
-      const id = itemUsed(callEvents[stockSeen]), used = id && shift ? spendItem(shift.get(), id) : null;
+      const ev = callEvents[stockSeen];
+      const id = itemUsed(ev), used = id && shift ? spendItem(shift.get(), id) : null;
       if (used) shift.set(used);
+      // A controlled medicine given while the box is open comes off its count.
+      const med = ev.kind === "dose" ? EVENT_MED[ev.id] : null;
+      if (med) { const d = dispenseControlled(getBox(), med, { at: ev.t }); if (d.ok) setBox(d.box); }
     }
   };
   const signOn = shift && home ? createStationSignOn({ home, setup: shift, say, openShelves: () => shelves.show(),
@@ -2471,6 +2486,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   /** The bags whose contents are within reach: carried, or set down beside the patient. */
   const bagsHere = () => [...[...kits].filter(([, b]) => bagUsable(b)).map(([k]) => k),
     ...(monitor && (monitor.where === "carried" || (monitor.where === "stowed" && inBackSeat()) || monitorAtPatient()) ? ["monitor"] : [])];
+  /** W274: an action that takes a thing out of a bag needs the pocket that thing sits in to be open. */
+  function gatePocketActions(list) {
+    return list.map((a) => {
+      const block = pocketBlock(a.id);
+      if (block) return { ...a, children: undefined, disabled: true, reason: block.reason };
+      if (!a.children) return a;
+      return { ...a, children: typeof a.children === "function" ? (...args) => gatePocketActions(a.children(...args)) : gatePocketActions(a.children) };
+    });
+  }
   function kitAction(key) {
     const bag = kits.get(key);
     if (!bag || !foot.active) return false;
@@ -2589,7 +2613,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (here.includes("drug")) packs.push("tablets");
     if (here.includes("airway")) packs.push("oxygenMask");
     if (fluids || here.includes("airway")) packs.push("saline");
-    if (packs.length) out.push(...sceneUi.packActions(packs));
+    if (packs.length) out.push(...gatePocketActions(sceneUi.packActions(packs)));
     return out;
   });
   // IV fluids: the saline bag outer wrap must be opened first (W277), then the panel opens from the self ring.
@@ -3162,10 +3186,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   function patientOwn() {
     const here = bagsHere();
-    const own = [...sceneUi.actions().filter((a) => !PATROL || PATROL_KIT.has(a.id)).map((a) => {
-      const miss = missingBagFor(a.id, here);
-      return miss ? { ...a, children: undefined, disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : a;
-    }), ...(!PATROL && trauma ? trauma.actions() : [])];
+    const own = [
+      ...gatePocketActions(sceneUi.actions().filter((a) => !PATROL || PATROL_KIT.has(a.id)).map((a) => {
+        const miss = missingBagFor(a.id, here);
+        return miss ? { ...a, children: undefined, disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : a;
+      })),
+      ...(!PATROL && trauma ? gatePocketActions(trauma.actions()) : []),
+    ];
     // Your own gear first, then what is above the certification signed on with, or used up.
     // The trauma bag's own list is in here too, so its seal, collar and splint run out like the rest.
     const mine = gatePersonal(own);
@@ -4325,6 +4352,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (sceneUi?.hands.bagHelper) return `${partner.name} is squeezing the bag.`;
     const miss = bagForAction(t.id);
     if (miss && !bagsHere().includes(miss)) return `That is in the ${bagName(miss).toLowerCase()}.`;
+    const pocket = pocketBlock(t.id);
+    if (pocket) return pocket.reason;
     if (t.id === "fetchMonitor" && (!monitor || monitor.where !== "stowed")) return "The monitor is not in the ambulance.";
     return sceneJobRefusal(t.id) ?? partner.refusal(t.id);
   }
@@ -4707,6 +4736,57 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return [{ id: "ems_desk_sit", label: "Sit at the EMS room desk", run: sitAtEmsDesk }];
   });
 
+  // W182: the controlled medicine box in the ambulance cabinet: break the seal, count with the
+  // partner, waste with a witness, check the sheet, and file a discrepancy report to the supervisor.
+  function controlledBoxAction() {
+    const witnessName = () => partner?.name ?? "";
+    const follow = (r) => {
+      if (!r.ok) { say(r.why); return r; }
+      setBox(r.box); say(r.text);
+      sceneUi?.record("controlledBox", { action: r.action ?? "update", med: r.waste?.med, witness: r.waste?.witness, text: r.text });
+      return r;
+    };
+    return {
+      id: "controlled_box", label: () => `Controlled medicine box (${getBox().sealed ? "sealed" : "open"})`,
+      children: () => {
+        const cur = getBox(), out = [];
+        if (cur.sealed) out.push({ id: "controlled_break_seal", label: "Break the seal on the controlled box",
+          run: () => follow(breakSeal(getBox())) });
+        out.push({ id: "controlled_count", label: witnessName() ? `Count the box with ${witnessName()}` : "Count the box with your partner",
+          run: () => follow(countWithPartner(getBox(), { partner: witnessName() })) });
+        out.push({ id: "controlled_waste", label: witnessName() ? `Waste a medicine with ${witnessName()} as witness` : "Waste a medicine",
+          children: () => CONTROLLED_MEDS.map((m) => ({ id: `controlled_waste_${m.id}`, label: `Waste one ${m.name}`,
+            disabled: () => { const now = getBox(); return now.sealed || (now.counts[m.id] ?? 0) <= 0 || !witnessName(); },
+            reason: () => { const now = getBox(); return !witnessName() ? "Wasting a controlled medicine needs a witness."
+              : now.sealed ? "Break the seal on the controlled box first."
+                : `There is no ${m.name.toLowerCase()} left in the controlled box.`; },
+            run: () => { const r = wasteControlled(getBox(), m.id, { witness: witnessName() });
+              if (r.ok) r.action = "waste"; return follow(r); } })) });
+        out.push({ id: "controlled_check", label: "Check the count against the sheet",
+          run: () => { const r = checkDiscrepancy(getBox()); if (r.ok) { r.action = "discrepancy"; return follow(r); } say(r.why); return r; } });
+        out.push({ id: "controlled_discrepancy", label: "File a discrepancy report to your supervisor",
+          children: () => DISCREPANCY_REASONS.map((why, i) => ({ id: `controlled_discrepancy_${i}`, label: why,
+            run: () => { const r = fileDiscrepancy(getBox(), { text: why }); if (r.ok) r.action = "discrepancy"; return follow(r); } })) });
+        out.push({ id: "controlled_read", label: "Read the controlled medicine record",
+          run: () => { const text = controlledLines(getBox()).join(" "); say(text); return text; } });
+        return out;
+      },
+    };
+  }
+  menu.addProvider((ctx) => {
+    if (!ctx.self) return [];
+    const nearTruck = !ctx.onFoot || flat(foot.position, chassis.position) < 7;
+    return nearTruck ? [controlledBoxAction()] : [];
+  });
+
+  // W333: separate short reports filed apart from the patient care report (call/crewReports.js).
+  menu.addProvider((ctx) => {
+    if (!ctx.self || !transportUi) return [];
+    return [{ id: "crew_reports", label: "File a crew report",
+      children: () => CREW_REPORT_KINDS.map((k) => ({ id: `crew_report_${k}`, label: CREW_REPORT_TITLES[k],
+        run: () => { if (!transportUi.screen) transportUi.openCrewReport(k); } })) }];
+  });
+
   // The dispatch radio (../../dispatch/radio/): the page, the crew's own transmissions and what
   // dispatch says back, all filed with the call's incident. X, or "Radio dispatch" on your own ring.
   // Medical control on the same radio (../call/medicalControl.js): the case's base hospital order,
@@ -5058,6 +5138,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       sceneForm: transportUi?.sceneReview ? { score: transportUi.sceneReview.score, alive: !!transportUi.sceneReview.alive } : null,
       // What the receiving team asked back and how much of it got no answer (call/transportUi.js).
       bayAsked: transportUi?.bayAsked ?? null,
+      // W333: separate crew reports filed apart from the patient care report.
+      crewReports: transportUi?.crewReports ?? [],
+      // W182: the controlled medicine box as the crew review and supervisor report read it.
+      controlledBox: getBox(),
       // Somebody got hurt on this scene. The score reads it as a safety failure, and whether the
       // hands were gloved changes how hard (shift/shiftScore.js). The sticks are call/scenePpe.js's,
       // the one place anything gets through to the crew.

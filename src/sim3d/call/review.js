@@ -99,6 +99,9 @@ function sentence(e, pr) {
     case "medFault": return e.text ?? `Medicine preparation fault: ${e.fault ?? ""}`;
     case "packOpen": return e.text ?? "";
     case "chartWritten": return e.text ?? "";
+    // W333: a separate crew report, and W182: the controlled medicine box.
+    case "crewReport": return e.text ? `You filed a separate crew report: ${e.text}` : "";
+    case "controlledBox": return e.text ?? "";
     case "finding": {
       const what = e.what ?? "", text = e.text ?? "";
       if (!text) return "";

@@ -13,6 +13,8 @@ import { rigHandover } from "./rigHandover.js";
 import { stationReadiness } from "./stationReadiness.js";
 import { assignmentFor, assignmentLine, readinessGate } from "./readinessState.js";
 import { studentResetPatch } from "../call/studentRole.js";
+import { partnerById, savedPartnerId } from "../../call/partnerRoster.js";
+import { normalizeControlledBox, countWithPartner, controlledLines } from "./controlledBox.js";
 
 const REACH_M = 2.5;  // arm's length plus a step, as far as the ring's other furniture
 const BAY_DEPTH_M = 8; // quarters take the last 8 m of the plan (world/interiors.js `quarters`)
@@ -138,6 +140,29 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
       run: () => { const g = readinessGate(setup.get()); say(`${assignmentLine(setup.get())}${g.ready ? " The truck is ready." : ` ${g.reason}`}`); } };
   };
   const boardNode = () => (openBoard ? [{ id: "signon_board", label: "Readiness board", run: () => openBoard() }] : []);
+  // W182: the locked controlled medicine box in the ambulance cabinet. The shift-start count is
+  // done with the partner: it breaks the seal, records who counted, and files any mismatch to the
+  // supervisor (shift/controlledBox.js).
+  const box = () => normalizeControlledBox(setup.get().controlledBox);
+  const partnerName = () => partnerById(savedPartnerId())?.name ?? "your partner";
+  const controlledCount = () => {
+    const r = countWithPartner(box(), { partner: partnerName() });
+    if (!r.ok) { say(r.why); return r; }
+    setup.set({ controlledBox: r.box });
+    say(r.text);
+    return r;
+  };
+  const controlledNode = () => {
+    const b = box();
+    return { id: "signon_controlled", label: `Controlled medicine box: ${b.sealed ? "sealed" : "open"}`,
+      children: () => [
+        { id: "signon_controlled_count",
+          label: b.sealed ? "Break the seal and count the box with your partner" : "Count the box with your partner",
+          run: controlledCount },
+        { id: "signon_controlled_read", label: "Read the controlled medicine count",
+          run: () => say(controlledLines(box()).join(" ")) },
+      ] };
+  };
 
   return {
     /** A ring provider (ui/interact.js). */
@@ -146,7 +171,7 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
       if (lookingAt(lockers)) return [levelNode(), deptNode(), roleNode(), assignmentNode(), ...boardNode()];
       if (openShelves && lookingAt(shelves)) return [{ id: "signon_shelves", label: "Stock your bags", run: openShelves }];
       return ctx.distance <= REACH_M && isTruck(ctx.mesh)
-        ? [rigNode(), handoverNode(), checkNode(), fuelNode(), fixNode(), swapNode(), ...boardNode()] : [];
+        ? [rigNode(), handoverNode(), checkNode(), fuelNode(), fixNode(), swapNode(), controlledNode(), ...boardNode()] : [];
     },
     /** The off-going crew's handover line, read from the rig's current real state. */
     handover,
