@@ -34,6 +34,7 @@ import { checkBodyFinding, exposedRegions } from "./bodyFindings.js";
 import { smellsFor, nearbySmell } from "./smells.js";
 import { createReassessment, fileFinding, recheckList } from "./reassess.js";
 import { createEars } from "./auscultate3d.js";
+import { NOISE_MUFFLE_GAIN } from "./sceneNoise.js";
 import { createCompressions } from "./compressions.js";
 import { createMechanicalCpr } from "./mechanicalCpr.js";
 import { createReassurance, isScared, ANSWER_CHOICES } from "./patientReassurance.js";
@@ -55,7 +56,7 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null, rng = Math.random, seed = 7, bodyFindings = null, smellDistance = () => Infinity, caption = null, walking = () => false, onPackOpen = null }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null, rng = Math.random, seed = 7, bodyFindings = null, smellDistance = () => Infinity, caption = null, walking = () => false, onPackOpen = null, noise = null }) {
   const { pr } = runtime.scenario;
   const toneState = createToneState();
   const comm = createCommunication({
@@ -167,8 +168,14 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   // The hands-on assessment. Every finding is the 2D exam library's, run through
   // the same composition the 2D game uses, so there is one set of findings in the
   // project rather than two (./exam.js).
-  const ears = createEars({ runtime, note, volume, where, signal });
+  const ears = createEars({ runtime, note, volume, where, signal,
+    muffle: () => (noise?.muffled() ? NOISE_MUFFLE_GAIN : 1) });
   const exam = createExam({ runtime, note, record, takes, maxLevel, hear: (id) => ears.listen(id), seesColor, burns,
+    quietGate: () => {
+      if (!noise?.present) return null;
+      noise.quietExam();
+      return noise.muffled() ? { source: noise.label } : null;
+    },
     extraSweep: (region) => bodyNodes(region) });
   const stroke = createStrokeCheck({ runtime, note, record, takes, speak: (line) => speak(line) });
 
@@ -313,6 +320,13 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     wounds: runtime.patient?.woundBleedByLocation ?? {},
   });
   /** The patient reacts to a hurt area being touched or moved. Returns the rule's result. */
+  /** A cot tip at a curb: the patient flinches and braces through the existing face and flinch record. */
+  function cotTip() {
+    runtime.pres.flinch = 0.7; runtime.pres.flinchPart = "chest"; runtime.pres.flinchReact = "flinch";
+    face.trigger("pain", now());
+    note(`${Subj} flinches and braces as the cot tips.`);
+    record("patientFlinch", { area: "whole body", react: "flinch", strength: 0.7, from: "cot" });
+  }
   function flinchAt(area) {
     const pat = runtime.patient ?? {};
     const r = flinchFor({ area, hurt: caseHurt(), pain: runtime.vitals?.pain ?? pat.pain ?? 0,
@@ -1265,7 +1279,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
         side,
       };
     },
-    rollTick,
+    rollTick, cotTip,
     /** Where the exam has them sat forward, or null; game/call3d.js sits the body up to match. */
     get satForward() { return exam.satForward; },
     /** For checks: cuff pressure, what has been marked, and how many sounds have played. */

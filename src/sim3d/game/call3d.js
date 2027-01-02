@@ -280,6 +280,11 @@ import { dragHandSites } from "../call/dragPose.js";
 import { bodySites } from "../people/handsOn.js";
 import { createBystanderJobs, JOBS, JOB_IDS } from "../call/bystanderJobs.js";
 import { createSceneWork, crowdResponse, CROWD_RADIUS_M } from "../call/sceneWork.js";
+import { hazardsFor, createSceneHazards, SPOT_RANGE_M } from "../call/sceneHazards.js";
+import { noiseFor, createSceneNoise } from "../call/sceneNoise.js";
+import { clutterFor, createSceneClutter } from "../call/sceneClutter.js";
+import { groundType, createCotGround } from "../equipment/cotGround.js";
+import { createSceneClutterView } from "../world/sceneClutterView.js";
 import { accessPlan, createAccessState, accessReviewLine, SIT_UP_DEG } from "../call/sceneAccess.js";
 import { createDoorGate } from "../call/doorOptions.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, createStuckWatch, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
@@ -667,15 +672,25 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (MAP.callAddress) world?.interiors.pin(MAP.callAddress);
   const house = MAP.callAddress ? world?.rooms.get(MAP.callAddress) : null;
   const place = MAP.callPlace ? PLACES[MAP.callPlace] : null;
+  let callFrame = null, callLocal = null;
+  const localFromFrame = (frame) => {
+    const o = frame.toW(0, 0), cos = Math.cos(frame.rotY), sin = Math.sin(frame.rotY);
+    return (x, z) => ({ x: (x - o.x) * cos - (z - o.y) * sin, z: (x - o.x) * sin + (z - o.y) * cos });
+  };
   if (place) {
     // A place with an inside uses the built rooms' frame; a ground place its own; otherwise the street.
     const frame = place.layout && house ? { X: house.local.X, Z: house.local.Z, rotY: house.rotY, toW: house.toW }
       : placeFrame(MAP, place, MAP.buildings.find((b) => b.id === MAP.callAddress));
+    callFrame = frame; callLocal = localFromFrame(frame);
     const door = frame.toW(0, 0);
     world?.chunks.settle(door.x, door.y); // the sidewalk is only known once its chunk is built
     Object.assign(scenePeople, await spawnPlaceScene(scene, place, frame, sc, { rng, floorAt: (x, z) => world?.pavementAt(x, z) ?? 0 }));
     if (scenePeople.raisedAt) world?.addGround(scenePeople.raisedAt);
-  } else if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
+  } else if (house) {
+    const frame = { X: house.local.X, Z: house.local.Z, rotY: house.rotY, toW: house.toW };
+    callFrame = frame; callLocal = localFromFrame(frame);
+    Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
+  }
   // A privacy sheet from the trauma bag is offered on calls in public or outdoor places, not in the flat.
   const privacy = place ? createPrivacySheet({
     place,
@@ -755,7 +770,27 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // in the same seconds the patient is deteriorating in, and inside fineWork() below, so the player
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
-  const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal, rng: mulberry32(SEED + 404), seed: SEED,
+  let noteOut = (text) => { call?.log?.push({ t: clock.simTime, text }); };
+  const sceneNoise = call && !PATROL && patientRt ? createSceneNoise({
+    spec: noiseFor({ key: SCEN_KEY, scenario: sc, staging, placeId: MAP.callPlace,
+      placeName: place?.name ?? "", hasTv: !!house || MAP.callPlace === "careHome",
+      hasRadio: ["restaurant", "office"].includes(MAP.callPlace), hasMusic: MAP.callPlace === "restaurant", seed: SEED }),
+    now: () => clock.simTime, note: (text) => noteOut(text),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  const sceneHazards = call && !PATROL ? createSceneHazards({
+    hazards: hazardsFor({ key: SCEN_KEY, scenario: sc, staging, placeId: MAP.callPlace,
+      placeName: place?.name ?? "", sceneText: house?.local?.unitFloor != null ? "old gas range kitchen" : "" }),
+    now: () => clock.simTime, note: (text) => noteOut(text),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  const sceneCotGround = cot && call && !PATROL ? createCotGround({
+    now: () => clock.simTime, note: (text) => noteOut(text),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  function shortAct(id, fn) {
+    const how = examHands.takes(id, fn);
+    if (how === "refused") say("Your hands are busy.");
+    return how;
+  }
+  const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal, rng: mulberry32(SEED + 404), seed: SEED, noise: sceneNoise,
     // W231: a hurt part touched or moved by the player either interrupts the act or slows it.
     // W293: a pet underfoot can step into the act and slow it with the same act timing.
     takes: (id, fn, slowBy = 1) => {
@@ -783,6 +818,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let abandonInfo = null, behaviorPosture = null, comfortBasePosture = null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
+  noteOut = (text) => { if (sceneUi) sceneUi.note(text); else say(text); };
   const noteScene = (text) => { if (text) { if (sceneUi) sceneUi.note(text); else say(text); } };
   const recordCall = (kind, extra) => { if (sceneUi) sceneUi.record(kind, extra); else callEvents.push({ t: clock.simTime, kind, ...extra }); };
   /** Change the radio setting in the call, keep the notes in step, and record the moment. */
@@ -1196,6 +1232,33 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   };
   if (apartment && walkUp && scenePeople.patient) placePatient();
+  // W299: clutter and furniture blocking the way. The pieces come from the call's own staging,
+  // place and room data; moving one is a short scene action with a visible shift, and a heavy
+  // piece needs the partner called over first.
+  let sceneClutter = null, sceneClutterView = null;
+  if (call && !PATROL) {
+    const specs = clutterFor({ placeId: MAP.callPlace, room: sc.staging?.room ?? "", staging, walkUp: !!walkUp });
+    const pt = scenePeople.patient?.root.getAbsolutePosition?.() ?? null;
+    const door = callFrame ? callFrame.toW(callFrame.X, 0) : null;
+    const items = specs.map((q) => {
+      if (q.where === "stairs" && walkUp) {
+        const prop = walkUp.plan.props.find((p) => p.id === "landingBoxes") ?? walkUp.plan.rooms.stairHead;
+        const w = walkUp.worldAt(prop.x, prop.z, prop.floor ?? 1);
+        return { ...q, x: w.x, z: w.z, y: w.y, yaw: walkUp.rotY, movedX: w.x + 1.1 * Math.cos(walkUp.rotY), movedZ: w.z - 1.1 * Math.sin(walkUp.rotY) };
+      }
+      const base = pt ? { x: pt.x, z: pt.z } : door ? { x: door.x, z: door.y } : { x: 0, z: 0 };
+      const target = door ? { x: door.x, z: door.y } : { x: base.x + 2, z: base.z };
+      const dx = target.x - base.x, dz = target.z - base.z, len = Math.hypot(dx, dz) || 1;
+      const ux = dx / len, uz = dz / len, step = Math.min(1.4, len * 0.4);
+      const x = base.x + ux * step, z = base.z + uz * step;
+      const y = Math.max(0, world?.pavementAt?.(x, z) ?? 0);
+      return { ...q, x, z, y, yaw: Math.atan2(ux, uz) + (q.kind === "sofa" ? 0.65 : 0), movedX: x + uz * 1.2, movedZ: z - ux * 1.2 };
+    });
+    sceneClutter = createSceneClutter({ items, partnerName: "your partner", now: () => clock.simTime,
+      note: (text) => noteOut(text), record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) });
+    sceneClutterView = createSceneClutterView(scene);
+    sceneClutterView.sync(sceneClutter.state);
+  }
   // ---- the stair chair on the top landing (W042) -------------------------------------------------
   // The chair stands open at the head of the unit's flight when the call is upstairs. The patient's
   // ring seats them in it, does the straps and swings the tracks out; the carry walks the chair
@@ -1276,8 +1339,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     say(`You seat the patient in the stair chair.`);
     callEvents.push({ t: clock.simTime, kind: "stairChair", id: "seated" });
   }
+  function stairClutterItem() {
+    return sceneClutter?.items.find((q) => q.where === "stairs" && !q.cleared) ?? null;
+  }
   function beginChairCarry() {
     if (!stairChairCall) return;
+    if (stairClutterItem()) { say("The boxes at the head of the stair are in the way. Clear them first."); return; }
     // W315: carrying down the flight starts with a spoken count.
     if (!liftCount.isArmed("chair", clock.simTime)) { liftCount.wobble("chair", clock.simTime); return; }
     const r = stairChairCall.start();
@@ -1776,6 +1843,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const rear = rearPoint();
     cotView.unstow();
     cotView.place(rear.x, rear.z, vehYaw() + Math.PI);
+    cotView.host.rotation.x = 0;
   }
   function cotAction(code) {
     if (!cot) return false;
@@ -2867,7 +2935,25 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
 
   // Pushing the cot: it goes where you walk, ahead of your hands (equipment/cotPush.js).
-  let holdingCot = false, lastFoot = null, solidNear = [], cotFloor = 0;
+  let holdingCot = false, lastFoot = null, solidNear = [], cotFloor = 0, cotTip = 0;
+  // W323: the ground under the cot, read from the existing scene surface, floor, zone and curb data.
+  function cotGroundTypeAt(x, z) {
+    const l = callLocal ? callLocal(x, z) : null;
+    let nearCurb = false;
+    if (place?.id === "curbside" && l && callFrame) {
+      const S = callFrame.X + (callFrame.curb ?? 0);
+      nearCurb = Math.abs(l.x - S) < 0.75;
+    }
+    let doorway = false;
+    if (callFrame && l && !place?.ground && house) {
+      const doorW = callFrame.toW(callFrame.X, 0);
+      doorway = Math.hypot(x - doorW.x, z - doorW.y) < 0.9;
+    }
+    const zone = world?.soundZoneAt?.(x, z) ?? null;
+    const surface = place?.id === "beach" ? "sand" : null;
+    const floorMat = house && !place ? "wood" : null;
+    return groundType({ surface, floorMat, doorway, nearCurb, zone, placeId: place?.id ?? null });
+  }
   // Out of the ambulance the cot's wheels stay on whatever is under them, and it falls off an edge.
   const cotWheels = physics.follower();
   function settleCot(dt) {
@@ -2875,6 +2961,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const at = cotView.host.position, yaw = cotView.host.rotation.y, s = Math.sin(yaw), c = Math.cos(yaw);
     const points = [[0.22, 0.8], [-0.22, 0.8], [0.22, -0.8], [-0.22, -0.8]].map(([x, z]) => [at.x + x * c + z * s, at.z - x * s + z * c]);
     at.y = cotWheels.step(at.y, points, dt, world ? (x, z, y) => world.groundAt(x, z, y) ?? world.pavementAt(x, z) : null);
+    // The lifted cot leans visibly over the edge; a tipped cot leans further and settles back.
+    if (cotTip > 0) cotTip = Math.max(0, cotTip - dt * 0.7);
+    cotView.host.rotation.x = -(sceneCotGround?.tilt ?? 0) - cotTip;
   }
   const cotNear = (p, m) => !!cotView && flat(cotView.host.position, p) < m;
   const chassisYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
@@ -2899,6 +2988,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   /** Anything solid in the cot's footprint: the street's and the rooms' colliders, and the ambulance. */
   function cotBlocked(pose) {
     if (overlapsBox(pose, truckBox())) return true;
+    const clutterHit = sceneClutter?.blocks({ ...pose, halfLen: COT_LEN / 2, halfWid: COT_WID / 2 });
+    if (clutterHit && Math.abs((clutterHit.y ?? 0) - cotFloor) < 1.2) { sceneClutter.touchBlocked(clutterHit.id); return true; }
     // Only what overlaps the footprint's box at those heights is worth casting against.
     const segs = footprintSegments(pose), xs = segs.map(([a]) => a.x), zs = segs.map(([a]) => a.z);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
@@ -3004,7 +3095,22 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const lineFactor = lineGather ? lineGather.moveFactor() : 1;
     if (lineFactor <= 0) { foot.setPace(0); return; }
     const basePace = cotPace({ loaded: !!cot.state.patient, helper: onCot() || fireCrew?.job === "lift" });
-    const pace = { ...basePace, mps: basePace.mps * lineFactor, turn: basePace.turn * lineFactor };
+    let groundFactor = 1;
+    if (sceneCotGround && moved) {
+      const gtype = cotGroundTypeAt(cotView.host.position.x, cotView.host.position.z);
+      const cross = sceneCotGround.cross(gtype, { lifted: sceneCotGround.lifted, hard: onCot() || basePace.mps > 1.2, moving: true });
+      if (cross.tipped) {
+        cotTip = 0.65;
+        sceneCotGround.setLifted(false);
+        sceneUi?.cotTip?.();
+        foot.setPace(0);
+        releaseCot();
+        return;
+      }
+      if (cross.blocked) { foot.setPace(0); return; }
+      groundFactor = cross.factor ?? 1;
+    }
+    const pace = { ...basePace, mps: basePace.mps * lineFactor * groundFactor, turn: basePace.turn * lineFactor * Math.max(0.6, groundFactor) };
     foot.setPace(pace.mps);
     lookAround(p);
     const r = cotPush.step(dt, { x: p.x, z: p.z, yaw: foot.yaw }, lastFoot, pace);
@@ -3720,13 +3826,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (s.footrest !== "down") out.push(act("footrest", "down", "Put the footrest down", "Stow the footrest"));
       if (s.topHandle !== "extended") out.push(act("topHandle", "extended", "Extend the top handle", "Stow the top handle"));
       if (s.tracks !== "deployed") out.push(act("tracks", "deployed", "Swing the tracks out", "Fold the tracks back"));
+      const clutterBlock = stairClutterItem();
       if (moving) out.push({ id: "stair_carry", label: "Carrying down the flight", disabled: true, reason: "The chair is moving." });
       else if (stairChairCall.phase === "landed") out.push({ id: "stair_carry", label: "Carry it down the next flight",
-        disabled: stairChairCall.state.leg >= 1, reason: "The chair is down on the street floor.",
+        disabled: stairChairCall.state.leg >= 1 || !!clutterBlock,
+        reason: clutterBlock ? "Clear the boxes at the head of the stair first." : "The chair is down on the street floor.",
         run: () => { const r = stairChairCall.nextLeg(); if (!r.ok) { say(r.why); return; } beginChairCarry(); } });
       else out.push({ id: "stair_carry", label: "Carry the patient down the flight",
-        disabled: !(s.straps.chest && s.straps.legs && s.topHandle === "extended" && s.tracks === "deployed"),
-        reason: "Do the straps, extend the top handle and swing the tracks out first.",         run: () => beginChairCarry() });
+        disabled: !(s.straps.chest && s.straps.legs && s.topHandle === "extended" && s.tracks === "deployed") || !!clutterBlock,
+        reason: clutterBlock ? "Clear the boxes at the head of the stair first." : "Do the straps, extend the top handle and swing the tracks out first.",
+        run: () => beginChairCarry() });
       return gateForStudent(out);
     }
     return [];
@@ -5004,6 +5113,45 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return [{ id: "lines_gather", label: "Gather the lines before moving",
       run: () => { const r = lineGather.gather(lines); if (!r.ok) say(r.text); } }];
   });
+  // W294/W296/W299/W323: hazards once noticed, room noise, blocked paths and lifting the cot.
+  if (sceneHazards || sceneNoise || sceneClutter || sceneCotGround) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot || !call || call.state.phase === "available" || PATROL) return [];
+    const out = [];
+    if (sceneHazards) for (const h of sceneHazards.hazards) {
+      if (!h.spotted || h.fixed) continue;
+      out.push({ id: `scene_fix_${h.id}`, label: h.label,
+        run: () => shortAct(`scene_fix_${h.id}`, () => { const r = sceneHazards.fix(h.id); if (!r.ok) say(r.text); }) });
+    }
+    if (sceneNoise?.present) {
+      const st = sceneNoise.state;
+      if (st.on) out.push({ id: "scene_noise_off", label: sceneNoise.source.off,
+        run: () => shortAct("scene_noise_off", () => { const r = sceneNoise.turnOff(); if (!r.ok) say(r.text); }) });
+      if (sceneNoise.family && !st.toldOff) out.push({ id: "scene_noise_told", label: "Tell them to leave it off",
+        run: () => shortAct("scene_noise_told", () => { const r = sceneNoise.tellLeaveOff(); if (!r.ok) say(r.text); }) });
+    }
+    if (sceneClutter) for (const q of sceneClutter.items) {
+      if (q.cleared) continue;
+      if (q.needsTwo && !q.helperCalled) {
+        out.push({ id: `clutter_call_${q.id}`, label: `Call your partner over to help with ${q.label}`,
+          run: () => shortAct(`clutter_call_${q.id}`, () => { const r = sceneClutter.callPartner(q.id); if (!r.ok) say(r.text); }) });
+      } else {
+        out.push({ id: `clutter_move_${q.id}`, label: q.actionLabel,
+          run: () => shortAct(`clutter_move_${q.id}`, () => {
+            const r = sceneClutter.move(q.id, { partner: q.helperCalled });
+            if (!r.ok) say(r.text); else sceneClutterView?.sync(sceneClutter.state);
+          }) });
+      }
+    }
+    if (sceneCotGround && cot?.state.site === "ground" && !cotView?.host.parent
+      && (sceneCotGround.lifted || cotNear(foot.position, 3))) {
+      out.push({ id: "cot_lift_ground", label: sceneCotGround.lifted ? "Set the cot back down" : "Lift the cot over the curb",
+        run: () => shortAct("cot_lift_ground", () => {
+          const on = sceneCotGround.setLifted(!sceneCotGround.lifted);
+          say(on ? "You lift and lean the cot over the edge." : "You set the cot back down on its wheels.");
+        }) });
+    }
+    return out;
+  });
   // W293: ask the family to put the pet in another room so it is out from underfoot.
   if (pet) menu.addProvider((ctx) => {
     if (!ctx.self || !ctx.onFoot || !call || call.state.phase === "available" || PATROL) return [];
@@ -5011,6 +5159,22 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return [{ id: "pet_put_away", label: `Ask the family to put the ${pet.state.kind} in another room`,
       run: () => { const r = pet.askFamily(); if (!r.ok) say(r.text); } }];
   });
+  function stepSceneRealism() {
+    if (sceneNoise) sceneNoise.update(clock.simTime);
+    if (!call || call.state.phase === "available" || PATROL || !foot.active) return;
+    const pt = scenePeople.patient?.root.getAbsolutePosition?.() ?? null;
+    if (sceneHazards && pt) {
+      sceneHazards.hazards.forEach((h, i) => {
+        if (h.spotted || h.fixed) return;
+        const p = { x: pt.x + (i ? -0.9 : 0.9), z: pt.z + (i ? 0.4 : -0.3) };
+        if (Math.hypot(foot.position.x - p.x, foot.position.z - p.z) <= SPOT_RANGE_M) sceneHazards.spot(h.id);
+      });
+    }
+    if (sceneClutter) for (const q of sceneClutter.items) {
+      if (q.discovered || q.cleared) continue;
+      if (Math.hypot(foot.position.x - q.x, foot.position.z - q.z) <= 4.5) sceneClutter.discover(q.id);
+    }
+  }
 
   // Escape pauses; render distance is how far out the city is drawn.
   let ambient = null, ownAudio = null;
@@ -5108,6 +5272,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (transported) belongings = lastLook.carriedPersonal();
     }
     const roadSafety = roadShield ? roadShield.finalize() : null;
+    const hazardReview = sceneHazards ? sceneHazards.finalize() : null;
+    const noiseReview = sceneNoise ? sceneNoise.review() : null;
+    const clutterReview = sceneClutter ? sceneClutter.finalize() : null;
+    const groundReview = sceneCotGround ? sceneCotGround.review() : null;
     // W313: the radio habits of this call, scored on the same record as the radio report.
     const attended = call?.state?.arrivedAt != null || patientRt?.state?.onSceneAt != null;
     const habitReview = radioHabits ? radioHabits.review({ attended }) : null;
@@ -5148,6 +5316,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       stuck: ppe.exposures().map((x) => ({ what: x.what, gloved: !!x.gloved, washed: x.washedAt != null, reported: x.reportedAt != null })),
       // W287: the road scene's parking, wheels and vest review, read by the shift score.
       sceneSafety: roadSafety,
+      // W294/W296/W299/W323: hazards noticed and fixed, room noise and the quiet exam, blocked
+      // paths moved, and each cot ground problem with whether the cot was lifted.
+      sceneHazards: hazardReview, sceneNoise: noiseReview, sceneClutter: clutterReview, cotGround: groundReview,
       // W300: gear left at the scene and the patient's belongings that went with them.
       leftBehind, belongings,
       // W293: the pet on the scene and whether it was moved to another room.
@@ -5791,6 +5962,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // seconds it took, so the finding is of the patient as they are now and not as they were.
       examHands.update();
       sceneUi.update();
+      stepSceneRealism();
       mechView?.sync({ step: sceneUi.mechanical.step, running: sceneUi.mechanical.running,
         visible: sceneUi.mechanical.step > 0 || sceneUi.mechanical.running, t: clock.simTime });
       useSupplies();
@@ -6140,7 +6312,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => moraleBadge?.remove(), () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
-      () => ambient?.dispose(), () => stationLifeView?.dispose?.(), () => sceneWorkView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(), () => referencePanel?.dispose(), () => gearBoard?.dispose(),
+      () => ambient?.dispose(), () => stationLifeView?.dispose?.(), () => sceneWorkView?.dispose?.(), () => sceneClutterView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(), () => referencePanel?.dispose(), () => gearBoard?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => emergencyLights?.dispose(), () => emergencyView?.dispose(), () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

@@ -61,6 +61,15 @@ export const UNANSWERED_COST = 3;
  * call/roadShield.js (the parked rig, wheels and vest), and only a road scene is marked down.
  */
 export const ROAD_SAFETY_COST = 4;
+/** [G] What an untreated consequential scene hazard (a smoker beside oxygen, an engine left
+ * running in a closed garage) costs the care axis. A hazard only noticed or missed stays on the
+ * record without a score change. Rules are in call/sceneHazards.js. */
+export const SCENE_HAZARD_COST = 4;
+const SCENE_HAZARD_GAP = {
+  smoking_oxygen: "a smoker was left beside the oxygen",
+  running_car: "a running car was left in the closed garage",
+  running_generator: "a running generator was left in the closed garage",
+};
 const ROAD_SAFETY_GAP = {
   position: "the parked rig did not shield the patient on the road",
   wheels: "the front wheels were not turned away from traffic",
@@ -148,6 +157,7 @@ export function rateCall(r) {
   const roadSafety = r.sceneSafety?.applies ? r.sceneSafety : null;
   const roadMissed = roadSafety ? (roadSafety.missing ?? []).map((m) => (typeof m === "string" ? m : m.id)) : [];
   practice -= roadMissed.length * ROAD_SAFETY_COST;
+  practice -= (r.sceneHazards?.consequentialMissed?.length ?? 0) * SCENE_HAZARD_COST;
   // W313: radio habits, scored on the same care axis. Each fault is one gap line.
   const habitFaults = (r.radioHabits?.faults ?? []).map((f) => (typeof f === "string" ? f : f.gap ?? f.id)).filter(Boolean);
   practice -= habitFaults.length * RADIO_HABIT_COST;
@@ -202,6 +212,8 @@ export function rateCall(r) {
   if (unwashed) gaps.push("an exposure or injury was not washed");
   if (unreported) gaps.push("an exposure or injury was not reported");
   for (const id of roadMissed) gaps.push(ROAD_SAFETY_GAP[id] ?? "the road scene was not made safe");
+  const hazardMissed = r.sceneHazards?.consequentialMissed ?? [];
+  for (const id of hazardMissed) gaps.push(SCENE_HAZARD_GAP[id] ?? "a consequential scene hazard was left untreated");
   for (const gp of habitFaults) gaps.push(gp);
   for (const gp of supplyGaps) gaps.push(gp);
   if (closed || abandoned) { /* no patient on the way in */ }
