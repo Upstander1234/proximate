@@ -14,6 +14,7 @@ import { PROCS } from "../../data/procedures.js";
 import { DRUGS } from "../../data/drugs.js";
 import { POCKETS } from "../../gear.js";
 import { STOCK_ITEMS, defaultLoadout, maxCapacity } from "../../data/loadout.js";
+import { normalizeControlledBox } from "./controlledBox.js";
 
 export const SETUP_KEY = "proximate.shiftSetup";
 // As the 2D level screen for Medical Education: a layperson has too little scope to practice against.
@@ -44,6 +45,7 @@ export function normalizeSetup(raw) {
     ...(raw?.loadout ? { loadout: raw.loadout } : {}), ...(raw?.stock ? { stock: raw.stock } : {}),
     ...(raw?.vehicle && typeof raw.vehicle === "object" ? { vehicle: raw.vehicle } : {}),
     ...(raw?.readiness && typeof raw.readiness === "object" ? { readiness: raw.readiness } : {}),
+    ...(raw?.controlledBox && typeof raw.controlledBox === "object" ? { controlledBox: normalizeControlledBox(raw.controlledBox) } : {}),
     ...(raw?.student ? { student: true } : {}),
     ...(Number.isFinite(Number(raw?.studentBags)) && Number(raw.studentBags) > 0 ? { studentBags: Math.floor(Number(raw.studentBags)) } : {}),
     ...(Number.isFinite(Number(raw?.studentCalls)) && Number(raw.studentCalls) > 0 ? { studentCalls: Math.floor(Number(raw.studentCalls)) } : {}),
@@ -72,8 +74,10 @@ export function createShiftSetup(storage = defaultStorage()) {
 }
 
 // ---- supplies (data/loadout.js, the 2D game's limited items) ----------------------------------
-// Only the supplies the 3D call uses up: a count of anything else would do nothing.
-export const SHELF_ITEMS = ["naloxone_in", "opa", "npa", "pack", "tq", "glucoseStrips"];
+// Only the supplies the 3D call uses up: a count of anything else would do nothing. The trauma
+// bag's seal, collar and splint join the list now that all three are done by hand in 3D
+// (trauma/index.js records chestSeal, cCollar and splint when each one goes on).
+export const SHELF_ITEMS = ["naloxone_in", "opa", "npa", "pack", "tq", "chestSeal", "cCollar", "splint", "glucoseStrips"];
 export const itemName = (id) => STOCK_ITEMS[id].label;
 
 /** What a truck may carry: the player's certification, and on the BLS unit no more than its crew's (AEMT). */
@@ -137,7 +141,8 @@ export function itemUsed(event) {
 }
 
 const NEEDS = [[/^narcan$/, "naloxone_in"], [/^opa_/, "opa"], [/^npa_/, "npa"], [/^gluc$/, "glucoseStrips"],
-  [/^trauma_pack_/, "pack"], [/^trauma_tq_/, "tq"]];
+  [/^trauma_pack_/, "pack"], [/^trauma_tq_/, "tq"], [/^trauma_seal$/, "chestSeal"],
+  [/^trauma_collar$/, "cCollar"], [/^trauma_splint_/, "splint"]];
 
 /** The menu with what has run out of the bags greyed out, down through its children. */
 export function gateByStock(actions, setup) {

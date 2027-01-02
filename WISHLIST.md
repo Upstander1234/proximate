@@ -325,7 +325,6 @@ From your longer list. Only what is not built and not already on a line above (a
 - Paperwork: medication, procedure and vital sign records in one chart, corrections, supervisor audits and quality review, matching the hospital chart, penalties for gaps, billing.
 - End-of-life decisions: DNR and POLST forms and advance directives found on scene, obvious signs of death, stopping a resuscitation with medical control, telling the family.
 - Consent: minors, guardians, power of attorney, implied consent, protective holds, a patient who cannot decide.
-- Controlled medications: locked box, count at shift change, witnessed waste, seals, discrepancy report.
 - Infection control: fever and cough flagged at dispatch, N95 and gown, disinfecting the rig and stretcher afterwards.
 - Mandated reports: suspected neglect or violence, who must be told and what goes in the chart.
 - Everyday low-acuity work: lift assists, nobody found, frequent callers, community paramedic home visits.
@@ -428,7 +427,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - A glucose meter that reads falsely high on a sticky finger, and strips that run out.
 - A finger probe that struggles with cold hands and nail polish.
 - A suction canister that fills and tubing that kinks.
-- Kit bags with real pockets: you open the pocket a thing is in, and can arrange your own layout.
 - Powered cot with its own battery, loading hook and safety catch; forget the catch and it drops.
 - Cot shoulder harness and leg straps, a child restraint for the cot, a bariatric cot with a ramp.
 - Caps you lose.
@@ -483,7 +481,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 - A monitor event log beside your own notes, with mismatched times pointed out after filing.
 - Attach the printed heart tracing and a picture of the medicine bottles.
-- Separate reports for a vehicle bump, lost or broken equipment and a complaint.
 
 ### City and time
 

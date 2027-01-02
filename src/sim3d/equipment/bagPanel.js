@@ -5,6 +5,7 @@
 // so what the panel says and what can be used agree.
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { bagManifest } from "./bagManifest.js";
+import { hasPockets, pocketsFor, itemsInPocket, isPocketOpen, togglePocket, moveItem } from "./kitPockets.js";
 import { playHand } from "../audio/handSounds.js";
 
 /** The status line for one supply row, and whether it is worth a warning color. */
@@ -72,6 +73,77 @@ export function createBagPanel({ setup, signal, mount = document.body, onClose =
       const none = el("div", null, "Nothing in this bag runs out.");
       none.style.cssText = `padding:5px 0;color:${INK.dim}`;
       panel.append(none);
+    }
+    // W274: the trauma and airway bags have named pockets. An item is taken from the pocket it
+    // sits in, and a pocket is opened here while the bag is open. Items can be moved between
+    // pockets of the same bag; the layout is kept per bag for the session (kitPockets.js).
+    if (hasPockets(kind)) {
+      const pHead = el("div", "px-label", "Pockets");
+      pHead.dataset.bagPockets = "";
+      pHead.style.margin = "12px 0 2px";
+      panel.append(pHead);
+      const hint = el("div", null, "Open a pocket to take what is in it. Move items to arrange the bag.");
+      hint.style.cssText = `margin-bottom:6px;color:${INK.dim};font-size:13px`;
+      panel.append(hint);
+      const pockets = pocketsFor(kind);
+      for (const p of pockets) {
+        const openP = isPocketOpen(kind, p.id);
+        const box = el("div");
+        box.dataset.pocket = p.id;
+        box.dataset.pocketOpen = openP ? "1" : "0";
+        box.style.cssText = `margin:0 0 6px;border:1px solid ${INK.rule};border-radius:3px;padding:6px 8px`;
+        const head = el("div");
+        head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px";
+        const label = el("span", null, p.name);
+        label.style.cssText = "font-weight:600";
+        const toggle = el("button", "px-btn px-quiet", openP ? "Close pocket" : "Open pocket");
+        toggle.type = "button";
+        toggle.dataset.pocketToggle = p.id;
+        toggle.style.cssText = "width:auto;padding:3px 8px;font-size:12px";
+        toggle.onclick = () => { togglePocket(kind, p.id); playHand("zipper", 0.6); draw(); };
+        head.append(label, toggle);
+        box.append(head);
+        if (openP) {
+          const list = itemsInPocket(kind, p.id);
+          if (!list.length) {
+            const empty = el("div", null, "Empty pocket.");
+            empty.style.cssText = `padding:4px 0;color:${INK.dim};font-size:13px`;
+            box.append(empty);
+          }
+          for (const it of list) {
+            const rowEl = el("div");
+            rowEl.dataset.pocketItem = it.id;
+            rowEl.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-top:1px solid " + INK.rule;
+            const supply = it.supply ? m.supplies.find((s) => s.id === it.supply) : null;
+            const status = supply ? supplyStatus(supply).text : "";
+            const nameEl = el("span", null, status ? `${it.name} (${status})` : it.name);
+            const move = document.createElement("select");
+            move.dataset.pocketMove = it.id;
+            move.setAttribute("aria-label", `Pocket for ${it.name}`);
+            move.style.cssText = `font:12px ${FONT.body};padding:2px 4px`;
+            for (const q of pockets) {
+              const opt = document.createElement("option");
+              opt.value = q.id;
+              opt.textContent = q.name;
+              if (q.id === p.id) opt.selected = true;
+              move.append(opt);
+            }
+            move.onchange = () => {
+              const r = moveItem(kind, it.id, move.value);
+              if (r.ok) playHand("zipper", 0.5);
+              draw();
+            };
+            rowEl.append(nameEl, move);
+            box.append(rowEl);
+          }
+        } else {
+          const count = itemsInPocket(kind, p.id).length;
+          const shut = el("div", null, `${count} ${count === 1 ? "item" : "items"} inside.`);
+          shut.style.cssText = `padding:3px 0 0;color:${INK.dim};font-size:12px`;
+          box.append(shut);
+        }
+        panel.append(box);
+      }
     }
     const done = el("button", "px-btn px-go", "Done");
     done.type = "button";
