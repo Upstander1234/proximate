@@ -3,7 +3,7 @@
 // Run: node src/scripts/verifyVehicleReadiness.mjs
 import {
   FUEL_MIN_FRAC, OXYGEN_MIN_FRAC, TIRE_LIMIT, REQUIRED_SUPPLIES, WHEELS,
-  freshCondition, shiftTruck, normalizeCondition, checkReadiness, readinessLine, fillTank, needsFuel, vehicleStart,
+  freshCondition, shiftTruck, normalizeCondition, checkReadiness, readinessLine, fillTank, needsFuel, vehicleStart, fixItem,
 } from "../sim3d/vehicle/readiness.js";
 
 let pass = 0, fail = 0;
@@ -19,7 +19,8 @@ const item = (r, id) => r.items.find((i) => i.id === id);
   const c = freshCondition();
   const r = checkReadiness(c);
   ok("fresh truck passes", r.ok && r.failed.length === 0, r.failed.join(","));
-  ok("six checks, in walk-around order", r.items.map((i) => i.id).join(",") === "fuel,tires,lights,siren,oxygen,supplies");
+  ok("checklist items, in walk-around order", r.items.map((i) => i.id).join(",") === "lights,siren,brakes,tires,fuel,oxygen,suction,stretcherLock,cabinetSeals,radio,supplies");
+  ok("brakes, suction, stretcher lock, cabinet seals and radio are on the checklist", ["brakes", "suction", "stretcherLock", "cabinetSeals", "radio"].every((id) => item(r, id)?.ok));
   ok("fresh pass line, no em dash", r.ok && noEmDash(readinessLine(r)) && /passes/i.test(readinessLine(r)));
   ok("full tank needs no fuel", !needsFuel(c));
 }
@@ -59,6 +60,10 @@ const item = (r, id) => r.items.find((i) => i.id === id);
   }
   ok("sound tire at the limit passes", checkReadiness({ ...base, tires: { ...base.tires, FR: TIRE_LIMIT - 0.01 } }).ok);
   ok("lights out fails lights", fault({ lights: false }).failed.join(",") === "lights");
+  for (const id of ["brakes", "suction", "stretcherLock", "cabinetSeals", "radio"]) {
+    ok(`${id} out fails ${id}`, fault({ [id]: false }).failed.join(",") === id, fault({ [id]: false }).failed.join(","));
+    ok(`fixItem repairs ${id}`, checkReadiness(fixItem({ ...base, [id]: false }, id)).ok);
+  }
   ok("siren silent fails siren", fault({ siren: false }).failed.join(",") === "siren");
   ok("low oxygen fails oxygen", (() => { const r = fault({ oxygenFrac: OXYGEN_MIN_FRAC - 0.05 }); return r.failed.join(",") === "oxygen" && /oxygen/i.test(readinessLine(r)); })());
   ok("oxygen at the limit passes", checkReadiness({ ...base, oxygenFrac: OXYGEN_MIN_FRAC }).ok);

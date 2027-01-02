@@ -223,6 +223,10 @@ import { studentState, studentRefusal, studentBagPatch, studentCallPatch, studen
 import { orderDecision, dispatchOrder, ownHandsDecision, playerCrewMember, partnerLevelFor } from "../call/crewOrders.js";
 import { hangReadinessBoard } from "../shift/readinessBoard.js";
 import { stationReadiness } from "../shift/stationReadiness.js";
+import { createReadinessPanel } from "../shift/readinessPanel.js";
+import { readinessGate } from "../shift/readinessState.js";
+import { createPatientActions, ACTION_TEXT, ACTION_LINE, responseLine } from "../call/patientActions.js";
+import { abandonPatch, abandonNote, outcomeSummary } from "../call/abandonCall.js";
 import { createHospitalBoard } from "../../hospital/status.js";
 import { needFromCall } from "../../hospital/accept.js";
 import { createRoadBlockView } from "../world/roadBlockView.js";
@@ -623,7 +627,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Keep the MDT caller notes callback shape above, and add any code the caller later gives.
   const callNotesBase = call?.notes?.bind(call) ?? null;
   if (call) call.notes = () => [...(callNotesBase?.() ?? []), ...extraCallNotes];
-  on("keydown", (e) => { if (e.code === "KeyP") call?.dispatchNow(); });
+  on("keydown", (e) => {
+    if (e.code !== "KeyP" || e.repeat) return;
+    if (shift && home && call?.state.phase === "available") {
+      const gate = readinessGate(shift.get());
+      if (!gate.ready) { say(gate.reason); return; }
+    }
+    call?.dispatchNow();
+  });
   // The call address: furnished, with the patient and whoever is with them where the scenario puts them.
   const scenePeople = {};
   // The call address is pinned: its rooms stay built however far the player drives,
@@ -687,9 +698,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   // The station readiness board on the day room wall (shift/readinessBoard.js): what was signed on
   // and whether the bags and truck are stocked. Redraws when the shift setup changes.
-  if (home) hangReadinessBoard(scene, home, { signal: ac.signal,
-    report: () => stationReadiness(shift?.get() ?? null,
-      { station: MAP.buildings?.find((b) => b.id === MAP.homeStation)?.name ?? "EMS Station 1" }) });
+  const stationName = MAP.buildings?.find((b) => b.id === MAP.homeStation)?.name ?? "EMS Station 1";
+  const boardReport = () => stationReadiness(shift?.get() ?? null, { station: stationName });
+  if (home) hangReadinessBoard(scene, home, { signal: ac.signal, report: boardReport });
+  const readinessPanel = home && shift ? createReadinessPanel({ signal: ac.signal, report: boardReport }) : null;
   const storyLevel = LEVELS[params.level] ? params.level : null;
   const signedLevel = () => shift?.get().level ?? storyLevel;
   const activeScope = () => {
@@ -707,6 +719,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     ...(signedLevel() ? { maxLevel: () => LEVELS[signedLevel()].n } : {}),
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
+  const patientActions = patientRt ? createPatientActions() : null;
+  let abandonInfo = null, behaviorPosture = null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
   const noteScene = (text) => { if (text) { if (sceneUi) sceneUi.note(text); else say(text); } };
@@ -1500,6 +1514,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   };
   function pressUnitStatus(to, t = clock.simTime) {
+    if (to === "responding" && call && call.state.phase === "available" && shift) {
+      const gate = readinessGate(shift.get());
+      if (!gate.ready) { say(gate.reason); return false; }
+    }
     const r = unitStatus.press(to, t);
     if (!r.ok) { say(r.reason); return false; }
     if (to === "responding" && call && call.state.phase === "available") call.dispatchNow(t);
@@ -1804,11 +1822,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   };
   const signOn = shift && home ? createStationSignOn({ home, setup: shift, say, openShelves: () => shelves.show(),
+    openBoard: () => readinessPanel?.show(),
     eye: () => { const d = scene.activeCamera.getForwardRay(1).direction, p = foot.position;
       return { x: p.x, z: p.z, up: foot.eyeM, dir: d }; },
     open: () => (patientRt?.state.onSceneAt ?? null) == null && flat(chassis.position, { x: home.rig.x, z: home.rig.y }) < 3,
     isTruck: (m) => !!m && isUnder(m, chassis) }) : null;
   if (signOn) menu.addProvider((ctx) => signOn.actions(ctx));
+  if (readinessPanel) menu.addProvider((ctx) => (ctx.self && ctx.onFoot && home && flat(foot.position, { x: home.rig.x, z: home.rig.y }) < 6
+    ? [{ id: "readiness_board", label: "Readiness board", run: () => readinessPanel.show() }] : []));
 
   // The station between calls: bunks to rest on, a meal on the day room table, and the ceiling
   // lamps that a service alert tone switches on. Rules in shift/stationLife.js.
@@ -3027,6 +3048,58 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const on = Vector3.TransformCoordinates(seen, eye.getProjectionMatrix());
     return { x: rect.left + ((on.x + 1) / 2) * rect.width, y: rect.top + ((1 - on.y) / 2) * rect.height };
   }
+  // W235: physical patient behaviour driven by the patient's existing state. The action is shown
+  // first, then the patient's short line. The player answers through the patient ring.
+  function behaviorInput() {
+    return {
+      v: patientRt?.vitals ?? {}, signs: patientRt?.pres?.signs ?? {}, pat: patientRt?.patient ?? {},
+      contacts: { maskOn: !!sceneUi?.bagging,
+        monitorLead: !!(monitor?.logic?.isAttached("ecg") || monitor?.logic?.isAttached("spo2") || monitor?.logic?.isAttached("capno")) },
+      onCot: !!cot?.state?.patient,
+    };
+  }
+  function patientActionNote(ev) {
+    const t = clock.simTime;
+    if (ev.phase === "start") {
+      behaviorPosture ??= scenePeople.body?.anim?.posture ?? null;
+      sceneUi?.note(ACTION_TEXT[ev.action] ?? "The patient moves against your care.");
+      if (ACTION_LINE[ev.action]) sceneUi?.note(`PATIENT: "${ACTION_LINE[ev.action]}"`);
+      if (ev.action === "tryStand" || ev.action === "leaveCot") scenePeople.body?.anim?.setPosture?.("bedSit");
+      callEvents.push({ t, kind: "patientAction", action: ev.action, phase: "start" });
+      return;
+    }
+    callEvents.push({ t, kind: "patientAction", action: ev.action, phase: "complete" });
+    if (ev.action === "pullMask") {
+      sceneUi?.mask?.off("patient");
+    } else if (ev.action === "pullLead") {
+      const L = monitor?.logic, id = ["ecg", "spo2", "capno"].find((k) => L?.isAttached(k));
+      if (L && id) {
+        L.detach(id);
+        if (id === "ecg") { if (patientRt) patientRt.state.devices.leads = 0; ecg12?.leadsToggled(false); }
+        callEvents.push({ t, kind: "detach", id: `monitor_${id}`, by: "patient" });
+        sceneUi?.note("The lead comes off in the patient's hand. The monitor loses that trace.");
+      }
+    } else if (ev.action === "tryStand" || ev.action === "leaveCot") {
+      const pt = scenePeople.patient;
+      if (pt && !apartment?.patient) {
+        const yaw = foot.yaw ?? 0;
+        pt.root.position.x += Math.sin(yaw) * 0.6;
+        pt.root.position.z += Math.cos(yaw) * 0.6;
+      }
+      sceneUi?.note(ev.action === "leaveCot" ? "They get off the cot and start to move away." : "They make it to their feet and start to step away.");
+    }
+  }
+  function respondPatient(kind) {
+    const r = patientActions?.respond(kind, clock.simTime);
+    if (!r) return null;
+    sceneUi?.note(responseLine(kind));
+    if (kind === "reassure") sceneUi?.note('YOU: "You are safe. Stay with me."');
+    if (behaviorPosture && scenePeople.body?.anim) { scenePeople.body.anim.setPosture(behaviorPosture); behaviorPosture = null; }
+    sceneUi?.record(kind === "reassure" ? "reassure" : "patientBehaviorResponse", { who: "patient", response: kind, action: r.action, prevented: r.prevented });
+    callEvents.push({ t: clock.simTime, kind: "patientAction", action: r.action, phase: "prevented", response: kind });
+    return r;
+  }
+
   // The patient. The actions are the scene UI's own, so what the player did and
   // measured still goes on the one record the handoff and the debrief read.
   if (sceneUi) menu.addProvider((ctx) => {
@@ -3049,7 +3122,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const handover = hand ? [{ id: "first_responder_handover", label: `Take the handover from the ${hand.who}`,
       run: () => { const h = firstResponder.take(clock.simTime); if (!h) return; sceneUi?.note(h.line); } }] : [];
     // Dots on the body first; talk, the paperwork and your partner go in the row under them.
-    return [...medical.group(own, areaOnScreen), ...talk, ...handover, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner",
+    const behavior = patientActions && patientActions.canRespond(behaviorInput(), clock.simTime) ? [
+      { id: "patient_steady", label: "Steady the patient", run: () => respondPatient("steady") },
+      { id: "patient_reassure", label: "Reassure the patient", run: () => respondPatient("reassure") },
+      { id: "patient_restrain", label: "Restrain the patient", run: () => respondPatient("restrain") },
+    ] : [];
+    return [...medical.group(own, areaOnScreen), ...behavior, ...talk, ...handover, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner",
       children: studentLocked() ? () => [{ id: "partner_clear", label: "Ask your partner to clear you for patient contact", run: clearStudent }] : partnerEntries }] : [])];
   });
   const bystanding = BYSTANDER && sceneUi && scenePeople.patient ? createBystander({
@@ -3601,9 +3679,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   board = home && onBoard ? createCaseBoard({ scene, home, signal: ac.signal, onPick: onBoard,
     next: qs.get("board") === "wait" ? null : sc,
     onToggle: (v) => { keys.clear(); if (v) menu.close(); } }) : null;
-  if (board) menu.addProvider((ctx) => (ctx.mesh !== board.mesh || !ctx.onFoot || ctx.distance > BOARD_REACH || !board.inFront(foot.position) ? []
-    : [{ id: "callboard", label: "Use the call board", disabled: () => call?.state.phase !== "available", reason: "You are already on a call.",
-      run: () => board.set(true) }]));
+  if (board) menu.addProvider((ctx) => {
+    if (ctx.mesh !== board.mesh || !ctx.onFoot || ctx.distance > BOARD_REACH || !board.inFront(foot.position)) return [];
+    const busy = call?.state.phase !== "available", gate = shift ? readinessGate(shift.get()) : { ready: true, reason: "" };
+    return [{ id: "callboard", label: "Use the call board", disabled: () => busy || !gate.ready,
+      reason: busy ? "You are already on a call." : gate.reason, run: () => board.set(true) }];
+  });
   // In quarters the two of you are on your feet in the day room, facing the door to the bay; after
   // a pick at the board, you are still standing at it.
   if (home) {
@@ -4349,7 +4430,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       memoryRecorded = true;
       const student = studentNow();
       if (student.riding) { const patch = studentCallPatch(student); if (patch) shift?.set(patch); }
-      const outcome = outcomeOf({ died: !!verdict?.died || transportUi?.disposition === "deceased",
+      const outcome = outcomeOf({ abandoned: !!abandonInfo, died: !!verdict?.died || transportUi?.disposition === "deceased",
         refusal: !!(transport?.state?.refusal?.refusal || patientRt.refusal?.refusing), saved: !!verdict?.correct, rough: kinds("safety").length > 0 });
       const at = clock.simTime, asked = transportUi?.bayAsked ?? [];
       const answered = asked.filter((q) => q.answer && String(q.answer).trim()).length;
@@ -4380,7 +4461,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       patientRt.state[RUN_MEMORY_FIELD] = runMemory.state;
     }
     const dispositionAt = disp.length ? Math.max(...disp.map((e) => e.t ?? 0)) : null;
-    const result = {
+    const baseResult = {
       scen: sc.key, title: sc.name, complaint: staging.complaint, kind: patrol ? "patrol" : "ems",
       highAcuity: (sc.S.imps ?? []).some((code) => PI[code]?.base), // as the 2D game marks a call
       impression: transportUi?.impression ?? null, correct: !!verdict?.correct, died: !!verdict?.died || transportUi?.disposition === "deceased", truth: verdict?.truth ?? null,
@@ -4412,6 +4493,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       known: knownPerson ? { relation: knownPerson.id, label: knownPerson.label, tone: knownPerson.tone, line: knownPerson.review } : null,
       usedStock: [...new Set(callEvents.map(itemUsed).filter(Boolean))],
       treatmentRefusals: kinds("treatmentRefusal").map((e) => e.label ?? e.action ?? e.id),
+      patientBehavior: patientActions?.summary ?? null,
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60), unitStatus: unitStatus?.status() ?? null,
       // The daily call's key times (call/dailyCall.js): dispatch, first contact, scene and hospital.
       dispatchedAt: call?.state.dispatchedAt ?? null,
@@ -4422,6 +4504,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // A player who reviews calls as a story is not shown a grade between them (shift/shiftPanel.js).
       review: transportUi?.reviewStyle ?? settings.get().callReview,
     };
+    const result = abandonInfo
+      ? abandonPatch(baseResult, { at: abandonInfo.at, phase: abandonInfo.phase })
+      : baseResult;
+    result.outcomeText = outcomeSummary(result);
     if (!reputationRecorded) {
       reputationRecorded = true;
       recordReputation(runMemory.state, reputationDeltaForCall(result, rateCall(result)));
@@ -4433,13 +4519,30 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (supervisorGuest) result.supervisor = supervisorEvaluation(result);
     return result;
   }
+  // W115: leaving before the call is closed is an explicit abandon with its own confirmation.
+  // It writes the dispatch note, records the result and lets the rating and reputation follow.
+  function abandonCall() {
+    if (!call || !patientRt || callOver || transport?.state.phase === "cleared") return null;
+    abandonInfo = { at: clock.simTime, phase: call.state.phase };
+    const noteText = abandonNote();
+    call.log.push({ t: clock.simTime, text: noteText });
+    callEvents.push({ t: clock.simTime, kind: "abandon", phase: call.state.phase, text: noteText });
+    recordCall("abandon", { phase: call.state.phase });
+    callOver = true;
+    const result = callResult();
+    guard.release();
+    (onLeave ?? (() => location.assign("/")))(result);
+    return result;
+  }
   const pause = createPauseMenu({ settings, ai, signal: ac.signal, showKeys: true,
     report: () => buildBugReport({ where: sc ? `Call: ${sc.name} (${sc.key}), ${Math.round(clock.simTime / 60)} min in` : "3D, no call",
       lines: recentLines(call?.log, callEvents), engine, settings: settings.get() }),
     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
+    onAbandon: call && patientRt ? abandonCall : null,
+    abandonNote: "This call will be recorded as abandoned. Dispatch gets a note, the call scores as unfinished, and your reputation drops.",
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });
-  paused = () => pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!refusalPrompt?.open || !!patientAnswerPrompt?.open;
+  paused = () => pause.open || !!readinessPanel?.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!refusalPrompt?.open || !!patientAnswerPrompt?.open;
   on("keydown", (e) => { if (e.code === FLASHLIGHT_KEY && !e.repeat && !pause.open && !talk?.open && !transportUi?.screen && !menu.isOpen) playerLight.toggle(); });
   const minimap = world ? createMinimap(world.roads) : null;
   const callNotesPanel = createCallNotesPanel({ signal: ac.signal });
@@ -4462,7 +4565,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const inputContext = () => {
     const h = sceneUi?.hands;
     return {
-      blocked: pause.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen || !!refusalPrompt?.open || !!patientAnswerPrompt?.open,
+      blocked: pause.open || !!readinessPanel?.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen || !!refusalPrompt?.open || !!patientAnswerPrompt?.open,
       ring: menu.isOpen,
       session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
       onFoot: foot.active,
@@ -4944,6 +5047,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       syncCaller?.(clock.simTime, inEarshot && !callerAway());
       stepSceneExit(n / 60);
       patientRt.update(n / 60);
+      if (patientActions) for (const ev of patientActions.step(behaviorInput(), clock.simTime)) patientActionNote(ev);
       const jobNow = bystanderJobs.update(clock.simTime);
       patientRt.pres.job = jobNow ? bystanderJobs.doing() : null;
       if (jobNow && jobNow.phase !== lastJobPhase) {

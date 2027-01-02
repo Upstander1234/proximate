@@ -18,12 +18,18 @@ export const REQUIRED_SUPPLIES = ["naloxone_in", "pack", "tq"];
 export const SUPPLY_LABEL = { naloxone_in: "Naloxone", pack: "Trauma dressings", tq: "Tourniquet" };
 export const WHEELS = ["FL", "FR", "RL", "RR"];
 export const WHEEL_LABEL = { FL: "Left front tire", FR: "Right front tire", RL: "Left rear tire", RR: "Right rear tire" };
+export const CHECK_ORDER = ["lights", "siren", "brakes", "tires", "fuel", "oxygen", "suction", "stretcherLock", "cabinetSeals", "radio", "supplies"];
+export const FIXABLE_ITEMS = CHECK_ORDER.slice();
+export const ITEM_LABEL = { lights: "Lights", siren: "Siren", brakes: "Brakes", tires: "Tires", fuel: "Fuel",
+  oxygen: "Oxygen cylinder", suction: "Suction", stretcherLock: "Stretcher lock", cabinetSeals: "Cabinet seals",
+  radio: "Radio", supplies: "Supplies" };
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
 /** A truck fit for a shift: full tank, sound tires, lights and siren, oxygen and the required supplies. */
 export function freshCondition() {
-  return { fuelFrac: 1, tires: { FL: 0, FR: 0, RL: 0, RR: 0 }, lights: true, siren: true, oxygenFrac: 1,
+  return { fuelFrac: 1, tires: { FL: 0, FR: 0, RL: 0, RR: 0 }, lights: true, siren: true, brakes: true,
+    suction: true, stretcherLock: true, cabinetSeals: true, radio: true, oxygenFrac: 1,
     supplies: Object.fromEntries(REQUIRED_SUPPLIES.map((id) => [id, 1])) };
 }
 
@@ -44,6 +50,9 @@ export function normalizeCondition(raw) {
   return {
     fuelFrac: num(raw.fuelFrac, base.fuelFrac),
     tires, lights: raw.lights !== false, siren: raw.siren !== false,
+    brakes: raw.brakes !== false, suction: raw.suction !== false,
+    stretcherLock: raw.stretcherLock !== false, cabinetSeals: raw.cabinetSeals !== false,
+    radio: raw.radio !== false,
     oxygenFrac: num(raw.oxygenFrac, base.oxygenFrac), supplies,
   };
 }
@@ -54,15 +63,20 @@ const pct = (f) => `${Math.round(f * 100)}%`;
 export function checkReadiness(cond) {
   const c = normalizeCondition(cond);
   const items = [];
-  const fuelOk = c.fuelFrac >= FUEL_MIN_FRAC;
-  items.push({ id: "fuel", label: "Fuel", ok: fuelOk, note: fuelOk ? `${pct(c.fuelFrac)} of a tank` : `Low: ${pct(c.fuelFrac)} of a tank, under a quarter` });
+  items.push({ id: "lights", label: "Lights", ok: c.lights, note: c.lights ? "All lamps flash" : "Lamps do not answer" });
+  items.push({ id: "siren", label: "Siren", ok: c.siren, note: c.siren ? "Wails and yelps" : "Silent" });
+  items.push({ id: "brakes", label: "Brakes", ok: c.brakes, note: c.brakes ? "Pedal is firm" : "Pedal goes to the floor" });
   const badTires = WHEELS.filter((w) => c.tires[w] >= TIRE_LIMIT);
   items.push({ id: "tires", label: "Tires", ok: badTires.length === 0,
     note: badTires.length ? `Worn or hurt: ${badTires.map((w) => WHEEL_LABEL[w].toLowerCase()).join(", ")}` : "All four sound" });
-  items.push({ id: "lights", label: "Lights", ok: c.lights, note: c.lights ? "All lamps flash" : "Lamps do not answer" });
-  items.push({ id: "siren", label: "Siren", ok: c.siren, note: c.siren ? "Wails and yelps" : "Silent" });
+  const fuelOk = c.fuelFrac >= FUEL_MIN_FRAC;
+  items.push({ id: "fuel", label: "Fuel", ok: fuelOk, note: fuelOk ? `${pct(c.fuelFrac)} of a tank` : `Low: ${pct(c.fuelFrac)} of a tank, under a quarter` });
   const oxOk = c.oxygenFrac >= OXYGEN_MIN_FRAC;
   items.push({ id: "oxygen", label: "Oxygen cylinder", ok: oxOk, note: oxOk ? `${pct(c.oxygenFrac)} full` : `Low: ${pct(c.oxygenFrac)} full` });
+  items.push({ id: "suction", label: "Suction", ok: c.suction, note: c.suction ? "Runs and holds vacuum" : "No suction" });
+  items.push({ id: "stretcherLock", label: "Stretcher lock", ok: c.stretcherLock, note: c.stretcherLock ? "Cot locks in the mount" : "Cot will not lock" });
+  items.push({ id: "cabinetSeals", label: "Cabinet seals", ok: c.cabinetSeals, note: c.cabinetSeals ? "Seals are whole" : "A seal is broken" });
+  items.push({ id: "radio", label: "Radio", ok: c.radio, note: c.radio ? "Radio checks on the air" : "No radio check" });
   const short = REQUIRED_SUPPLIES.filter((id) => !(c.supplies?.[id] >= 1));
   items.push({ id: "supplies", label: "Supplies", ok: short.length === 0,
     note: short.length ? `Missing or spent: ${short.map((id) => SUPPLY_LABEL[id] ?? id).join(", ")}` : "Naloxone, dressings and tourniquet aboard" });
@@ -81,6 +95,17 @@ export function readinessLine(result) {
 /** Fill the tank to full. Returns a new condition. */
 export function fillTank(cond) {
   return { ...normalizeCondition(cond), fuelFrac: 1 };
+}
+
+/** Fix one failed checklist item at the station. Returns a new condition; unknown ids change nothing. */
+export function fixItem(cond, id) {
+  const c = normalizeCondition(cond);
+  if (id === "fuel") return { ...c, fuelFrac: 1 };
+  if (id === "oxygen") return { ...c, oxygenFrac: 1 };
+  if (id === "tires") return { ...c, tires: { FL: 0, FR: 0, RL: 0, RR: 0 } };
+  if (id === "supplies") return { ...c, supplies: Object.fromEntries(REQUIRED_SUPPLIES.map((s) => [s, 1])) };
+  if (["lights", "siren", "brakes", "suction", "stretcherLock", "cabinetSeals", "radio"].includes(id)) return { ...c, [id]: true };
+  return c;
 }
 
 /** Whether the condition still needs anything before the truck rolls (fuel is the only road fix at the station). */

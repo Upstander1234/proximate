@@ -27,7 +27,7 @@ export function orientationAnswer(id, { name = "", hour = 12 } = {}) {
 /** An empty form. */
 export const blankRefusal = () => ({
   name: "", person: false, place: false, time: false, event: false, understands: false,
-  risks: "", signed: false, wouldNotSign: false, witness: "", crew: "",
+  risks: "", alternatives: "", signed: false, wouldNotSign: false, witness: "", crew: "",
 });
 
 /** The line for the patient's signature can be left one of two ways: signed, or would not sign. */
@@ -71,6 +71,7 @@ export function reviewRefusal(form = blankRefusal(), record = {}) {
   const left = ORIENTATION.filter((o) => !form[o.id]).map((o) => o.id);
   if (left.length) faults.push(`Orientation not recorded for ${left.join(", ")}.`);
   if (!form.understands) faults.push("Nothing says the patient understood the risks.");
+  if (!String(form.alternatives ?? "").trim()) faults.push("No alternatives to transport were offered.");
   const risks = String(form.risks ?? "");
   if (!risks.trim()) faults.push("No risks were written down.");
   else {

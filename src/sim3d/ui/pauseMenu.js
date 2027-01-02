@@ -17,7 +17,8 @@ const load = () => {
   try { const v = Number(localStorage.getItem(KEY)); return RENDER_DISTANCES.includes(v) ? v : def; } catch { return def; }
 };
 
-export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDistance, showKeys = false, report = null, leaveNote = "This call will not be finished." }) {
+export function createPauseMenu({ settings, ai, signal, onLeave, onAbandon = null, onPause, onDistance, showKeys = false, report = null,
+  leaveNote = "This call will not be finished.", abandonNote = "The call will be closed as abandoned. Dispatch is told, the call scores as unfinished, and your reputation takes the hit.", abandonLabel = "Abandon call" }) {
   let distance = load(), open = false;
   ensureLook();
   const el = document.createElement("div");
@@ -44,6 +45,11 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
   // Leave only switches screens inside the app, so the browser's own "leave the page?" prompt
   // never fires for it: the menu asks here. Stay sits where Leave was, so a double tap stays.
   const leavePage = () => [head("Leave?"), label(leaveNote), button("Yes, leave", () => onLeave?.()),
+    button("Stay", () => show("main"), { go: true })];
+  // Abandoning a call in progress has its own explicit action and confirmation, separate from
+  // leaving the whole shift from the pause menu.
+  const abandonPage = () => [head("Abandon this call?"), label(abandonNote),
+    button("Yes, abandon call", () => onAbandon?.()),
     button("Stay", () => show("main"), { go: true })];
   // What a connected controller's buttons do (./gamepadMap.js).
   const padRows = () => (firstPad() ? [label("Controller"),
@@ -84,7 +90,7 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
     panel.style.zoom = String(size);
     panel.style.maxHeight = `${88 / size}vh`;
     panel.style.width = `min(420px,${90 / size}vw)`;
-    panel.replaceChildren(...(page === "leave" ? leavePage() : page === "report" ? reportPage() : page === "keys" ? keysPage() : page === "settings"
+    panel.replaceChildren(...(page === "leave" ? leavePage() : page === "abandon" ? abandonPage() : page === "report" ? reportPage() : page === "keys" ? keysPage() : page === "settings"
       ? [head("Settings"), label("Render distance"), distanceRow(), ...(settings ? [...settingsRows(settings), button("Reset to defaults", () => { settings.reset(); show("settings"); })] : []),
         ...(showKeys && !isTouchDevice() ? [] : padRows()),
         ...(ai ? aiRows(ai, () => show("settings")) : []), button("Back", () => show("main"), { key: "Esc" })]
@@ -93,6 +99,7 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
         // Full screen also lets the game keep the close-tab shortcuts (Chrome and Edge).
         ...(document.fullscreenEnabled ? [button(document.fullscreenElement ? "Leave full screen" : "Full screen", () => toggleFullScreen())] : []),
         ...(report ? [button("Copy bug report", copyReport)] : []),
+        ...(onAbandon ? [button(abandonLabel, () => show("abandon"))] : []),
         button("Leave", () => show("leave"))]));
   }
   // The four distances sit side by side, like a selector switch.

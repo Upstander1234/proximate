@@ -159,6 +159,9 @@ export const ALLOW_LIST = [
   "verifyVehicleDynamics",       // vehicle grip by weather (ice, snow, rain), load, skids, braking (Havok)
   "verifyVehicleCondition",      // kerb damage, repair and fuel for the vehicle (Havok)
   "verifyVehicleReadiness",      // before-shift ambulance walk-around, pure rules
+  "verifyReadinessState",        // vehicle checklist, bay and locker assignments, go-available gate (W168)
+  "verifyPatientActions",        // patient pulls at mask and leads, tries to stand or leave cot (W235)
+  "verifyScenarioHeadless",      // sampled scenario pool through the patient runtime and resolve (W115)
   // Police patrol and public order (wishlist W191):
   "verifyPolicePatrol",          // police: patrol call types, fields, outcomes, stream
   "verifyTrafficStop",           // police: officer-initiated stops, records check, outcomes, flee

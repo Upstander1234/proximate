@@ -18,7 +18,7 @@ export const ROW_STATES = ["ok", "low", "out", "off"];
  * Returns { title, sub, rows: [{ label, value, state }], footer: { text, state }, ready, short }.
  * ready is true when nothing is short in the bags; short lists what to top up or restock.
  */
-export function readinessReport({ station = "", levelName = "", rigName = "", department = "", limited = false, items = [], equipment = [], fluids = [] } = {}) {
+export function readinessReport({ station = "", levelName = "", rigName = "", department = "", limited = false, items = [], equipment = [], fluids = [], vehicle = [], blockers = [] } = {}) {
   const rows = [
     { label: "Certification", value: levelName, state: "ok" },
     { label: "Unit", value: rigName, state: "ok" },
@@ -46,9 +46,11 @@ export function readinessReport({ station = "", levelName = "", rigName = "", de
   if (fluids.length) {
     rows.push({ label: "IV fluids", value: fluids.map((f) => f.name ?? f).join(", "), state: "ok" });
   }
+  for (const row of vehicle) rows.push(row);
   const out = rows.some((r) => r.state === "out"), low = rows.some((r) => r.state === "low");
-  const footer = out ? { text: "NOT READY: restock at the supply shelves", state: "out" }
-    : low ? { text: "NOT READY: top up the bags from the truck", state: "low" }
-      : { text: "READY FOR THE SHIFT", state: "ok" };
+  const footer = blockers.length ? { text: `NOT READY: ${blockers[0]}`, state: "out" }
+    : out ? { text: "NOT READY: restock at the supply shelves", state: "out" }
+      : low ? { text: "NOT READY: top up the bags from the truck", state: "low" }
+        : { text: "READY FOR THE SHIFT", state: "ok" };
   return { title: "NORTHWOOD EMS READINESS", sub: station, rows, footer, ready: footer.state === "ok", short };
 }

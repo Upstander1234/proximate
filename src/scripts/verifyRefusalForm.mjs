@@ -5,6 +5,8 @@ import { reviewCareReport } from "../sim3d/call/careReport.js";
 import { createTransport } from "../sim3d/call/transport.js";
 import { gameMap } from "../sim3d/world/maps/gameMap.js";
 import { rateCall } from "../sim3d/shift/shiftScore.js";
+import { abandonPatch, outcomeSummary, ABANDON_DISPATCH_NOTE } from "../sim3d/call/abandonCall.js";
+import { outcomeOf, reputationDeltaForCall, createRunMemory, recordReputation } from "../sim3d/people/runMemory.js";
 
 let pass = 0, fail = 0;
 const ok = (c, what) => { if (c) pass++; else { fail++; console.log("FAIL", what); } };
@@ -26,7 +28,8 @@ ok(!canFile(blankRefusal()), "a blank signature line cannot be filed");
 ok(canFile({ ...blankRefusal(), wouldNotSign: true }), "would not sign can be filed");
 
 const good = { name: "Sam Reyes", person: true, place: true, time: true, event: true, understands: true,
-  risks: "You could stop breathing again when the naloxone wears off and you could die. Call 911.", signed: true, witness: "M. Ortiz", crew: "R. Lee" };
+  risks: "You could stop breathing again when the naloxone wears off and you could die. Call 911.",
+  alternatives: "Call 911 again, or a friend can drive you to the hospital.", signed: true, witness: "M. Ortiz", crew: "R. Lee" };
 const record = { patientName: "Sam Reyes", asked: ["person", "place", "time", "event"], capacity: { has: true, blockers: [] }, measured: ["SpO\u2082"], naloxone: true };
 const clean = reviewRefusal(good, record);
 ok(clean.faults.length === 0 && clean.score === 100, `a complete form is clean (${clean.faults.join(" | ")})`);
@@ -41,6 +44,7 @@ one({}, { asked: ["person", "time", "event"] }, /place without having asked/, "t
 one({ event: false }, {}, /not recorded for event/, "orientation left out");
 one({}, { capacity: { has: false, blockers: ["hypoxic"] } }, /hypoxic/, "signed without capacity");
 one({ understands: false }, {}, /understood/, "understanding not recorded");
+one({ alternatives: " " }, {}, /alternatives to transport/, "alternatives not offered");
 one({ risks: "You could die. Call 911." }, {}, /overdose coming back/, "return of the overdose missing");
 ok(!reviewRefusal({ ...good, risks: "You could die. Call 911." }, { ...record, naloxone: false }).faults.length, "no naloxone, no overdose line needed");
 one({ risks: "It could come back, call 911." }, {}, /dying/, "death missing");
@@ -77,6 +81,18 @@ ok(refused.practice === carried.practice, `a clean refusal is worth a clean patc
 ok(sloppy.practice < refused.practice, "a sloppy form is worth less");
 ok(!refused.gaps.some((g) => /handoff|radio|refusal/.test(g)), "no hospital gaps on a clean refusal");
 ok(sloppy.gaps.some((g) => /refusal/.test(g)), "a sloppy form is a gap");
+
+// W115: abandoning a call has an explicit record, dispatch note, score and relationship effect.
+const ab = abandonPatch({ scen: "od", vitals: {}, measured: [], findings: 1, kind: "ems" }, { at: 42, phase: "onScene" });
+ok(ab.abandoned && ab.outcome === "abandoned" && ab.dispatchNote === ABANDON_DISPATCH_NOTE, "abandon patch records the outcome and dispatch note");
+ok(/abandon/i.test(outcomeSummary(ab)) && ab.dispatchNote.includes("not transported"), "abandon outcome text says what happened");
+ok(outcomeOf({ abandoned: true }) === "abandoned" && outcomeOf({ refused: false, refusal: true }) === "refusal", "abandon and refusal are distinct memory outcomes");
+const abRating = rateCall({ ...ab, chart: { score: 100 }, radio: { score: 100 } });
+ok(abRating.practice === 0 && abRating.gaps.some((g) => /before the call was closed/.test(g)), "abandoned call scores as unfinished");
+const rep0 = createRunMemory(); recordReputation(rep0.state, reputationDeltaForCall(ab, abRating));
+const repDel = reputationDeltaForCall(ab, abRating);
+ok(repDel.supervisors < 0 && repDel.patients < 0 && rep0.state.reputation.patients < 50, "abandon has a relationship effect");
+ok(/refused transport/.test(outcomeSummary({ disposition: "refused" })), "refusal outcome text says what happened");
 
 console.log(`verifyRefusalForm: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
