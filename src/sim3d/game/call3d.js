@@ -82,6 +82,8 @@ import { createNaloxoneSession } from "../interact/session.js";
 import { createAspirinSession } from "../interact/aspirinSession.js";
 import { createNitroSession } from "../interact/nitroSession.js";
 import { createEpiSession } from "../interact/epiSession.js";
+import { createImSession } from "../interact/imSession.js";
+import { createNebSession } from "../interact/nebSession.js";
 import { createBvmSession } from "../interact/bvmSession.js";
 import { createAdjunctSession } from "../interact/adjunctSession.js";
 import { createSuctionSession } from "../interact/suctionSession.js";
@@ -1398,6 +1400,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let mask = null;  // the bag-valve-mask in the player's hands
   let adjunct = null, suction = null, oxygen = null, stick = null; // the airway adjuncts, the catheter, the cylinder, the glucose meter
   let pills = null, nitro = null, epi = null; // the drug box's tablets, spray and auto-injector
+  let im = null, neb = null; // the intramuscular syringe and the nebulizer
   let vascular = null; // IV and IO lines (../call/vascularKit.js)
   let trauma = null; // bleeding control and the other trauma items (../trauma/)
   /** Any hands-on session that has the player kneeling at the face. */
@@ -3935,6 +3938,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       sceneUi.epi3d = epi;
     }
     epi?.update(dt);
+    if (!im && scenePeople.handsOn && sceneUi) {
+      im = createImSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, sceneUi, signal: ac.signal });
+      sceneUi.im3d = im;
+    }
+    im?.update(dt);
+    if (!neb && scenePeople.handsOn && sceneUi) {
+      neb = createNebSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, sceneUi, signal: ac.signal });
+      sceneUi.neb3d = neb;
+    }
+    neb?.update(dt);
     if (!trauma && scenePeople.handsOn && sceneUi) {
       trauma = createTrauma({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, crew: headHolder,
         onSpent, graphicContent: settings.get().graphicContent, gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });

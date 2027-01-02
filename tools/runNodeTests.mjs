@@ -293,7 +293,8 @@ export const ALLOW_LIST = [
   "verifyEmergencyTraffic",       // background emergency crews on city roads and Route 9 interchange
   "verifyStoryBeat3d",            // open-week story beats staged in 3D with skip and fallback
   "verifyStoryStaging",           // staged beats, fixed cast looks, line actions and 3D story minigames
-  "verifyStory3dSurfaces",        // hub, week and town over the city, 3D town map, 3D BP gauge, one 2D fallback switch
+  "verifyStory3dSurfaces",        // hub, week and town over the city, 3D town map, pack/lecture/metro/offshore, one 2D fallback switch
+  "verifyMedHands3d",              // IM needle angle and nebulizer flow as hands-on 3D steps with the existing rules
   "verifyDimensions",             // real-world sizes in one module, cross-checked against modules and GLBs
   "verifyRoomDressing",           // bare story rooms have fit-out, warm light and clear walk paths
   "verifyCrewOrders",             // crew rank order, commander orders and own-hands role/rank scope

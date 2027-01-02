@@ -41,6 +41,8 @@ import { lecturesFor } from "../education/lectures.js";
 import { SCEN } from "../data/scenarios.js";
 import TownMap from "./TownMap.jsx";
 import TownMap3d from "../sim3d/story/scenes/TownMap3d.jsx";
+import MetroMap3d from "../sim3d/story/MetroMap3d.jsx";
+import OffshoreMap3d from "../sim3d/story/OffshoreMap3d.jsx";
 import { iconFor } from "./activityIcon.js";
 import MetroMap from "./MetroMap.jsx";
 import OffshoreMap from "./OffshoreMap.jsx";
@@ -217,7 +219,7 @@ function oldCoursePanel(box) {
 // First Aid's hands-on check after the lectures: compressions on the manikin, graded like the diner (cprGrade). A
 // pass attends the session with the lecture result unchanged; a miss gets a word from Dana and an unlimited, free
 // Retry (a new key remounts the minigame so its counts reset). "Step out" leaves without attending.
-function FirstAidCheck({ g, check, setCheck, set }) {
+export function FirstAidCheck({ g, check, setCheck, set }) {
   const cprViews = useContext(CprViewContext);
   const vn = useContext(VnViewContext);
   const [intro, setIntro] = useState(true);
@@ -365,8 +367,10 @@ function Town({ g, set, onClose, overCity = false }) {
             mode={mode} setMode={setMode} risky={risky} setRisky={setRisky} skipFare={skipFare} setSkipFare={setSkipFare} />
           : <TownMap g={g} onPick={(id) => { set((s) => travel(s, id, { mode, risky, skipFare })); onClose(); }}
             mode={mode} setMode={setMode} risky={risky} setRisky={setRisky} skipFare={skipFare} setSkipFare={setSkipFare} />)}
-        {tab === "metro" && <div style={{ height: "min(70vh, 640px)", position: "relative" }}><MetroMap metro={null} onClose={() => setTab("town")} /></div>}
-        {tab === "offshore" && <OffshoreMap />}
+        {tab === "metro" && (overCity
+          ? <MetroMap3d metro={null} onClose={() => setTab("town")} />
+          : <div style={{ height: "min(70vh, 640px)", position: "relative" }}><MetroMap metro={null} onClose={() => setTab("town")} /></div>)}
+        {tab === "offshore" && (overCity ? <OffshoreMap3d /> : <OffshoreMap />)}
       </div>
     </div>
   );
@@ -799,7 +803,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
       {panel === "dealer:car" && <DealerPanel g={g} set={set} kind="car" onClose={() => setPanel(null)} />}
       {panel === "dealer:bike" && <DealerPanel g={g} set={set} kind="bike" onClose={() => setPanel(null)} />}
       {panel === "garage" && <GaragePanel g={g} set={set} onClose={() => setPanel(null)} />}
-      {PACK_PANELS[panel] && (() => {
+      {PACK_PANELS[panel] && !overCity && (() => {
         const PackPanel = PACK_PANELS[panel];
         // pack panels are plain markup with no layout of their own: give them the same full-screen frame as the built-in panels,
         // below the top bar, so they are never drawn underneath it
@@ -809,7 +813,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
           </div>
         );
       })()}
-      {panel === "lecture" && classLectures.length > 0 && (
+      {panel === "lecture" && !overCity && classLectures.length > 0 && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(5,8,10,0.96)", overflow: "auto", padding: "24px" }}>
           <LecturePlayer lectures={classLectures} caseSeed={life.day} speaker={life.course.id === "firstaid" ? "Dana Reyes" : null}
             onDone={(r) => { setPanel(null); if (life.course.id === "firstaid") setFaCheck({ result: r, key: 0, failed: false }); else set((s) => attendCourse(s, r)); }} />

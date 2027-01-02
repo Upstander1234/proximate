@@ -4,7 +4,7 @@
 // Pure and Node-importable: the scene lookup is done by StoryScreens.
 
 /** Named switch: story screen keys that must stay on the embedded 2D path. */
-export const LEGACY_2D_STORY_SCREENS = Object.freeze(new Set(["lecture"]));
+export const LEGACY_2D_STORY_SCREENS = Object.freeze(new Set());
 
 /** True when a key is explicitly held on the 2D fallback even if it has a 3D scene. */
 export const forcedLegacy2dStory = (key) => LEGACY_2D_STORY_SCREENS.has(key);
