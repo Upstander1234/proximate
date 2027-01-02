@@ -12,11 +12,15 @@ export const line = (s) => { const m = WHO.exec(s); return m ? { who: m[1], text
 
 function choice(c) {
   const rel = {};
-  for (const [id, v] of Object.entries(c.rel || {})) rel[id] = { ...(rel[id] || {}), friendship: v };
+  for (const [id, v] of Object.entries(c.rel || {})) {
+    if (v && typeof v === "object") rel[id] = { ...(rel[id] || {}), ...v };
+    else rel[id] = { ...(rel[id] || {}), friendship: v };
+  }
   for (const [id, v] of Object.entries(c.rom || {})) rel[id] = { ...(rel[id] || {}), romance: v };
   for (const [id, v] of Object.entries(c.date || {})) rel[id] = { ...(rel[id] || {}), dating: v };
   const choiceObj = { text: c.x, reply: (c.r || []).map(line), effects: c.e, flags: c.f, reputation: c.rep,
-    rel: Object.keys(rel).length ? rel : undefined, goto: c.go, enroll: c.en, call: c.call, setAsideRent: c.setAsideRent };
+    rel: Object.keys(rel).length ? rel : undefined, goto: c.go, enroll: c.en, call: c.call, setAsideRent: c.setAsideRent,
+    compass: c.compass || undefined, secret: c.secret || undefined, leakAfterDays: c.leakAfterDays, guardsSecret: c.guardsSecret, forceLeak: c.forceLeak };
   if (c.minigame != null) choiceObj.minigame = c.minigame;
   return choiceObj;
 }

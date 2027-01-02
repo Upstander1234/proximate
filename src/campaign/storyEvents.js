@@ -20,7 +20,8 @@
 // Dialogue rule: no dashes in anything a player reads.
 import { applyEffects, advance, enrollCourse, courseBlock, seasonIndex, dayOfSeason, RENT, cents, OPENING_DAY } from "./life.js";
 import { EXTRA_EVENTS } from "./events/index.js";
-import { createRelationship, adjustFriendship, adjustRomance } from "../relationships.js";
+import { createRelationship, adjustFriendship, adjustRomance, adjustTrust, adjustRespect } from "../relationships.js";
+import { moveCompass, holdSecret, guardedLeak, compassView } from "./storyDepth.js";
 import { scale } from "./content/difficulty.js";
 import { publicUrl } from "../publicUrl.js";
 
@@ -307,6 +308,9 @@ export function resolveEvent(g, id, choiceIndex, result = null) {
   }
   if (ch?.effects) n = applyEffects(n, ch.effects, ev.title + ".");
   if (bonus?.effects) n = applyEffects(n, bonus.effects, `${ev.title}: hands on.`);
+  if (ch?.compass) n = moveCompass(n, ch.compass);
+  if (ch?.secret) n = holdSecret(n, ch.secret, n.life.day);
+  if (!n.life.compass || !n.life.compass.axes) n = { ...n, life: { ...n.life, compass: { ...(n.life.compass || {}), ...(!n.life.compass ? { care: 0, honesty: 0, duty: 0 } : {}) } } };
   if (ch?.setAsideRent) {
     const put = Math.min(RENT, n.money || 0);
     n = { ...n, money: cents((n.money || 0) - put), life: { ...n.life, rentFund: cents((n.life.rentFund || 0) + put),
@@ -314,19 +318,28 @@ export function resolveEvent(g, id, choiceIndex, result = null) {
   }
   if (ch?.reputation) n = { ...n, reputation: Math.max(-100, Math.min(100, (n.reputation || 0) + ch.reputation)) };
   const relDelta = ch?.rel || bonus?.rel ? { ...(ch?.rel || {}) } : null;
-  for (const [cid, d] of Object.entries(bonus?.rel || {})) relDelta[cid] = { ...(relDelta[cid] || {}), friendship: (relDelta[cid]?.friendship || 0) + (d.friendship || 0) };
+  for (const [cid, d] of Object.entries(bonus?.rel || {})) relDelta[cid] = { ...(relDelta[cid] || {}), ...d, friendship: (relDelta[cid]?.friendship || 0) + (d.friendship || 0) };
   if (relDelta) {
     const rels = { ...(n.relationships || {}) };
     for (const [cid, d] of Object.entries(relDelta)) {
       let r = rels[cid] || createRelationship({ name: CAST[cid]?.name || cid, role: CAST[cid]?.role || "", gender: CAST[cid]?.gender || "female" });
       if (d.friendship) r = adjustFriendship(r, d.friendship);
       if (d.romance) r = adjustRomance(r, d.romance);
+      if (d.trust) r = adjustTrust(r, d.trust);
+      if (d.respect) r = adjustRespect(r, d.respect);
       if (d.dating != null) r = { ...r, dating: d.dating };
       rels[cid] = r;
     }
     n = { ...n, relationships: rels };
   }
   if (ch?.enroll) n = enrollCourse(n, ch.enroll);
+  // Secrets that have come due, or that this choice makes harder to keep, leak here.
+  const leak = guardedLeak(n, ch || {}, n.life.day);
+  n = leak.state;
+  if (ch?.compass) {
+    n = { ...n, life: { ...n.life, log: [...(n.life.log || []), { day: n.life.day, hour: n.life.hour,
+      text: `Compass: ${compassView(n).line}` }] } };
+  }
   const go = ch?.goto || ev.after?.goto;
   if (go && n.life.location !== go) n = { ...n, life: { ...n.life, location: go } };
   if (ch?.call && ev.scen) n = { ...n, life: { ...n.life, pendingCall: {

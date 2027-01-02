@@ -39,7 +39,7 @@ check("a similar case does not match the wrong word", !caseMatches("diltiazem", 
 const CASES = Object.keys(SCEN).filter((k) => k !== "baseline");
 const textOf = (k) => caseSearchText({ key: k, title: SCEN[k].title, id: SCEN[k].id, condition: SCEN[k].condition });
 const hits = (q) => CASES.filter((k) => caseMatches(q, textOf(k)));
-eq("the case list has the 187 written cases", CASES.length, 187);
+eq("the case list has the 188 written cases", CASES.length, 188);
 eq("no case title says the word overdose (the old search was blank)", CASES.filter((k) => /\boverdose\b/i.test(SCEN[k].title)).length, 0);
 const odHits = hits("overdose");
 check("searching overdose finds cases", odHits.length >= 9, `found ${odHits.length}`);

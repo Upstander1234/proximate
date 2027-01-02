@@ -55,6 +55,7 @@ const OVERRIDE = {
   doa: { kind: "unresponsive", conscious: false, breathing: "none", clue: "there's mail piled up all over the porch" },
   crush: { hazard: "fire" },
   mciPileup: { patients: 3, hazard: "traffic" },
+  activeShooter: { patients: 3, hazard: "assailant" },
   stabbingPair: { hazard: "assailant" },
   unsafeSceneAssault: { hazard: "assailant" },
   cyanidePoisoning: { hazard: "chemical", conscious: false },

@@ -1,17 +1,24 @@
-// pileupPatients.js: the two other patients at a multi-patient pileup as full patients, with no
-// renderer attached. The engine already keeps every roster patient alive and lets the game switch
-// which one is active (physiology.js setActivePatient); this module gives each of the other two
-// their own care state: switching to them for treatment, their own readings and notes, moving
-// them onto a backboard or cot, and a second ambulance that takes them away. It writes nothing
-// to physiology: readings come from the engine roster through the caller's readingOf().
+// pileupPatients.js: the other patients at a multi-patient scene as full
+// patients, with no renderer attached. The engine keeps every roster patient
+// alive and lets the game switch which one is active (physiology.js
+// setActivePatient); this module gives each other casualty their own care
+// state: switching to them for treatment, their own readings and notes,
+// moving them onto a backboard or cot, and transport units that take them
+// away. It writes nothing to physiology: readings come from the engine roster
+// through the caller's readingOf().
 //
-// Movement vocabulary: scene -> board | cot -> loaded. "board" and "cot" are where the patient
-// lies after the crew move them; "loaded" is aboard the second ambulance. The second unit pulls
-// up on its own for a pileup (dispatch), waits while the crew work, and leaves once both are
-// aboard; the view in people/policeView.js draws it and drives away.
+// Movement vocabulary: scene -> board | cot -> loaded. "board" and "cot" are
+// where the patient lies after the crew move them; "loaded" is aboard a
+// transport unit. A multi-unit scene makes the crew request each unit and load
+// casualties in START order. A single-unit scene keeps the original behavior:
+// one ambulance arrives and leaves after every casualty is aboard.
+//
+// The second unit pulls up on its own for a pileup (dispatch), waits while the
+// crew work, and leaves once both are aboard; the view in
+// people/policeView.js draws it and drives away.
 
 export const PILEUP_IDS = ["yellow", "green"];
-/** Seconds the second unit takes to reach the scene once dispatched; gameplay setting, no anchor. */
+/** Seconds a transport unit takes to reach the scene once dispatched; gameplay setting, no anchor. */
 export const SECOND_UNIT_ETA_S = 35;
 /** Seconds it takes to drive away after the last patient is aboard. */
 export const DEPART_S = 6;
@@ -32,30 +39,61 @@ export function createPileupPatients({
   activate = () => null, readingOf = () => null,
   record = () => {}, note = () => {},
   etaS = SECOND_UNIT_ETA_S, departS = DEPART_S,
+  order = null, unitCount = 1,
 } = {}) {
   const care = new Map(ids.map((id) => [id, {
     id, name: names[id] ?? id, status: "scene", notes: [], readings: [], active: false,
   }]));
-  const unit = { phase: "none", dueAt: null, departedAt: null };
+  const loadOrder = (Array.isArray(order) && order.length ? order : ids).filter((id) => care.has(id));
+  const count = Math.max(1, Math.trunc(unitCount) || 1);
+  const units = Array.from({ length: count }, (_, i) => ({
+    id: `transport_${i + 1}`, number: i + 1, phase: "none", dueAt: null, departedAt: null, aboard: [],
+  }));
+  const unit = units[0];
   const stateOf = (id) => care.get(id) ?? null;
   const known = (id) => care.has(id);
+  const labelOfUnit = (u) => (count === 1 ? "second ambulance" : `transport unit ${u.number}`);
+  const allLoaded = () => [...care.values()].every((q) => q.status === "loaded");
+  const nextPatient = () => {
+    for (const id of loadOrder) {
+      const p = care.get(id);
+      if (p && p.status !== "loaded") return p;
+    }
+    return null;
+  };
+  const nextUnit = () => units.find((u) => u.phase === "none") || null;
+  const availableUnit = () => units.find((u) => u.phase === "here" && u.aboard.length === 0) || null;
 
   function dispatch(t = now()) {
-    if (unit.phase !== "none") return false;
-    unit.phase = "enroute";
-    unit.dueAt = t + etaS;
-    record("secondUnit", { phase: "enroute", etaS });
+    if (count === 1) {
+      if (unit.phase !== "none") return false;
+      unit.phase = "enroute";
+      unit.dueAt = t + etaS;
+      record("secondUnit", { phase: "enroute", etaS });
+      return true;
+    }
+    const u = nextUnit();
+    if (!u) return false;
+    u.phase = "enroute";
+    u.dueAt = t + etaS;
+    record("transportUnit", { id: u.id, number: u.number, phase: "enroute", etaS });
     return true;
   }
 
+  function requestUnit(t = now()) {
+    return dispatch(t);
+  }
+
   function update(t = now()) {
-    if (unit.phase === "enroute" && t >= unit.dueAt) {
-      unit.phase = "here";
-      note("A second ambulance pulls up behind yours.");
-      record("secondUnit", { phase: "here" });
-    } else if (unit.phase === "leaving" && t >= unit.departedAt + departS) {
-      unit.phase = "gone";
-      record("secondUnit", { phase: "gone" });
+    for (const u of units) {
+      if (u.phase === "enroute" && t >= u.dueAt) {
+        u.phase = "here";
+        note(count === 1 || u.number === 1 ? "A second ambulance pulls up behind yours." : `Transport unit ${u.number} pulls up.`);
+        record(count === 1 ? "secondUnit" : "transportUnit", count === 1 ? { phase: "here" } : { id: u.id, number: u.number, phase: "here" });
+      } else if (u.phase === "leaving" && t >= u.departedAt + departS) {
+        u.phase = "gone";
+        record(count === 1 ? "secondUnit" : "transportUnit", count === 1 ? { phase: "gone" } : { id: u.id, number: u.number, phase: "gone" });
+      }
     }
     return unit.phase;
   }
@@ -95,7 +133,7 @@ export function createPileupPatients({
     return yes;
   }
 
-  /** Move them onto a backboard or a cot. Board and cot are both on scene beside the second unit. */
+  /** Move them onto a backboard or a cot. Board and cot are both on scene beside the transport units. */
   function move(id, to) {
     const p = stateOf(id);
     if (!p) return no("No such patient.");
@@ -118,33 +156,65 @@ export function createPileupPatients({
     return yes;
   }
 
-  /** Load them into the second ambulance. Returns leaves:true when that was the last one. */
+  /** Load them into the next transport unit. Enforces START order. Returns leaves:true when that was the last one. */
   function load(id, t = now()) {
     const p = stateOf(id);
     if (!p) return no("No such patient.");
-    if (unit.phase !== "here") return no("The second ambulance is not here yet.");
-    if (p.status !== "board" && p.status !== "cot") return no("Move them onto a board or cot first.");
-    p.status = "loaded";
-    p.notes.push("Loaded into the second ambulance.");
-    record("casualtyLoad", { id, who: p.name });
-    note(`${Who(p.name)} is loaded into the second ambulance.`);
-    const leaves = [...care.values()].every((q) => q.status === "loaded");
-    if (leaves) {
-      unit.phase = "leaving";
-      unit.departedAt = t;
-      record("secondUnit", { phase: "leaving", ids: [...care.keys()] });
-      note("The second ambulance pulls away with both of them.");
+    if (p.status === "loaded") return no("They are already loaded.");
+    if (count === 1) {
+      if (unit.phase !== "here") return no("The second ambulance is not here yet.");
+    } else {
+      if (!units.some((u) => u.phase === "here")) return no("No transport unit is here yet.");
     }
-    return { ok: true, why: "", leaves };
+    if (p.status !== "board" && p.status !== "cot") return no("Move them onto a board or cot first.");
+    const next = nextPatient();
+    if (next && next.id !== id) return no(`Load ${Who(next.name)} first.`);
+    if (count === 1) {
+      unit.aboard.push(id);
+      p.status = "loaded";
+      p.unitId = unit.id;
+      p.notes.push("Loaded into the second ambulance.");
+      record("casualtyLoad", { id, who: p.name, unitId: unit.id });
+      note(`${Who(p.name)} is loaded into the second ambulance.`);
+      const leaves = allLoaded();
+      if (leaves) {
+        unit.phase = "leaving";
+        unit.departedAt = t;
+        record("secondUnit", { phase: "leaving", ids: [...care.keys()] });
+        note("The second ambulance pulls away with both of them.");
+      }
+      return { ok: true, why: "", leaves, unitId: unit.id, departed: leaves ? unit.id : null };
+    }
+    const u = availableUnit();
+    if (!u) return no("No transport unit is ready.");
+    p.status = "loaded";
+    p.unitId = u.id;
+    u.aboard.push(id);
+    u.phase = "leaving";
+    u.departedAt = t;
+    u.departedAt = t;
+    p.notes.push(`Loaded into ${labelOfUnit(u)}.`);
+    record("casualtyLoad", { id, who: p.name, unitId: u.id, number: u.number });
+    note(`${Who(p.name)} is loaded into ${labelOfUnit(u)}.`);
+    const leaves = allLoaded();
+    const leaving = allLoaded();
+    if (leaving) record("transportUnit", { id: u.id, number: u.number, phase: "leaving" });
+    return { ok: true, why: "", leaves, unitId: u.id, number: u.number, departed: u.id };
   }
 
   return {
-    state: unit, unit,
+    state: unit, unit, units,
     get patients() { return [...care.values()]; },
     get(id) { return stateOf(id); },
     has: known,
-    dispatch, update, activate: activateCasualty, read, note: addNote, move, load,
-    allLoaded: () => [...care.values()].every((q) => q.status === "loaded"),
-    activeId: () => [...care.values()].find((q) => q.active)?.id ?? null,
+    dispatch, requestUnit, update, activate: activateCasualty, read, note: addNote, move, load,
+    allLoaded, activeId: () => [...care.values()].find((q) => q.active)?.id ?? null,
+    nextPatient, nextUnit, availableUnit, unitCount: count,
+    unitLabel: (u) => labelOfUnit(u),
+    nextToLoad: () => {
+      const p = nextPatient();
+      if (!p) return null;
+      return { id: p.id, label: p.name, tag: null, transportable: p.status === "board" || p.status === "cot" || p.status === "loaded", reason: null };
+    },
   };
 }

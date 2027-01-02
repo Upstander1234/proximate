@@ -55,6 +55,7 @@ export function toneBucket(score) {
 
 export function clampFriendship(v) { return Math.max(-100, Math.min(100, Math.round(v))); }
 export function clampRomance(v) { return Math.max(0, Math.min(100, Math.round(v))); }
+export function clampMeasure(v) { return Math.max(0, Math.min(100, Math.round(Number.isFinite(v) ? v : 50))); }
 
 // startFriendship defaults to 0 (a true stranger, first meeting). Pass an
 // explicit value for an NPC the player canonically already knows (e.g. a
@@ -63,7 +64,7 @@ export function clampRomance(v) { return Math.max(0, Math.min(100, Math.round(v)
 export function createRelationship({ name, role, gender, startFriendship = 0 }) {
   return {
     name, role, gender, pronouns: pronounForGender(gender),
-    friendship: clampFriendship(startFriendship), romance: 0, met: true,
+    friendship: clampFriendship(startFriendship), romance: 0, trust: 50, respect: 50, met: true,
   };
 }
 
@@ -73,6 +74,14 @@ export function adjustFriendship(rel, delta) {
 
 export function adjustRomance(rel, delta) {
   return { ...rel, met: true, romance: clampRomance((rel.romance ?? 0) + (delta || 0)) };
+}
+
+export function adjustTrust(rel, delta) {
+  return { ...rel, met: true, trust: clampMeasure((rel.trust ?? 50) + (delta || 0)) };
+}
+
+export function adjustRespect(rel, delta) {
+  return { ...rel, met: true, respect: clampMeasure((rel.respect ?? 50) + (delta || 0)) };
 }
 
 // §1.4.2's milestone check: friendship>=90 AND romance>=90. Pure predicate —

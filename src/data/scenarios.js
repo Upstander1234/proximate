@@ -2949,6 +2949,71 @@ mciPileup: {cat: "trauma", id: "MCI-001", pronouns: "they", title: "Three-vehicl
   },
 },
 
+// Multi-casualty active shooter call, staged at the roadside. The scene stays
+// unsafe until PD confirms the shooter is in custody. Several transport units
+// must be requested and the casualties loaded in START order.
+activeShooter: {cat: "trauma", id: "MCI-002", pronouns: "they", title: "Active shooter outside a nightclub. Three patients down.",
+  limit: 1400, transport: 480, destSpecialty: "trauma",
+  hazard: "The shooter is still unaccounted for. PD has not cleared the scene. Stage until officers confirm it is safe.",
+  bystanders: "A bouncer waves you toward the sidewalk from behind a parked car. \"Three of them are down. The shooter ran that way. PD is not here yet.\"",
+  units: [{at: 300, level: "paramedic", name: "Medic 12"}],
+  dispatch: ["Shots fired outside a nightclub, multiple people down.", "PD en route, shooter not in custody.", "Stage until PD secures the scene."],
+  update: ["PD reports the shooter is in custody. The scene is clear."],
+  impression: "Three patients are down along the sidewalk. One man at the curb is gray and barely holding his abdomen; a woman by the door is struggling to breathe with a chest wound; a third man is standing, holding a bleeding arm and arguing with a bystander.",
+  imps: ["TRMA", "SHOK", "HOTN"],
+  locOnStreet: true,
+  patients: [
+    {id: "red", role: "red", name: "the man at the curb", condition: "abdominalGSW", patient: {age: 31}},
+    {id: "yellow", role: "yellow", name: "the woman by the door", condition: "stabChestTension", patient: {age: 27}},
+    {id: "green", role: "green", name: "the man with the arm wound", patient: {age: 24, hr: 96, sbp: 126, rr: 18}},
+  ],
+  clothing: {top: "short", bottom: "pants", shoes: true},
+  seed: () => ({}),
+  probes: {
+    history: (s) => ({
+      red: {say: "He groans and presses a hand over his belly. The bouncer: \"He was standing by the door when the shooting started. Went down right after.\"", kind: "pt",
+        evid: "Penetrating abdominal trauma with a falling blood pressure: control the scene, then treat for hemorrhagic shock.", find: "Gunshot wound to the abdomen, altered and pale."},
+      yellow: {say: "\"I can't get a full breath.\" She points to a wound at the side of her chest. The bouncer: \"Older woman, I don't know her.\"", kind: "pt",
+        evid: "Penetrating chest wound with trouble breathing: seal it and watch for tension.", find: "Chest wound, shortness of breath."},
+      green: {say: "\"I'm fine, it's just a graze.\" He holds up a bleeding forearm and keeps looking toward the street.", kind: "pt",
+        evid: "Ambulatory with a superficial arm wound: lowest priority, but still needs a real exam.", find: "Ambulatory, bleeding forearm."},
+    }[s.activePatientId] || {say: "Nothing new.", kind: "obs"}),
+    sample: (s) => ({
+      red: {say: "No wallet on him. The bouncer has never seen him before tonight. Nobody can give a history.", kind: "pt",
+        evid: "No collateral history: allergies and medications are unknown, not negative.", find: "SAMPLE: unobtainable."},
+      yellow: {say: "\"No allergies. I take a blood pressure pill. I don't remember the name.\"", kind: "pt",
+        evid: "SAMPLE: one antihypertensive, no known allergies.", find: "SAMPLE: BP medication, NKDA."},
+      green: {say: "\"No allergies, no meds. It's a graze, seriously.\"", kind: "pt",
+        evid: "SAMPLE: well otherwise, no injury-relevant history.", find: "SAMPLE: NKDA, no medications."},
+    }[s.activePatientId] || {say: "Nothing new.", kind: "obs"}),
+    skin: (s) => ({
+      red: {say: "Gray, cool, and sweaty. Blood is soaking through his shirt.", kind: "crit", evid: "Decompensated hemorrhagic shock from abdominal bleeding.", find: "Gray, cold, diaphoretic, abdominal bleeding."},
+      yellow: {say: "Pale and sweating. The chest wound moves air with each breath.", kind: "crit", evid: "Sucking chest wound with early tension: needs a vented seal and decompression if it worsens.", find: "Sucking chest wound, pale and diaphoretic."},
+      green: {say: "Warm, dry, normal color. A shallow forearm laceration.", kind: "obs", find: "Warm/dry/pink; forearm laceration only."},
+    }[s.activePatientId] || {say: "Normal.", kind: "obs"}),
+  },
+  resolve: (s, v, arr) => {
+    const notes = [];
+    const roster = s._roster || [];
+    const at = (id) => roster.find((e) => e.id === id)?.patient || null;
+    const red = at("red"), yellow = at("yellow"), green = at("green");
+    const line = (label, id, pat) => {
+      if (!pat) return `${label}: never reached.`;
+      if (pat.deathCause) return `${label}: died on scene: ${pat.deathStory || pat.deathCause}`;
+      if (id === s.activePatientId && arr) return `${label}: arrested in your care: ${arr.story}`;
+      const pv = pat.vitals();
+      return `${label}: last vitals HR ${Math.round(pv.hr)}, BP ${Math.round(pv.sbp)}/${Math.round(pv.dbp)}, SpO2 ${Math.round(pv.spo2)}: handed to a transport unit.`;
+    };
+    notes.push(line("Patient 1 (RED: abdominal gunshot wound)", "red", red));
+    notes.push(line("Patient 2 (YELLOW: chest wound, difficulty breathing)", "yellow", yellow));
+    notes.push(line("Patient 3 (GREEN: ambulatory arm wound)", "green", green));
+    notes.push("Request transport units early, then load the Immediate casualty before the Delayed and the Delayed before the Minor. Keeping the scene staged until PD clears it is part of the call.");
+    const died = !!arr;
+    const cause = arr?.story || "";
+    return {died, cause, notes, correct: s.pi === "TRMA" || s.pi === "SHOK", truth: "Active shooter with multiple casualties: abdominal gunshot wound, penetrating chest trauma, and a minor arm wound"};
+  },
+},
+
 // F2/F8b — an assault victim on a scene that is not yet secured (F7's real
 // hazard mechanic), paired with the medication-allergy mechanism (App.jsx's
 // SC.allergy hook, F6/F3) — which shipped with zero scenarios ever

@@ -15,6 +15,9 @@ export * from "./chapter5.js";
 export * from "./chapter6.js";
 export * from "./chapter8.js";
 export * from "./chapter9_10.js";
+export * from "./examCalls.js";
+export * from "./serviceCommitment.js";
+export * from "./storyDepth.js";
 
 import { CH1_NAME_SLOTS } from "./chapter1.js";
 import { CH2_NAME_SLOTS } from "./chapter2.js";

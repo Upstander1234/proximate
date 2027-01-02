@@ -3181,25 +3181,31 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let pileup = null, pileupView = null, pileupSpot = null;
   const pileupCas = [];
   const pileupSupports = new Map();
+  const pileupViews = [];
+  const pileupSpots = [];
   if (scenePeople.casualties && patientRt && sc.S.patients) {
     const roster = patientRt.state._roster ?? [];
     const want = PILEUP_IDS.filter((id) => sc.S.patients.some((p) => p.id === id));
     for (const c of scenePeople.casualties.list) if (want.includes(c.id)) pileupCas.push(c);
     if (want.length >= 2 && pileupCas.length === want.length) {
       pileupSpot = curbSpot(RESPONDERS.ambulance.size.len);
+      pileupSpots.push(pileupSpot, curbSpot(RESPONDERS.ambulance.size.len));
       pileup = createPileupPatients({
-        ids: want, names: Object.fromEntries(pileupCas.map((c) => [c.id, c.name])),
+        ids: want, order: want, unitCount: 2, names: Object.fromEntries(pileupCas.map((c) => [c.id, c.name])),
         now: () => clock.simTime,
         activate: (id) => setActivePatient(patientRt.state, id),
         readingOf: (id) => roster.find((e) => e.id === id)?.patient?.vitals() ?? null,
         record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
         note: say,
       });
-      pileup.dispatch(clock.simTime);
-      createPoliceView(scene, { kind: "ambulance", spot: pileupSpot, routes: [], rng: mulberry32(SEED + 211),
-        blocked: (x, z) => foot.active && Math.hypot(foot.position.x - x, foot.position.z - z) < RESPONDERS.ambulance.size.len / 2 + 0.5,
-      }).then((v) => { if (!ac.signal.aborted) pileupView = v; }, (e) => console.warn("second ambulance view", e));
     }
+  }
+  function ensurePileupView(i) {
+    if (pileupViews[i]) return;
+    const spot = pileupSpots[i] || pileupSpot;
+    createPoliceView(scene, { kind: "ambulance", spot, routes: [], rng: mulberry32(SEED + 211 + i),
+      blocked: (x, z) => foot.active && Math.hypot(foot.position.x - x, foot.position.z - z) < RESPONDERS.ambulance.size.len / 2 + 0.5,
+    }).then((v) => { if (!ac.signal.aborted) { pileupViews[i] = v; if (i === 0) pileupView = v; } }, (e) => console.warn("second ambulance view", e));
   }
   function pileupBase(x, z) { return world?.pavementAt?.(x, z) ?? 0; }
   function placePileupCasualty(cas, kind) {
@@ -3230,8 +3236,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function stepPileup(dt) {
     if (!pileup) return;
     pileup.update(clock.simTime);
-    pileupView?.update(dt);
+    pileup.units.forEach((u, i) => { if (u.phase !== "none") ensurePileupView(i); });
+    for (const v of pileupViews) v?.update(dt);
   }
+  if (sceneUi) menu.addProvider((ctx) => {
+    if (!pileup || !ctx.onFoot || !pileup.nextUnit()) return [];
+    const u = pileup.nextUnit();
+    return [{ id: "mci_request_transport", label: `Request transport unit ${u.number}`,
+      run: () => { const ok = pileup.requestUnit(clock.simTime); say(ok ? `You request transport unit ${u.number}.` : "Every transport unit is already on the way."); } }];
+  });
   if (sceneUi) menu.addProvider((ctx) => {
     const who = !ctx.self && ctx.onFoot && ctx.mesh ? scenePeople.casualties?.of(ctx.mesh) : null;
     if (!who) return [];
@@ -3273,12 +3286,19 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           ...near(sceneUi.reach, "Step up to them first."), disabled: st === "cot", reason: "They are already on the cot.",
           run: () => { const r = pileup.move(who.id, "cot"); if (!r.ok) { say(r.why); return; } placePileupCasualty(who, "cot"); } });
       }
-      const unitHere = pileup.unit.phase === "here";
-      out.push({ id: `casualty_load_${who.id}`, label: `Load ${who.name} into the second ambulance`,
+      const freeUnit = pileup.units.find((u) => u.phase === "here" && u.aboard.length === 0) || null;
+      const unitHere = !!freeUnit;
+      const next = pileup.nextToLoad?.();
+      const orderOk = !next || next.id === who.id;
+      const multi = pileup.unitCount > 1;
+      const loadLabel = multi ? `Load ${who.name} into transport unit ${freeUnit?.number ?? 1}` : `Load ${who.name} into the second ambulance`;
+      out.push({ id: `casualty_load_${who.id}`, label: loadLabel,
         ...near(sceneUi.reach, "Step up to them first."),
-        disabled: !(unitHere && (st === "board" || st === "cot")), reason: !unitHere ? "The second ambulance is not here yet." : "Move them onto a board or cot first.",
+        disabled: !(unitHere && (st === "board" || st === "cot") && orderOk),
+        reason: !unitHere ? "No transport unit is here yet." : st !== "board" && st !== "cot" ? "Move them onto a board or cot first." : !orderOk ? `Load ${next?.label ?? "the next casualty"} first.` : "",
         run: () => { const r = pileup.load(who.id, clock.simTime); if (!r.ok) { say(r.why); return; } who.root.setEnabled(false); const sup = pileupSupports.get(who.id); if (sup) sup.setEnabled(false);
-          if (r.leaves) pileupView?.depart(); } });
+          if (r.departed) { const i = Math.max(0, (Number(String(r.unitId || "").split("_")[1]) || 1) - 1); pileupViews[i]?.depart(); if (i === 0) pileupView?.depart(); }
+          if (r.leaves && !multi) pileupView?.depart(); } });
     }
     const watchOnly = /^casualty_(talk|history|look)_/;
     return [...out.filter((a) => watchOnly.test(a.id)),

@@ -1,7 +1,7 @@
 // relationships3d.js: the eight reserved relationship roles that had no person
 // in the open week, each with its own state and view, plus the partner's morale
 // and the on-shift moments that move it. Pure data and functions, no React.
-import { createRelationship, adjustFriendship, friendshipTier, clampFriendship } from "../relationships.js";
+import { createRelationship, adjustFriendship, friendshipTier, clampFriendship, clampMeasure } from "../relationships.js";
 
 export const RESERVED_RELATIONSHIPS = [
   { id: "radio_crew", name: "Jordan Vale", role: "PATROL radio operator", gender: "female", startFriendship: 6, meet: "Start a PATROL shift" },
@@ -86,6 +86,7 @@ export function peopleView(g) {
     return {
       id: def.id, name: rel?.name || def.name, role: rel?.role || def.role, met: !!rel?.met, reserved: true,
       friendship: rel?.friendship ?? 0, tier: friendshipTier(rel?.friendship ?? 0), morale: relationshipMorale(rel),
+      trust: clampMeasure(rel?.trust), respect: clampMeasure(rel?.respect), romance: rel?.romance ?? 0,
       lastMoment: rel?.lastMoment || null, meet: def.meet,
     };
   });
@@ -93,6 +94,7 @@ export function peopleView(g) {
   const others = Object.entries(rels).filter(([id, rel]) => !reserved.has(id) && rel?.met).map(([id, rel]) => ({
     id, name: rel.name || id, role: rel.role || "Contact", met: true, reserved: false,
     friendship: rel.friendship ?? 0, tier: friendshipTier(rel.friendship ?? 0), morale: relationshipMorale(rel),
+    trust: clampMeasure(rel.trust), respect: clampMeasure(rel.respect), romance: rel.romance ?? 0,
     lastMoment: rel.lastMoment || null, meet: null,
   }));
   return [...rows, ...others];

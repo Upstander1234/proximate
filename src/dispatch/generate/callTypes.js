@@ -49,6 +49,7 @@ export const CALL_TYPES = {
   drowning: T("drowning", "home", 0.4), minorSprain: T("trauma", "school park gym campus", 0.8), neurogenicShock: T("drowning", "home park", 0.2),
   abdGSW: T("assault", "street store", 0.4), stabChest: T("assault", "street bar", 0.4), openPneumothorax: T("assault", "street home", 0.3),
   hemothorax: T("assault", "street bar", 0.3), unsafeSceneAssault: T("assault", "street", 1.5), stabbingPair: T("assault", "bar", 0.5),
+  activeShooter: T("assault", "street bar", 0.4),
 
   // overdose, poisoning, toxicology
   od: T("overdose", `${HOME} shelter encampment bar`, 3), diltiazemOverdose: T("overdose", "home", 0.3),

@@ -118,12 +118,9 @@ in this order:
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes are still in the log lines of the physiology engine (src/physio, src/physiology.js) and in src/data/procedures.js.
 - In the 2D game, injection angle and nebulizer flow are still sliders in disguise.
-- Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.
 - Planned: next-day and same-day delivery, hospital gowns, head and neck clothing locks, footwear types.
-- Story ideas: a moral compass, secrets that can leak, callbacks to small early choices, several measures per relationship.
 - Northwood protocols: missing drugs.
-- Mass casualty with several transport units. Active shooter and rectal foreign body scenarios.
 - Co-op: merge changes made at the same time.
 - Untested: leaving against advice, abandoning a call, and most of the 188 scenarios.
 - Exam text written from live physiology has never been checked.

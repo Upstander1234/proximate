@@ -316,6 +316,9 @@ export const ALLOW_LIST = [
   "verifyPhoneContent",              // phone contacts, crew thread, notes, mail, video, backup, fitness, camera and maps
   "verifyTravelTransition",          // visible walking or driving move between story places, with a skip
   "verifyPatrolDrag",                // PATROL walks up and kneels; drag grips with hands and slides the patient
+  "verifyCareerExamCalls",           // career exams as real calls, service commitment, Chapter 2 and 3 funding cuts
+  "verifyStoryDepth",                // moral compass, leaking secrets, early callbacks and relationship measures
+  "verifyMciUnits",                  // multi-unit mass casualty transport order, active shooter and rectal foreign body
 ];
 
 function parseArgs(argv) {
