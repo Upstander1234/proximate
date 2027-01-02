@@ -450,8 +450,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Stopping at red lights before going through, even with lights and siren.
 - Speed limits that still apply in part, with complaints and a supervisor talk for reckless driving.
 - Turn signals, mirrors, a reversing camera and compartment doors left open.
-- Shore power cord at the station that you unplug before pulling out.
-- Parking to shield the patient on a road, wheels turned away, hi-vis vest on.
 - Heat and cooling in the patient box that the patient feels.
 
 ### Arriving and working the scene
@@ -462,7 +460,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - A loud television or music to turn off before you can hear breath sounds.
 - Getting the patient out of rain, off hot pavement or off a cold floor.
 - Clutter to clear and furniture to shift so the cot or chair has a path.
-- A last look around for gear, sharps and the patient's keys, glasses and phone.
 
 ### Family, bystanders and the public
 
@@ -483,7 +480,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Moving and transporting
 
 - Load the cot into its floor mount until it latches; an unlatched cot rolls.
-- Gather wires, oxygen tubing and lines before a move so nothing snags.
 - Curbs, gravel, grass and door sills that can stop or tip a rolling cot.
 - Rechecks on the way are up to you; nothing reminds you, and the review shows the gaps.
 - Bad lifting that strains your back and can take you off shift.

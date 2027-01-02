@@ -322,6 +322,11 @@ export const ALLOW_LIST = [
   "verifyCareerExamCalls",           // career exams as real calls, service commitment, Chapter 2 and 3 funding cuts
   "verifyStoryDepth",                // moral compass, leaking secrets, early callbacks and relationship measures
   "verifyMciUnits",                  // multi-unit mass casualty transport order, active shooter and rectal foreign body
+  // Scene and vehicle housekeeping: road parking, shore power, last look and gathering lines.
+  "verifyRoadShield",                // road scene parking, wheels turned away, hi-vis vest and its score
+  "verifyShorePower",                // station shore power cord, unplug before pulling out, pull-away mark
+  "verifyLastLook",                  // last look for loose gear, sharps and the patient's belongings
+  "verifyGatherLines",               // gathering wires, oxygen tubing and lines before a patient move
 ];
 
 function parseArgs(argv) {

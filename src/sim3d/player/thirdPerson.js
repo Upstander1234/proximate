@@ -6,7 +6,7 @@
 // from inside. Its arms fold away while the hands-on arms (people/handsOn.js) are out, so there are never two
 // pairs.
 import { WALK_CYCLE_M } from "../people/clipPose.js";
-import { Color3 } from "@babylonjs/core";
+import { Color3, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import { spawnPerson } from "../people/person.js";
 import { savedLook, applyLook, bodyMeshOf, DEFAULT_LOOK } from "../ui/customize.js";
 import { createOutfitSlot } from "../people/playerOutfit.js";
@@ -37,6 +37,32 @@ export function createThirdPerson(scene, foot, { look: lookOf = onDuty, firstPer
   const own = new Set();
   let outfits = null, model = null, hair = null, undershirt = null;
   let gearView = null, gearSpec = null, wearState = null, wearMats = null, wearKey = "";
+  // W287: a hi-vis vest on the player's chest when it has been put on at a road scene.
+  let vest = null, vestOn = false;
+  function ensureVest() {
+    if (vest || !vestOn || !person?.joints?.Spine) return;
+    const cloth = new StandardMaterial("hi_vis_vest_cloth", scene);
+    cloth.diffuseColor = Color3.FromHexString("#D7F03A"); cloth.emissiveColor = Color3.FromHexString("#3A4208");
+    cloth.specularColor = new Color3(0.05, 0.05, 0.05); cloth.backFaceCulling = false;
+    const band = new StandardMaterial("hi_vis_vest_band", scene);
+    band.diffuseColor = Color3.FromHexString("#EEF3F5"); band.emissiveColor = Color3.FromHexString("#555B60");
+    const parts = [];
+    for (const side of [-1, 1]) {
+      const panel = MeshBuilder.CreateBox("hi_vis_vest_panel", { width: 0.34, height: 0.46, depth: 0.03 }, scene);
+      panel.parent = person.joints.Spine; panel.position.set(0, 0.2, side * 0.15); panel.material = cloth;
+      panel.isPickable = false; panel.checkCollisions = false; parts.push(panel);
+      for (const y of [0.1, 0.3]) {
+        const stripe = MeshBuilder.CreateBox("hi_vis_vest_stripe", { width: 0.345, height: 0.035, depth: 0.034 }, scene);
+        stripe.parent = person.joints.Spine; stripe.position.set(0, 0.2 + y - 0.06, side * 0.151); stripe.material = band;
+        stripe.isPickable = false; stripe.checkCollisions = false; parts.push(stripe);
+      }
+    }
+    vest = parts;
+  }
+  function syncVest(shown) {
+    ensureVest();
+    for (const m of vest ?? []) m.setEnabled(vestOn && !!shown);
+  }
 
   // Put the look on the loaded body: a file outfit loads the first time it is worn.
   async function wear(p, look) {
@@ -117,6 +143,7 @@ export function createThirdPerson(scene, foot, { look: lookOf = onDuty, firstPer
     applyWear();
     gearView?.update();
     person.root.setEnabled(!!shown);
+    syncVest(shown);
     if (shown !== mode) {
       mode = shown; last = null;
       fold(person.joints.Neck, mode === "first"); // the head hangs from the neck, so it goes too
@@ -156,6 +183,8 @@ export function createThirdPerson(scene, foot, { look: lookOf = onDuty, firstPer
     },
     /** The call's wear state (people/wearGrime.js): its clothes and boots take the tint. */
     setWear(w) { wearState = w; wearKey = ""; },
+    /** W287: show or hide the hi-vis vest worn at a road scene. */
+    setVest(on) { vestOn = !!on; syncVest(person?.root?.isEnabled?.()); },
     /** Put opts.look() on again (the clothes changed). A change of build reloads the body. */
     async dress() {
       fitEyes();

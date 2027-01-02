@@ -55,6 +55,18 @@ export const UNWASHED_COST = 3, UNREPORTED_COST = 5;
  */
 export const UNANSWERED_COST = 3;
 
+/**
+ * [G] What each road-scene safety miss costs the care axis: the rig not parked to shield the patient,
+ * the front wheels not turned away from traffic, and no hi-vis vest on. These come from
+ * call/roadShield.js (the parked rig, wheels and vest), and only a road scene is marked down.
+ */
+export const ROAD_SAFETY_COST = 4;
+const ROAD_SAFETY_GAP = {
+  position: "the parked rig did not shield the patient on the road",
+  wheels: "the front wheels were not turned away from traffic",
+  vest: "no hi-vis vest on at the road scene",
+};
+
 /** [G] Pronouncing somebody who still has a pulse is the worst thing a crew can write down. */
 export const ALIVE_COST = 40;
 /** [G] What each physical action by the patient that was not answered costs the care axis. */
@@ -115,6 +127,11 @@ export function rateCall(r) {
   // Only a call that kept track says false; a result with nothing either way is not marked down.
   const unwashed = sticks.some((st) => st.washed === false), unreported = sticks.some((st) => st.reported === false);
   practice -= (unwashed ? UNWASHED_COST : 0) + (unreported ? UNREPORTED_COST : 0);
+  // Road scene safety: a parked rig that shields the scene, wheels turned away and a hi-vis vest.
+  // Only a road call carries the review; anything else, or an old result, is not marked down.
+  const roadSafety = r.sceneSafety?.applies ? r.sceneSafety : null;
+  const roadMissed = roadSafety ? (roadSafety.missing ?? []).map((m) => (typeof m === "string" ? m : m.id)) : [];
+  practice -= roadMissed.length * ROAD_SAFETY_COST;
   if (dead && r.sceneForm?.alive) practice -= ALIVE_COST;
   const abandoned = r.abandoned === true || r.disposition === "abandoned";
   const patientUnresolved = Math.max(0, r.patientBehavior?.unresolved ?? 0);
@@ -146,6 +163,7 @@ export function rateCall(r) {
   if (splash) gaps.push("a splash to the eyes with no eye protection on");
   if (unwashed) gaps.push("an exposure or injury was not washed");
   if (unreported) gaps.push("an exposure or injury was not reported");
+  for (const id of roadMissed) gaps.push(ROAD_SAFETY_GAP[id] ?? "the road scene was not made safe");
   if (closed || abandoned) { /* no patient on the way in */ }
   else if (radioGrade == null) gaps.push("no radio report to the hospital");
   else if (radioGrade < 60) gaps.push("the radio report left the hospital short");

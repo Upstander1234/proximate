@@ -40,6 +40,10 @@ import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
 import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
 import { createScenePpe, SPLASH_CLOSE_M } from "../call/scenePpe.js";
+import { createRoadShield, isRoadPlace } from "../call/roadShield.js";
+import { createLastLook, lastLookList, PERSONAL_IDS } from "../call/lastLook.js";
+import { createGatherLines, linesOnPatient } from "../call/gatherLines.js";
+import { createShorePower, cordPoints } from "../shift/shorePower.js";
 import { createPatientLight, signsInLight, SEE_COLOR_LUX } from "../call/patientLight.js";
 import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
@@ -810,6 +814,78 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     edges: MAP.callAddress ? frontEdges(MAP, buildingPlace(MAP, MAP.callAddress)) : [],
     now: () => clock.simTime, note: (text) => say(text),
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  // W287: road-scene safety: where the rig is parked, wheels turned away and hi-vis vest on.
+  const roadShield = world && call && !PATROL ? createRoadShield({
+    road: isRoadPlace(MAP.callPlace),
+    now: () => clock.simTime, note: (text) => say(text),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  let vestShown = false;
+  // W285: the shore power cord at the station. The truck cannot roll while it is plugged in.
+  const shore = home && !PATROL && !ON_SCENE ? createShorePower({
+    now: () => clock.simTime, note: (text) => say(text),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  // W300: the last look round the scene for loose gear, sharps and the patient's own things.
+  const lastLook = call && !PATROL ? createLastLook({
+    now: () => clock.simTime, note: (text) => say(text),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  let lastLookSettled = false;
+  // W322: gathering the lines on the patient before a move, so nothing snags.
+  const lineGather = call && !PATROL ? createGatherLines({
+    now: () => clock.simTime, note: (text) => say(text),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  // The lines on the patient right now, read from the existing oxygen, access and monitor state.
+  function patientLines() {
+    const access = patientRt?.state?.accessTypes ?? {};
+    const types = Object.values(access).flat();
+    const iv = types.filter((t) => t === "IV").length;
+    const io = types.filter((t) => t === "IO").length;
+    let monitorLeads = 0;
+    if (monitor?.logic) for (const s of ["ecg", "spo2", "capno"]) if (monitor.logic.isAttached(s)) monitorLeads += 1;
+    return linesOnPatient({ oxygen: !!oxygen?.onFace, iv, io, monitor: monitorLeads, fluid: !!fluids?.state?.attached });
+  }
+  // What is still out at the scene for the last look, from the kit bags' and monitor's own where-state.
+  function lastLookPresent() {
+    const gear = [...kits].filter(([, b]) => b.where === "down").map(([k]) => ({ id: k, label: bagName(k) }));
+    const monitorDown = !!monitor && monitor.where === "down";
+    const sharps = callEvents.some((e) => e.kind === "dose" || (e.kind === "procedure" && ["iv", "io", "gluc"].includes(e.id)));
+    return lastLookList({ gear, monitor: monitorDown, sharps, personal: PERSONAL_IDS });
+  }
+  function doLastLook() {
+    const list = lastLookPresent();
+    const r = lastLook.walk(list);
+    if (!r.ok) { say(r.text); return r; }
+    for (const bag of kits.values()) if (bag.where === "down") bag.stow();
+    if (monitor && monitor.where === "down") monitor.stow();
+    return r;
+  }
+  // W322: a move starts with the lines checked. A stopped snag (oxygen tubing) holds the move;
+  // a dragging line slows the cot while it is pushed.
+  function moveBlockedByLines() {
+    if (!lineGather) return false;
+    const m = lineGather.beginMove();
+    return !m.clean && m.factor <= 0;
+  }
+  // W285: the visible cord between the bay wall and the truck inlet, while it is plugged in.
+  let shoreCord = null, shoreCordKey = "";
+  const shoreCordMat = mat(0.92, 0.76, 0.12);
+  function shoreCordUpdate() {
+    if (!shore || !home) return;
+    if (!shore.plugged) {
+      if (shoreCord) { shoreCord.setEnabled(false); }
+      shoreCordKey = "";
+      return;
+    }
+    const wall = home.toW(home.local.X - 8 - 0.05, 0);
+    const inlet = Vector3.TransformCoordinates(new Vector3(veh.params.halfExtents.x * 0.55, 0.55, -veh.params.halfExtents.z * 0.6), chassis.getWorldMatrix());
+    const from = { x: wall.x, y: 1.2, z: wall.y }, to = { x: inlet.x, y: inlet.y, z: inlet.z };
+    const key = [from.x, from.y, from.z, to.x, to.y, to.z].map((v) => Math.round(v * 10)).join(",");
+    if (key === shoreCordKey) return;
+    shoreCordKey = key;
+    const pts = cordPoints(from, to).map((p) => new Vector3(p.x, p.y, p.z));
+    if (shoreCord) shoreCord.dispose();
+    shoreCord = MeshBuilder.CreateTube("shore_power_cord", { path: pts, radius: 0.035, tessellation: 8 }, scene);
+    shoreCord.material = shoreCordMat; shoreCord.isPickable = false;
+  }
   // W291: the caller gives the building code while the crew are on the way, and it goes on the call notes.
   function giveAccessCodes() {
     if (accessCodesGiven || !call || call.state.phase === "available" || call.state.dispatchedAt == null) return;
@@ -1648,6 +1724,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
       const why = cot.canLoad();
       if (!why.ok) { say(why.why); return false; }
+      if (moveBlockedByLines()) return false;
       if (!atRear() || flat(cotView.host.position, rearPoint()) > 2) { say("The cot is not at the back of the ambulance."); return false; }
       if (!liftCount.consume("cot", clock.simTime)) { liftCount.wobble("cot", clock.simTime); return false; }
       releaseCot();
@@ -1671,6 +1748,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // [G] two people lift the patient the last few meters; any farther and the cot comes to them.
       if (pt && !cotNear(pt, 6)) { say(`Bring the cot to ${pr.obj} first.`); return false; }
       if (!floorLift || !pt) { say("There is nobody to move."); return false; }
+      if (moveBlockedByLines()) return false;
       const dist = Math.hypot(pt.x - cotView.host.position.x, pt.z - cotView.host.position.z) || 0;
       floorLiftStartPose = { x: pt.x, y: pt.y, z: pt.z };
       floorLiftCompleted = false;
@@ -2798,7 +2876,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (clock.simTime - cotWobbleAt > 1.5) { cotWobbleAt = clock.simTime; liftCount.wobble("cot", clock.simTime); }
       return;
     }
-    const pace = cotPace({ loaded: !!cot.state.patient, helper: onCot() || fireCrew?.job === "lift" });
+    // W322: a snagged line slows or stops the cot until it is freed.
+    const lineFactor = lineGather ? lineGather.moveFactor() : 1;
+    if (lineFactor <= 0) { foot.setPace(0); return; }
+    const basePace = cotPace({ loaded: !!cot.state.patient, helper: onCot() || fireCrew?.job === "lift" });
+    const pace = { ...basePace, mps: basePace.mps * lineFactor, turn: basePace.turn * lineFactor };
     foot.setPace(pace.mps);
     lookAround(p);
     const r = cotPush.step(dt, { x: p.x, z: p.z, yaw: foot.yaw }, lastFoot, pace);
@@ -4382,6 +4464,40 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     });
   }
 
+  // W285/W287/W300/W322: station and scene housekeeping actions on the ring.
+  if (shore) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot || !shore.plugged) return [];
+    return [{ id: "shore_unplug", label: "Unplug the shore power cord",
+      run: () => { const r = shore.unplug(); if (r.text) say(r.text); } }];
+  });
+  if (roadShield) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot || !call || call.state.phase === "available" || PATROL || !roadShield.state.road) return [];
+    const st = roadShield.state, out = [];
+    if (st.position !== "shield") out.push({ id: "scene_park_shield", label: "Park the rig between the traffic and the patient",
+      run: () => { const r = roadShield.park("shield"); if (!r.ok && r.text) say(r.text); } });
+    if (st.position !== "kerb") out.push({ id: "scene_park_kerb", label: "Park the rig tight to the kerb beside the scene",
+      run: () => { const r = roadShield.park("kerb"); if (!r.ok && r.text) say(r.text); } });
+    if (!st.wheelsTurned) out.push({ id: "scene_wheels_away", label: "Turn the front wheels away from traffic",
+      run: () => { const r = roadShield.turnWheels(); if (!r.ok && r.text) say(r.text); } });
+    if (!st.vestOn) out.push({ id: "scene_vis_vest", label: "Put on the hi-vis vest",
+      run: () => { const r = roadShield.putOnVest(); if (!r.ok && r.text) say(r.text); } });
+    return out;
+  });
+  if (lastLook) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot || !call || call.state.phase === "available" || PATROL) return [];
+    if (!lastLookPresent().length) return [];
+    return [{ id: "scene_last_look", label: "Walk the scene for a last look", run: doLastLook }];
+  });
+  if (lineGather) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot || !call || call.state.phase === "available" || PATROL) return [];
+    if (lineGather.snag) return [{ id: "lines_free", label: "Free the snagged line",
+      run: () => { const r = lineGather.freeSnag(); if (!r.ok) say(r.text); } }];
+    const lines = patientLines();
+    if (!lines.length || lines.every((l) => lineGather.gatheredIds.includes(l.id))) return [];
+    return [{ id: "lines_gather", label: "Gather the lines before moving",
+      run: () => { const r = lineGather.gather(lines); if (!r.ok) say(r.text); } }];
+  });
+
   // Escape pauses; render distance is how far out the city is drawn.
   let ambient = null, ownAudio = null;
   const audioOn = () => controls?.audioCtx ?? ownAudio;
@@ -4461,6 +4577,23 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       patientRt.state[RUN_MEMORY_FIELD] = runMemory.state;
     }
     const dispositionAt = disp.length ? Math.max(...disp.map((e) => e.t ?? 0)) : null;
+    // W300: gear still down at the scene when the crew leaves goes on the record, and the patient's
+    // collected belongings go with them to the hospital. Settled once per call.
+    let leftBehind = [];
+    let belongings = [];
+    if (lastLook && !lastLookSettled) {
+      lastLookSettled = true;
+      const ll = lastLook.assess(lastLookPresent());
+      leftBehind = ll.leftGear;
+      if (leftBehind.length) {
+        const names = leftBehind.map((id) => (id === "monitor" ? "the monitor" : bagName(id).toLowerCase()));
+        callEvents.push({ t: clock.simTime, kind: "equipmentLeft", items: leftBehind,
+          text: `Left at the scene: ${names.join(", ")}.` });
+      }
+      const transported = !!(transport?.state?.patientAboard || transport?.state?.departedAt != null);
+      if (transported) belongings = lastLook.carriedPersonal();
+    }
+    const roadSafety = roadShield ? roadShield.finalize() : null;
     const baseResult = {
       scen: sc.key, title: sc.name, complaint: staging.complaint, kind: patrol ? "patrol" : "ems",
       highAcuity: (sc.S.imps ?? []).some((code) => PI[code]?.base), // as the 2D game marks a call
@@ -4483,6 +4616,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // hands were gloved changes how hard (shift/shiftScore.js). The sticks are call/scenePpe.js's,
       // the one place anything gets through to the crew.
       stuck: ppe.exposures().map((x) => ({ what: x.what, gloved: !!x.gloved, washed: x.washedAt != null, reported: x.reportedAt != null })),
+      // W287: the road scene's parking, wheels and vest review, read by the shift score.
+      sceneSafety: roadSafety,
+      // W300: gear left at the scene and the patient's belongings that went with them.
+      leftBehind, belongings,
       // The radio patch and its grade, which the shift score weighs (shift/shiftScore.js). Null when
       // nothing was called ahead, which is what the score marks.
       radio: transportUi?.radioGrade ?? null,
@@ -4865,6 +5002,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (pause.open || board?.open) { last = now; touchUi?.update(); fireView?.freeze(); scene.render(); return; }
     const n = clock.advance(((now - last) / 1000) * TIME_SCALE); last = now;
     const dtS = n / 60;   // simulated seconds this frame, the same unit the cot and the peds take
+    // W285: the shore cord strains while the truck pulls, then lets go after its delay.
+    if (shore) { shore.tick(dtS); shoreCordUpdate(); }
+    // W287: the hi-vis vest shows on the player while it is worn.
+    if (roadShield && roadShield.state.vestOn !== vestShown) { vestShown = roadShield.state.vestOn; third.setVest(vestShown); }
     touchUi?.update();
     // Riding in the patient compartment: once the call drops, the partner drives to the scene.
     if (START_BACK && !patrol && call && call.state.phase === "enroute" && call.state.arrivedAt == null
@@ -4898,6 +5039,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // On foot, climbing in or out while the door swings, or riding in the back with the partner
     // driving: the player's keys do not drive the truck.
     if (foot.active || throughDoor || (START_BACK && view === "back")) { veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; wheel.reset(); }
+    // W285: the truck cannot leave the station while the shore power cord is plugged in.
+    if (shore && shore.plugged) {
+      if (((gas && !back) || (back && !gas)) && !foot.active && !throughDoor && !(START_BACK && view === "back")) shore.attemptMove();
+      veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; wheel.reset();
+    }
+    // W287: parked to shield the patient, the front wheels stay turned away from traffic.
+    if (roadShield && roadShield.state.road && roadShield.wheelSteer && !foot.active && !partnerDriver && veh.speed() < 0.5) {
+      veh.input.steer = roadShield.wheelSteer; veh.input.analogSteer = true;
+    }
     // The partner overwrites the inputs the keys just wrote, so the two can never
     // fight over the wheel. They look at the road again before every physics step: steering
     // once a frame from one old position drove the truck off the road on a slow device.

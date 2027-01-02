@@ -226,6 +226,12 @@ function sentence(e, pr) {
       return `You asked ${e.who} to tell it again. ${e.summary ?? "The second telling was recorded."}${e.note ? ` ${e.note}` : ""}`;
     case "patrol": return e.text ?? "";
     case "sceneWork": return e.text ?? "";
+    case "sceneSafety": return e.text ?? "";
+    case "shorePower": return e.mark ? e.mark : e.text ?? "";
+    case "lastLook": return e.text ?? "";
+    case "belongings": return e.withPatient ? `You took ${poss} ${words(e.label).toLowerCase()} for the trip with ${obj}.` : "";
+    case "gatherLines": return e.text ?? "";
+    case "equipmentLeft": return (e.items ?? []).length ? `Left at the scene: ${e.items.join(", ")}.` : "";
     case "doorAccess": return e.text ?? "";
     case "sceneAccess": return e.text ?? "";
     case "radioMode": return e.text ?? "";
