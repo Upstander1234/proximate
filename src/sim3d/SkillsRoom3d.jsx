@@ -5,6 +5,7 @@
 // closeUp.js). No call, no clock, no patient outcome. A short note after each attempt says what
 // happened and what to change.
 import { useEffect, useRef, useState } from "react";
+import "./meshopt.js";
 import { Engine, Scene, FreeCamera, ArcRotateCamera, HemisphericLight, DirectionalLight,
   Vector3, Color3, Color4, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";

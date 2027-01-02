@@ -41,9 +41,22 @@ export default defineConfig({
         // each other, so the 3D chunk evaluated before the barrel had set
         // CubeTexture and `class RawCubeTexture extends CubeTexture` crashed
         // with "Class extends value undefined is not a constructor or null".
+        //
+        // includeDependenciesRecursively stays false. Left on (the default),
+        // the group also captured Vite's __vitePreload helper, which the entry
+        // imports for its lazy React routes. That made index.js statically
+        // import the whole 8 MB babylon chunk, so every page load parsed and
+        // allocated all of Babylon at startup (iOS Safari killed the tab).
+        // Every Babylon module still goes in the group through `test`, and
+        // verifyChunkCycles checks that no cycle comes back without its other
+        // dependencies.
         codeSplitting: {
           groups: [
-            { name: "babylon", test: /node_modules[\\/]@babylonjs[\\/]/ },
+            {
+              name: "babylon",
+              test: /node_modules[\\/]@babylonjs[\\/]/,
+              includeDependenciesRecursively: false,
+            },
           ],
         },
       },

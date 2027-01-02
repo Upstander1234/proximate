@@ -2,6 +2,7 @@
 // in it, a slim top bar carries time and needs, picture buttons along the bottom are what you can do here, and
 // "Go out" opens the town as a board of picture cards. Rules live in life.js; this only draws them.
 import { useEffect, useLayoutEffect, useRef, useState, useContext } from "react";
+import "../sim3d/meshopt.js";
 import { C, MONO } from "../theme.js";
 // theme dim/faint read about 3:1 on the translucent hub panels; these two pass 4.5:1 (readable over the scene paintings)
 const HUB_DIM = "#B4C2CA";

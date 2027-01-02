@@ -14,6 +14,7 @@
 // caller through onCall(pending) and the caller runs them (the dev page swaps in
 // game/call3d.js); the call reports what it knows when it ends, and a shift's QA review is written
 // from those once the shift is over. Screens the 3D game lacks (shops, bank, phone) show greyed.
+import "../meshopt.js";
 import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
 import { Engine, Scene, Vector3, HavokPlugin } from "@babylonjs/core";
