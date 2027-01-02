@@ -15,6 +15,7 @@ import { planDeskCall3d, deskOutcomePatch, deskOutcomeText } from "../deskCall3d
 
 const DeskCall3d = lazy(() => import("./DeskCall3d.jsx"));
 import MciPanel from "./MciPanel.jsx";
+import ReferenceCards from "./ReferenceCards.jsx";
 import FireCommandPanel from "./FireCommandPanel.jsx";
 import PoliceBoard from "./PoliceBoard.jsx";
 
@@ -63,6 +64,7 @@ export default function DispatchCenter({ onExit }) {
     if (open) { mciOpenRef.current = false; setMciOpen(false); cmdOpenRef.current = false; setCmdOpen(false); }
   };
   const [roomError, setRoomError] = useState("");
+  const [refOpen, setRefOpen] = useState(false); // the read-only protocol and drug cards panel
 
   // One shift for as long as the screen is up. Building the city takes a moment, so it waits a tick.
   // It is saved as it goes, when the tab is closed and on the way out.
@@ -339,6 +341,7 @@ export default function DispatchCenter({ onExit }) {
             <button type="button" className="dx-btn" onClick={() => showCmd(true)}>Fire command</button>
             <button type="button" className="dx-btn" onClick={() => showPolice(true)}>Police status</button>
             <button type="button" className="dx-btn" onClick={() => showMci(true)}>Major incident</button>
+            <button type="button" className="dx-btn" onClick={() => setRefOpen(true)}>Reference cards</button>
             {!roomError ? <button type="button" className="dx-btn" onClick={() => setSeated(false)}>Look around<kbd>Esc</kbd></button> : null}
             <button type="button" className="dx-btn" onClick={onExit}>Leave</button>
           </header>
@@ -354,6 +357,7 @@ export default function DispatchCenter({ onExit }) {
             <PoliceBoard view={view} shift={shift} refresh={() => read(shift.dispatch)}
               onPick={(id) => setSelected({ kind: "incident", id })} onClose={() => showPolice(false)} />
           ) : null}
+          {refOpen ? <ReferenceCards onClose={() => setRefOpen(false)} /> : null}
           <div className="dx-grid">
             <div className="dx-col">
               <CallQueue view={view} call={call} onSelect={select} act={act} dispatch={shift.dispatch} answer={answer} />

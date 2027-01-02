@@ -232,8 +232,14 @@ import { stationReadiness } from "../shift/stationReadiness.js";
 import { createReadinessPanel } from "../shift/readinessPanel.js";
 import { readinessGate } from "../shift/readinessState.js";
 import { createPatientActions, ACTION_TEXT, ACTION_LINE, responseLine } from "../call/patientActions.js";
-import { createPatientComfort, selfPosition, positionStart, positionLine, COMFORT_POSITIONS } from "../call/patientComfort.js";
+import { createPatientComfort, selfPosition, positionStart, positionLine, COMFORT_POSITIONS,
+  COMFORT_ACTION, COMFORT_LINE, COMFORT_TEXT, COMFORT_HANDLED } from "../call/patientComfort.js";
 import { slowFactor } from "../call/patientFlinch.js";
+import { createReferencePanel } from "../reference/referencePanel.js";
+import { createGearKit, GEAR_ITEMS, RADIO_STATUSES, RADIO_REPORTS } from "../gear/gearKit.js";
+import { createGearBoardPanel } from "../gear/gearPanel.js";
+import { DRUGS } from "../../data/drugs.js";
+import { PROTOCOLS, PROTOCOL_ORDER, getProtocol } from "../../protocols/index.js";
 import { abandonPatch, abandonNote, outcomeSummary } from "../call/abandonCall.js";
 import { createHospitalBoard } from "../../hospital/status.js";
 import { needFromCall } from "../../hospital/accept.js";
@@ -745,7 +751,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   const patientActions = patientRt ? createPatientActions() : null;
-  const patientComfort = patientRt ? createPatientComfort() : null;
+  const patientComfort = patientRt ? createPatientComfort({ now: () => clock.simTime }) : null;
   let abandonInfo = null, behaviorPosture = null, comfortBasePosture = null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
@@ -1442,6 +1448,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // First person filmed as a chest-worn camera sees it (render/bodycam.js).
   const bodycam = createBodycam(scene, { settings });
   third.setChestView(() => bodycam.active);
+  // Read-only protocol and drug cards, opened on purpose from the player's own ring.
+  const referencePanel = createReferencePanel({ protocols: PROTOCOLS, drugs: DRUGS, protocolOrder: PROTOCOL_ORDER,
+    signal: ac.signal, mount: document.body });
+  // Usable field gear for this call, and the car computer board it can show.
+  const gearK = createGearKit({ unit: call ? (call.unit ?? "MEDIC 1") : "MEDIC 1", now: () => clock.simTime });
+  const gearBoard = createGearBoardPanel({ signal: ac.signal, mount: document.body });
   // In first person the body's own arms fold away while the hands-on arms are out.
   third.setHandsShown(() => !!(scenePeople.handsOn?.props.L.n.isEnabled() || scenePeople.handsOn?.props.R.n.isEnabled()));
   const atDriverDoor = () => { const d = doorPoint(), p = foot.position; return Math.hypot(p.x - d.x, p.z - d.z) <= 2.0; };
@@ -2279,6 +2291,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (BYSTANDER || !police || !ctx.self || call.state.phase === "available" || police.state.phase !== "none") return [];
     return [{ id: "police_ask", label: "Ask dispatch for police", run: () => { if (!fieldRadio?.send("police")) police.request(clock.simTime); } }];
   });
+  // Privacy: ask the bystander or family to step away from the patient, so a private answer can be given.
+  menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot || !staging.bystander || patientRt?.family?.state?.away) return [];
+    const fam = patientRt?.family;
+    if (!fam || fam.state?.toldToStandBack) return [];
+    const who = staging.bystander.label;
+    return [{ id: "bystander_step_away", label: `Ask the ${who} to step away`, run: () => {
+      const ok = fam.standBack?.();
+      say(ok ? `You ask the ${who} to step away.` : `The ${who} stays where they are.`);
+      if (ok) sceneUi?.record("direct", { who: "bystander", what: "stand back" });
+    } }];
+  });
 
   // Gloves, and the switch on the wall of whichever room you are standing in. Both take a moment,
   // counted by call/scenePpe.js, so the ring reports what the hands are doing while it runs. The
@@ -2544,6 +2568,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ctx.self) return [{ id: "police_actions_panel", label: "Police actions", run: () => patrolActionsPanel?.show() }];
     return [];
   });
+  // Protocol and drug cards, opened on purpose from your own ring. Never automatic.
+  menu.addProvider((ctx) => (ctx.self
+    ? [{ id: "reference_cards", label: "Protocol and drug cards", run: () => referencePanel.show() }] : []));
   // Scene risk: open the live weather hazard panel from the self ring.
   if (riskPanel) menu.addProvider((ctx) => {
     if (ctx.self) return [{ id: "weather_risk_panel", label: "Scene risk", run: () => riskPanel?.show() }];
@@ -3153,11 +3180,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return { x: rect.left + ((on.x + 1) / 2) * rect.width, y: rect.top + ((1 - on.y) / 2) * rect.height };
   }
   // W229: the position the patient takes and holds on their own, from existing state and case data.
+  // W238: and the comfort needs their state and the protocol rule order give them.
   function comfortInput() {
     const pat = patientRt?.patient ?? {};
+    const st = patientRt?.state ?? {};
+    const exposed = !!(st.exposed && Object.keys(st.exposed).length > 0);
     return { painAt: sc.staging?.painAt ?? null, complaint: staging.complaint ?? "", title: sc.name ?? sc.S?.title ?? "",
       impression: sc.S?.impression ?? "", posture: scenePeople.body?.anim?.posture ?? null,
-      conscious: patientRt?.vitals?._cons, wounds: pat.woundBleedByLocation ?? {} };
+      conscious: patientRt?.vitals?._cons, wounds: pat.woundBleedByLocation ?? {},
+      v: patientRt?.vitals ?? {}, signs: patientRt?.pres?.signs ?? {}, pat,
+      exposed, protocolRules: protocolNow()?.rules ?? [], protocolCtx: { v: patientRt?.vitals ?? {}, s: st } };
   }
   function applyComfortPosition() {
     if (!patientComfort || patientComfort.applied || !patientRt?.pres) return false;
@@ -3258,6 +3290,189 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return r;
   }
 
+  // W238: comfort needs from patient state and the existing protocol rule order. The action is
+  // on the patient ring, with the patient's short line secondary in the call feed.
+  function protocolNow() {
+    try { return getProtocol(settings.get().protocol ?? "northwood"); } catch { return null; }
+  }
+  function comfortNote(ev) {
+    const t = clock.simTime;
+    if (ev.phase === "start") {
+      sceneUi?.note(COMFORT_TEXT[ev.need] ?? "The patient asks for something.");
+      sceneUi?.note(`PATIENT: "${COMFORT_LINE[ev.need] ?? "Please."}"`);
+      callEvents.push({ t, kind: "patientComfort", need: ev.need, phase: "start" });
+    } else if (ev.phase === "ignored") {
+      sceneUi?.note("The patient is still waiting.");
+      callEvents.push({ t, kind: "patientComfort", need: ev.need, phase: "ignored" });
+    }
+  }
+  function handleComfort(need) {
+    const r = patientComfort?.handle(need, clock.simTime);
+    if (!r) return null;
+    sceneUi?.note(COMFORT_HANDLED[need] ?? "You see to the patient.");
+    sceneUi?.setComfortCooperation?.(patientComfort.cooperation);
+    sceneUi?.record("patientComfort", { need, handled: true, cooperation: r.cooperation });
+    callEvents.push({ t: clock.simTime, kind: "patientComfort", need, phase: "handled", cooperation: r.cooperation });
+    return r;
+  }
+  function comfortRingActions() {
+    if (!patientComfort) return [];
+    return patientComfort.activeNeeds().map((need) => ({ id: `comfort_${need}`, label: COMFORT_ACTION[need] ?? "Comfort the patient",
+      run: () => handleComfort(need) }));
+  }
+
+  // W194: usable field gear. Each item is picked up from the vehicle or the station locker, carried,
+  // placed, used from its own action and returned to its own slot when the call ends.
+  const gearMeshes = new Map();
+  const gearColors = { cone: "#E8621A", flare: "#D42A1E", barricade: "#E8B21A", sign: "#F2F2E8", carComputer: "#27313A", radio: "#1E2428", sceneLight: "#F5E7A8", evidenceKit: "#5A3D22", firstAid: "#2E7A46", aed: "#E8B21A" };
+  function clearGearMesh(id) {
+    const m = gearMeshes.get(id);
+    if (m) { m.dispose(); gearMeshes.delete(id); }
+  }
+  function drawGearMesh(id, at) {
+    clearGearMesh(id);
+    if (!at || !scene) return;
+    const shape = id === "cone" ? MeshBuilder.CreateCylinder(`gear_shape_${id}`, { diameterTop: 0.06, diameterBottom: 0.34, height: 0.55, tessellation: 10 }, scene)
+      : id === "flare" ? MeshBuilder.CreateCylinder(`gear_shape_${id}`, { diameter: 0.06, height: 0.28, tessellation: 8 }, scene)
+        : MeshBuilder.CreateBox(`gear_shape_${id}`, { width: id === "barricade" ? 1.2 : id === "sign" ? 0.6 : 0.35,
+          height: id === "barricade" ? 0.5 : id === "sign" ? 0.75 : 0.25, depth: 0.18 }, scene);
+    const mat = new StandardMaterial(`gear_mat_${id}`, scene);
+    mat.diffuseColor = Color3.FromHexString(gearColors[id] ?? "#7A8086");
+    shape.material = mat;
+    const h = id === "cone" ? 0.275 : id === "flare" ? 0.14 : id === "barricade" ? 0.25 : id === "sign" ? 0.375 : 0.125;
+    shape.position.set(at.x, (at.y ?? 0) + h, at.z);
+    shape.rotation.y = at.yaw ?? 0;
+    gearMeshes.set(id, shape);
+  }
+  const gearSourceNow = () => {
+    if (!foot.active) return "vehicle";
+    if (home && Math.hypot(foot.position.x - home.rig.x, foot.position.z - home.rig.y) < 18) return "locker";
+    if (flat(foot.position, chassis.position) < 7) return "vehicle";
+    return null;
+  };
+  const gearCall = () => ({ address: MAP.callAddress, complaint: staging.complaint, phase: call?.state?.phase ?? "available", time: clock.simTime });
+  function gearUnits() {
+    const rows = [];
+    try {
+      const st = unitStatus?.status?.();
+      if (st) rows.push({ unit: st.unit ?? "MEDIC 1", status: st.current ?? st.status ?? "available" });
+    } catch { /* no unit status yet */ }
+    if (police?.state?.phase && police.state.phase !== "none") rows.push({ unit: "PD 1", status: police.state.phase === "secure" ? "on scene" : police.state.phase });
+    if (!rows.length) rows.push({ unit: call?.unit ?? "MEDIC 1", status: call?.state?.phase ?? "available" });
+    return rows;
+  }
+  function gearRecord(id, action, extra = {}) {
+    const text = extra.text ?? "";
+    if (text) { say(text); sceneUi?.record("gear", { id, action, text }); }
+    callEvents.push({ t: clock.simTime, kind: "gear", id, action, ...extra });
+  }
+  function placeGear(id, at) {
+    const r = gearK.place(id, at);
+    if (!r.ok) { say(r.reason); return r; }
+    drawGearMesh(id, r.at);
+    gearRecord(id, "place", { text: r.text, at: r.at });
+    return r;
+  }
+  function markerUse(id, mode) {
+    const r = gearK.use(id, { mode });
+    if (!r.ok) { say(r.reason); return r; }
+    gearRecord(id, r.action, { text: r.text });
+    return r;
+  }
+  function sendGearRadio(kind, choice) {
+    const r = gearK.use("radio", { kind, choice });
+    if (!r.ok) { say(r.reason); return r; }
+    gearRecord("radio", "radio", { text: r.text, kind, choice, sent: r.sent, outcome: r.outcome });
+    return r;
+  }
+  function applyGearToPatient(id) {
+    const r = gearK.use(id, { atPatient: true });
+    if (!r.ok) { say(r.reason); return r; }
+    gearRecord(id, "atPatient", { text: r.text });
+    if (id === "firstAid") sceneUi?.faceEvent?.("relief");
+    return r;
+  }
+  function gearActionsFor(id) {
+    const def = GEAR_ITEMS.find((g) => g.id === id);
+    if (!def) return [];
+    if (def.kind === "computer") return [{ id: `gear_use_${id}`, label: "Open the car computer",
+      run: () => { const r = gearK.use(id, { call: gearCall(), units: gearUnits() }); if (!r.ok) { say(r.reason); return; } gearRecord(id, "board", { text: r.text }); gearBoard.show(r.board); } }];
+    if (def.kind === "radio") return [
+      { id: `gear_radio_status_${id}`, label: "Radio a status", children: () => Object.entries(RADIO_STATUSES).map(([choice, e]) => ({ id: `gear_radio_status_${id}_${choice}`, label: e.label, run: () => sendGearRadio("status", choice) })) },
+      { id: `gear_radio_report_${id}`, label: "Radio a report", children: () => Object.entries(RADIO_REPORTS).map(([choice, e]) => ({ id: `gear_radio_report_${id}_${choice}`, label: e.label, run: () => sendGearRadio("report", choice) })) },
+    ];
+    if (def.kind === "camera") return [{ id: `gear_cam_${id}`, label: gearK.get(id)?.on ? "Switch the camera off" : "Switch the camera on",
+      run: () => { const r = gearK.use(id); if (!r.ok) { say(r.reason); return; } const text = r.text; say(text); sceneUi?.record("camera", { id, on: r.on, text }); callEvents.push({ t: clock.simTime, kind: "camera", id, on: r.on, text }); } }];
+    if (def.kind === "marker") return [
+      { id: `gear_lane_${id}`, label: `Use the ${def.name.toLowerCase()} to close the lane`, run: () => markerUse(id, "closeLane") },
+      { id: `gear_mark_${id}`, label: `Use the ${def.name.toLowerCase()} to mark the scene`, run: () => markerUse(id, "markScene") },
+    ];
+    if (def.kind === "light") return [{ id: `gear_light_${id}`, label: gearK.get(id)?.on ? "Switch the scene light off" : "Switch the scene light on",
+      run: () => { const r = gearK.use(id); if (!r.ok) { say(r.reason); return; } gearRecord(id, "light", { text: r.text, on: r.on }); } }];
+    if (def.kind === "evidence") return [{ id: `gear_evidence_${id}`, label: "Collect the evidence",
+      run: () => { const r = gearK.use(id); if (!r.ok) { say(r.reason); return; } gearRecord(id, "evidence", { text: r.text }); } }];
+    if (def.kind === "medical") return [{ id: `gear_med_${id}`, label: id === "aed" ? "Bring the AED to the patient" : "Use the first aid kit on the patient", run: () => applyGearToPatient(id) }];
+    return [];
+  }
+  function gearPatientEntries() {
+    const pt = scenePeople.patient?.root.getAbsolutePosition();
+    const out = [];
+    for (const id of ["firstAid", "aed"]) {
+      const it = gearK.get(id);
+      if (!it || it.where === "stowed") continue;
+      if (it.at && pt && Math.hypot(it.at.x - pt.x, it.at.z - pt.z) > 3) continue;
+      out.push(...gearActionsFor(id));
+    }
+    return out;
+  }
+  let callWasLive = false, gearReturned = false;
+  function returnGearAtCallEnd() {
+    if (gearReturned) return;
+    const out = gearK.returnAll();
+    for (const id of [...gearMeshes.keys()]) clearGearMesh(id);
+    if (!out.length) { gearReturned = true; return; }
+    gearReturned = true;
+    for (const r of out) callEvents.push({ t: clock.simTime, kind: "gear", id: r.id, action: "return", slot: r.slot, text: r.text });
+    say("You put the gear back in its slots on the vehicle.");
+  }
+  menu.addProvider((ctx) => {
+    const out = [];
+    if (ctx.self) {
+      const src = gearSourceNow();
+      if (src) for (const g of GEAR_ITEMS) {
+        if (gearK.get(g.id)?.where !== "stowed" || !g.sources.includes(src)) continue;
+        out.push({ id: `gear_take_${g.id}`, label: `Take the ${g.name.toLowerCase()} from the ${src}`, run: () => {
+          const r = gearK.pickup(g.id, src); if (!r.ok) { say(r.reason); return; }
+          gearRecord(g.id, "pickup", { text: r.text, source: src });
+        } });
+      }
+      for (const id of gearK.carried()) {
+        const def = GEAR_ITEMS.find((g) => g.id === id);
+        out.push(...gearActionsFor(id));
+        if (def.placeable && ctx.onFoot) out.push({ id: `gear_place_${id}`, label: `Set the ${def.name.toLowerCase()} down here`, run: () => {
+          const p = foot.position;
+          placeGear(id, { x: p.x, y: p.y - foot.eyeM, z: p.z, yaw: foot.yaw ?? 0 });
+        } });
+        out.push({ id: `gear_stow_${id}`, label: `Put the ${def.name.toLowerCase()} back in the vehicle`, run: () => {
+          const r = gearK.stow(id, "vehicle"); if (!r.ok) { say(r.reason); return; }
+          clearGearMesh(id);
+          say(r.text);
+          callEvents.push({ t: clock.simTime, kind: "gear", id, action: "return", slot: r.slot, text: r.text });
+        } });
+      }
+    }
+    if (ctx.onFoot) for (const id of gearK.placed()) {
+      const it = gearK.get(id), def = GEAR_ITEMS.find((g) => g.id === id);
+      if (!it?.at || flat(it.at, foot.position) > 2.4) continue;
+      out.push(...gearActionsFor(id), { id: `gear_recover_${id}`, label: `Pick up the ${def.name.toLowerCase()}`, run: () => {
+        const r = gearK.recover(id); if (!r.ok) { say(r.reason); return; }
+        clearGearMesh(id);
+        gearRecord(id, "recover", { text: r.text });
+      } });
+    }
+    return out;
+  });
+
   // The patient. The actions are the scene UI's own, so what the player did and
   // measured still goes on the one record the handoff and the debrief read.
   if (sceneUi) menu.addProvider((ctx) => {
@@ -3286,7 +3501,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       { id: "patient_restrain", label: "Restrain the patient", run: () => respondPatient("restrain") },
     ] : [];
     // W229: work around the patient's own position, or ask them to lie flat. W232: reassure a fear
-    // of the needle or mask once the patient has pulled away or refused.
+    // of the needle or mask once the patient has pulled away or refused. W238: cover, blanket and
+    // water comfort needs, and the gear that can help the patient.
     const position = patientComfort?.active ? [
       { id: "patient_work_position", label: "Work around their position", run: () => workWithComfort() },
       ...(patientComfort.refusesFlat || LYING_POSES.has(comfortBasePosture ?? "")
@@ -3296,7 +3512,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       id: `fear_${f.kind}`, label: f.kind === "needle" ? "Reassure them about the needle" : "Explain the mask",
       run: () => sceneUi.reassureFear(f.kind),
     }));
-    return [...medical.group(own, areaOnScreen), ...behavior, ...position, ...fears, ...talk, ...handover, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner",
+    const comfort = comfortRingActions();
+    const gearCare = gearPatientEntries();
+    return [...medical.group(own, areaOnScreen), ...behavior, ...position, ...fears, ...comfort, ...gearCare, ...talk, ...handover, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner",
       children: studentLocked() ? () => [{ id: "partner_clear", label: "Ask your partner to clear you for patient contact", run: clearStudent }] : partnerEntries }] : [])];
   });
   const bystanding = BYSTANDER && sceneUi && scenePeople.patient ? createBystander({
@@ -4681,6 +4899,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (transported) belongings = lastLook.carriedPersonal();
     }
     const roadSafety = roadShield ? roadShield.finalize() : null;
+    if (patientComfort) for (const ev of patientComfort.finish(clock.simTime)) comfortNote(ev);
     const baseResult = {
       scen: sc.key, title: sc.name, complaint: staging.complaint, kind: patrol ? "patrol" : "ems",
       highAcuity: (sc.S.imps ?? []).some((code) => PI[code]?.base), // as the 2D game marks a call
@@ -4720,6 +4939,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       patientBehavior: patientActions?.summary ?? null,
       patientComfort: patientComfort?.summary ?? null,
       patientFear: sceneUi?.fearSummary?.() ?? null,
+      gear: gearK.summary(),
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60), unitStatus: unitStatus?.status() ?? null,
       // The daily call's key times (call/dailyCall.js): dispatch, first contact, scene and hospital.
       dispatchedAt: call?.state.dispatchedAt ?? null,
@@ -4749,6 +4969,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // It writes the dispatch note, records the result and lets the rating and reputation follow.
   function abandonCall() {
     if (!call || !patientRt || callOver || transport?.state.phase === "cleared") return null;
+    returnGearAtCallEnd();
     abandonInfo = { at: clock.simTime, phase: call.state.phase };
     const noteText = abandonNote();
     call.log.push({ t: clock.simTime, text: noteText });
@@ -4768,7 +4989,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     abandonNote: "This call will be recorded as abandoned. Dispatch gets a note, the call scores as unfinished, and your reputation drops.",
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });
-  paused = () => pause.open || !!readinessPanel?.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!refusalPrompt?.open || !!patientAnswerPrompt?.open;
+  paused = () => pause.open || !!readinessPanel?.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!referencePanel?.open || !!gearBoard?.open || !!board?.open || !!refusalPrompt?.open || !!patientAnswerPrompt?.open;
   on("keydown", (e) => { if (e.code === FLASHLIGHT_KEY && !e.repeat && !pause.open && !talk?.open && !transportUi?.screen && !menu.isOpen) playerLight.toggle(); });
   const minimap = world ? createMinimap(world.roads) : null;
   const callNotesPanel = createCallNotesPanel({ signal: ac.signal });
@@ -4791,7 +5012,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const inputContext = () => {
     const h = sceneUi?.hands;
     return {
-      blocked: pause.open || !!readinessPanel?.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen || !!refusalPrompt?.open || !!patientAnswerPrompt?.open,
+      blocked: pause.open || !!readinessPanel?.open || !!shelves?.open || !!bagPanel?.open || !!extricationPanel?.open || !!fluidPanel?.open || !!testimonyPanel?.open || !!riskPanel?.open || !!patrolActionsPanel?.open || !!referencePanel?.open || !!gearBoard?.open || !!board?.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen || !!refusalPrompt?.open || !!patientAnswerPrompt?.open,
       ring: menu.isOpen,
       session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
       onFoot: foot.active,
@@ -5288,6 +5509,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       patientRt.update(n / 60);
       if (patientActions) for (const ev of patientActions.step(behaviorInput(), clock.simTime)) patientActionNote(ev);
       if (patientRt.state.onSceneAt != null) applyComfortPosition();
+      if (patientComfort) for (const ev of patientComfort.step(comfortInput(), clock.simTime)) comfortNote(ev);
       const jobNow = bystanderJobs.update(clock.simTime);
       patientRt.pres.job = jobNow ? bystanderJobs.doing() : null;
       if (jobNow && jobNow.phase !== lastJobPhase) {
@@ -5341,6 +5563,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const amb = { x: chassis.position.x, y: chassis.position.z, vx: lv.x, vy: lv.z };
       // A volunteer's response is their own walk: the call tracks the player, not the truck.
       call.update(n / 60, clock.simTime, patrol ? { x: foot.position.x, y: foot.position.z, vx: 0, vy: 0 } : amb);
+      if (call.state.phase !== "available") callWasLive = true;
+      if (callWasLive && (call.state.phase === "available" || transport?.state.phase === "cleared")) returnGearAtCallEnd();
       if (stationLife && !stationAlerted && call.state.phase !== "available") { stationAlerted = true; stationAlert(callService); }
       giveAccessCodes();
       if (!chartNoticeShown && call.state.phase !== "available" && sceneUi) {
@@ -5653,7 +5877,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => moraleBadge?.remove(), () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
-      () => ambient?.dispose(), () => stationLifeView?.dispose?.(), () => sceneWorkView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
+      () => ambient?.dispose(), () => stationLifeView?.dispose?.(), () => sceneWorkView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(), () => referencePanel?.dispose(), () => gearBoard?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => emergencyLights?.dispose(), () => emergencyView?.dispose(), () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),

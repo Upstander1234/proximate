@@ -71,6 +71,8 @@ const ROAD_SAFETY_GAP = {
 export const ALIVE_COST = 40;
 /** [G] What each physical action by the patient that was not answered costs the care axis. */
 export const PATIENT_ACTION_COST = 4;
+/** [G] What each comfort need the patient asked for and never got costs the care axis. */
+export const COMFORT_COST = 4;
 
 /** What the bedside handoff is worth, scaled by how much of what mattered it held (call/handoffScore.js). */
 export const HANDOFF_WEIGHT = 7;
@@ -138,9 +140,13 @@ export function rateCall(r) {
   // physical action (patientActions), a position of their own that was never worked with
   // (patientComfort) and a fear of the needle or mask left unanswered (patientFear).
   const patientUnresolved = Math.max(0, r.patientBehavior?.unresolved ?? 0);
-  const comfortUnresolved = Math.max(0, r.patientComfort?.unresolved ?? 0);
+  // `unresolved` alone is accepted for a position record that predates the split fields.
+  const positionUnresolved = Math.max(0, r.patientComfort?.positionUnresolved
+    ?? (r.patientComfort?.ignored == null ? r.patientComfort?.unresolved ?? 0 : 0));
+  const comfortUnresolved = Math.max(0, r.patientComfort?.ignored ?? 0);
   const fearUnresolved = Math.max(0, r.patientFear?.unresolved ?? 0);
-  practice -= Math.min(12, (patientUnresolved + comfortUnresolved + fearUnresolved) * PATIENT_ACTION_COST);
+  practice -= Math.min(12, (patientUnresolved + positionUnresolved + fearUnresolved) * PATIENT_ACTION_COST);
+  practice -= Math.min(12, comfortUnresolved * COMFORT_COST);
   if (abandoned) practice = 0;
   practice = Math.max(0, Math.min(100, practice));
 
@@ -149,7 +155,8 @@ export function rateCall(r) {
   const gaps = [];
   if (abandoned) gaps.push("left the scene before the call was closed");
   if (patientUnresolved) gaps.push("a patient pulled at equipment or tried to leave the cot");
-  if (comfortUnresolved) gaps.push("the patient's own position was not worked with");
+  if (positionUnresolved) gaps.push("the patient's own position was not worked with");
+  if (comfortUnresolved) gaps.push("a patient asked for cover or water and it was not given");
   if (fearUnresolved) gaps.push("a fear of the needle or mask was left unanswered");
   if (!r.impression) gaps.push("no impression declared");
   else if (!r.correct) gaps.push("impression did not match the patient");

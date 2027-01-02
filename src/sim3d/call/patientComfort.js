@@ -1,11 +1,21 @@
-// patientComfort.js: the position a patient takes and holds on their own, from the state and case
-// data the call already has (a sore belly, a hurt arm, back pain, or a patient who will not lie
-// flat). Pure rules: no Babylon, no DOM, no physiology writes, no new physiology values.
+// patientComfort.js: two sets of pure patient rules, driven only by the state and case data the
+// call already has. No Babylon, no DOM, no physiology writes, no new physiology values.
 //
-// The position is the patient's own. Asking them to lie flat is an action the player can take and
-// can be refused; working around the position is the other answer and improves cooperation through
-// the existing cooperation and relationship settings. Ignoring it leaves the position on the call
-// record, where the existing care-point rule sees it (shiftScore.js).
+// Position: the position a patient takes and holds on their own (a sore belly, a hurt arm, back
+// pain, or a patient who will not lie flat). Asking them to lie flat is an action the player can
+// take and can be refused; working around the position is the other answer and improves
+// cooperation through the existing cooperation and relationship settings. Ignoring it leaves the
+// position on the call record, where the existing care-point rule sees it (shiftScore.js).
+//
+// Privacy: a private answer (drug use, pregnancy, an injury at home) is given only once the
+// bystander or family are out of the room or have been asked to step away. Until then the patient
+// defers, and the question can be asked again once the player has moved them out or stepped them away.
+//
+// Comfort: a patient who has had clothing opened wants cover, and a patient who is cold or exposed
+// or simply awake and able to swallow asks for a blanket or water. The protocol's own rule order is
+// read first for its warming step; no new clinical rule is invented here. Unanswered comfort needs
+// stay on the record and cost care points. Handled ones clear and raise cooperation through the
+// existing patientCooperation frightened/reassured scale.
 
 export const COMFORT_POSITIONS = Object.freeze({
   kneesUp: {
@@ -97,7 +107,7 @@ export function hurtAreas({ painAt = null, complaint = "", title = "", impressio
     /\barm\b|\bwrist\b|\bforearm\b|\belbow\b/, "armR", "armL");
   sideLimb("leg",
     /\bright\b[^.,;]{0,20}\b(leg|knee|ankle|calf|thigh|shin|foot)\b|\b(leg|knee|ankle|calf|thigh|shin|foot)\b[^.,;]{0,10}\bright\b/,
-    /\bleft\b[^.,;]{0,20}\b(leg|knee|ankle|calf|thigh|shin|foot)\b|\b(leg|knee|ankle|calf|thigh|shin|foot)\b[^.,;]{0,10}\bleft\b/,
+    /\bleft\b[^.,;]{0,20}\b(leg|knee|ankle|calf|thigh|foot)\b|\b(leg|knee|ankle|calf|thigh|shin|foot)\b[^.,;]{0,10}\bleft\b/,
     /\bleg\b|\bknee\b|\bankle\b|\bcalf\b|\bthigh\b/, "legR", "legL");
   for (const key of Object.keys(wounds ?? {})) {
     if (["head", "chest", "abdo", "back", "armR", "armL", "legR", "legL"].includes(key)) add(key);
@@ -159,43 +169,228 @@ export function workWithPosition(id) {
   return { action: pos?.work ?? "You work around the way they are positioned.", line: pos?.workLine ?? "Thank you.", cooperation: 0.25 };
 }
 
+export const PRIVATE_TOPICS = Object.freeze([
+  { id: "drugs", label: "drug use",
+    test: /\b(?:recreational|street|illegal)\s+drugs?\b|\bdrug use\b|\bsubstance use\b|\b(?:do|did) you (?:take|use) (?:any )?(?:anything|drugs?)\b|\bwhat (?:drug|substance)s? (?:did|do) you (?:take|use)\b|\b(?:heroin|cocaine|methamphetamine|meth|fentanyl|marijuana)\b|\boverdose\b/i,
+    deferred: "Not with them here. Can we talk alone?" },
+  { id: "pregnancy", label: "pregnancy",
+    test: /\bpregnan(?:t|cy)\b|\bexpecting\b|\bobstetric\b|\blast (?:menstrual )?period\b/i,
+    deferred: "Not in front of them. I can tell you when we're alone." },
+  { id: "injuryAtHome", label: "an injury at home",
+    test: /\b(?:injur(?:y|ed) at home|hurt at home|how did you get (?:hurt|injured)|who (?:did this|hurt you|hit you)|did someone (?:hurt|hit|push) you|domestic|abuse|fell at home)\b/i,
+    deferred: "Not with them listening. Please." },
+]);
+
+/** The private topic a question asks about, or null. */
+export function privateTopic(text = "") {
+  const q = String(text ?? "");
+  for (const t of PRIVATE_TOPICS) if (t.test.test(q)) return t.id;
+  return null;
+}
+
+/** The short line a patient gives instead of a private answer while somebody else is in the room. */
+export function deferredLine(topic) {
+  return PRIVATE_TOPICS.find((t) => t.id === topic)?.deferred ?? "Not right now.";
+}
+
 /**
- * Running record for one call. The position starts on the record when the patient takes it; it
- * stays there until the player works around it or the patient gives it up. A position the player
- * ignored stays unresolved, which the existing care-point rule counts (shiftScore.js).
+ * Whether the patient can give a private answer now. `bystanderPresent` is whether a bystander or
+ * family member is with the patient; `away` is them out of the room; `steppedBack` is them told
+ * to step away. No bystander present always means the patient can answer.
  */
-export function createPatientComfort() {
-  const st = { id: null, applied: false, workedWith: false, complied: false, refusedAsks: 0, coop: 0, at: null };
-  function apply(id, now = 0) {
-    if (st.applied || !COMFORT_POSITIONS[id]) return false;
-    st.id = id; st.applied = true; st.at = now;
+export function privateGate({ topic = null, bystanderPresent = true, away = false, steppedBack = false } = {}) {
+  if (!topic) return { topic: null, private: true, blocked: false, reason: null };
+  const privateNow = !bystanderPresent || away || steppedBack;
+  return {
+    topic,
+    private: privateNow,
+    blocked: !privateNow,
+    reason: privateNow ? null : "Somebody else is in the room.",
+  };
+}
+
+// What each comfort need is called as a ring action and what the patient says. No em dashes.
+export const COMFORT_ACTION = Object.freeze({
+  cover: "Cover the patient",
+  blanket: "Give the patient a blanket",
+  water: "Give the patient water",
+});
+
+export const COMFORT_LINE = Object.freeze({
+  cover: "Can you cover me up?",
+  blanket: "Can I get a blanket?",
+  water: "Can I have some water?",
+});
+
+export const COMFORT_TEXT = Object.freeze({
+  cover: "The patient pulls the open clothing closed and looks around.",
+  blanket: "The patient shivers and asks for a blanket.",
+  water: "The patient asks for water.",
+});
+
+export const COMFORT_HANDLED = Object.freeze({
+  cover: "You cover the patient up.",
+  blanket: "You put a blanket over the patient.",
+  water: "You give the patient a small sip of water.",
+});
+
+export const COMFORT_WINDOW_S = 30;
+export const COMFORT_COOPERATION_GAIN = 0.25;
+
+/** Which protocol task, if any, the protocol's own route order calls for right now at the top. */
+export function protocolComfortTask(rules = [], ctx = null) {
+  if (!Array.isArray(rules) || !ctx) return null;
+  for (const r of rules) {
+    try {
+      if (typeof r?.when !== "function" || !r.when(ctx)) continue;
+      if (r.task === "warmBlanket") return "blanket";
+      if (r.task === "askThirst") return "water";
+      if (["bvm", "airwayKit", "suction"].includes(r.task)) return "nilByMouth";
+    } catch { /* a rule that cannot read this patient is skipped */ }
+  }
+  return null;
+}
+
+/**
+ * Which comfort needs the patient has now, in a fixed order. Reads the patient's own state
+ * (vitals, signs, exposed clothing) and the existing protocol order; never writes anything.
+ * `done` holds needs already handled this call, so they do not come back.
+ */
+export function comfortNeeds({ v = {}, signs = {}, pat = {}, exposed = false, covered = false,
+  protocolRules = [], protocolCtx = null, done = {} } = {}) {
+  const cons = v._cons ?? signs.cons ?? signs.consciousness;
+  const awake = cons ? cons === "awake" : signs.awake === true;
+  if (!awake) return [];
+  const out = [];
+  const task = protocolComfortTask(protocolRules, protocolCtx);
+  const cold = (Number(v.temp) > 0 && Number(v.temp) < 35) || Number(pat.temp) > 0 && Number(pat.temp) < 35;
+  const exposedNow = !!exposed && !covered;
+  if (exposedNow && !done.cover && !done.blanket) out.push("cover");
+  if ((cold || task === "blanket") && !done.blanket) out.push("blanket");
+  const vomiting = Number(signs.vomits ?? 0) > 0 || !!pat.vomiting;
+  const seizing = !!pat.seizing;
+  const arrested = Number(v.hr) === 0 || signs.breathing === "none";
+  if (!vomiting && !seizing && !arrested && task !== "nilByMouth" && !done.water) out.push("water");
+  return out;
+}
+
+/**
+ * Running record for one call. It covers both the patient's own held position (apply, askFlat,
+ * workWith) and the comfort needs they ask for (step, handle, finish).
+ * step(input, t) returns [{ need, phase: "start" | "ignored" }]; handle(need, t) clears an active
+ * need and raises cooperation; finish(t) marks anything still active as ignored at call end.
+ * A position the player ignored stays unresolved and is counted by shiftScore.js.
+ */
+export function createPatientComfort({ now = () => 0, windowS = COMFORT_WINDOW_S } = {}) {
+  // Position state.
+  const posSt = { id: null, applied: false, workedWith: false, complied: false, refusedAsks: 0, coop: 0, at: null };
+  function apply(id, at = 0) {
+    if (posSt.applied || !COMFORT_POSITIONS[id]) return false;
+    posSt.id = id; posSt.applied = true; posSt.at = at;
     return true;
   }
-  function askFlat(opts = {}, now = 0) {
-    if (!st.applied) return null;
-    const r = askLieFlat({ position: st.id, ...opts });
-    if (r.ok) { st.complied = true; st.workedWith = false; st.coop = Math.max(st.coop, r.score ?? 0); }
-    else st.refusedAsks += 1;
-    return { ...r, id: st.id, at: now };
+  function askFlat(opts = {}, at = 0) {
+    if (!posSt.applied) return null;
+    const r = askLieFlat({ position: posSt.id, ...opts });
+    if (r.ok) { posSt.complied = true; posSt.workedWith = false; posSt.coop = Math.max(posSt.coop, r.score ?? 0); }
+    else posSt.refusedAsks += 1;
+    return { ...r, id: posSt.id, at };
   }
-  function workWith(now = 0) {
-    if (!st.applied) return null;
-    st.workedWith = true; st.refusedAsks = 0; st.coop = Math.max(st.coop, 0.25);
-    return { ...workWithPosition(st.id), at: now };
+  function workWith(at = 0) {
+    if (!posSt.applied) return null;
+    posSt.workedWith = true; posSt.refusedAsks = 0; posSt.coop = Math.max(posSt.coop, 0.25);
+    return { ...workWithPosition(posSt.id), at };
   }
-  const unmet = () => st.applied && !st.workedWith && !st.complied;
+  const unmet = () => posSt.applied && !posSt.workedWith && !posSt.complied;
+
+  // Comfort needs state.
+  const active = new Map(); // need -> { since, startedAt }
+  const done = {};
+  const st = { handled: 0, ignored: 0, cooperation: 0, record: [] };
+
+  function step(input = {}, t = now()) {
+    const out = [];
+    const needs = comfortNeeds({ ...input, done });
+    for (const need of needs) {
+      if (active.has(need)) {
+        const a = active.get(need);
+        if (t - a.since >= windowS) {
+          active.delete(need);
+          done[need] = "ignored";
+          st.ignored += 1;
+          st.record.push({ need, at: t, status: "ignored" });
+          out.push({ need, phase: "ignored" });
+        }
+      } else if (!done[need]) {
+        active.set(need, { since: t, startedAt: t });
+        st.record.push({ need, at: t, status: "asked" });
+        out.push({ need, phase: "start" });
+      }
+    }
+    // A need that no longer applies (for example the clothing was covered another way) clears quietly.
+    for (const need of [...active.keys()]) {
+      if (!needs.includes(need)) { active.delete(need); done[need] = "cleared"; }
+    }
+    return out;
+  }
+
+  function handle(need, t = now()) {
+    if (!active.has(need)) return null;
+    if (!COMFORT_ACTION[need]) return null;
+    active.delete(need);
+    done[need] = "handled";
+    st.handled += 1;
+    st.cooperation = Math.min(1, st.cooperation + COOPERATION_GAIN_FOR(need));
+    st.record.push({ need, at: t, status: "handled", cooperation: st.cooperation });
+    if (need === "cover") { done.blanket = done.blanket === "ignored" ? "ignored" : "handled"; }
+    return { ok: true, need, text: COMFORT_HANDLED[need], cooperation: st.cooperation };
+  }
+
+  function finish(t = now()) {
+    const out = [];
+    for (const need of [...active.keys()]) {
+      active.delete(need);
+      done[need] = "ignored";
+      st.ignored += 1;
+      st.record.push({ need, at: t, status: "ignored" });
+      out.push({ need, phase: "ignored" });
+    }
+    return out;
+  }
+
+  function canHandle(need) { return active.has(need); }
+  const ignoredNeeds = () => st.record.filter((r) => r.status === "ignored").map((r) => r.need);
+
   return {
-    apply, askFlat, workWith,
-    get id() { return st.id; },
-    get applied() { return st.applied; },
+    apply, askFlat, workWith, step, handle, finish, canHandle,
+    activeNeeds: () => [...active.keys()],
+    get id() { return posSt.id; },
+    get applied() { return posSt.applied; },
     get active() { return unmet(); },
-    get workedWith() { return st.workedWith; },
-    get complied() { return st.complied; },
-    get refusesFlat() { return st.id === "refuseFlat"; },
+    get workedWith() { return posSt.workedWith; },
+    get complied() { return posSt.complied; },
+    get refusesFlat() { return posSt.id === "refuseFlat"; },
+    get cooperation() { return st.cooperation; },
     get summary() {
-      return { position: st.id, applied: st.applied, workedWith: st.workedWith, complied: st.complied,
-        refusedAsks: st.refusedAsks, cooperation: Math.round(st.coop * 100) / 100,
-        unresolved: unmet() ? 1 : 0 };
+      const positionUnresolved = unmet() ? 1 : 0;
+      const ignored = st.ignored;
+      return {
+        position: posSt.id, applied: posSt.applied, workedWith: posSt.workedWith, complied: posSt.complied,
+        refusedAsks: posSt.refusedAsks,
+        cooperation: Math.round(Math.max(posSt.coop, st.cooperation) * 100) / 100,
+        positionUnresolved,
+        unresolved: positionUnresolved + ignored,
+        handled: st.handled,
+        ignored,
+        needs: st.record.map((r) => ({ ...r })),
+        ignoredNeeds: ignoredNeeds(),
+      };
     },
   };
+}
+
+// Cooperation gain per need, using the same 0.25 step as one reassurance on the existing
+// patientCooperation scale. Cover and blanket are the same physical act.
+function COOPERATION_GAIN_FOR(need) {
+  return need === "water" ? 0.2 : COMFORT_COOPERATION_GAIN;
 }

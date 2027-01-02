@@ -235,6 +235,14 @@ function sentence(e, pr) {
     case "doorAccess": return e.text ?? "";
     case "sceneAccess": return e.text ?? "";
     case "radioMode": return e.text ?? "";
+    case "gear": return e.text ?? "";
+    case "camera": return e.text ?? "";
+    case "privateDeferred": return `${subj} would not answer a private question with somebody else in the room.`;
+    case "privateAnswer": return `${subj} answered a private question once you were alone.`;
+    case "patientComfort":
+      if (e.phase === "handled") return e.need === "water" ? `You gave ${obj} water.` : `You covered ${obj} and made ${pr.obj} more comfortable.`;
+      if (e.phase === "ignored") return `${subj} asked for cover or water and it was not given.`;
+      return "";
     case "radioHeard": return e.text ?? "";
     case "studentClear": return e.text ?? "";
     default: return "";

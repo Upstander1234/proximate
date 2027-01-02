@@ -40,6 +40,7 @@ import { createPatientFear, fearProfileFor } from "./patientFear.js";
 import { createStrokeCheck } from "./strokeCheck.js";
 import { createToneState, saidAs } from "./micTone.js";
 import { createCommunication, communicationPlan } from "./communicationBarriers.js";
+import { privateTopic, privateGate, deferredLine } from "./patientComfort.js";
 import { WAKE_S, createSleepyPatient, isDrowsy } from "./sleepyPatient.js";
 import { createPatientFace } from "../people/patientFace.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
@@ -61,6 +62,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   });
   const sleepy = createSleepyPatient({ rng });
   const patientStyle = patientArchetypeFor(runtime.scenario.key, seed);
+  let comfortCoop = 0;   // raised by handled comfort needs, read by the existing cooperation scale
   const face = createPatientFace();
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
@@ -872,6 +874,22 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     for (const id of oriented) record("orientation", { id });
     const facts = { name: runtime.state.patientName, hour: runtime.hour };
     const placeOrTime = oriented.filter((id) => id === "place" || id === "time");
+    // Private answers wait until bystanders or family are out of the room or have stepped away.
+    const privateAsk = !toBystander && runtime.vitals._cons === "awake" ? privateTopic(q) : null;
+    if (privateAsk) {
+      const fam = runtime.family;
+      const gate = privateGate({ topic: privateAsk, bystanderPresent: !!runtime.scenario.staging?.bystander,
+        away: !!fam?.state?.away, steppedBack: !!fam?.state?.toldToStandBack });
+      if (gate.blocked) {
+        const line = `PATIENT: "${deferredLine(privateAsk)}"`;
+        const held = [{ say: line }, ...reaction];
+        for (const h of held) if (h.say) note(esc(h.say));
+        record("privateDeferred", { topic: privateAsk, text: deferredLine(privateAsk) });
+        talk?.say(held, { toBystander });
+        return held;
+      }
+      record("privateAnswer", { topic: privateAsk });
+    }
     let heard = placeOrTime.length && placeOrTime.length === oriented.length
       ? placeOrTime.map((id) => ({ say: `PATIENT: ${patientOrientationAnswer(id, facts, patientStyle)}` }))
       : interview(runtime.state, runtime.vitals, q, runtime.scenario,
@@ -981,7 +999,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   function toldToOpen(awake) {
     note(`YOU: "Open your mouth and lift your tongue for me."`);
     if (!awake) { note(`${Subj} do${pr.plural ? "" : "es"} not respond.`); return; }
-    const coop = patientCooperation(patientStyle, { action: "open" });
+    const coop = patientCooperation(patientStyle, { action: "open", reassured: comfortCoop });
     note(`${Subj} ${coop.line}`);
   }
   function nitroSprayed({ what, mg, shaken }) {
@@ -1003,7 +1021,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   const tablets = createLedger();
   function tabletsInMouth(t, awake) {
     const what = t.count === 1 ? "tablet" : `${t.count} tablets`;
-    if (awake) { face.trigger("relief", now()); note(`${Subj} ${patientCooperation(patientStyle, { action: "tablets" }).line}`); return; }
+    if (awake) { face.trigger("relief", now()); note(`${Subj} ${patientCooperation(patientStyle, { action: "tablets", reassured: comfortCoop }).line}`); return; }
     // Not awake: nothing is swallowed, so nothing is given.
     note(`The ${what} sit${t.count === 1 ? "s" : ""} in ${poss} mouth. ${Subj} do${pr.plural ? "" : "es"} not swallow.`);
     for (const [drug, mg] of Object.entries(t.mg)) record("dose", { id: "tablets", name: drug, mg, count: t.count, held: true });
@@ -1073,6 +1091,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       const repeat = recheckEntries();
       return repeat.length ? [...ACTIONS, { id: "reassess", label: "Reassess", children: () => recheckEntries() }] : ACTIONS;
     },
+    /** A handled comfort need raises cooperation on the existing patientCooperation scale. */
+    setComfortCooperation(v) { comfortCoop = Math.max(0, Math.min(1, Number(v) || 0)); },
     /** Ways to get a question through when hearing, language or confusion gets in the way. */
     communicationActions: (who, { hasOther = true } = {}) => {
       const barrier = comm.barrierFor(who);

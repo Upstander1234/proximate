@@ -161,9 +161,11 @@ export const ALLOW_LIST = [
   "verifyVehicleReadiness",      // before-shift ambulance walk-around, pure rules
   "verifyReadinessState",        // vehicle checklist, bay and locker assignments, go-available gate (W168)
   "verifyPatientActions",        // patient pulls at mask and leads, tries to stand or leave cot (W235)
-  "verifyPatientComfort",         // patient takes and holds their own position; lie flat can be refused; care points
+  "verifyPatientComfort",         // patient positions and private answers, cover, blanket and water needs
   "verifyPatientFlinch",          // flinch, groan and pull away when a hurt part is touched or moved
   "verifyPatientFear",            // fear of needles or masks; reassurance drops it a level; care points
+  "verifyReferenceCards",         // read-only protocol and drug cards built from stored files
+  "verifyGearKit",                // usable field gear: pickup, carry, place, use, return to own slot
   "verifyScenarioHeadless",      // sampled scenario pool through the patient runtime and resolve (W115)
   // Police patrol and public order (wishlist W191):
   "verifyPolicePatrol",          // police: patrol call types, fields, outcomes, stream
