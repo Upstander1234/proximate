@@ -9,7 +9,7 @@
 // physics box, cam=chase|back picks the starting view, interior=0 leaves the
 // patient compartment out, plus seed, cars, dispatch, gpsline, timescale and yaw;
 // unit=patrol plays the call as a PATROL volunteer on foot (call/patrolCall.js).
-// Controls: W drive, S brake then reverse, Space brake, A/D steer, C cycles the view
+// Controls: W drive, S brake then reverse, Space brake, A/D steer, C cycles the vehicle view
 // (driver's seat, attendant seat in the back, chase), F out of the cab and back in,
 // P dispatch now, O hands the wheel to the partner. On foot at the back of the
 // ambulance the cot answers U (out of the mount, and back in once it is ready),
@@ -1299,17 +1299,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry,
     freePointer: () => settings.get().oneHanded !== "off" });
   if (world) foot.setGround((x, z, feetY) => scenePeople.groundAt?.(x, z, feetY) ?? world.groundAt(x, z, feetY) ?? world.pavementAt(x, z));
-  // C while on foot: see yourself from behind (player/thirdPerson.js).
+  // The player's own body in first person (player/thirdPerson.js).
   // look: the player body to show (a life save's own, in its work clothes); by default the browser's, on duty.
-  // allowed: third person is for walking about, so every hands-on session at the face takes it away.
   const playerName = (() => { try { return localStorage.getItem("proximate.playerName") || "Alex Morgan"; } catch { return "Alex Morgan"; } })();
   const personal = createPersonalGear({ name: playerName, service: SERVICE_LABELS[callService] ?? "EMS" });
   const wear = createWear();
-  const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !fineWork(), ...(playerLook ? { look: () => playerLook } : {}) });
+  const third = createThirdPerson(scene, foot, { ...(playerLook ? { look: () => playerLook } : {}) });
   third.setPersonalGear({ name: personal.owner.name, service: personal.owner.service, state: () => personal.locations() });
   third.setWear(wear);
   const gearDrops = createGearDropView(scene);
-  settings.subscribe((v) => applyViewSettings(v, scene, [[cam, 1.0], [foot.camera, 1.05], [third.camera, 1.05]]));
+  settings.subscribe((v) => applyViewSettings(v, scene, [[cam, 1.0], [foot.camera, 1.05]]));
   chassis.checkCollisions = true;
   const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7) * SIDE, 0, EYE[2]), chassis.getWorldMatrix());
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
@@ -3843,7 +3842,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!sceneUi?.cpr.on) { if (knelt) foot.stand(); knelt = false; return; }
     if (knelt) { if (!foot.kneeling) { knelt = false; sceneUi.offChest(); } return; }
     const at = patientSpine(), head = scenePeople.patient?.joints.Head.getAbsolutePosition();
-    if (!at || !foot.active || third.active) return;
+    if (!at || !foot.active) return;
     const chest = Vector3.Lerp(at, head, 0.35); chest.y += 0.12;
     foot.kneel(chest); knelt = true;
   }
@@ -3961,7 +3960,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     sceneUi?.rollTick(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const fg = floorLift?.state.active ? floorLift.handGrip() : null;
-    const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
+    const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: scene.activeCamera,
       cot, holdingCot, cotHandle, wear, carryGrip: apartment?.dragging ? { two: !!partnerPerson } : (fg?.active ? { two: fg.mode === "two", grip: fg.grip, handPhase: fg.handPhase } : null),
       cotLoading: !!cot && cot.state.loadProgress > 0 && cot.state.loadProgress < 1 }) : null;
     if (mover) {
@@ -5175,7 +5174,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     {
       const active = scene.activeCamera;
-      const mode = third.active || active === third.camera ? null : foot.active ? (active === foot.camera ? "foot" : "close")
+      const mode = foot.active ? (active === foot.camera ? "foot" : "close")
         : view === "chase" ? (active === cam ? null : "close") : (active === cam ? "cab" : "close");
       bodycam.update(frameS, { camera: active, mode, base: mode === "foot" ? 1.05 : mode === "cab" ? 1.0 : null,
         x: foot.active ? foot.position.x : 0, z: foot.active ? foot.position.z : 0,

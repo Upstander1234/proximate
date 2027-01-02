@@ -122,6 +122,31 @@ async function placeLead(page, key, x, y) {
   await dragToPoint(page, page.getByRole("button", { name: new RegExp(`^${key} `) }), target);
 }
 
+async function scrubLeads(page) {
+  const sel = 'svg[aria-label="Front view of the body for ECG electrode placement"]';
+  const points = await Promise.all([[67, 143], [133, 143], [82, 293], [118, 293]].map(([x, y]) => svgPoint(page, sel, x, y)));
+  const from = await sourceCenter(page.getByRole("button", { name: /Alcohol prep pad/ }));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (const p of points) {
+    await page.mouse.move(p.x, p.y, { steps: 10 });
+    for (let i = 0; i < 8; i++) {
+      await page.mouse.move(p.x + (i % 2 ? 5 : -5), p.y + (i % 2 ? 4 : -4), { steps: 3 });
+      await page.mouse.move(p.x, p.y, { steps: 3 });
+    }
+  }
+  await page.mouse.up();
+}
+
+async function plugLeadCable(page) {
+  const port = await page.locator('[aria-label="Monitor ECG port"]').first().boundingBox();
+  const from = await sourceCenter(page.getByRole("button", { name: /Lead cable/ }));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(port.x + port.width / 2, port.y + port.height / 2, { steps: 20 });
+  await page.mouse.up();
+}
+
 async function main() {
   const { browser, page, consoleErrors } = await launch({ headless: true });
   try {
@@ -197,12 +222,13 @@ async function main() {
 
     // Failure ECG setup: swap RA and LA while placing the lower leads correctly.
     await openLeads(page);
-    await clickText(page, "Prep skin");
+    await scrubLeads(page);
     await placeLead(page, "RA", 133, 143);
     await placeLead(page, "LA", 67, 143);
     await placeLead(page, "RL", 82, 293);
     await placeLead(page, "LL", 118, 293);
-    await clickText(page, "Done");
+    await plugLeadCable(page);
+    await page.getByText(/Leads misplaced/i).waitFor({ timeout: 5000 });
     const ecgFailure = await page.locator("body").innerText();
     ok(/Leads misplaced/i.test(ecgFailure), "swapped RA and LA produce the misplaced-leads failure");
     state = await getState(page);
@@ -213,12 +239,13 @@ async function main() {
     // Successful ECG setup uses the landmarks defined by EcgTorsoFigure's
     // 200x500 viewBox and DeviceMinigame's ELECTRODE_XY targets.
     await openLeads(page);
-    await clickText(page, "Prep skin");
+    await scrubLeads(page);
     await placeLead(page, "RA", 67, 143);
     await placeLead(page, "LA", 133, 143);
     await placeLead(page, "RL", 82, 293);
     await placeLead(page, "LL", 118, 293);
-    await clickText(page, "Done");
+    await plugLeadCable(page);
+    await page.getByText(/Clean trace\./).waitFor({ timeout: 5000 });
     const ecgSuccess = await page.locator("body").innerText();
     ok(ecgSuccess.includes("Clean trace."), "correctly placed, prepped ECG leads show the success message");
     await clickText(page, "Continue");

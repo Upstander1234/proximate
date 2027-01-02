@@ -41,14 +41,14 @@ async function run() {
   // Answer the question (click the first choice) and confirm reveal state.
   await choiceButtons.first().click();
   await page.waitForTimeout(200);
-  check("answering reveals correct/incorrect state", (await page.getByText(/Correct —|Not quite —/).count()) > 0);
+  check("answering reveals correct/incorrect state", (await page.getByText(/Correct:|Not quite:/).count()) > 0);
 
   const scoreTextBefore = await page.getByText(/Score: \d+ \/ \d+/).first().textContent();
   check("score line updates after answering", /Score: 1 \/ 1|Score: \d+ \/ 1/.test(scoreTextBefore || ""));
 
   // Advance to the next clip and confirm a fresh, unrevealed question loads.
   const audioSrcBeforeNext = audioSrc1;
-  await clickText(page, "Next clip", { exact: false }).catch(async () => { await page.getByRole("button", { name: /next/i }).first().click(); });
+  await page.getByRole("button", { name: /Next/ }).first().click();
   await page.waitForTimeout(300);
   const choiceCountAfterNext = await page.locator("div.grid button").count();
   check("Next draws a fresh, unrevealed question (4 choices again)", choiceCountAfterNext === 4);

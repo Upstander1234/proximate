@@ -9,7 +9,6 @@ export const KEY_LIST = [
     ["Tab", "The same, for yourself and what you carry"],
     ["E", "Take hold of the cot, or let go"],
     ["F", "Open or close a door, or get in the driver's seat"],
-    ["C", "Change view"],
     ["K", "Flashlight or headlamp on or off"],
     ["N", "Your notes. Enter starts a new timed line"],
     ["Z", "Hide or show everything on screen, for a clean picture"],

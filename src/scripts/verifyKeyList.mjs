@@ -28,6 +28,8 @@ check("P is listed under On foot", !!pRow && pRow.group === "On foot");
 for (const key of ["W A S D", "Q", "Tab", "E", "F", "C", "N", "Z", "Space", "H", "X", "V", "Enter", "Y / N", "O", "Alt / Option"]) {
   check(`the list still names ${key}`, rows.some((r) => r.key === key));
 }
+check("the on-foot list has no third-person view key", !rows.some((r) => r.group === "On foot" && r.key === "C"));
+check("no row names a third-person or body view", !rows.some((r) => /third[- ]person|body view/i.test(r.does)));
 check("the on-screen toggle is described as a toggle", rows.some((r) => r.key === "Z" && /hide or show/i.test(r.does)));
 check("the mouse click to look is still explained", rows.some((r) => r.key === "Mouse" && /click the view/i.test(r.does)));
 

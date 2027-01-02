@@ -254,6 +254,8 @@ export const ALLOW_LIST = [
   "verifyKeepSceneExit",
   "verifyLiftCount",
   "verifyFloorLift",              // two-person floor lift state machine, one-rescuer drag, hand grip phases
+  "verifyCameraModes",            // third-person player view removed; first-person body and foot camera stay
+  "verifyDelegateJobs",           // two delegate jobs keep separate worktrees, branches and changes (W097)
   "verifyMonitorSelfTest",        // monitor self-test timeline, result and skip
   "verifyPrinterPaper",           // printer paper count, low warning, empty refusal and restock
   "verifyUnitStatus",             // cab unit status transitions in order, radio and times

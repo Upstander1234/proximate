@@ -75,21 +75,37 @@ async function main() {
   if (!/Feels (bouncy|thready)/.test(afterPalpate)) throw new Error("Palpate step did not reveal a real palpability description");
   console.log("PASS: Palpate reveals a real, distinct (from inspection) palpability description");
 
-  await clickText(page, "20g");
-  await page.waitForTimeout(50);
-  await clickText(page, "Uncap the needle and start the stick");
+  // Current IV flow: drag BAND onto the limb, slide it above the site, scrub with the preps pad,
+  // then drag the 20g catheter gauge to the site to start the insert phase.
+  const ivSvg = 'svg[viewBox="0 0 360 760"]';
+  const svgPoint = async (x, y) => page.evaluate(({ selector, x, y }) => {
+    const svg = document.querySelector(selector);
+    const point = svg.createSVGPoint(); point.x = x; point.y = y;
+    const s = point.matrixTransform(svg.getScreenCTM()); return { x: s.x, y: s.y };
+  }, { selector: ivSvg, x, y });
+  const dragFromTo = async (source, to) => {
+    const b = await source.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 12 });
+    await page.mouse.up();
+  };
+  await dragFromTo(page.getByRole("button", { name: /BAND/ }).first(), await svgPoint(180, 500));
+  const bandFrom = await svgPoint(180, 500), bandTo = await svgPoint(180, 250);
+  await page.mouse.move(bandFrom.x, bandFrom.y); await page.mouse.down();
+  await page.mouse.move(bandTo.x, bandTo.y, { steps: 14 }); await page.mouse.up();
+  const padFrom = await page.getByRole("button", { name: /PAD/ }).first().boundingBox();
+  const site = await svgPoint(180, 405);
+  await page.mouse.move(padFrom.x + padFrom.width / 2, padFrom.y + padFrom.height / 2); await page.mouse.down();
+  await page.mouse.move(site.x, site.y, { steps: 16 });
+  for (let i = 0; i < 16; i++) { await page.mouse.move(site.x + (i % 2 ? 6 : -6), site.y + (i % 2 ? 5 : -5), { steps: 4 }); await page.mouse.move(site.x, site.y, { steps: 4 }); }
+  await page.mouse.up();
+  await dragFromTo(page.getByRole("button", { name: "Drag 20 gauge catheter" }), site);
   await page.waitForTimeout(150);
 
   const insertBody = await page.locator("body").innerText();
-  if (!/Angle 20°/.test(insertBody)) throw new Error(`Expected the insert phase's default angle text, got:\n${insertBody.slice(0, 300)}`);
+  if (!/Press and hold the marked site to advance/.test(insertBody)) throw new Error(`Expected the insert phase hint, got:\n${insertBody.slice(0, 300)}`);
   console.log("PASS: insert phase reached with angle + lateral + depth controls");
-
-  // Dial angle to the real target (22) and lateral to 0, then hold to
-  // advance depth into the vein band — a real, deliberate stick, not a
-  // lucky default.
-  await clickText(page, "Angle ▶");
-  await clickText(page, "Angle ▶");
-  await page.waitForTimeout(50);
 
   // Set the needle hub on the distal side of the site (tip pointing toward
   // the heart). Keyboard path: focus the hub, Enter/Space swaps its side; the
@@ -129,7 +145,7 @@ async function main() {
   await page.waitForTimeout(80);
   await clickText(page, "Withdraw the needle");
   await page.waitForTimeout(80);
-  await clickText(page, "Apply occlusive pressure and connect the line");
+  await clickText(page, "Apply pressure and connect the line");
   await page.waitForTimeout(80);
 
   const flushBtn = page.locator("button", { hasText: "Hold to flush" }).first();

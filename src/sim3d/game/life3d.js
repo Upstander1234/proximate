@@ -142,8 +142,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     freePointer: () => settings.get().oneHanded !== "off" });
   foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY) ?? world.pavementAt(x, z));
   bindFreeLook(canvas, { signal: ac.signal, onChange: (held) => foot.setFreeLook(held) });
-  const third = createThirdPerson(scene, foot, { signal: ac.signal, look: lookNow });
-  settings.subscribe((v) => applyViewSettings(v, scene, [[foot.camera, 1.05], [third.camera, 1.05]]));
+  const third = createThirdPerson(scene, foot, { look: lookNow });
+  settings.subscribe((v) => applyViewSettings(v, scene, [[foot.camera, 1.05]]));
   const wearKey = () => { const l = lookNow(); return JSON.stringify([l.outfit, l.accessories]); };
   let wearing = wearKey();
   // First person filmed as a chest-worn camera sees it (render/bodycam.js); the stamp sits under the day bar.
@@ -478,7 +478,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     for (let i = 0; i < n; i++) emergency.step(1 / 60, clock.simTime - (n - 1 - i) / 60, { x: foot.position.x, y: foot.position.z });
     emergencyView.sync(clock.simTime);
     hud.update(g, { where: here ? here.ids.map((id) => places.get(id).display)[0] : null });
-    bodycam.update(dtReal, { camera: scene.activeCamera, mode: !third.active && scene.activeCamera === foot.camera ? "foot" : null, base: 1.05,
+    bodycam.update(dtReal, { camera: scene.activeCamera, mode: scene.activeCamera === foot.camera ? "foot" : null, base: 1.05,
       x: foot.position.x, z: foot.position.z, yaw: foot.viewYaw, seconds: g.life.hour * 3600 });
     const f = scene.activeCamera.getForwardRay(1).direction;
     minimap.draw(now, { x: foot.position.x, y: foot.position.z, heading: Math.atan2(f.x, f.z) }, [], goal());
