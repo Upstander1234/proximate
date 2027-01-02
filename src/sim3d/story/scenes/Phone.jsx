@@ -10,7 +10,7 @@ import { bareHex } from "../../people/handsOn.js";
 
 // "apps" is the city's "Manage phone apps": the same phone, opened on the store.
 // eslint-disable-next-line react-refresh/only-export-components -- the scene registry reads it (index.js)
-export const keys = ["phone", "apps"];
+export const keys = ["phone", "apps", "store"];
 
 const PAD = 24; // a click this close to the phone is not a click away from it
 
@@ -50,7 +50,7 @@ export default function Phone3d({ g, setG, close, sceneKey }) {
       <div ref={face} data-phone3d-screen="" style={flat
         ? { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", height: "min(86vh, 700px)", aspectRatio: `${SCREEN_PX.w} / ${SCREEN_PX.h}`, maxWidth: "94vw" }
         : { position: "absolute", left: 0, top: 0, width: SCREEN_PX.w, height: SCREEN_PX.h, transformOrigin: "0 0", visibility: "hidden" }}>
-        <PhoneUI g={g} set={setG} onClose={close} initialScreen={sceneKey === "apps" ? "store" : "home"} bare />
+        <PhoneUI g={g} set={setG} onClose={close} initialScreen={sceneKey === "apps" || sceneKey === "store" ? "store" : "home"} bare />
       </div>
       {fine ? (
         <div style={{ position: "absolute", right: 14, bottom: 12, font: "600 13px system-ui, sans-serif", color: "#e8f2f5",

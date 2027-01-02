@@ -9,6 +9,7 @@ import { BEA_BP } from "../../../campaign/storyEvents.js";
 import { PROCEDURE_OUTCOME } from "../../../procedureOutcome.js";
 import BpMinigame from "../../../components/BpMinigame.jsx";
 import { fixedLookFor } from "../vn/castLooks.js";
+import { createBpGauge3d } from "./bpGauge3d.js";
 
 const BEA = { key: "bea", name: "Beatrice", gender: "female", role: "Your neighbor, retired ICU nurse",
   seed: 0x626561, talking: false, action: "sit", look: fixedLookFor("bea") };
@@ -17,7 +18,7 @@ const btn = (bg, bd, col) => ({ background: bg, border: `1px solid ${bd}`, color
   padding: "7px 10px", fontSize: 12, cursor: "pointer", touchAction: "none" });
 
 export default function BpStory3d({ open, onResolve }) {
-  const canvas = useRef(null), dial = useRef(null), stage = useRef(null), hands = useRef(null);
+  const canvas = useRef(null), dial = useRef(null), stage = useRef(null), hands = useRef(null), gauge = useRef(null);
   const solved = useRef(false);
   const [broken, setBroken] = useState(false);
   const [ready, setReady] = useState(false);
@@ -41,6 +42,18 @@ export default function BpStory3d({ open, onResolve }) {
     }
     return () => { stage.current?.dispose(); stage.current = null; };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || broken || !ready || !stage.current?.scene || !stage.current?.camera) return undefined;
+    const made = createBpGauge3d(stage.current.scene, stage.current.camera);
+    gauge.current = made;
+    made.set(reading.pressure);
+    return () => { gauge.current = null; made.dispose(); };
+    // reading.pressure is read once for the initial needle pose; later changes go through the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, broken, ready]);
+
+  useEffect(() => { gauge.current?.set(reading.pressure); }, [reading.pressure]);
 
   useEffect(() => {
     if (!open || broken) return undefined;
@@ -97,7 +110,7 @@ export default function BpStory3d({ open, onResolve }) {
         color: "#EDE7DA", font: "13px/1.45 system-ui, sans-serif", zIndex: 201 }}>
         <div style={{ fontSize: 14, color: "#ffd28a", marginBottom: 8 }}>Manual blood pressure</div>
         <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-          <div ref={dial} data-bp-gauge="1" style={{ width: 150, flex: "0 0 auto" }} />
+          <div ref={dial} data-bp-gauge="1" aria-hidden="true" style={{ display: "none" }} />
           <div style={{ flex: 1 }}>
             <div style={{ fontFamily: "monospace", fontSize: 13 }}>Cuff {reading.pressure} mmHg</div>
             <div style={{ color: "#9fb0b8", marginTop: 4 }}>Beatrice's left arm. Listen in the elbow.</div>

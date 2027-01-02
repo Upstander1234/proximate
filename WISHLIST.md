@@ -115,7 +115,7 @@ in this order:
 - Model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
 
 ### Still borrowed from the 2D game (needed before 2D can be deleted)
-- Story screens with no 3D scene of their own run the 2D game over the city: most minigames, the store, the week and town panels and the hub itself. No flat art of people or places shows there in 3D, but the maps, the blood pressure cuff minigame and the equipment pictures on a 2D call screen are still drawn flat.
+- Some story surfaces still use the 2D game over the city: content pack panels and the lecture player are drawn inside the week hub, and the metro area and offshore platform maps in the town panel are still flat. The lecture screen is held on the fallback path by `LEGACY_2D_STORY_SCREENS` in `src/sim3d/story/fallback.js`.
 
 ### 2D game and classic story mode (being replaced by 3D)
 

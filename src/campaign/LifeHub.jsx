@@ -40,6 +40,7 @@ import { starterCloset } from "./clothing.js";
 import { lecturesFor } from "../education/lectures.js";
 import { SCEN } from "../data/scenarios.js";
 import TownMap from "./TownMap.jsx";
+import TownMap3d from "../sim3d/story/scenes/TownMap3d.jsx";
 import { iconFor } from "./activityIcon.js";
 import MetroMap from "./MetroMap.jsx";
 import OffshoreMap from "./OffshoreMap.jsx";
@@ -335,7 +336,7 @@ function effectText(a, g) {
   return parts.join(" · ");
 }
 
-function Town({ g, set, onClose }) {
+function Town({ g, set, onClose, overCity = false }) {
   const [mode, setMode] = useState("walk");
   const [risky, setRisky] = useState(false);
   const [skipFare, setSkipFare] = useState(false);
@@ -346,7 +347,7 @@ function Town({ g, set, onClose }) {
     ...(g.life.altcareers?.career === "offshore" ? [{ id: "offshore", label: "Offshore platform" }] : []),
   ];
   return (
-    <div style={{ position: "absolute", inset: 0, background: "rgba(5,8,10,0.92)", zIndex: 32, overflow: "auto", padding: "32px 32px 32px" }}>
+    <div style={{ position: "absolute", inset: 0, background: overCity ? "rgba(5,8,10,0.55)" : "rgba(5,8,10,0.92)", zIndex: 32, overflow: "auto", padding: "32px 32px 32px" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 12 }}>
           <h2 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>Northwood</h2>
@@ -359,10 +360,11 @@ function Town({ g, set, onClose }) {
             ))}
           </div>
         )}
-        {tab === "town" && (
-          <TownMap g={g} onPick={(id) => { set((s) => travel(s, id, { mode, risky, skipFare })); onClose(); }}
+        {tab === "town" && (overCity
+          ? <TownMap3d g={g} onPick={(id) => { set((s) => travel(s, id, { mode, risky, skipFare })); onClose(); }}
             mode={mode} setMode={setMode} risky={risky} setRisky={setRisky} skipFare={skipFare} setSkipFare={setSkipFare} />
-        )}
+          : <TownMap g={g} onPick={(id) => { set((s) => travel(s, id, { mode, risky, skipFare })); onClose(); }}
+            mode={mode} setMode={setMode} risky={risky} setRisky={setRisky} skipFare={skipFare} setSkipFare={setSkipFare} />)}
         {tab === "metro" && <div style={{ height: "min(70vh, 640px)", position: "relative" }}><MetroMap metro={null} onClose={() => setTab("town")} /></div>}
         {tab === "offshore" && <OffshoreMap />}
       </div>
@@ -489,7 +491,7 @@ function JobBoard({ g, set, onClose }) {
   );
 }
 
-export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialPanel = null, onPanelsClosed = null, onPanel = null }) {
+export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialPanel = null, onPanelsClosed = null, onPanel = null, overCity = false }) {
   const vn = useContext(VnViewContext);   // set by the 3D story only
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
   const [cat, setCat] = useState("daily");
@@ -593,7 +595,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
   // The 3D story stands the player in the place's modeled room, with whoever is speaking, instead of the painting.
   // Home follows the story's housing; a place with no room (the courthouse) is left plain.
   const roomArt = sceneLoc === "home" && homeKind(g).startsWith("dorm") ? "dorm_room.jpg" : LIFE_SCENES[sceneLoc];
-  const backdrop = vn ? { background: "#0E100E" } : sceneStyle(sceneLoc);
+  const backdrop = vn ? { background: overCity ? "transparent" : "#0E100E" } : sceneStyle(sceneLoc);
   const beat3d = !!vn && shown && BEAT3D_IDS.has(shown.id);
   // Heads go below the top bar.
   const headAt = Math.max(0.14, Math.min(0.5, (fit.bar + 36) / (fit.height || 800)));
@@ -622,11 +624,11 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
   const big = { ...glass, color: "#fff", padding: "12px 18px", cursor: "pointer", textAlign: "left", minWidth: 280 };
 
   return (
-    <div ref={rootRef} style={{ position: "relative", height: fit.height ?? "calc(100vh - 68px)", minHeight: 520, overflow: "hidden", color: C.text, ...backdrop }}>
+    <div ref={rootRef} style={{ position: "relative", height: overCity ? "100%" : fit.height ?? "calc(100vh - 68px)", minHeight: overCity ? 0 : 520, overflow: "hidden", color: C.text, ...backdrop }}>
       {/* The room is let go while a hands-on minigame has its own 3D view up, so a phone holds one scene. */}
-      {vn && roomArt && !faCheck && !scene?.playing && !beat3d ? <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}><vn.View bg={IMG + roomArt} headAt={headAt} /></div> : null}
+      {vn && !overCity && roomArt && !faCheck && !scene?.playing && !beat3d ? <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}><vn.View bg={IMG + roomArt} headAt={headAt} /></div> : null}
       {/* corrections to the paintings (scenePatches.js) are baked into the files by tools/avatar/bakePatches.mjs */}
-      <div style={{ position: "absolute", inset: 0, background: `rgba(5,10,30,${shade(life.hour)})`, transition: "background .6s" }} />
+      {!overCity && <div style={{ position: "absolute", inset: 0, background: `rgba(5,10,30,${shade(life.hour)})`, transition: "background .6s" }} />}
 
       {/* Top bar */}
       <div ref={barRef} data-testid="hub-bar" style={{ position: "absolute", top: 12, left: 12, right: 12, zIndex: 30, ...glass, display: "flex", alignItems: "center", gap: "6px 16px", padding: "8px 14px", flexWrap: "wrap" }}>
@@ -787,7 +789,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
       </div>
       </div>}
 
-      {panel === "town" && <Town g={g} set={set} onClose={() => setPanel(null)} />}
+      {panel === "town" && <Town g={g} set={set} overCity={overCity} onClose={() => setPanel(null)} />}
       {panel === "phone" && <PhoneUI g={g} set={set} onClose={() => setPanel(null)} initialScreen="home" />}
       {panel === "apps" && <PhoneUI g={g} set={set} onClose={() => setPanel(null)} initialScreen="store" />}
       {panel === "jobs" && <JobBoard g={g} set={set} onClose={() => setPanel(null)} />}

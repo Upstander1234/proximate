@@ -8,6 +8,7 @@ import App from "../../App.jsx";
 import { startShift3d } from "../life/lifeWorld.js";
 import { EXIT_PHASES, isOpenWeek, handsOnDue, screenKey } from "./keys.js";
 import { sceneFor } from "./scenes/index.js";
+import { forcedLegacy2dStory, usesLegacy2dStory } from "./fallback.js";
 import CprChest3d, { CprCourse3d } from "./cpr/CprChest3d.jsx";
 import { CprViewContext } from "./cpr/view.js";
 import { VnViewContext } from "../../components/vnView.js";
@@ -46,21 +47,22 @@ export default function StoryScreens({ state, panel = null, callResult = null, o
 
   // A screen with a 3D scene that was opened from inside the 2D one (the week screen's "Get dressed").
   const [inner, setInner] = useState(null);
-  const onPanel = useCallback((p) => { if (p && sceneFor(p)) setInner(p); }, []);
+  const onPanel = useCallback((p) => { if (p && sceneFor(p) && !forcedLegacy2dStory(p)) setInner(p); }, []);
 
   const canClose = week && !handsOnDue(g);
   const key = inner ?? screenKey(g, panel);
-  const scene = sceneFor(key);
+  const found = sceneFor(key);
+  const scene = usesLegacy2dStory(key, !!found) ? null : found;
   const closeScene = inner ? () => setInner(null) : onClose;
   // On the body: the city's HUD, map and touch controls live there and would otherwise draw over it.
   return createPortal((
     <div data-story-screens="" style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "auto", background: scene?.overCity ? "transparent" : "#0E100E" }}>
-      {scene ? createElement(scene, { g, setG, close: closeScene, exit: onExit, sceneKey: key })
-        : (
-          <VnViewContext.Provider value={vn}>
-            <CprViewContext.Provider value={CPR_VIEWS}><App embed={{ ...embed, onPanel, state: g }} /></CprViewContext.Provider>
-          </VnViewContext.Provider>
-        )}
+      <VnViewContext.Provider value={vn}>
+        <CprViewContext.Provider value={CPR_VIEWS}>
+          {scene ? createElement(scene, { g, setG, commit: (next) => { setG(next); onState(next); }, close: closeScene, exit: onExit, sceneKey: key, openPanel: onPanel })
+            : <App embed={{ ...embed, onPanel, state: g }} />}
+        </CprViewContext.Provider>
+      </VnViewContext.Provider>
       {canClose ? (
         <button type="button" onClick={onClose}
           style={{ position: "fixed", left: 12, top: 8, zIndex: 400, padding: "8px 14px", minHeight: 36, font: "600 14px system-ui, sans-serif",
