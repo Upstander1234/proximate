@@ -137,8 +137,9 @@ const medic = () => unit("u1", "Medic 4", 90, [staff("Riley", "paramedic"), staf
 // 11. The 2D game runs this module, not a second copy.
 {
   const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
-  ok(app.includes("unitArrivalsTick(n,physio,{crewFn})"), "App.jsx calls unitArrivalsTick in its tick");
-  ok(!app.includes("const pickForcedOrder=") && !app.includes("n.newUnit={unit:u,crew:newCrew}"), "App.jsx keeps no copy of the rules");
+  const loop = readFileSync(new URL("../call/gameLoop.js", import.meta.url), "utf8");
+  ok(loop.includes("unitArrivalsTick(n, physio, { crewFn });"), "the shared game loop calls unitArrivalsTick");
+  ok(app.includes("tickGame") && !app.includes("const pickForcedOrder=") && !app.includes("n.newUnit={unit:u,crew:newCrew}") && !loop.includes("const pickForcedOrder=") && !loop.includes("n.newUnit={unit:u,crew:newCrew}"), "App and the loop keep no copy of the rules");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

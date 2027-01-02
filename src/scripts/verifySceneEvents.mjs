@@ -92,9 +92,11 @@ const S = (k) => SCEN[k];
 // ── The 2D game runs this module, not a second copy ───────────────────────
 {
   const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
-  ok(app.includes("hazardTick(n,S);") && app.includes("if(laypersonHandoffTick(n)) return handoffResolve(n);") && app.includes("fireScenarioEvents(n,S);"),
-    "App.jsx calls the three in its tick, in the old order");
-  ok(!app.includes("n.hazardEventRolled=1") && !app.includes("scenEvt_"), "App.jsx keeps no copy of the rules");
+  const loop = readFileSync(new URL("../call/gameLoop.js", import.meta.url), "utf8");
+  ok(loop.includes("hazardTick(n, S);") && loop.includes("if (laypersonHandoffTick(n)) return handoffResolve(n);") && loop.includes("fireScenarioEvents(n, S);"),
+    "the shared game loop calls the three in the old order");
+  ok(app.includes("tickGame") && !app.includes("n.hazardEventRolled=1") && !app.includes("scenEvt_") && !loop.includes("n.hazardEventRolled=1") && !loop.includes("scenEvt_"),
+    "App.jsx runs the shared loop and keeps no copy of the rules");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

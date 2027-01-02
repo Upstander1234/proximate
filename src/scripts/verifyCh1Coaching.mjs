@@ -109,7 +109,8 @@ function stubDoc() {
     && /busy: pause\.open \|\| !!board\?\.open \|\| menu\.isOpen \|\| !!talk\?\.open \|\| !!transportUi\?\.screen \|\| fineWork\(\)/.test(call3d));
   ok("the cards are disposed with the call", /\(\) => ch1Cards\?\.dispose\(\)/.test(call3d));
   const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
-  ok("the 2D version still has its named takeover line, which the 3D line mirrors", /ch1CallEnding\.by/.test(app) && /takes over, and tells you to manage bystanders/.test(app));
+  const loop = readFileSync(new URL("../call/gameLoop.js", import.meta.url), "utf8");
+  ok("the 2D version still has its named takeover line, which the 3D line mirrors", app.includes("tickGame") && /ch1CallEnding\.by/.test(loop) && /takes over, and tells you to manage bystanders/.test(loop));
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

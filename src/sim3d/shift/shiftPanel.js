@@ -211,7 +211,7 @@ export function createShiftPanel({ mount = document.body } = {}) {
       if (document.pointerLockElement) document.exitPointerLock();
     },
     /** The end of the shift: its score over every call run. */
-    summary(results, { onDone }) {
+    summary(results, { onDone, title = "End of shift", backLabel = "Back to the menu" }) {
       const score = shiftScore(results);
       const story = results.every((r) => r.review === "story");
       const lines = story ? results.map((r) => [r.title, r.complaint].filter(Boolean).join(", "))
@@ -231,7 +231,7 @@ export function createShiftPanel({ mount = document.body } = {}) {
         lines.push("", "Rig handed over dirty:");
         for (const r of dirty) lines.push(`${[r.title, r.complaint].filter(Boolean).join(", ")}: ${r.rigCleaning.note}`);
       }
-      open("End of shift", lines, [["Back to the menu", onDone, true, "done"]]);
+      open(title, lines, [[backLabel, onDone, true, "done"]]);
       return score;
     },
     get open() { return scrim.style.display === "flex"; },

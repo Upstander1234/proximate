@@ -72,8 +72,9 @@ const task = (id, left, extra = {}) => ({ id, left, fn: () => ({ say: `${id} don
 // 7. The 2D game runs this module, not a second copy.
 {
   const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
-  ok(app.includes("const h=handsTick(n,dt,physio,{apply}); n=h.n; if(h.commit) return resolve(n,null);"), "App.jsx calls handsTick in its tick");
-  ok(!app.includes("const stockIdForId=") && !app.includes("Object.entries(cb).forEach(([cid,b])=>"), "App.jsx keeps no copy of the rules");
+  const loop = readFileSync(new URL("../call/gameLoop.js", import.meta.url), "utf8");
+  ok(loop.includes("const h = handsTick(n, dt, physio, { apply }); n = h.n; if (h.commit) return resolve(n, null);"), "the shared game loop calls handsTick");
+  ok(app.includes("tickGame") && !app.includes("const stockIdForId=") && !app.includes("Object.entries(cb).forEach(([cid,b])=>") && !loop.includes("const stockIdForId=") && !loop.includes("Object.entries(cb).forEach(([cid,b])=>"), "App and the loop keep no copy of the rules");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

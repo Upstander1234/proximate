@@ -125,8 +125,9 @@ const tasks = (n) => Object.values(n.cBusy).map((b) => b.taskId);
 // 11. The 2D game runs this module, not a second copy.
 {
   const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
-  ok(app.includes("crewAutonomyTick(n,physio,{crewFn,getProtocol})"), "App.jsx calls crewAutonomyTick in its tick");
-  ok(!app.includes("const assignHand=") && !app.includes("const URGENT_TASKS="), "App.jsx keeps no copy of the rules");
+  const loop = readFileSync(new URL("../call/gameLoop.js", import.meta.url), "utf8");
+  ok(loop.includes("crewAutonomyTick(n, physio, { crewFn, getProtocol });"), "the shared game loop calls crewAutonomyTick");
+  ok(app.includes("tickGame") && !app.includes("const assignHand=") && !app.includes("const URGENT_TASKS=") && !loop.includes("const assignHand=") && !loop.includes("const URGENT_TASKS="), "App and the loop keep no copy of the rules");
 }
 
 // 12. Northwood's own choices, on made-up vitals (rule ids that should be running).

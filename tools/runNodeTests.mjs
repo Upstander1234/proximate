@@ -127,6 +127,8 @@ export const ALLOW_LIST = [
   "verifyWallSounds",            // muffled sounds through walls near walls, doors and pipes (W343)
   "verifyResponseMode",          // per-call lights and siren or quiet response choice (W311)
   "verifyCaseSearch",            // Medical Education Mode case search
+  "verifyFullControls3d",        // picked cases run in 3D; legacy switch only for choking cases
+  "verifyGameLoop",              // shared 2D/3D game loop tick and fixed step
   "verifyCaseBoardText",         // station call board text
   "verifyKeyList",               // pause menu key list data
   "verifyCabNotes",              // caller notes on the cab MDT and the phone-width card
