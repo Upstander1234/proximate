@@ -122,7 +122,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Planned: next-day and same-day delivery, hospital gowns, head and neck clothing locks, footwear types.
 - Northwood protocols: missing drugs.
 - Co-op: merge changes made at the same time.
-- Untested: leaving against advice, abandoning a call, and most of the 188 scenarios.
 - Exam text written from live physiology has never been checked.
 
 ### Art and tools
@@ -280,7 +279,7 @@ Stations (checked Dec 29):
 
 ### Game systems
 - A complete equipment inventory system, including restocking, missing supplies, expiration dates and equipment checks. Pack your own kit bags. Kits per person, vehicle and station, with inspection, calibration, faults, damage, loss, cleaning, recalls, compatibility, borrowing, buying and delivery. Station supply orders and storage.
-- Station readiness checks: the truck walk-around and fuel fill before a shift, and the EMS Station 1 readiness board, are built. Still left: bay and locker assignments, station cleaning, repairs and day room activities.
+- Station readiness checks: station cleaning, repairs and day room activities are still left.
 - A persistent world where incidents, relationships, injuries and community events can have consequences across multiple shifts. Closed roads and damage that stay until repaired, injuries and fatigue that carry over, staff leaving or transferring, changing hospital load and call volume, neighborhoods recovering, news coverage, investigations, commendations and discipline, a kept response history.
 - Players should be able to observe and learn from other professions before choosing a career path.
 - Case challenges: a short curated set of cases on one complaint, such as chest pain.
@@ -322,7 +321,7 @@ From your longer list. Only what is not built and not already on a line above (a
 15. Replay and instructor tools.
 
 ### EMS field work
-- Scene: size-up (listen at the door and look through a window before going in), safe working areas, several crews with patients assigned between them, treatment areas, triage and tags in 3D (reassessment is built), transfer of care, leaving against advice, patient walking off, witness interviews, photos, belongings, exposure reporting, scene decontamination and gear left behind.
+- Scene: size-up (listen at the door and look through a window before going in), safe working areas, several crews with patients assigned between them, treatment areas, triage and tags in 3D (reassessment is built), transfer of care, witness interviews, photos, belongings, exposure reporting, scene decontamination and gear left behind.
 - Paperwork: medication, procedure and vital sign records in one chart, corrections, supervisor audits and quality review, matching the hospital chart, penalties for gaps, billing.
 - End-of-life decisions: DNR and POLST forms and advance directives found on scene, obvious signs of death, stopping a resuscitation with medical control, telling the family.
 - Consent: minors, guardians, power of attorney, implied consent, protective holds, a patient who cannot decide.
@@ -403,7 +402,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - More positions people take on their own: knees drawn up, cradling an arm, curled on their side, refusing to lie flat.
 - Flinching, groaning and pulling away when a hurt part is touched or moved.
 - A fear of needles or masks that reassurance and explanation can get past.
-- Pulling at the mask or wires, trying to stand, wandering off the cot.
 - Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
 - Wanting to be covered when clothes are opened, and asking for a blanket or water.
 

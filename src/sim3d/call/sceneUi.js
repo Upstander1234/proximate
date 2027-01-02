@@ -371,10 +371,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     return null;
   }
   const recheckEntries = () => recheckList(reassess, recheckLookup);
-  function maskOff() {
+  function maskOff(by = null) {
     if (!bag.on) return;
     bag.on = false; bag.down = null; bag.helper = false; bag.helperUp = null;
-    runtime.stopBvm(); note("You take the mask off."); record("detach", { id: "bvm", breaths: bag.breaths.length });
+    runtime.stopBvm(); note(by === "patient" ? "The mask comes away in the patient's hand." : "You take the mask off.");
+    record("detach", { id: "bvm", breaths: bag.breaths.length, ...(by ? { by } : {}) });
     api.bvm3d?.end();
   }
   const ppe = { gloves: false };
@@ -984,7 +985,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
         return true;
       },
       get helping() { return bag.helper; },
-      off: maskOff,
+      off: (by) => maskOff(by),
     },
     bvm3d: null,
     /** What the hands are doing right now, for the animation. */

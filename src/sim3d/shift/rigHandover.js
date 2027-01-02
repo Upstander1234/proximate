@@ -24,7 +24,12 @@ export function rigHandover({ vehicle = null, items = [] } = {}) {
   }
   if (!cond.lights) out.push({ id: "lights", kind: "broken", text: "The lamps do not answer." });
   if (!cond.siren) out.push({ id: "siren", kind: "broken", text: "The siren is silent." });
+  if (!cond.brakes) out.push({ id: "brakes", kind: "broken", text: "The brake pedal goes to the floor." });
   if (cond.oxygenFrac < OXYGEN_MIN_FRAC) out.push({ id: "oxygen", kind: "low", text: `The oxygen bottle is low, ${pct(cond.oxygenFrac)} full.` });
+  if (!cond.suction) out.push({ id: "suction", kind: "broken", text: "The suction unit has no pull." });
+  if (!cond.stretcherLock) out.push({ id: "stretcherLock", kind: "broken", text: "The cot will not lock in its mount." });
+  if (!cond.cabinetSeals) out.push({ id: "cabinetSeals", kind: "broken", text: "A cabinet seal is broken." });
+  if (!cond.radio) out.push({ id: "radio", kind: "broken", text: "The truck radio will not check on the air." });
   const shortTruck = REQUIRED_SUPPLIES.filter((id) => !(cond.supplies?.[id] >= 1));
   if (shortTruck.length) {
     out.push({ id: "supplies", kind: "missing", text: `Missing from the truck: ${shortTruck.map((id) => lower(SUPPLY_LABEL[id] ?? id)).join(", ")}.` });

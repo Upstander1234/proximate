@@ -5,7 +5,7 @@
 // the call's saved state with the run. Read only through what that person could know: callers pass
 // in only what happened in their sight. No Babylon, no DOM.
 export const RUN_MEMORY_FIELD = "relationMemory";
-export const MEMORY_OUTCOMES = Object.freeze(["calm", "rough", "refusal", "save", "loss"]);
+export const MEMORY_OUTCOMES = Object.freeze(["calm", "rough", "refusal", "save", "loss", "abandoned"]);
 export const MEMORY_SERVICES = Object.freeze(["ems", "fire", "police"]);
 // the player's standing with each group, kept beside the per-person trust numbers in the
 // same run memory. A group starts neutral at 50 and moves with what the player actually did.
@@ -13,7 +13,7 @@ export const REPUTATION_GROUPS = Object.freeze(["patients", "coworkers", "superv
 export const REPUTATION_START = 50;
 export const REPUTATION_LATE_RESPONSE_S = 480; // [G] eight minutes from dispatch to arrival
 const OUTCOME_LABEL = {
-  calm: "a calm one", rough: "a rough one", refusal: "a refusal", save: "a save", loss: "a loss",
+  calm: "a calm one", rough: "a rough one", refusal: "a refusal", save: "a save", loss: "a loss", abandoned: "an abandoned call",
 };
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 const clampRep = (x) => Math.max(0, Math.min(100, Math.round(x)));
@@ -82,6 +82,9 @@ export function reputationDeltaForCall(result = {}, rating = null) {
   if (rough) { add("patients", -1); add("coworkers", -2); add("supervisors", -3); add("hospitals", -2); add("community", -2); }
   const refused = (result.treatmentRefusals?.length ?? 0) > 0 || result.disposition === "refused";
   if (refused) { add("patients", -2); add("coworkers", -1); add("supervisors", -1); add("community", -1); }
+  if (result.abandoned || result.disposition === "abandoned") {
+    add("patients", -3); add("coworkers", -2); add("supervisors", -4); add("hospitals", -2); add("community", -2);
+  }
   if (result.died) { add("patients", -2); add("coworkers", -1); add("supervisors", -2); add("hospitals", -2); add("community", -1); }
   const response = result.dispatchedAt != null && result.arrivedAt != null ? Math.max(0, result.arrivedAt - result.dispatchedAt) : null;
   const late = result.late === true || (response != null && response > (result.responseTargetS ?? REPUTATION_LATE_RESPONSE_S));
@@ -122,7 +125,7 @@ export function readRunMemory(store, id) {
 export function memoryAttitude(p) {
   if (!p?.met) return "stranger";
   const warm = (p.listened ?? 0) > (p.brushed ?? 0) && (p.outcomes ?? []).some((o) => o === "save" || o === "calm");
-  const cool = (p.brushed ?? 0) > (p.listened ?? 0) || (p.outcomes ?? []).at(-1) === "loss" || (p.outcomes ?? []).at(-1) === "rough" || (p.outcomes ?? []).at(-1) === "refusal";
+  const cool = (p.brushed ?? 0) > (p.listened ?? 0) || (p.outcomes ?? []).at(-1) === "loss" || (p.outcomes ?? []).at(-1) === "rough" || (p.outcomes ?? []).at(-1) === "refusal" || (p.outcomes ?? []).at(-1) === "abandoned";
   if (warm) return "friendly";
   if (cool) return "cool";
   return "familiar";
@@ -177,7 +180,7 @@ export function serviceTrust(record, service = "ems") {
   if (!use || !use.met) return 0.5;
   let t = 0.5 + 0.18 * (use.listened ?? 0) - 0.22 * (use.brushed ?? 0);
   for (const o of use.outcomes ?? []) {
-    t += o === "save" || o === "calm" ? 0.12 : o === "loss" ? -0.22 : o === "rough" ? -0.16 : o === "refusal" ? -0.14 : 0;
+    t += o === "save" || o === "calm" ? 0.12 : o === "loss" ? -0.22 : o === "abandoned" ? -0.3 : o === "rough" ? -0.16 : o === "refusal" ? -0.14 : 0;
   }
   return Math.max(0, Math.min(1, t));
 }
@@ -208,6 +211,7 @@ export function greetingFor(record, { name = "", role = "npc", warmth = null } =
   if (a === "cool") {
     if (last === "loss") return role === "ed" ? "Back again. Let's be careful with this one." : "Last time was a loss. I remember that.";
     if (last === "refusal") return "You again. Last time I said no, and I meant it.";
+    if (last === "abandoned") return "You again. Last time you left before the call was done.";
     if (role === "partner") return "I'm here. Let's just get this done.";
     if (role === "ed") return "You again. Have your numbers ready this time.";
     if (role === "neighbor") return "Oh. It's you.";
@@ -238,7 +242,8 @@ export function memoryPast(record) {
 }
 
 /** The outcome a call ended with, from what the call record already knows. */
-export function outcomeOf({ died = false, refusal = false, saved = false, rough = false } = {}) {
+export function outcomeOf({ died = false, refusal = false, saved = false, rough = false, abandoned = false } = {}) {
+  if (abandoned) return "abandoned";
   if (died) return "loss";
   if (refusal) return "refusal";
   if (rough) return "rough";

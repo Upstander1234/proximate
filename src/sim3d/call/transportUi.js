@@ -719,6 +719,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
       ...ORIENTATION.map((o) => ({ id: o.id, type: "check", label: o.label, value: draft[o.id] })),
       { id: "understands", type: "check", label: "Understands the risks of refusing", value: draft.understands },
       { id: "risks", type: "area", label: "Risks explained to the patient", value: draft.risks },
+      { id: "alternatives", type: "area", label: "Alternatives to transport offered", value: draft.alternatives },
       { type: "heading", label: "Signatures" },
       { type: "note", id: "patientSig", label: draft.signed ? `Patient: signed, ${draft.name || "the patient"}` : "Patient: not signed" },
       { id: "pen", type: "button", label: "Hand the patient the pen", onPress: () => {
@@ -754,6 +755,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
   function closeCall() {
     events.push({ t: now(), kind: "disposition", id: disposition });
+    note(disposition === "refused" ? "Call closed: the patient refused transport and the refusal form was filed." : "Call closed: the patient was pronounced on scene and the death record was filed.");
     report = buildReport();
     openDebrief();
   }

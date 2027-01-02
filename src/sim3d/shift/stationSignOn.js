@@ -8,9 +8,10 @@
 import { LEVELS } from "../../scope.js";
 import { quartersFixtures } from "../world/furniture.js";
 import { SHIFT_LEVELS, RIGS, rigName, rigAllowed, DEPARTMENTS, departmentOf, departmentRig } from "./shiftSetup.js";
-import { checkReadiness, readinessLine, normalizeCondition, fillTank, needsFuel } from "../vehicle/readiness.js";
+import { checkReadiness, readinessLine, normalizeCondition, fillTank, needsFuel, fixItem, ITEM_LABEL } from "../vehicle/readiness.js";
 import { rigHandover } from "./rigHandover.js";
 import { stationReadiness } from "./stationReadiness.js";
+import { assignmentFor, assignmentLine, readinessGate } from "./readinessState.js";
 import { studentResetPatch } from "../call/studentRole.js";
 
 const REACH_M = 2.5;  // arm's length plus a step, as far as the ring's other furniture
@@ -34,7 +35,7 @@ export function rayBox(o, d, min, max) {
  * may still sign on (in quarters, nobody reached yet). `isTruck(mesh)` says the crosshair is on the
  * ambulance while it stands in the bay.
  */
-export function createStationSignOn({ home, setup, eye, open, isTruck, say, openShelves = null }) {
+export function createStationSignOn({ home, setup, eye, open, isTruck, say, openShelves = null, openBoard = null }) {
   const o = home.toW(0, 0);
   const ax = home.toW(1, 0), cos = ax.x - o.x, sin = -(ax.y - o.y);
   const { X, Z } = home.local;
@@ -55,9 +56,14 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
   }
 
   const sign = (patch) => {
-    const was = setup.get(), now = setup.set(patch);
+    const was = setup.get();
+    const next = patch.rig && patch.rig !== was.rig ? { ...patch, vehicle: null, readiness: null } : patch;
+    const now = setup.set(next);
     if (now.level !== was.level) say(`You sign on as ${LEVELS[now.level].name}.`);
-    if (now.rig !== was.rig) say(`Your unit today is the ${rigName(now.rig)}, with ${departmentOf(now.rig)}.`);
+    if (now.rig !== was.rig) {
+      const a = assignmentFor(now);
+      say(`Your unit today is the ${rigName(now.rig)}, with ${departmentOf(now.rig)}. ${a.bay}, ${a.locker}. Check the truck before going available.`);
+    }
   };
   const levelNode = () => ({ id: "signon_level", label: `Certification: ${LEVELS[setup.get().level].name}`,
     children: () => SHIFT_LEVELS.map((k) => ({ id: `signon_level_${k}`,
@@ -105,14 +111,42 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
       disabled: !needsFuel(cond), reason: "The tank is full.",
       run: () => { setup.set({ vehicle: fillTank(cond), readiness: null }); say("You fill the diesel tank. Check the truck again before you roll."); } };
   };
+  const failedItems = () => {
+    const r = checkReadiness(condition());
+    return r.failed.map((id) => r.items.find((i) => i.id === id)).filter(Boolean);
+  };
+  const fixNode = () => {
+    const failed = failedItems();
+    return { id: "signon_fix", label: failed.length ? `Fix a failed check (${failed.length})` : "Fix a failed check",
+      disabled: !failed.length, reason: "Nothing on the walk-around is failing.",
+      children: () => failed.map((it) => ({ id: `signon_fix_${it.id}`, label: `Fix ${(ITEM_LABEL[it.id] ?? it.label).toLowerCase()}`,
+        run: () => {
+          setup.set({ vehicle: fixItem(condition(), it.id), readiness: null });
+          say(`You fix the ${(ITEM_LABEL[it.id] ?? it.label).toLowerCase()}. Check the truck again before you go available.`);
+        } })) };
+  };
+  const swapNode = () => {
+    const now = setup.get();
+    const other = RIGS.find((k) => k !== now.rig && rigAllowed(k, now.level));
+    return { id: "signon_swap", label: other ? `Swap vehicle to the ${rigName(other)}` : "Swap vehicle",
+      disabled: !other, reason: "Your certification cannot lead the other unit.",
+      run: () => { if (other) { sign({ rig: other }); say("You move your gear to the other truck."); } } };
+  };
+  const assignmentNode = () => {
+    const a = assignmentFor(setup.get());
+    return { id: "signon_assignment", label: `Station assignment: ${a.rigName}, ${a.bay}, ${a.locker}`,
+      run: () => { const g = readinessGate(setup.get()); say(`${assignmentLine(setup.get())}${g.ready ? " The truck is ready." : ` ${g.reason}`}`); } };
+  };
+  const boardNode = () => (openBoard ? [{ id: "signon_board", label: "Readiness board", run: () => openBoard() }] : []);
 
   return {
     /** A ring provider (ui/interact.js). */
     actions(ctx) {
       if (ctx.self || !ctx.onFoot || !open()) return [];
-      if (lookingAt(lockers)) return [levelNode(), deptNode(), roleNode()];
+      if (lookingAt(lockers)) return [levelNode(), deptNode(), roleNode(), assignmentNode(), ...boardNode()];
       if (openShelves && lookingAt(shelves)) return [{ id: "signon_shelves", label: "Stock your bags", run: openShelves }];
-      return ctx.distance <= REACH_M && isTruck(ctx.mesh) ? [rigNode(), handoverNode(), checkNode(), fuelNode()] : [];
+      return ctx.distance <= REACH_M && isTruck(ctx.mesh)
+        ? [rigNode(), handoverNode(), checkNode(), fuelNode(), fixNode(), swapNode(), ...boardNode()] : [];
     },
     /** The off-going crew's handover line, read from the rig's current real state. */
     handover,
@@ -122,5 +156,7 @@ export function createStationSignOn({ home, setup, eye, open, isTruck, say, open
       if (lookingAt(lockers)) return "Your lockers";
       return openShelves && lookingAt(shelves) ? "Supply shelves" : null;
     },
+    /** Open the readiness board where the station screen offers it. */
+    openBoard: () => openBoard?.(),
   };
 }

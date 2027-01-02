@@ -57,6 +57,8 @@ export const UNANSWERED_COST = 3;
 
 /** [G] Pronouncing somebody who still has a pulse is the worst thing a crew can write down. */
 export const ALIVE_COST = 40;
+/** [G] What each physical action by the patient that was not answered costs the care axis. */
+export const PATIENT_ACTION_COST = 4;
 
 /** What the bedside handoff is worth, scaled by how much of what mattered it held (call/handoffScore.js). */
 export const HANDOFF_WEIGHT = 7;
@@ -114,11 +116,17 @@ export function rateCall(r) {
   const unwashed = sticks.some((st) => st.washed === false), unreported = sticks.some((st) => st.reported === false);
   practice -= (unwashed ? UNWASHED_COST : 0) + (unreported ? UNREPORTED_COST : 0);
   if (dead && r.sceneForm?.alive) practice -= ALIVE_COST;
+  const abandoned = r.abandoned === true || r.disposition === "abandoned";
+  const patientUnresolved = Math.max(0, r.patientBehavior?.unresolved ?? 0);
+  practice -= Math.min(12, patientUnresolved * PATIENT_ACTION_COST);
+  if (abandoned) practice = 0;
   practice = Math.max(0, Math.min(100, practice));
 
   const overall = Math.round(0.55 * stab + 0.45 * practice);
   const grade = gradeOf(overall);
   const gaps = [];
+  if (abandoned) gaps.push("left the scene before the call was closed");
+  if (patientUnresolved) gaps.push("a patient pulled at equipment or tried to leave the cot");
   if (!r.impression) gaps.push("no impression declared");
   else if (!r.correct) gaps.push("impression did not match the patient");
   for (const m of missing) gaps.push(`${m} not measured`);
@@ -138,7 +146,7 @@ export function rateCall(r) {
   if (splash) gaps.push("a splash to the eyes with no eye protection on");
   if (unwashed) gaps.push("an exposure or injury was not washed");
   if (unreported) gaps.push("an exposure or injury was not reported");
-  if (closed) { /* no patient on the way in */ }
+  if (closed || abandoned) { /* no patient on the way in */ }
   else if (radioGrade == null) gaps.push("no radio report to the hospital");
   else if (radioGrade < 60) gaps.push("the radio report left the hospital short");
   if (chartGrade == null) gaps.push("no patient care report filed");
@@ -182,7 +190,7 @@ export function shiftScoreLines(score, title = (c) => [c.title, c.complaint].fil
   const out = [`Shift grade ${score.grade} (${score.overall} of 100). ${score.line}`,
     `Patients alive at handover: ${score.survived} of ${n}. Impressions correct: ${score.correct} of ${n}.`, ""];
   score.calls.forEach((c, i) => {
-    const radio = c.disposition === "refused" ? "refusal signed" : c.disposition === "deceased" ? "pronounced on scene" : c.rating.radio == null ? "no patch" : `patch ${c.rating.radio}`;
+    const radio = c.abandoned ? "abandoned" : c.disposition === "refused" ? "refusal signed" : c.disposition === "deceased" ? "pronounced on scene" : c.rating.radio == null ? "no patch" : `patch ${c.rating.radio}`;
     out.push(`Call ${i + 1}, ${title(c)}: ${c.rating.grade} (stable ${c.rating.stab}, care ${c.rating.practice}, ${radio}). ${c.rating.line}`);
   });
   if (score.workOn.length) {
