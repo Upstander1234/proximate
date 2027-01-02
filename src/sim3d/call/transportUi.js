@@ -28,6 +28,7 @@ import { saveDraft, dropDraft, loadDrafts, draftNotice, makeChartDraft, newDraft
 import { openChartDraftEditor } from "./chartDraftEditor.js";
 import { writingSeconds, writePlaceLine } from "./emsDesk.js";
 import { UNIT_STATUSES, STATUS_LABELS } from "./unitStatus.js";
+import { blankCrewReport, crewReportFields, crewReportForm, buildCrewReport, validateCrewReport, crewReportsText } from "./crewReports.js";
 
 // How long the replay holds each moment.
 const REPLAY_STEP_MS = 1800;
@@ -186,6 +187,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   let chartPlace = null, chartSeconds = null; // where the report was written (call/emsDesk.js) and how long
   let chartDraft = null, chartForm = null; // the saved unfinished chart and its open form
   let fields = blankFields();             // its times, crew and signatures (call/reportFields.js)
+  // W333: separate crew reports (call/crewReports.js), filed apart from the patient care report.
+  let crewReports = [], crewReportKind = null, crewReportDraft = null, crewForm = null;
   let reviewStyle = settings?.get?.().callReview ?? "debrief";
   let review = null;            // what the review screens draw from, fixed when the call ends
   let runSaved = false;         // the current summary goes into local history once per call
@@ -215,7 +218,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     talk.style.display = which === "radio" && speechRecognizer() ? "inline-block" : "none";
     entry.rows = which === "bay" ? 3 : 8;
     entry.setAttribute("aria-label", which === "bay" ? "Your answer" : "Your report");
-    shut.style.display = which === "radio" || which === "refusal" || which === "death" || which === "chart" ? "inline-block" : "none";
+    shut.style.display = which === "radio" || which === "refusal" || which === "death" || which === "chart" || which === "crewReport" ? "inline-block" : "none";
     shut.textContent = which === "chart" ? "Leave it open" : "Close";
     act.disabled = false;
     act.textContent = label;
@@ -451,6 +454,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const guestLine = rideAlongNote(rideAlong?.());
     if (guestLine) sections.push(`Ride-along\n${guestLine}`);
     if (review.supervisor?.text) sections.push(`Supervisor\n${review.supervisor.text}`);
+    if (crewReports.length) sections.push(`Crew reports (filed separately from the patient care report)\n${crewReportsText(crewReports)}`);
     const rep = reputation?.();
     if (rep?.line) sections.push(rep.line);
     if (disposition) return sections.join("\n\n");
@@ -716,6 +720,43 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     show("chartReview", "Chart review", `${cadLines(cad(), startHour).join("\n")}\n${signed}\n${writePlaceLine(place)}\n\n${chart}\n\n${reviewLines(chartReview).join("\n")}`, "Close", () => finish());
   }
 
+  // --- W333: separate short reports, filed apart from the patient care report ------------------
+  /** Open one crew report on the same report screen style as the chart. */
+  function openCrewReport(kind) {
+    const def = crewReportForm(kind);
+    if (screen || !def) return false;
+    crewReportKind = kind;
+    crewReportDraft = blankCrewReport(kind);
+    const form = createFormFields([
+      ...crewReportFields(kind, crewReportDraft),
+      { type: "note", id: "crewReportNote", label: "Filed separately from the patient care report." },
+    ]);
+    crewForm = form;
+    const keep = () => Object.assign(crewReportDraft, form.values());
+    form.node.addEventListener("input", keep);
+    form.node.addEventListener("change", keep);
+    show("crewReport", def.title, "", def.action, () => { keep(); fileCrewReport(); }, form);
+    return true;
+  }
+  function fileCrewReport() {
+    if (screen !== "crewReport" || !crewReportKind) return false;
+    const check = validateCrewReport(crewReportKind, crewReportDraft);
+    if (!check.ok) { crewForm?.note("crewReportNote", check.why); return false; }
+    const built = buildCrewReport(crewReportKind, crewReportDraft, {
+      id: `cr-${crewReports.length + 1}-${crewReportKind}`, at: now(),
+      callTitle: patient.title ?? patient.name ?? patient.scen ?? "",
+      crew: partnerName ? ["you", partnerName] : ["you"],
+    });
+    if (!built.ok) { crewForm?.note("crewReportNote", built.why); return false; }
+    const report = built.report;
+    crewReports.push(report);
+    events.push({ t: now(), kind: "crewReport", report: report.kind, id: report.id, text: report.summary });
+    note(report.summary);
+    crewReportKind = null; crewReportDraft = null; crewForm = null;
+    show("crewReportFiled", report.title, report.text, "Close", () => hide());
+    return true;
+  }
+
   // --- a call that ends on scene: a signed refusal or a death (refusalForm.js, deathForm.js) ------
   let disposition = null, sceneReview = null, sceneLines = null, draft = null, deathDraft = null;
   const onScene = () => transport.state.phase === "scene" || transport.state.phase === "loading";
@@ -809,6 +850,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
 
   return {
     update, openRadio, sendRadio, openHandoff, openDivert, giveReport, openDebrief, openChart, fileChart, openRefusal, fileRefusal, openDeath, fileDeath,
+    openCrewReport, fileCrewReport,
     /** How the call ended on scene ("refused" or "deceased"), or null for a transport. */
     get disposition() { return disposition; },
     /** The audit of the form that ended it: { faults, score, alive? }. */
@@ -817,6 +859,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     get bayAsked() { return { asked: bayAsked.length, unanswered: bayAsked.filter((q) => !q.answer).length }; },
     /** The handoff against what mattered for this patient (handoffScore.js). Null until the debrief. */
     get handoffScore() { return handoffScore; },
+    /** Separate short reports filed apart from the patient care report, in filing order. */
+    get crewReports() { return crewReports.slice(); },
     /** The chart the player filed and the audit of it against the record. Null until they file one. */
     get chart() { return chart; },
     get chartReview() { return chartReview; },

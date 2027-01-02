@@ -11,6 +11,8 @@ import { cleaningCleared, cleaningStatusLine } from "./rigCleaning.js";
 import { supervisorShiftEvaluation } from "../call/supervisor.js";
 import { loadDrafts, draftNotice } from "../call/unfinishedChart.js";
 import { openChartDraftEditor } from "../call/chartDraftEditor.js";
+import { controlledLines } from "./controlledBox.js";
+import { crewReportReviewLines } from "../call/crewReports.js";
 
 export function createShiftPanel({ mount = document.body } = {}) {
   ensureLook();
@@ -62,6 +64,14 @@ export function createShiftPanel({ mount = document.body } = {}) {
         lines.push("", ...reviewLines(result));
       }
       if (result.supervisor?.text) lines.push("", "Supervisor evaluation", result.supervisor.text);
+      // W182: witnessed waste and any discrepancy report to the supervisor.
+      if (result.controlledBox) {
+        const boxLines = controlledLines(result.controlledBox);
+        const notable = boxLines.filter((l) => l.startsWith("Wasted") || l.startsWith("Discrepancy report"));
+        if (notable.length) lines.push("", "Controlled medicine box", ...boxLines);
+      }
+      // W333: separate crew reports, apart from the patient care report.
+      if (result.crewReports?.length) lines.push("", "Crew reports (filed separately from the patient care report)", ...crewReportReviewLines(result.crewReports));
       if (result.reputation?.line) lines.push("", result.reputation.line);
       if (result.rideAlong?.line) lines.push("", result.rideAlong.line);
       // A multi-patient scene brings its triage tags and transport order (mci/scene.js).
@@ -222,6 +232,11 @@ export function createShiftPanel({ mount = document.body } = {}) {
         lines.push("", "Major incidents in this shift:");
         for (const r of scenes) lines.push("", [r.title, r.complaint].filter(Boolean).join(", "), ...r.mci.lines);
       }
+      const allCrew = results.flatMap((r) => r?.crewReports ?? []);
+      if (allCrew.length) lines.push("", "Crew reports (filed separately from the patient care report)", ...crewReportReviewLines(allCrew));
+      const boxNotable = [...new Set(results.flatMap((r) => r?.controlledBox ? controlledLines(r.controlledBox)
+        .filter((l) => l.startsWith("Wasted") || l.startsWith("Discrepancy report")) : []))];
+      if (boxNotable.length) lines.push("", "Controlled medicine box", ...boxNotable);
       const lastRep = [...results].reverse().find((r) => r?.reputation?.line);
       if (lastRep) lines.push("", lastRep.reputation.line);
       const supervisor = supervisorShiftEvaluation(results);
