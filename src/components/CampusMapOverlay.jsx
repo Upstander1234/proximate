@@ -8,8 +8,10 @@
 // Pin positions are hand-placed percentages, not a real coordinate system —
 // same convention the Sandbox dispatch map (App.jsx's "cat" phase Map view)
 // already uses for its body-system pins.
+import { useState } from "react";
 import { C, MONO } from "../theme.js";
 import { BACKGROUNDS, onImgError } from "../assets.js";
+import MapDiorama from "../sim3d/story/MapDiorama.jsx";
 
 const LOCATIONS = [
   { id: "dorm", label: "Dorms", x: 12, y: 20, note: "Move-in day, §2.2." },
@@ -22,6 +24,8 @@ const LOCATIONS = [
 ];
 
 export default function CampusMapOverlay({ open, onClose }) {
+  const [broken, setBroken] = useState(false);
+  const [ready, setReady] = useState(false);
   if (!open) return null;
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.7)", zIndex: 70,
@@ -34,7 +38,11 @@ export default function CampusMapOverlay({ open, onClose }) {
             color: C.dim, fontFamily: MONO, fontSize: 11, padding: "4px 9px", cursor: "pointer" }}>close</button>
         </div>
         <div style={{ position: "relative", width: "100%", aspectRatio: "16/10", borderRadius: 8, overflow: "hidden", border: `1px solid ${C.line}` }}>
-          <img src={BACKGROUNDS.campusMap} onError={onImgError} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          {broken
+            ? <img src={BACKGROUNDS.campusMap} onError={onImgError} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            : <MapDiorama place="campus_map" onReady={() => setReady(true)} onFail={() => setBroken(true)} />}
+          {!broken && !ready ? <div style={{ position: "absolute", left: 10, bottom: 10, padding: "4px 8px", borderRadius: 4,
+            background: "rgba(8,12,15,0.75)", color: C.dim, font: `10px ${MONO}` }}>Loading the 3D campus map...</div> : null}
           {LOCATIONS.map(l => (
             <div key={l.id} title={l.note} style={{ position: "absolute", left: `${l.x}%`, top: `${l.y}%`,
               transform: "translate(-50%,-50%)", display: "flex", flexDirection: "column", alignItems: "center" }}>

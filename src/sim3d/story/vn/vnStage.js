@@ -329,6 +329,8 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
 
   return {
     setRoom,
+    get scene() { return scene; },
+    get camera() { return camera; },
     setCast(next) { cast = next; restage(); },
     setStaging(next) { propPlan = next ?? null; refreshProps(); },
     setHeadAt(next = HEAD_AT) { headAt = next; frame(); },
