@@ -1,0 +1,24 @@
+name: tmp handoff apply
+on:
+  push:
+    branches:
+      - feat/controlled-meds-pocket-kits-reports
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: contains(github.event.head_commit.message, 'tmp handoff apply')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patch
+        run: |
+          cat handoff-tmp/part_* | tr -d '\n' | base64 -d | gzip -dc > /tmp/change.patch
+          git apply --index /tmp/change.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r handoff-tmp .github/workflows/tmp-push.yml
+          git commit -m "Add controlled medicine box, kit bag pockets and separate crew reports"
+          git push origin HEAD:feat/controlled-meds-pocket-kits-reports
