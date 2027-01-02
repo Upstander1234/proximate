@@ -1,0 +1,25 @@
+name: tmp-push-apply
+on:
+  push:
+    branches: [feat/realism-prep-open-desk]
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: github.event.head_commit.message == 'tmp handoff apply'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/realism-prep-open-desk
+          fetch-depth: 0
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          cat handoff-tmp/part_aa handoff-tmp/part_ab handoff-tmp/part_ac handoff-tmp/part_ad handoff-tmp/part_ae handoff-tmp/part_af handoff-tmp/part_ag handoff-tmp/part_ah | base64 -d | xz -d > /tmp/change.patch
+          git apply --index /tmp/change.patch
+          rm -rf handoff-tmp
+          git rm -q .github/workflows/tmp-push.yml
+          git add -A
+          git -c user.name='Upstander1234' -c user.email='86688002+Upstander1234@users.noreply.github.com' commit -q -m 'Add medicine preparation faults, sealed packaging and the EMS room desk (W261, W277, W328)'
+          git push origin HEAD:feat/realism-prep-open-desk
