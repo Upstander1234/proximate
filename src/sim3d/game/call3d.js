@@ -339,6 +339,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const PATROL = qs.get("unit") === "patrol" || BYSTANDER;
   // Probation view handed in by StoryMode3d for a paged life call, or null on other calls.
   const probation = (() => { try { return JSON.parse(qs.get("probation") || "null"); } catch { return null; } })();
+  // Partner morale handed in from the life save: 0..100, moved by how this call treats the partner.
+  const partnerMoraleAsked = qs.get("partnerMorale") == null || qs.get("partnerMorale") === "" ? NaN : Number(qs.get("partnerMorale"));
+  const partnerMoraleBase = Number.isFinite(partnerMoraleAsked) ? Math.max(0, Math.min(100, partnerMoraleAsked)) : 60;
   // ?onscene: a test shortcut that starts the call already on scene (call/onScene.js).
   const ON_SCENE = qs.has("onscene") && !PATROL;
   // Dev only: ?timescale=N runs the whole sim N times faster (for automated checks).
@@ -564,6 +567,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const repStart = reputationEffects(runMemory.state);
   // The partner's habits, pet peeves and mood, carried with the run beside the relation memory.
   let partnerMood = createPartnerMood({ seed: SEED + 101, saved: savedCall?.patient?.partnerMood ?? null });
+  const partnerMoodStart = partnerMood.score ?? 0;
+  const moraleNow = () => Math.max(0, Math.min(100, Math.round(partnerMoraleBase + ((partnerMood.score ?? 0) - partnerMoodStart) * 8)));
+  const moraleBadge = document.createElement("div");
+  moraleBadge.dataset.partnerMorale = "1";
+  moraleBadge.style.cssText = "position:fixed;right:12px;top:78px;z-index:30;padding:5px 9px;border-radius:6px;background:#0f1c24d9;border:1px solid #3b5562;color:#dfe9ec;font:12px system-ui,sans-serif;pointer-events:none";
+  moraleBadge.textContent = `Partner morale ${moraleNow()}`;
+  document.body.append(moraleBadge);
   const partnerMistakeRng = mulberry32(SEED + 307);
   const bystanderMistakeRng = mulberry32(SEED + 311);
   const callerLabel = sc.staging?.bystander?.label ?? "caller";
@@ -4362,6 +4372,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       weather: riskPanel ? { ...senses.hazardState(), next: senses.nextWeatherKind(),
         review: weatherReviewLine(senses.hazardState(), call?.state.arrivedAt != null ? Math.max(0, clock.simTime - call.state.arrivedAt) : 0) } : null,
       probation: probation?.active ? { jobId: probation.jobId, witness: probationWitness(), done: probationDoneSkills(callEvents) } : null,
+      partnerMorale: moraleNow(),
       handoffScore: transportUi?.handoffScore ?? null,   // against what mattered (call/handoffScore.js)
       disposition: transportUi?.disposition ?? null,     // ended on scene, with nobody transported
       sceneForm: transportUi?.sceneReview ? { score: transportUi.sceneReview.score, alive: !!transportUi.sceneReview.alive } : null,
@@ -5224,6 +5235,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       hud.textContent = line;
       hud.style.display = line ? "" : "none";
     }
+    moraleBadge.textContent = `Partner morale ${moraleNow()}`;
+    moraleBadge.style.display = call?.state.phase === "available" ? "none" : "";
     callNotesPanel.update({ show: !!call && !foot.active,
       address: call?.state.phase === "available" ? "MEDIC 1" : call?.address ?? "", lines: call?.notes?.() ?? [],
       status: unitStatus?.status() ?? null, onStatus: (to) => pressUnitStatus(to) });
@@ -5274,7 +5287,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       shift.set({ vehicle: { ...prev, fuelFrac: Math.round(fuelFrac(veh.state.fuel) * 100) / 100, tires } });
     }
     try { rail?.dispose(); } catch { /* already gone */ }
-    for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
+    for (const off of [offAi, () => moraleBadge?.remove(), () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => roadBlocks?.dispose(), () => fireClosures?.dispose(),
       () => ambient?.dispose(), () => stationLifeView?.dispose?.(), () => sceneWorkView?.dispose?.(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => callNotesPanel?.dispose(), () => patientCard?.dispose(), () => playerLight?.dispose(), () => ch1Cards?.dispose(), () => tutorial?.dispose(), () => firstHints.dispose(), () => medical.dispose(), () => shelves?.dispose(), () => bagPanel?.dispose(), () => extricationPanel?.dispose(), () => fluidPanel?.dispose(), () => testimonyPanel?.dispose(), () => riskPanel?.dispose(), () => patrolActionsPanel?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),

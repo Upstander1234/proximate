@@ -118,7 +118,7 @@ ok((hub.match(/<CprMinigame\b/g) || []).length >= 2, "LifeHub renders CprMinigam
 ok(/<BpMinigame\b[^>]*onResolve=/.test(hub), "LifeHub renders BpMinigame with onResolve");
 ok(/resolveEvent\(s, ev\.id, i, result\)/.test(hub) && /choiceOutcome\(/.test(hub), "story choices resolve with the minigame result and show its reply");
 ok(/cprGrade\(/.test(hub) && /attendCourse\(s, check\.result\)/.test(hub), "First Aid passes only through cprGrade, lecture result unchanged");
-ok(/>Skip</.test(hub) && />Retry</.test(hub) && />Step out</.test(hub), "Skip, Retry and Step out exist");
+ok(!/>Skip</.test(hub) && />Retry</.test(hub) && />Step out</.test(hub), "openers have no Skip; Retry and Step out exist");
 ok(!/<CprMinigame\b[^>]*onResolve=/.test(hub), "CprMinigame is not given a prop it does not have");
 
 console.log(`${pass} passed, ${fail} failed`);

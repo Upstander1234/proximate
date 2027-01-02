@@ -14,7 +14,7 @@ const glass = {
   border: "1px solid rgba(255,255,255,0.12)", borderRadius: RADIUS.md,
 };
 const glassBtn = { ...glass, color: C.text, padding: "6px 12px", fontSize: FONT_SIZE.sm, cursor: "pointer" };
-const MODE_NAME = { walk: "Walk", bus: "Bus", bike: "Bike", car: "Car" };
+const MODE_NAME = { walk: "Walk", bus: "Bus", metro: "Metro", train: "Train", bike: "Bike", car: "Car" };
 
 export default function TownMap3d({ g, onPick, mode, setMode, risky, setRisky, skipFare, setSkipFare }) {
   const canvasRef = useRef(null);
@@ -125,7 +125,7 @@ export default function TownMap3d({ g, onPick, mode, setMode, risky, setRisky, s
                   background: pin.here ? "rgba(255,180,0,0.15)" : glass.background, borderColor: pin.here ? C.amber : "rgba(255,255,255,0.12)" }}>
                 <span style={{ fontWeight: pin.here ? 600 : 400 }}>{pin.name}{pin.here ? " (you are here)" : ""}</span>
                 <span style={{ fontFamily: MONO, fontSize: 10, color: pin.disabled ? C.dim : pin.open ? C.hr : C.amber, textAlign: "right" }}>
-                  {pin.why || `${pin.open ? "Open" : "Closed"} · ${pin.hours ? `${pin.hours}h` : "now"}${pin.cost ? ` · $${pin.cost}` : ""}`}
+                  {pin.why || `${pin.open ? "Open" : "Closed"} · ${pin.hours ? `${pin.hours}h` : "now"}${pin.cost ? ` · $${pin.cost.toFixed(2)}` : ""}${pin.option?.stops != null ? ` · ${pin.option.stops} stop${pin.option.stops === 1 ? "" : "s"}` : ""}`}
                 </span>
               </button>
             ))}

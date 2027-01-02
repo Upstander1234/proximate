@@ -47,6 +47,9 @@ import { iconFor } from "./activityIcon.js";
 import MetroMap from "./MetroMap.jsx";
 import OffshoreMap from "./OffshoreMap.jsx";
 import { publicUrl } from "../publicUrl.js";
+import PeoplePanel from "./PeoplePanel.jsx";
+import { isLongActivity, startActivitySession, tickActivitySession, cancelActivitySession, sessionProgress } from "./activitySession.js";
+import { dueShiftMoment, resolveShiftMoment, partnerMoraleOf, partnerMoraleLabel, meetShiftRelationships } from "./relationships3d.js";
 
 // Painted scene per place (public/assets/backgrounds/life/). Places without one yet get a tinted backdrop.
 const IMG = publicUrl("/assets/backgrounds/life/");
@@ -98,12 +101,16 @@ const MG_BTN = { background: "rgba(11,15,18,0.9)", color: "#fff", border: "1px s
 // A story event playing: its lines one at a time, then its choices, then the chosen reply. A plain choice is applied
 // to the game the moment it is picked (resolveEvent). A hands-on choice (ch.minigame) first plays its bridge lines,
 // then the minigame; the choice is resolved with the minigame's result and the reply shown is the one that result
-// produced (choiceOutcome). Skip resolves it exactly as before; cancelling Beatrice's cuff returns to the choices.
+// produced (choiceOutcome). The opening arrest and Beatrice's pressure go straight to their hands-on step instead
+// of offering a multiple-choice menu; aborting the minigame holds the player there until it is done.
 function StoryScene({ g, scene, setScene, set, bar }) {
   const ev = eventById(scene.id);
   const cprViews = useContext(CprViewContext);
   // The lines now on screen: the bridge to a minigame, the event's own lines, or the reply to a choice.
   const mgChoice = scene.mg != null ? ev?.choices?.[scene.mg] : null;
+  // The openers do not offer a menu that can bypass the hands-on step: they go to their one hands-on choice.
+  const forcedChoice = ev && (ev.id === "diner_collapse" || ev.id === "home_bea_bp")
+    ? (ev.choices || []).findIndex((c) => c.minigame) : -1;
   const needs911 = !!(mgChoice?.call911 && !scene.called911);
   const playing = (mgChoice ? (needs911 ? [] : (mgChoice.bridge || mgChoice.reply))
     : scene.choice == null ? ev?.lines : (scene.reply || ev?.choices?.[scene.choice]?.reply)) || [];
@@ -127,6 +134,10 @@ function StoryScene({ g, scene, setScene, set, bar }) {
     const id = setInterval(() => set((s) => storyClockAdvance(s, 1)), 1000);
     return () => clearInterval(id);
   }, [ev?.id, scene.choice, set]);
+  useEffect(() => {
+    if (!ev || forcedChoice < 0 || scene.choice != null || scene.mg != null) return;
+    if (scene.step >= (ev.lines?.length ?? 1) - 1) setScene({ ...scene, mg: forcedChoice, step: 0, playing: false });
+  });
   if (!ev) return null;
   const lines = playing;
   const atEnd = scene.step >= lines.length - 1;
@@ -143,13 +154,12 @@ function StoryScene({ g, scene, setScene, set, bar }) {
     if (ev.choices[i].minigame) { setScene({ ...scene, mg: i, step: 0, playing: false }); return; }
     set((s) => resolveEvent(s, ev.id, i)); if (ev.choices[i].reply?.length) setScene({ ...scene, choice: i, step: 0 }); else close();
   };
-  const backToChoices = () => setScene({ id: scene.id, choice: null, step: Math.max(0, ev.lines.length - 1) });
   const onBp = (outcome, detail) => {
     if (outcome === PROCEDURE_OUTCOME.SUCCESS) finish(scene.mg, { sbp: detail?.sbp, dbp: detail?.dbp });
     else if (outcome === PROCEDURE_OUTCOME.FAILED) finish(scene.mg, { failed: true });
-    else backToChoices();   // cancelled or aborted: nothing is resolved
+    else setScene({ ...scene, playing: false });   // cancelled or aborted: the player stays on the pressure step
   };
-  const showChoices = scene.choice == null && !mgChoice && atEnd;
+  const showChoices = scene.choice == null && !mgChoice && forcedChoice < 0 && atEnd;
   const btn = { ...glass, color: "#fff", padding: "10px 16px", cursor: "pointer", textAlign: "left", fontSize: 14 };
   // whoever speaks in this scene stands on the right while it plays
   const cast = [...ev.lines, ...(ev.choices || []).flatMap((c) => c.reply || [])].map((l) => l.who).find((w) => portraitOf(w));
@@ -168,7 +178,6 @@ function StoryScene({ g, scene, setScene, set, bar }) {
               return <button key={i} disabled={!!why} onClick={() => pick(i)} style={{ ...btn, opacity: why ? 0.5 : 1, cursor: why ? "default" : "pointer" }}>{c.text}{why ? ` (${why})` : ""}</button>; })
           : <button onClick={() => { set((s) => resolveEvent(s, ev.id, null)); close(); }} style={{ ...btn, alignSelf: "flex-end" }}>Continue ▸</button>)}
         {mgChoice && atEnd && !scene.playing && !needs911 && <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-          <button onClick={() => finish(scene.mg, null)} style={btn}>Skip</button>
           <button onClick={() => setScene({ ...scene, playing: true })} style={btn}>{mgChoice.minigame === "cpr" ? "Take over ▸" : "Take her pressure ▸"}</button>
         </div>}
         {scene.choice != null && atEnd && <button onClick={close} style={{ ...btn, alignSelf: "flex-end" }}>Continue ▸</button>}
@@ -178,12 +187,11 @@ function StoryScene({ g, scene, setScene, set, bar }) {
   const extras = (
     <>
       {needs911 && <Call911Step onDone={() => setScene({ ...scene, called911: true, step: 0, playing: false })} />}
-      {mgChoice && scene.playing && <>
+    {mgChoice && scene.playing && <>
         {mgChoice.minigame === "cpr" && <CprMinigame View={scene.id === "diner_collapse" ? cprViews?.diner : null} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
-          onProgress={NOOP} onFinish={(sum) => finish(scene.mg, sum)} onAbort={() => finish(scene.mg, null)} onHandoff={NOOP} />}
+          onProgress={NOOP} onFinish={(sum) => finish(scene.mg, sum)} onAbort={() => setScene({ ...scene, playing: false })} onHandoff={NOOP} />}
         {mgChoice.minigame === "bp" && (vn ? <BpStory3d open onResolve={onBp} />
           : <BpMinigame open kind="bp" pat={BEA_PAT} interrupted={false} onResolve={onBp} />)}
-        <div style={MG_CORNER}><button onClick={() => finish(scene.mg, null)} style={MG_BTN}>Skip</button></div>
       </>}
     </>
   );
@@ -292,7 +300,7 @@ function CourseBoard({ g, set, onClose }) {
                 <div style={{ fontSize: 12, color: HUB_DIM }}>{c.desc}</div>
                 <div style={{ fontFamily: MONO, fontSize: 10, color: HUB_FAINT, marginTop: 4 }}>{sched(c)} · {LOCATIONS[c.location].name}</div>
               </div>
-              <button disabled={!!why} onClick={() => set((s) => enrollCourse(s, id))} title={why || ""}
+              <button disabled={!!why} onClick={() => set((s) => enrollCourse(meetShiftRelationships(s, { courseId: id }), id))} title={why || ""}
                 style={{ ...btn, opacity: why ? 0.5 : 1, cursor: why ? "not-allowed" : "pointer", background: why ? glass.background : C.blue, color: "#fff", maxWidth: 260 }}>
                 {why || "Sign up"}
               </button>
@@ -540,7 +548,23 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
   }, [g.life, setG]);
   const [scene, setScene] = useState(null);  // { id, step, choice } while a story event plays
   const [faCheck, setFaCheck] = useState(null);  // { result, key, failed } during First Aid's hands-on check
+  const [working, setWorking] = useState(false);
+  const workingRef = useRef(false);
+  useEffect(() => { workingRef.current = working; }, [working]);
   const life = g.life;
+  useEffect(() => {
+    if (!life.activitySession) return undefined;
+    const id = setInterval(() => setG((s) => tickActivitySession(s, 0.1, workingRef.current)), 100);
+    return () => clearInterval(id);
+  }, [life.activitySession?.id, setG]);
+  useEffect(() => {
+    if (!life.activitySession) return undefined;
+    const down = (e) => { if (e.code === "Space" && !e.repeat) { e.preventDefault(); setWorking(true); } };
+    const up = (e) => { if (e.code === "Space") setWorking(false); };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+  }, [life.activitySession?.id]);
   const here = LOCATIONS[life.location];
   // Many content packs add buttons to the same place: show one category at a time (base activities first).
   const placeActs = ACTIVITIES.filter((a) => a.at.includes(life.location) && activityShown(a, g));
@@ -623,6 +647,11 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
     if (a.dress) setPanel("dress");
     if (a.shop) setPanel(`shop:${a.shop}`);
     if (a.panel) setPanel(a.panel);
+    if (isLongActivity(a) && !a.board && !a.course && !a.dress && !a.shop && !a.panel) {
+      setWorking(false);
+      set((s) => startActivitySession(s, a));
+      return;
+    }
     set((s) => doActivity(s, a.id));
   };
   const big = { ...glass, color: "#fff", padding: "12px 18px", cursor: "pointer", textAlign: "left", minWidth: 280 };
@@ -655,6 +684,8 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
         <span title="Burnout builds from shifts and no days off; days off, friends and rest bring it down"
           style={{ fontFamily: MONO, fontSize: 11, color: (life.burnout || 0) >= 60 ? C.red : (life.burnout || 0) >= 30 ? C.amber : HUB_DIM }}>
           BURNOUT {Math.round(life.burnout || 0)} ({burnoutLabel(life.burnout || 0)})</span>
+        <span title="Partner morale moves with how you treat your partner"
+          style={{ fontFamily: MONO, fontSize: 11, color: HUB_DIM }}>PARTNER MORALE {partnerMoraleOf(g)} ({partnerMoraleLabel(partnerMoraleOf(g))})</span>
         <div style={{ fontFamily: MONO, fontSize: 11, color: HUB_DIM }}>
           FIT {Math.round(g.fitness ?? 10)} · KNOW {Math.round(g.knowledge ?? 10)} · CONF {Math.round(g.confidence ?? 10)} · REP {g.reputation ?? 0}
           {life.school ? ` · STANDING ${life.school.standing}` : ""}
@@ -664,6 +695,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
           <button onClick={() => setPanel(panel === "schedule" ? null : "schedule")} style={{ ...glass, color: C.text, padding: "4px 10px", cursor: "pointer" }}>📅 Week</button>
           {!isOnShift && <button onClick={() => setPanel("town")} style={{ ...glass, color: C.text, padding: "4px 10px", cursor: "pointer" }}>🗺️ Go out</button>}
           <button onClick={() => setPanel(panel === "phone" ? null : "phone")} style={{ ...glass, color: C.text, padding: "4px 10px", cursor: "pointer" }}>📱 Phone</button>
+          <button onClick={() => setPanel(panel === "people" ? null : "people")} style={{ ...glass, color: C.text, padding: "4px 10px", cursor: "pointer" }}>👥 People</button>
         </div>
       </div>
 
@@ -795,6 +827,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
 
       {panel === "town" && <Town g={g} set={set} overCity={overCity} onClose={() => setPanel(null)} />}
       {panel === "phone" && <PhoneUI g={g} set={set} onClose={() => setPanel(null)} initialScreen="home" />}
+      {panel === "people" && <PeoplePanel g={g} onClose={() => setPanel(null)} />}
       {panel === "apps" && <PhoneUI g={g} set={set} onClose={() => setPanel(null)} initialScreen="store" />}
       {panel === "jobs" && <JobBoard g={g} set={set} onClose={() => setPanel(null)} />}
       {panel === "courses" && <CourseBoard g={g} set={set} onClose={() => setPanel(null)} />}
@@ -820,6 +853,42 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
         </div>
       )}
       {faCheck && <FirstAidCheck g={g} check={faCheck} setCheck={setFaCheck} set={set} />}
+      {!shown && !life.pendingCall && !life.activitySession && dueShiftMoment(g) && (() => {
+        const m = dueShiftMoment(g);
+        return (
+          <div style={{ position: "absolute", inset: 0, zIndex: 45, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.45)", padding: 24 }}>
+            <div style={{ ...glass, background: "rgba(11,15,18,0.96)", width: "min(620px, 100%)", padding: "18px 22px" }}>
+              <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: ".16em", color: C.amber, marginBottom: 8 }}>{m.title.toUpperCase()}</div>
+              {m.lines.map((line, i) => <div key={i} style={{ fontSize: 15, lineHeight: 1.6, color: HUB_DIM, marginBottom: 8 }}>{line.text}</div>)}
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+                {m.choices.map((c, i) => (
+                  <button key={i} onClick={() => set((s) => resolveShiftMoment(s, m.id, i))}
+                    style={{ ...glass, color: "#fff", padding: "10px 14px", cursor: "pointer", textAlign: "left", fontSize: 14 }}>{c.text}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+      {life.activitySession && (
+        <div style={{ position: "absolute", inset: 0, zIndex: 46, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.55)", padding: 24 }}>
+          <div style={{ ...glass, background: "rgba(11,15,18,0.97)", width: "min(560px, 100%)", padding: "18px 22px" }}>
+            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: ".16em", color: C.amber, marginBottom: 8 }}>WORK IN PROGRESS</div>
+            <div style={{ fontSize: 18, fontWeight: 600, color: "#fff", marginBottom: 4 }}>{life.activitySession.name}</div>
+            <div style={{ fontSize: 13, color: HUB_DIM, marginBottom: 12 }}>{life.activitySession.hours < 2 ? `${Math.round(life.activitySession.hours * 60)} minutes` : `${life.activitySession.hours} hours`} of work. Stay with it to finish.</div>
+            <div style={{ height: 10, borderRadius: 5, background: "rgba(255,255,255,0.12)", overflow: "hidden", marginBottom: 14 }}>
+              <div style={{ width: `${Math.round(sessionProgress(g) * 100)}%`, height: "100%", background: working ? C.hr : C.amber, transition: "width .1s linear" }} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <button onPointerDown={() => setWorking(true)} onPointerUp={() => setWorking(false)} onPointerLeave={() => setWorking(false)} onPointerCancel={() => setWorking(false)}
+                style={{ ...glass, color: "#fff", padding: "10px 16px", cursor: "pointer", fontWeight: 600, border: `1px solid ${working ? C.hr : C.amber}` }}>
+                {working ? "Working..." : "Hold to work (or hold Space)"}
+              </button>
+              <button onClick={() => { setWorking(false); set((s) => cancelActivitySession(s)); }} style={{ ...glass, color: HUB_DIM, padding: "8px 12px", cursor: "pointer" }}>Step away</button>
+            </div>
+          </div>
+        </div>
+      )}
       {shown && <StoryScene g={g} scene={shown} setScene={setScene} set={set} bar={fit.bar} />}
       {life.pendingCall && !shown && (
         <div style={{ position: "absolute", inset: 0, zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.6)" }}>

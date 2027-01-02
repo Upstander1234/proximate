@@ -33,6 +33,8 @@ import { uniqueShiftSeeds } from "../call/callVariety.js";
 import { encodeCase } from "../../scenarios/variation.js";
 import { qaReview } from "../shift/shiftScore.js";
 import { probationState, probationSummaryLines, signOffProbation } from "../../campaign/probation.js";
+import { isLongActivity, startActivitySession } from "../../campaign/activitySession.js";
+import { meetShiftRelationships, setJobHoursLookup } from "../../campaign/relationships3d.js";
 
 // The clock is handed to advance() in steps this long. advance() copies the life
 // state every call, so once a frame is wasteful; three game minutes keeps the
@@ -121,7 +123,8 @@ export function placeEntries(g, placeId, { screens = false } = {}) {
     if (!a.at.includes(placeId) || !activityShown(a, here) || a.board || a.course || (a.dress && !screens)) continue;
     const screen = a.shop ? `shop:${a.shop}` : a.panel ? a.panel : a.dress ? "dress" : null;
     const why = screen && !screens ? `Opens ${a.shop ? SCREEN.shop : SCREEN.panel}, which is not in 3D yet` : blockedReason(a, here);
-    out.push({ id: `act_${a.id}`, group: PACK_LABEL(a.pack), label: a.name, desc: a.desc, reason: why, act: (s) => doActivity(s, a.id),
+    out.push({ id: `act_${a.id}`, group: PACK_LABEL(a.pack), label: a.name, desc: a.desc, reason: why,
+      act: (s) => (isLongActivity(a) && !s.life.activitySession ? startActivitySession(s, a) : doActivity(s, a.id)),
       ...(screen && screens ? { screen } : {}) });
   }
   // Work: the jobs based here. Asking at the door replaces the 2D job board.
@@ -135,7 +138,8 @@ export function placeEntries(g, placeId, { screens = false } = {}) {
   // Courses taught here (the 2D course board).
   for (const [id, c] of Object.entries(COURSES)) {
     if (c.location !== placeId) continue;
-    out.push({ id: `enroll_${id}`, group: "Courses", label: `Sign up: ${c.name} ($${c.cost})`, desc: c.desc, reason: courseBlock(here, id), act: (s) => enrollCourse(s, id) });
+    out.push({ id: `enroll_${id}`, group: "Courses", label: `Sign up: ${c.name} ($${c.cost})`, desc: c.desc, reason: courseBlock(here, id),
+      act: (s) => enrollCourse(meetShiftRelationships(s, { courseId: id }), id) });
   }
   return out;
 }
@@ -176,8 +180,9 @@ function shiftEntry(g, jobId) {
  * the 3D game has it. Page times and count are the campaign's.
  */
 export function startShift3d(g, jobId, rng = Math.random) {
-  const n = patrolJob(jobId) ? startPatrolShift(g, jobId, rng) : startPagedShift(g, jobId, rng);
+  let n = patrolJob(jobId) ? startPatrolShift(g, jobId, rng) : startPagedShift(g, jobId, rng);
   if (!n.life.onShift) return n;
+  n = meetShiftRelationships(n, { jobId });
   const pool = playableCalls(jobId);
   const drawn = n.life.onShift.pages.map((p) => (PLAYABLE.includes(p.scen) ? p : { ...p, scen: pool[Math.floor(rng() * pool.length)] }));
   // One seeded recipe per page, chosen so no two calls on this shift repeat the same parts.
@@ -233,8 +238,11 @@ export function closeCall(g, { callHours, correct = null, died = false, result =
   }
   // A shift's call result is kept until the shift ends, for its QA review (shift/shiftScore.js qaReview).
   if (result && pending?.source === "shift") {
-    const log = g.life.shiftLog3d?.jobId === pending.jobId ? g.life.shiftLog3d : { jobId: pending.jobId, day: g.life.day, calls: [] };
-    n = { ...g, life: { ...g.life, shiftLog3d: { ...log, calls: [...log.calls, keepOf(result)] } } };
+    const log = n.life.shiftLog3d?.jobId === pending.jobId ? n.life.shiftLog3d : { jobId: pending.jobId, day: n.life.day, calls: [] };
+    n = { ...n, life: { ...n.life, shiftLog3d: { ...log, calls: [...log.calls, keepOf(result)] } } };
+  }
+  if (result && Number.isFinite(result.partnerMorale)) {
+    n = { ...n, life: { ...n.life, partnerMorale: Math.max(0, Math.min(100, Math.round(result.partnerMorale))) } };
   }
   n = finishLifeCall(n, { callHours, correct: result ? result.correct : correct, died: result ? result.died : died });
   return reviewIfShiftOver(n);
@@ -328,5 +336,7 @@ export const isLifeSave = (g) => !!g?.life?.location && LOCATIONS[g.life.locatio
 // Story-event ids the 3D game cannot play yet (they need a minigame the scene does
 // not have); their choices still resolve, with no hands-on result, as Skip does in 2D.
 export const handsOnChoice = (ev, i) => !!ev?.choices?.[i]?.minigame;
+
+setJobHoursLookup((jobId) => JOBS[jobId]?.hours);
 
 export { ACTIVITIES, LOCATIONS, JOBS };

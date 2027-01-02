@@ -7,8 +7,9 @@
 // Story scene: an event's lines one at a time, then its choices, then the reply,
 // the same steps as the 2D hub's StoryScene (LifeHub.jsx), over the live world.
 import { clock, dateText, timeOfDay, energyOf, LOCATIONS, burnoutLabel, usd } from "../../campaign/life.js";
-import { speaker, choiceBlock, choiceOutcome } from "../../campaign/storyEvents.js";
+import { speaker, choiceBlock } from "../../campaign/storyEvents.js";
 import { statusChips, nextUp } from "./lifeWorld.js";
+import { partnerMoraleOf, partnerMoraleLabel } from "../../campaign/relationships3d.js";
 
 const Z = 15;
 // The bar starts right of the 180 px minimap (ui/minimap.js), which sits at the top left.
@@ -45,12 +46,14 @@ export function createLifeHud({ host = document.body } = {}) {
     const l = g.life;
     const chips = statusChips(g);
     const next = nextUp(g);
-    const sig = [Math.floor(l.hour * 60), l.day, g.fatigue, l.satiety, l.mood, g.money, where, next, chips.map((c) => c.label).join()].join("|");
+    const morale = partnerMoraleOf(g);
+    const sig = [Math.floor(l.hour * 60), l.day, g.fatigue, l.satiety, l.mood, g.money, where, next, morale, chips.map((c) => c.label).join()].join("|");
     if (sig !== lastSig) {
       lastSig = sig;
       bar.innerHTML = `<span style="font:20px ${MONO};color:#fff">${clock(l.hour)}</span>`
         + `<span style="color:#a9c3cf">${esc(dateText(l.day))} · ${timeOfDay(l.hour)}</span>`
         + meter("Energy", energyOf(g), 35) + meter("Satiety", l.satiety, 30) + meter("Mood", l.mood, 35)
+        + `<span title="Partner morale: moves with how you treat your partner" style="display:inline-flex;align-items:center;gap:5px">${meter("Partner", morale, 35)}<span style="color:#a9c3cf">Partner morale ${morale} (${partnerMoraleLabel(morale)})</span></span>`
         + `<span style="font:13px ${MONO};color:#a9c3cf">BURNOUT ${Math.round(l.burnout || 0)} (${burnoutLabel(l.burnout || 0)})</span>`
         + `<span style="margin-left:auto;font:14px ${MONO};color:#7fd7a8">${usd(g.money)}</span>`
         + `<span style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 14px;color:#cfe">`
@@ -134,8 +137,10 @@ export function createStoryPanel({ host = document.body, onOpen = () => {}, onCl
     if (!atEnd) button("Next", () => { current.step++; draw(); });
     else if (after === "choices") {
       if (ev.choices?.length) {
-        ev.choices.forEach((c, i) => button(c.minigame ? `${c.text} (hands-on, not in 3D yet: resolves as Skip)` : c.text,
-          () => pick(i), choiceBlock(getG(), ev.id, i)));
+        ev.choices.forEach((c, i) => {
+          if (c.minigame) return button(c.text, () => {}, "hands-on step, opens on the story screen");
+          return button(c.text, () => pick(i), choiceBlock(getG(), ev.id, i));
+        });
       } else button("Continue", () => { current.resolve(null); close(); });
     } else button("Continue", close);
     box.append(row);
@@ -144,7 +149,7 @@ export function createStoryPanel({ host = document.body, onOpen = () => {}, onCl
   function pick(i) {
     const { ev, resolve } = current;
     resolve(i);
-    const reply = ev.choices[i].minigame ? choiceOutcome(ev.id, i, null).reply : ev.choices[i].reply || [];
+    const reply = ev.choices[i].reply || [];
     if (reply.length) { current = { ...current, lines: reply, step: 0, after: "close" }; draw(); } else close();
   }
 
@@ -164,6 +169,68 @@ export function createStoryPanel({ host = document.body, onOpen = () => {}, onCl
       draw();
     },
     dispose: () => el.remove(),
+  };
+}
+
+/**
+ * The long-activity panel: the player holds the work button, or Space, while the
+ * session runs in real time. Releasing pauses progress; stepping away cancels.
+ */
+export function createActivityPanel({ host = document.body, onCancel = () => {} } = {}) {
+  const el = document.createElement("div");
+  el.style.cssText = "position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:24px;background:#0008;font:15px system-ui,sans-serif;color:#dfe9ec";
+  el.dataset.activityPanel = "1";
+  const box = document.createElement("div");
+  box.style.cssText = "width:min(560px,100%);padding:18px 22px;border-radius:8px;background:#0f1c24f7;border:1px solid #3b5562";
+  box.innerHTML = `<div style="font:10px ui-monospace,monospace;letter-spacing:.16em;color:#e0a23c;margin-bottom:8px">WORK IN PROGRESS</div>
+    <div data-title style="font-size:18px;font-weight:600;color:#fff;margin-bottom:4px"></div>
+    <div data-sub style="font-size:13px;color:#a9c3cf;margin-bottom:12px"></div>
+    <div style="height:10px;border-radius:5px;background:#24343e;overflow:hidden;margin-bottom:14px"><div data-bar style="height:100%;width:0;background:#7fd7a8;transition:width .1s linear"></div></div>`;
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px";
+  const hold = document.createElement("button");
+  hold.type = "button";
+  hold.style.cssText = BTN + ";font-weight:600;border-color:#e0a23c";
+  const away = document.createElement("button");
+  away.type = "button";
+  away.textContent = "Step away";
+  away.style.cssText = BTN + ";color:#a9c3cf";
+  row.append(hold, away);
+  box.append(row);
+  el.append(box);
+  host.append(el);
+  const title = box.querySelector("[data-title]");
+  const sub = box.querySelector("[data-sub]");
+  const bar = box.querySelector("[data-bar]");
+  let held = false;
+  const release = () => { held = false; hold.textContent = "Hold to work (or hold Space)"; };
+  hold.addEventListener("pointerdown", (e) => { e.preventDefault(); held = true; hold.textContent = "Working..."; });
+  hold.addEventListener("pointerup", release);
+  hold.addEventListener("pointerleave", release);
+  hold.addEventListener("pointercancel", release);
+  const onKeyDown = (e) => { if (e.code === "Space" && !e.repeat) { e.preventDefault(); held = true; hold.textContent = "Working..."; } };
+  const onKeyUp = (e) => { if (e.code === "Space") release(); };
+  addEventListener("keydown", onKeyDown);
+  addEventListener("keyup", onKeyUp);
+  away.onclick = () => { release(); onCancel(); };
+  let shownFor = null;
+  return {
+    held: () => held,
+    show(session) {
+      const sig = `${session.id}|${session.hours}`;
+      if (shownFor === sig && el.style.display === "flex") return;
+      shownFor = sig;
+      title.textContent = session.name;
+      sub.textContent = `${session.hours < 2 ? `${Math.round(session.hours * 60)} minutes` : `${session.hours} hours`} of work. Hold to finish the task.`;
+      release();
+      el.style.display = "flex";
+      document.exitPointerLock?.();
+    },
+    update(progress) {
+      bar.style.width = `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%`;
+    },
+    hide() { if (el.style.display !== "none") { release(); el.style.display = "none"; shownFor = null; } },
+    dispose: () => { removeEventListener("keydown", onKeyDown); removeEventListener("keyup", onKeyUp); el.remove(); },
   };
 }
 
