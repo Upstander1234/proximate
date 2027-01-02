@@ -67,6 +67,16 @@ const ROAD_SAFETY_GAP = {
   vest: "no hi-vis vest on at the road scene",
 };
 
+/**
+ * [G] What each radio habit fault costs the care axis (call/radioHabits.js): a long or unclear
+ * transmission, talking over dispatch, and missing arrival, report or sign-off on the radio.
+ */
+export const RADIO_HABIT_COST = 3;
+/**
+ * [G] What starting a call with used linen or a low truck stock costs the care axis
+ * (shift/rigSupply.js). Each fault is named in the gaps.
+ */
+export const RIG_SUPPLY_COST = 3;
 /** [G] Pronouncing somebody who still has a pulse is the worst thing a crew can write down. */
 export const ALIVE_COST = 40;
 /** [G] What each physical action by the patient that was not answered costs the care axis. */
@@ -138,6 +148,12 @@ export function rateCall(r) {
   const roadSafety = r.sceneSafety?.applies ? r.sceneSafety : null;
   const roadMissed = roadSafety ? (roadSafety.missing ?? []).map((m) => (typeof m === "string" ? m : m.id)) : [];
   practice -= roadMissed.length * ROAD_SAFETY_COST;
+  // W313: radio habits, scored on the same care axis. Each fault is one gap line.
+  const habitFaults = (r.radioHabits?.faults ?? []).map((f) => (typeof f === "string" ? f : f.gap ?? f.id)).filter(Boolean);
+  practice -= habitFaults.length * RADIO_HABIT_COST;
+  // W327: used linen or a low stock at the start of the call.
+  const supplyGaps = (r.rigSupply?.gaps ?? r.rigSupplyFaults?.gaps ?? []).filter(Boolean);
+  practice -= supplyGaps.length * RIG_SUPPLY_COST;
   // Medicine preparation faults: a regular needle from an ampule, or an unlabelled syringe given.
   const medFaults = r.medFaults ?? [];
   practice -= medFaults.length * MED_PREP_COST;
@@ -186,6 +202,8 @@ export function rateCall(r) {
   if (unwashed) gaps.push("an exposure or injury was not washed");
   if (unreported) gaps.push("an exposure or injury was not reported");
   for (const id of roadMissed) gaps.push(ROAD_SAFETY_GAP[id] ?? "the road scene was not made safe");
+  for (const gp of habitFaults) gaps.push(gp);
+  for (const gp of supplyGaps) gaps.push(gp);
   if (closed || abandoned) { /* no patient on the way in */ }
   else if (radioGrade == null) gaps.push("no radio report to the hospital");
   else if (radioGrade < 60) gaps.push("the radio report left the hospital short");
@@ -196,7 +214,7 @@ export function rateCall(r) {
       : overall >= 70 ? "Solid, with room to tighten up."
         : overall >= 55 ? "Shaky. Go back through what was left undone."
           : "Rough call. Work the fundamentals.";
-  return { stab, practice, overall, grade, line, gaps, radio: radioGrade, chart: chartGrade,
+  return { stab, practice, overall, grade, line, gaps, radio: radioGrade, radioHabits: r.radioHabits?.score ?? null, chart: chartGrade,
     unstable: inBand < bands.length,
     // What the player is told. The saturation band reads the true value, so it is named only if the
     // oximeter gave a reading, as in the 2D debrief. stab and unstable still count it.

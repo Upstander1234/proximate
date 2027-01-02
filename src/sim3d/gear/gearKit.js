@@ -26,15 +26,18 @@ export const GEAR_CAMERAS = Object.freeze(["bodyCam", "dashCam"]);
 
 /** Short canned status and report choices for the handheld radio. No model, no free text. */
 export const RADIO_STATUSES = Object.freeze({
-  onScene: { label: "On scene", sent: "{unit} is on scene.", outcome: 'Dispatch: "Copy, {unit} on scene."' },
+  onScene: { label: "On scene", sent: "{unit} is on scene.", outcome: 'Dispatch: "Copy, {unit} on scene."', partner: "They know we're here." },
   transporting: { label: "Transporting", sent: "{unit} is transporting one patient.", outcome: 'Dispatch: "Copy, {unit} transporting."' },
   available: { label: "Available", sent: "{unit} is clear and available.", outcome: 'Dispatch: "Copy, {unit} available."' },
+  signOff: { label: "Sign off from scene", sent: "{unit} is clear of the scene, returning to service.", outcome: 'Dispatch: "Copy, {unit} clear of the scene."', partner: "Clear." },
 });
 
 export const RADIO_REPORTS = Object.freeze({
   patientFound: { label: "Patient found", sent: "{unit} has one patient, conscious and breathing.", outcome: 'Dispatch: "Copy, one patient."' },
+  patientReport: { label: "Clear patient report", sent: "{unit} patient report: one patient, conscious and breathing, stable.", outcome: 'Dispatch: "Copy your report."', partner: "That is what they need to hear." },
   stable: { label: "Stable", sent: "{unit} reports the patient is stable.", outcome: 'Dispatch: "Copy, patient stable."' },
   requestTransport: { label: "Request transport", sent: "{unit} requests a transport unit.", outcome: 'Dispatch: "Copy, transport unit is on the way."' },
+  resourceRequest: { label: "Request a resource with reason", sent: "{unit} requests an additional unit for a lift assist.", outcome: 'Dispatch: "Copy, additional unit for lift assist."', partner: "Good, ask early." },
 });
 
 const fill = (text, unit) => String(text).replace(/\{unit\}/g, unit || "MEDIC 1");
@@ -142,9 +145,11 @@ export function createGearKit({ unit = "MEDIC 1", now = () => 0 } = {}) {
     const entry = table[choice];
     if (!entry) return { ok: false, id: "radio", reason: "That is not a radio choice." };
     const sent = fill(entry.sent, unit), outcome = fill(entry.outcome, unit);
-    const rec = log({ kind, choice, sent, outcome });
+    const partner = entry.partner ? ` Partner: "${entry.partner}"` : "";
+    const rec = log({ kind, choice, sent, outcome, ...(entry.partner ? { partner: entry.partner } : {}) });
     st.radio.push(rec);
-    return { ok: true, id: "radio", action: "radio", kind, choice, sent, outcome, text: `You key the radio. "${sent}" ${outcome}`, record: rec };
+    return { ok: true, id: "radio", action: "radio", kind, choice, sent, outcome, partner: entry.partner ?? null,
+      text: `You key the radio. "${sent}" ${outcome}${partner}`, record: rec };
   }
 
   function markerUse(id, mode) {

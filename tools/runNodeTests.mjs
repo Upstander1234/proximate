@@ -332,6 +332,10 @@ export const ALLOW_LIST = [
   "verifyShorePower",                // station shore power cord, unplug before pulling out, pull-away mark
   "verifyLastLook",                  // last look for loose gear, sharps and the patient's belongings
   "verifyGatherLines",               // gathering wires, oxygen tubing and lines before a patient move
+  // Scene realism: pets underfoot, radio habits and fresh linen with restock.
+  "verifyPetScene",                  // pet derived from scene data, pathing, reactions, family put-away
+  "verifyRadioHabits",               // radio habits scored: arrival, report, resource reason, sign-off and faults
+  "verifyRigSupply",                 // stretcher linen, truck stock, restock, faults and persistence
   // Body findings, smells and negative findings (W225, W226, W331):
   "verifyBodyFindings",              // body marks from existing case data, covered until opened
   "verifySmells",                    // smell captions from existing scenario or patient data, close range only

@@ -7,7 +7,7 @@
 // the height, CotLegs scales in y from the ground for the same height, CotRailL /
 // CotRailR fold down about their own hinge, CotStraps is shown while strapped.
 import "@babylonjs/loaders/glTF";
-import { ImportMeshAsync, TransformNode } from "@babylonjs/core";
+import { ImportMeshAsync, TransformNode, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
 import { HEIGHTS, TRAVEL_S } from "./stretcher.js";
 import { publicUrl } from "../../publicUrl.js";
@@ -34,6 +34,18 @@ export async function createStretcherView(scene, { url = publicUrl("/models/stre
   const deck = find("CotDeck"), legs = find("CotLegs");
   const railL = find("CotRailL"), railR = find("CotRailR"), straps = find("CotStraps");
   for (const n of [deck, legs, railL, railR, straps]) if (n) n.rotationQuaternion = null;
+  // W327: the linen on the deck. Clean is a white sheet, used is a soiled pad, stripped is none.
+  const linenMat = new StandardMaterial("cot_linen_mat", scene);
+  linenMat.diffuseColor = Color3.FromHexString("#E8EAE6");
+  const linen = MeshBuilder.CreateBox("cot_linen", { width: 0.46, height: 0.035, depth: 1.6 }, scene);
+  linen.material = linenMat; linen.parent = host; linen.isPickable = false;
+  let linenState = "clean";
+  function setLinen(state) {
+    const s = ["clean", "used", "stripped"].includes(state) ? state : "clean";
+    if (s === linenState) return;
+    linenState = s;
+    linenMat.diffuseColor = Color3.FromHexString(s === "clean" ? "#E8EAE6" : "#C7BBA4");
+  }
 
   /** Put the cot on the ground somewhere in the world, facing a heading in radians. */
   function place(x, z, yaw = 0, y = 0) { host.position.set(x, y, z); host.rotation.y = yaw; }
@@ -49,8 +61,9 @@ export async function createStretcherView(scene, { url = publicUrl("/models/stre
   }
   function unstow() { host.parent = null; mount = null; }
 
-  /** Show the cot's state. Call it every frame; it reads, it never writes. */
-  function sync(state) {
+  /** Show the cot's state. Call it every frame; it reads, it never writes. `linen` is the W327 linen state. */
+  function sync(state, linenNow = null) {
+    if (linenNow != null) setLinen(linenNow);
     const from = state.moving ? HEIGHTS[state.moving.from] : HEIGHTS[state.heightIndex];
     const to = state.moving ? HEIGHTS[state.moving.to] : from;
     // Mid-travel the deck sits between the two stops, by how much of the move is done.
@@ -61,6 +74,9 @@ export async function createStretcherView(scene, { url = publicUrl("/models/stre
     if (railL) railL.rotation.z = state.railL === "up" ? 0 : -RAIL_DOWN;
     if (railR) railR.rotation.z = state.railR === "up" ? 0 : RAIL_DOWN;
     if (straps) straps.setEnabled(!!state.strapped && !!state.patient);
+    linen.setEnabled(linenState !== "stripped");
+    linen.position.set(0, h + 0.02, 0);
+    if (linenState === "used") { linen.position.x = 0.03; linen.rotation.y = 0.04; } else { linen.position.x = 0; linen.rotation.y = 0; }
     // Loading: the cot rolls head first into the mount, and its legs fold as the
     // undercarriage reaches the floor, which the model stands in for by scaling.
     // loadProgress runs 0 to 1 rolling in and 1 to 0 rolling out, so the cot is seen leaving too.
@@ -79,8 +95,10 @@ export async function createStretcherView(scene, { url = publicUrl("/models/stre
   }
 
   function dispose() {
+    try { linen.dispose(); } catch { /* already gone */ }
+    try { linenMat.dispose(); } catch { /* already gone */ }
     try { host.dispose(false, true); } catch { /* already gone */ }
   }
 
-  return { host, root, materials, place, stow, unstow, sync, dispose, nodes: { deck, legs, railL, railR, straps } };
+  return { host, root, materials, place, stow, unstow, sync, setLinen, dispose, nodes: { deck, legs, railL, railR, straps, linen } };
 }

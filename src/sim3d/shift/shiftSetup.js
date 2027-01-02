@@ -45,6 +45,7 @@ export function normalizeSetup(raw) {
     ...(raw?.loadout ? { loadout: raw.loadout } : {}), ...(raw?.stock ? { stock: raw.stock } : {}),
     ...(raw?.vehicle && typeof raw.vehicle === "object" ? { vehicle: raw.vehicle } : {}),
     ...(raw?.readiness && typeof raw.readiness === "object" ? { readiness: raw.readiness } : {}),
+    ...(raw?.rigSupply && typeof raw.rigSupply === "object" ? { rigSupply: raw.rigSupply } : {}),
     ...(raw?.controlledBox && typeof raw.controlledBox === "object" ? { controlledBox: normalizeControlledBox(raw.controlledBox) } : {}),
     ...(raw?.student ? { student: true } : {}),
     ...(Number.isFinite(Number(raw?.studentBags)) && Number(raw.studentBags) > 0 ? { studentBags: Math.floor(Number(raw.studentBags)) } : {}),
