@@ -138,7 +138,7 @@ import {
   riverBaseFor, PIN_SIZE, DISTRICT_LABELS, districtTitles, labelBox, labelCandidates,
 } from "./townPlan.js";
 
-const modeNames = { walk: "Walk", bus: "Bus", bike: "Bike", car: "Car" };
+const modeNames = { walk: "Walk", bus: "Bus", metro: "Metro", train: "Train", bike: "Bike", car: "Car" };
 
 export default function TownMap({ g, onPick, mode, setMode, risky, setRisky, skipFare, setSkipFare }) {
   const life = g.life;

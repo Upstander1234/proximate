@@ -134,6 +134,9 @@ export const ALLOW_LIST = [
   "verifyCabNotes",              // caller notes on the cab MDT and the phone-width card
   "verifyBankUnified",           // credit union checking is spending money; transfers show in both balances
   "verifyDay1Call",              // day 1 diner cardiac arrest: first evening, 911 then CPR, clock runs
+  "verifyOpenersActivities",      // W101: hands-on openers and real-time long activities
+  "verifyTransitTravel",          // W106: bus, metro and train linked to travel on real routes
+  "verifyRelationships3d",        // W110: eight relationships, on-shift moments, partner morale
   "verifyCabNeedles",             // Type III cab fuel and temperature needles with fuel and engine temperature
   "verifyFlashlight",            // player light cone, crew headlamp and key/touch wiring
   "verifyInjuryRepeat",          // awake head-injured patient repeats their own question

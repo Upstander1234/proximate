@@ -57,7 +57,9 @@ import {
   newLifeGame, createLifeClock, enterPlace, placeEntries, firePage, closeCall, tripChoices, takeTrip, dueStory, isLifeSave,
   reviewIfShiftOver, dueReview, reviewRead,
 } from "../life/lifeWorld.js";
-import { createLifeHud, createStoryPanel, createTripPanel } from "../life/lifeHud.js";
+import { createLifeHud, createStoryPanel, createTripPanel, createActivityPanel } from "../life/lifeHud.js";
+import { tickActivitySession, cancelActivitySession, sessionProgress } from "../../campaign/activitySession.js";
+import { dueShiftMoment, resolveShiftMoment } from "../../campaign/relationships3d.js";
 import { travelPlan, travelPose, travelLabel } from "../life/travel3d.js";
 import { createTravelView } from "../life/travelView.js";
 import { furnishApartment } from "../life/apartmentFitOut.js";
@@ -208,6 +210,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
 
   const hud = createLifeHud();
   const story = createStoryPanel({ onOpen: () => clock.pause(), onClose: () => clock.resume() });
+  const activity = createActivityPanel({ onCancel: () => set(cancelActivitySession(g)) });
   const touch = isTouchDevice();
   const menu = createInteraction({ signal: ac.signal, list: touch });
   const said = []; // the latest lines shown, for the bug report
@@ -341,11 +344,11 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   }
   // Keys: the ring on Q (Tab for your own), F for street doors.
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable);
-  bindRingKeys({ signal: ac.signal, menu, open: (self) => openRing(self), blocked: () => away || story.open || pause.open || trips.open || !!travel });
+  bindRingKeys({ signal: ac.signal, menu, open: (self) => openRing(self), blocked: () => away || story.open || pause.open || trips.open || !!travel || !!g.life.activitySession });
   on("keydown", (e) => {
     if (travel && !e.repeat && !pause.open && !story.open) { e.preventDefault(); e.stopImmediatePropagation(); finishTravel(); return; }
-    if (e.code === "KeyP" && !e.repeat && !story.open && !pause.open && !trips.open && !calling && !travel) openScreen("phone");
-    if (e.code === "KeyF" && !e.repeat && !away && !story.open && !pause.open && !trips.open && !travel) {
+    if (e.code === "KeyP" && !e.repeat && !story.open && !pause.open && !trips.open && !calling && !travel && !g.life.activitySession) openScreen("phone");
+    if (e.code === "KeyF" && !e.repeat && !away && !story.open && !pause.open && !trips.open && !travel && !g.life.activitySession) {
       const d = world.doors.nearest(foot.position.x, foot.position.z);
       if (d && !world.doors.set(d.name, !world.doors.isOpen(d.name), foot.position)) say("You are standing in the doorway.");
     }
@@ -381,7 +384,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const minimap = createMinimap(world.roads);
   // Phones and tablets (../ui/touchControls.js).
   const openMenu = (self) => { if (menu.isOpen) menu.close(); else if (!openRing(self, { held: false })) say("Nothing there to use."); };
-  const inputContext = () => ({ blocked: away || pause.open || story.open || trips.open || calling || !!travel, ring: menu.isOpen, onFoot: true });
+  const inputContext = () => ({ blocked: away || pause.open || story.open || trips.open || calling || !!travel || !!g.life.activitySession, ring: menu.isOpen, onFoot: true });
   const inputActions = { use: () => openMenu(false), self: () => openMenu(true) };
   // A game controller (../ui/gamepad.js).
   const padUi = createGamepadControls({ context: inputContext, actions: inputActions, ring: menu,
@@ -432,6 +435,15 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if (audio && hushed !== (pause.open || calling || away)) { hushed = pause.open || calling || away; if (hushed) audio.suspend(); else audio.resume(); }
     if (away) { bodycam.off(); return; }
     if (pause.open || story.open || trips.open || calling) { scene.render(); return; }
+    if (g.life.activitySession) {
+      const s = g.life.activitySession;
+      activity.show(s);
+      if (activity.held()) set(tickActivitySession(g, Math.min(0.1, dtReal), true));
+      activity.update(sessionProgress(g));
+      scene.render();
+      return;
+    }
+    activity.hide();
     if (travel) { updateTravel(Math.min(0.1, dtReal)); scene.render(); return; }
     const n = clock.advance(dtReal);
     if (n) foot.update(n / 60);
@@ -456,7 +468,9 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     const clothes = wearKey();
     if (clothes !== wearing) { wearing = clothes; third.dress(); }
     if (g.life.pendingCall && !calling) runCall();
-    const ev = !story.open && dueStory(g);
+    const moment = !story.open && dueShiftMoment(g);
+    if (moment) story.play(moment, () => g, (i) => set(resolveShiftMoment(g, moment.id, i)));
+    const ev = !story.open && !moment && dueStory(g);
     if (ev && onScreen && ev.choices?.some((c) => c.minigame)) openScreen();   // the minigames are on the story screen
     else if (ev) story.play(ev, () => g, (i) => set(resolveEvent(g, ev.id, i)));
     // A shift that ended (its last call, or its hours) gets its QA review, read on the story panel.
@@ -495,7 +509,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     engine.stopRenderLoop();
     try { onSave(g); } catch { /* the caller's store may be gone */ }
     restoreGeo();
-    try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); travelView.dispose(); foot.dispose(); bodycam.dispose(); } catch { /* already gone */ }
+    try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); activity.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); travelView.dispose(); foot.dispose(); bodycam.dispose(); } catch { /* already gone */ }
     try { placePeople.dispose(); ambient?.dispose(); rail?.dispose(); emergencyView.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
     scene.dispose();
     engine.dispose();

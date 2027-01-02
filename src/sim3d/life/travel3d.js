@@ -2,9 +2,9 @@
 // the caller loads and draws the destination at the door; this gives a short approach
 // at walking or driving speed and a way to skip it. verifyTravelTransition.mjs checks it.
 
-export const TRAVEL_SPEED_MPS = { walk: 1.4, bike: 4.5, bus: 8, car: 10 };
-export const TRAVEL_SECONDS = { walk: 2.4, bike: 2.4, bus: 3.0, car: 3.0 };
-const KIND = { walk: "walk", bike: "bike", bus: "drive", car: "drive" };
+export const TRAVEL_SPEED_MPS = { walk: 1.4, bike: 4.5, bus: 8, metro: 9, train: 14, car: 10 };
+export const TRAVEL_SECONDS = { walk: 2.4, bike: 2.4, bus: 3.0, metro: 3.2, train: 3.4, car: 3.0 };
+const KIND = { walk: "walk", bike: "bike", bus: "drive", metro: "drive", train: "drive", car: "drive" };
 
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 
@@ -14,6 +14,8 @@ export function travelKind(mode) {
 
 export function travelLabel(mode) {
   if (mode === "bus") return "Riding the bus";
+  if (mode === "metro") return "Riding the metro";
+  if (mode === "train") return "Riding the train";
   if (mode === "car") return "Driving";
   if (mode === "bike") return "Riding a bike";
   return "Walking";

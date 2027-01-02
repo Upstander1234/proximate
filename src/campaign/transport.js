@@ -23,9 +23,13 @@ export const GEO = {
   dealership: { x: 5.5, y: 0.8, district: "industrial" },
 };
 
+import { METRO_LINE, TRAIN_LINE, lineTrip } from "./transit.js";
+
 export const MODES = {
   walk: { speed: 5, overhead: 0, fare: 0 }, // Walking is free and has no overhead.
   bus: { speed: 20, wait: 0.17, stopWalk: 0.1, fare: 2 }, // Bus speed includes stops, plus average wait and stop access.
+  metro: { speed: 28, wait: 0.12, dwell: 0.025, fare: 2.75 }, // Metro: wait, line run and a short stop at each station.
+  train: { speed: 55, wait: 0.25, dwell: 0.02, fare: 4.5 }, // Regional rail: longer wait, faster line run.
   bike: { lockTime: 0.05 }, // Biking uses the owned bike speed and takes time to lock and unlock.
   car: { speed: 32 }, // Driving uses a fixed road speed, plus parking search and walking time.
 };
@@ -130,8 +134,29 @@ export function parkingPlan(g, to, { risky = false } = {}) {
   return plan;
 }
 
+export const straightKm = (loc, to) => {
+  if (loc === to) return 0;
+  const from = locationOf(loc), dest = locationOf(to);
+  return Math.hypot(dest.x - from.x, dest.y - from.y);
+};
+
+/** Time and distance for a transit line trip. The ride follows the line, plus walking access. */
+function lineMode(lineTripResult, mode, fare, open) {
+  const m = MODES[mode];
+  const hoursTaken = lineTripResult.rideKm / m.speed + m.wait + lineTripResult.stops * m.dwell
+    + lineTripResult.accessKm / MODES.walk.speed;
+  return {
+    mode, available: open, why: open ? null : `No ${mode === "metro" ? "metro" : "trains"} now`,
+    hours: hoursTaken, cost: fare, km: lineTripResult.km, rideKm: lineTripResult.rideKm,
+    accessKm: lineTripResult.accessKm, stops: lineTripResult.stops,
+    fromStation: lineTripResult.fromStation.name, toStation: lineTripResult.toStation.name,
+    route: mode, effects: {},
+  };
+}
+
 export function modesFor(g, to) {
-  const km = roadKm(g.life.location || "home", to);
+  const fromId = g.life.location || "home";
+  const km = roadKm(fromId, to);
   const day = dayOf(g), hour = hourOf(g), t = transportOf(g);
   const bike = availableVehicle(g, "bike"), car = availableVehicle(g, "car");
   const winterFactor = seasonIndex(day) === 3 ? 0.8 : 1;
@@ -141,16 +166,21 @@ export function modesFor(g, to) {
   const suspended = t.license.suspendedUntil >= day;
   const bikeRide = bike ? km / bikeSpeed : 0;
   const carDrive = car ? km / MODES.car.speed : 0;
+  const from = locationOf(fromId), dest = locationOf(to);
+  const metro = lineMode(lineTrip(from, dest, METRO_LINE), "metro", MODES.metro.fare, hour >= 5.5 && hour < 23.5);
+  const train = lineMode(lineTrip(from, dest, TRAIN_LINE), "train", MODES.train.fare, hour >= 6 && hour < 22);
   return [
-    { mode: "walk", available: true, why: null, hours: km / MODES.walk.speed, cost: 0, km, effects: {} },
+    { mode: "walk", available: true, why: null, hours: km / MODES.walk.speed, cost: 0, km, route: "road", effects: {} },
     { mode: "bus", available: hour >= 6 && hour < 23, why: hour >= 6 && hour < 23 ? null : "No buses now",
-      hours: km / MODES.bus.speed + MODES.bus.wait + MODES.bus.stopWalk, cost: passValid ? 0 : MODES.bus.fare, km, effects: {} },
+      hours: km / MODES.bus.speed + MODES.bus.wait + MODES.bus.stopWalk, cost: passValid ? 0 : MODES.bus.fare, km, route: "road", effects: {} },
+    metro,
+    train,
     { mode: "bike", available: Boolean(bike), why: bike ? null : "No bike",
-      hours: bikeRide + MODES.bike.lockTime, cost: 0, km,
+      hours: bikeRide + MODES.bike.lockTime, cost: 0, km, route: "road",
       effects: bike ? { fatigue: bikeRide * 3, fitness: bikeRide * 0.3, stamina: bikeRide * 0.3 } : {} },
     { mode: "car", available: Boolean(car) && !suspended && (!plan.why || !plan.why.includes("Not enough cash for parking.")),
       why: suspended ? "License suspended" : car ? plan.why : "No car",
-      hours: carDrive + plan.search + plan.walk, cost: car ? km * car.gasPerKm + plan.upfront : 0, km, effects: {} },
+      hours: carDrive + plan.search + plan.walk, cost: car ? km * car.gasPerKm + plan.upfront : 0, km, route: "road", effects: {} },
   ];
 }
 
