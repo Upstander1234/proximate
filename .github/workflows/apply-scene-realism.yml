@@ -14,7 +14,7 @@ jobs:
           ref: feat/scene-realism-293-313-327
       - name: Apply patch
         run: |
-          sed -i 's/tW0DxqESji/tW0DxqCESji/' handoff-scene-realism/part03.b64
+          sed -i 's/W0DxqESji/W0DxqCESji/' handoff-scene-realism/part03.b64
           cat handoff-scene-realism/part00.b64 handoff-scene-realism/part01.b64 handoff-scene-realism/part02.b64 handoff-scene-realism/part03.b64 | tr -d '\n' | base64 -d | gunzip > /tmp/p.patch
           git apply --whitespace=nowarn /tmp/p.patch
           git config user.name "Proximate Dev"
