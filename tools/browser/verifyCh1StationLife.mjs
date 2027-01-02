@@ -76,7 +76,7 @@ async function main() {
     const npcButtonTexts = await page.evaluate(() => {
       return [...document.querySelectorAll("button")]
         .map((b) => b.innerText)
-        .filter((t) => /— (Bike EMR|Cart crew)/.test(t));
+        .filter((t) => /: (Bike EMR|Cart crew)/.test(t));
     });
     if (npcButtonTexts.length !== 3) throw new Error(`expected 3 station-NPC buttons (1 bike EMR + 2 cart crew), got ${npcButtonTexts.length}: ${JSON.stringify(npcButtonTexts)}`);
     for (const t of npcButtonTexts) {
@@ -106,7 +106,7 @@ async function main() {
     console.log(`4. patrolShiftRoster rotates for real: shift 0 = [${rosterCmp.r0}], shift 1 = [${rosterCmp.r1}]. OK`);
 
     // --- §7: talk to a station NPC -> real relationship created ---
-    const talkBtn = page.locator("button", { hasText: "— Bike EMR" }).first();
+    const talkBtn = page.locator("button", { hasText: ": Bike EMR" }).first();
     const talkLabel = (await talkBtn.innerText()).split("\n")[0];
     await talkBtn.click({ timeout: 5000 });
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.ch1StationTalkTarget != null, null, { timeout: 5000 });
@@ -194,7 +194,7 @@ async function main() {
     // direct phase jump is the honest tool here, not a real click.
     await setState(page, { phase: "station" });
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "station", null, { timeout: 5000 });
-    const awayBtn = page.locator("button", { hasText: "— Bike EMR" }).first();
+    const awayBtn = page.locator("button", { hasText: ": Bike EMR" }).first();
     const awayText = await awayBtn.innerText();
     const awayDisabled = await awayBtn.isDisabled();
     if (!awayText.includes("OUT ON A CALL")) throw new Error(`expected the dispatched bike EMR's button to read "OUT ON A CALL", got: ${awayText}`);
@@ -202,7 +202,7 @@ async function main() {
     console.log(`10. §8 background-dispatch gating confirmed: a "dispatched" unit's button reads "OUT ON A CALL" and is disabled. OK`);
     await setState(page, { ch1BgUnits: { [bikeEmrId]: { status: "atStation", availableAt: 0 } } });
     await page.waitForTimeout(150);
-    const backText = await (page.locator("button", { hasText: "— Bike EMR" }).first()).innerText();
+    const backText = await (page.locator("button", { hasText: ": Bike EMR" }).first()).innerText();
     if (backText.includes("OUT ON A CALL")) throw new Error(`expected the unit to be talkable again once status flips back to "atStation", still showing OUT ON A CALL`);
     console.log(`11. Flipping status back to "atStation" re-enables the button. OK`);
 

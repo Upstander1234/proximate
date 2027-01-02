@@ -98,13 +98,23 @@ case $cmd in
     id="$(basename "$brief" .md)-$(date +%m%d-%H%M%S)-$$"; d="$RUNS/$id"; wt="$WT_HOME/$id"
     [ -e "$d" ] && die "run $id already exists"
     mkdir -p "$d" || die "run dir failed"
-    claim_tree "$d"; trap 'release_tree "'"$d"'"' EXIT
+    SEED_LOCK="$WT_HOME/.seed.lock"
+    claim_tree "$d"; trap 'release_tree "'"$d"'"; rmdir "$SEED_LOCK" 2>/dev/null || true' EXIT
     cp "$brief" "$d/brief.md"; echo "$w" > "$d/worker"; echo "$wt" > "$d/worktree"; echo "delegate/$id" > "$d/branch"
+    # One seed at a time: two jobs starting together must not race on the shared
+    # index or worktree metadata and seed from a half-built snapshot.
+    seeded=0
+    for _ in $(seq 1 600); do
+      if mkdir "$SEED_LOCK" 2>/dev/null; then seeded=1; break; fi
+      sleep 0.1
+    done
+    [ "$seeded" = 1 ] || die "timed out waiting to seed a worktree"
     base=$(cd "$ROOT" && git stash create); [ -z "$base" ] && base=$(cd "$ROOT" && git rev-parse HEAD)
     (cd "$ROOT" && git worktree add -q -b "delegate/$id" "$wt" "$base") || die "worktree failed"
     (cd "$ROOT" && git ls-files --others --exclude-standard -z | rsync -a --from0 --files-from=- ./ "$wt/")
     [ -d "$ROOT/node_modules" ] && ln -s "$ROOT/node_modules" "$wt/node_modules"
     (cd "$wt" && git add -A && git write-tree) > "$d/base_tree"
+    rmdir "$SEED_LOCK" 2>/dev/null || true
     echo "$id"; srv_start "$d" "$wt"; work "$w" "$d" "$wt" "$(preamble)
 
 TASK BRIEF:

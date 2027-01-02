@@ -155,7 +155,7 @@ async function main() {
   await page.waitForTimeout(1200);
   await page.mouse.up();
   await page.waitForTimeout(80);
-  await clickText(page, "Flushed — confirm the line");
+  await clickText(page, "Flushed, confirm the line");
   await page.waitForTimeout(150);
 
   const finalBody = await page.locator("body").innerText();

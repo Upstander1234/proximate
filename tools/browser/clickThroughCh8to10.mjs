@@ -196,7 +196,7 @@ async function main() {
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "campaignCh9Hub", null, { timeout: 5000 });
     console.log("14. Real dialogue-click through campaignCh9Intro -> campaignCh9Hub. OK");
 
-    await clickText(page, "Advanced Roles — Critical Care / Flight");
+    await clickText(page, "Advanced Roles: Critical Care / Flight");
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "campaignCh10Intro", null, { timeout: 5000 });
     console.log("15. Real click \"Advanced Roles\" -> campaignCh10Intro. OK");
 

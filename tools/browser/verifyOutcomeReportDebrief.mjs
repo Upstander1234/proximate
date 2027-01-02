@@ -131,7 +131,7 @@ async function main() {
     // Without a checked pulse or an arrest rhythm on screen the button sits behind "More" (src/indications.js).
     if (!(await page.getByText("Declare death on scene").first().isVisible().catch(() => false))) await clickText(page, "More (");
     await clickText(page, "Declare death on scene");
-    await clickText(page, "Yes — declare death");
+    await clickText(page, "Yes: declare death");
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "debrief", null, { timeout: 5000 });
     console.log("5. Real click-through: Declare death on scene -> confirm -> debrief. OK");
 

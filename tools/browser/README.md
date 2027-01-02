@@ -6,6 +6,15 @@ UI test harness" and several campaign-chapter batches shipped with "no
 in-browser click-through happened" as a known, honest gap. This closes
 that gap generally, not just for one feature.
 
+## Audit 2027-01-02
+
+Scripts were audited against the current source on the 3D front door.
+
+- Syntax: all 163 `.mjs` scripts in `tools/browser/` pass `node --check`; every relative import resolves to an existing file.
+- Run without a browser: `verifyTraumaRules.mjs` (pure rules, no Playwright) passes, 37 checks, 0 failed. No other script can run without Chromium because each one drives Playwright or `driver.mjs`.
+- Fixed stale selectors and flow text: `verify3dMode.mjs` (current home button and heading), `verifyAcmeMinigames.mjs` (current ECG prep drag and lead cable flow), `verifyAuscultationPracticeTab.mjs` (current result and Next text), `verifyIvAccessRebuild.mjs` (current IV flow and flush text), `verifyMinigameDialogue.mjs` (current IV drag flow), `verifyPatrolPartnerCrewSeat.mjs` (current home flow), `verifyThirdPerson.mjs` (removed on-foot third-person view, first-person body and foot camera stay), `verifyMinigameInterruptibility.mjs` (current Abandon button text), `verifyOutcomeReportDebrief.mjs` (current declare-death button text), `clickThroughCh4to7.mjs` and `clickThroughCh8to10.mjs` (current campaign button text), `verifyCh1StationLife.mjs` (current roster label separator), `verifyEcgOverrideLive.mjs` (current monitor transmit flow), and `verifyIvAngleTouchControls.mjs` (current pointer-drag needle hub, 0 to 60 degree bounds).
+- Still needs a real browser: every Playwright script, because no Chromium or dev server was available in this audit. Two groups need extra rework before a real-browser run: scripts that still use the retired 2D front door (`?2d`, `CONTINUE WITHOUT AI`, `New save`, `▲ Ready`/`▲ Roll`) and scripts for the old education tabs (`MCQ Practice`, `Start review`, `Lectures`) removed when the study platform moved to the embedded study app. Update those click sequences against `StartMenu3d.jsx`, `Sim3dMode.jsx`, and the study app before trusting a run.
+
 ## What's here
 
 - **`driver.mjs`** — the reusable part. Wraps Playwright with:
