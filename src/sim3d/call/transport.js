@@ -14,6 +14,7 @@ import { negativeLines } from "./negativeFindings.js";
 import { createHospitalBoard } from "../../hospital/status.js";
 import { createReceiving, planArrival } from "../../hospital/receiving.js";
 import { needFromCall, boardAlternatives } from "../../hospital/accept.js";
+import { createTraumaAlert, traumaWaitStatus } from "./traumaWait.js";
 
 const PHASES = ["scene", "loading", "transporting", "atHospital", "handoff", "cleared"];
 
@@ -97,6 +98,9 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
     // The receiving desk's answer at the doors (hospital/receiving.js): the room and nurse that
     // took the patient, the team activated, or the refusal and where to go instead. Plain data.
     receiving: null, refusal: null, refusedAt: null, alternatives: [],
+    // A trauma alert called from the scene (call/traumaWait.js): the team gathers, waits for the
+    // patient, and stands down after a long wait.
+    traumaAlert: null,
   };
   let report = null;
   let radio = null;
@@ -119,6 +123,11 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
    * patient, and if so which room, which nurse and how long until a bed is free. Runs only when a
    * status board is attached (always on the live city map).
    */
+  function canCallTraumaAlertNow(t) {
+    if (!at("scene") && !at("loading")) return false;
+    if (!state.traumaAlert) return true;
+    return traumaWaitStatus(state.traumaAlert, t)?.state === "stoodDown";
+  }
   function arriveAtHospital(t, patchWaitS) {
     if (!live) return;
     const profile = live.profileOf(hospital.id);
@@ -182,6 +191,7 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       hospital = next;
       state.phase = "transporting"; state.arrivedAt = null; state.refusedAt = null; state.refusal = null;
       state.teamReadyAt = null; state.prep = []; state.receiving = null; state.alternatives = [];
+      state.traumaAlert = null;
       bay = null; desk = null;
       note(t, `Diverted to ${next.name}.`);
       return true;
@@ -196,6 +206,30 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       desk = null; bay = null;
       for (const k of Object.keys(state)) delete state[k];
       Object.assign(state, JSON.parse(JSON.stringify(saved.state ?? {})));
+    },
+
+    /**
+     * Call a trauma alert to the destination while still on scene. Returns the alert, or null when
+     * the call is not on scene or a team is already gathering or waiting. After a stand-down a
+     * fresh alert can be called.
+     */
+    callTraumaAlert(t = now()) {
+      if (!canCallTraumaAlertNow(t)) return null;
+      const profile = live?.profileOf(hospital.id) ?? null;
+      const traumaLevel = profile?.traumaLevel ?? hospital.designations?.traumaLevel ?? null;
+      const alert = createTraumaAlert({ calledAt: t, hospitalName: hospital.name, traumaLevel });
+      state.traumaAlert = alert;
+      note(t, `${alert.label} alerted at ${hospital.name}.`);
+      return alert;
+    },
+
+    /** True when a trauma alert can be called now (on scene, and no active or standing team). */
+    canCallTraumaAlert(t = now()) { return canCallTraumaAlertNow(t); },
+
+    /** The receiving trauma team's status while the crew is still on scene, or null. */
+    traumaWait(t = now()) {
+      if (!state.traumaAlert || (!at("scene") && !at("loading"))) return null;
+      return traumaWaitStatus(state.traumaAlert, t);
     },
 
     loadPatient(t) {
@@ -326,6 +360,7 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
     closeOnScene(t, disposition) {
       if (!at("scene") && !at("loading")) return false;
       state.phase = "cleared"; state.clearedAt = t; state.disposition = disposition ?? null;
+      state.traumaAlert = null;
       note(t, "Clear of the scene.");
       return true;
     },

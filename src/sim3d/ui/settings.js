@@ -56,6 +56,9 @@ export const SPEC = {
   buttonSize: { group: "controls", label: "Touch button size", min: 0.8, max: 1.4, step: 0.1, def: 1, touch: true },
   // One card of control hints during a call (ui/tutorial.js). Opt-in: nothing coaches by default.
   firstCallTutorial: { group: "controls", label: "First-call tutorial", toggle: true, def: false, keys: true },
+  // Opt-in reminders for the next set of vitals after medication or a repeat sugar. Off by default:
+  // rechecks are the player's own call, and the review shows the gaps.
+  recheckReminders: { group: "game", label: "Recheck reminders", toggle: true, def: false },
   // People on a call remember how this player treated them last time (people/memory.js).
   peopleRemember: { group: "game", label: "People remember you", toggle: true, def: true },
   captions: { group: "access", label: "Captions", toggle: true, def: true },

@@ -464,16 +464,13 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Moving and transporting
 
 - Load the cot into its floor mount until it latches; an unlatched cot rolls.
-- Rechecks on the way are up to you; nothing reminds you, and the review shows the gaps.
 - Bad lifting that strains your back and can take you off shift.
 
 ### The hospital
 
-- A trauma or stroke team waiting: more people, more noise, one person who takes your report, or straight to the scanner.
 
 ### Paperwork
 
-- A monitor event log beside your own notes, with mismatched times pointed out after filing.
 - Attach the printed heart tracing and a picture of the medicine bottles.
 
 ### City and time

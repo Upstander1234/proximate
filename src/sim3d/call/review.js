@@ -102,6 +102,7 @@ function sentence(e, pr) {
     // W333: a separate crew report, and W182: the controlled medicine box.
     case "crewReport": return e.text ? `You filed a separate crew report: ${e.text}` : "";
     case "controlledBox": return e.text ?? "";
+    case "traumaAlert": return e.text ?? "";
     case "finding": {
       const what = e.what ?? "", text = e.text ?? "";
       if (!text) return "";

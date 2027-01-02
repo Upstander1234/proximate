@@ -58,7 +58,7 @@ const shown = (v) => (v && typeof v === "object" ? `${v.sys ?? v.sbp ?? "?"} ove
  */
 export function createPartnerTalk({ partner, order, state, observed = () => ({}), now = () => state.t ?? 0,
   signs = () => null, pulse = () => null, seated = () => false, away = () => false, cotEnd = () => null, can = () => true,
-  pr = { subj: "he", obj: "him", poss: "his" }, config, ask = askModel }) {
+  reminders = () => false, pr = { subj: "he", obj: "him", poss: "his" }, config, ask = askModel }) {
   let plan = [], offer = null, lastVolunteer = 0, start = null;
   const offered = new Set(), challenged = new Set();
   const name = partner.name.toUpperCase();
@@ -115,9 +115,13 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
       glucoseCheck: (rule) => ({ text: rule === "glucoseRecheck" ? "Want me to check that sugar again?"
         : sg.awake === false ? `Can't get a word out of ${pr.obj}. Want me to check a sugar?` : "Want me to check a sugar?" }),
     };
+    // Rechecks are the player's own call unless they opt in (settings.js recheckReminders): the
+    // timer-based repeats, the set after a drug and a repeat sugar are not offered unprompted.
+    const recheck = new Set(["vitalsCritical", "vitalsStable", "vitalsAfterDrug", "glucoseRecheck"]);
     const options = [
       ...protocolSteps({ state, observed: o, signs: signs(), pulse: pulse(), now: now() })
-        .filter((r) => can(r.task) && jobLevel(r.task, TASKS.find((t) => t.id === r.task)?.lvl ?? 0) <= level)
+        .filter((r) => can(r.task) && jobLevel(r.task, TASKS.find((t) => t.id === r.task)?.lvl ?? 0) <= level
+          && (reminders() || !recheck.has(r.ruleId)))
         .map((r) => ({ id: r.task, ...offers[r.task](r.ruleId) })),
       sg.awake === false && { id: "assessPupils", text: "Want me to look at the pupils?" },
       !state.sampleAsked && { id: "history", text: "Have we asked about meds and allergies yet? You talk, I'll listen." },
