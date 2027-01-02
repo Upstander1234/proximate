@@ -98,7 +98,7 @@ function sentence(e, pr) {
       const what = e.what ?? "", text = e.text ?? "";
       if (!text) return "";
       if (what === "vomit") return `${subj} vomited.`;
-      if (what.startsWith("history:")) return `You were told: ${text}`;
+      if (what.startsWith("history:")) return e.found ? `History: ${text}` : `You were told: ${text}`;
       if (what === "scene:lowered" || what === "scene:moved") return text;
       if (what.startsWith("scene:")) return `You noticed: ${text}`;
       return text;

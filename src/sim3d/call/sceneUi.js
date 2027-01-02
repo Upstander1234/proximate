@@ -28,6 +28,8 @@ import { rollMistake, wrongNumber } from "./npcMistake.js";
 import { signsLine } from "./patientSigns.js";
 import { createInjuryRepeat } from "./injuryRepeat.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
+import { checkBodyFinding, exposedRegions } from "./bodyFindings.js";
+import { smellsFor, nearbySmell } from "./smells.js";
 import { createReassessment, fileFinding, recheckList } from "./reassess.js";
 import { createEars } from "./auscultate3d.js";
 import { createCompressions } from "./compressions.js";
@@ -48,7 +50,7 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null, rng = Math.random, seed = 7 }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null, rng = Math.random, seed = 7, bodyFindings = null, smellDistance = () => Infinity, caption = null }) {
   const { pr } = runtime.scenario;
   const toneState = createToneState();
   const comm = createCommunication({
@@ -160,8 +162,51 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   // the same composition the 2D game uses, so there is one set of findings in the
   // project rather than two (./exam.js).
   const ears = createEars({ runtime, note, volume, where, signal });
-  const exam = createExam({ runtime, note, record, takes, maxLevel, hear: (id) => ears.listen(id), seesColor, burns });
+  const exam = createExam({ runtime, note, record, takes, maxLevel, hear: (id) => ears.listen(id), seesColor, burns,
+    extraSweep: (region) => bodyNodes(region) });
   const stroke = createStrokeCheck({ runtime, note, record, takes, speak: (line) => speak(line) });
+
+  // BODY FINDINGS: the small marks on the body that a crew looks for (call/bodyFindings.js).
+  // Only the findings this case's own data supports are offered, on the right body region.
+  const bodyDefs = bodyFindings?.defs ?? [];
+  const bodyView = bodyFindings?.view ?? null;
+  const bodyDone = new Set();
+  const bodyClothing = runtime.scenario?.S?.clothing ?? null;
+  function bodyNodes(region) {
+    return bodyDefs.filter((f) => f.region === region).map((f) => ({
+      id: `sweep_body_${f.id}`,
+      label: () => `${f.checkLabel}${bodyDone.has(f.id) ? " (done)" : ""}`,
+      run: () => slow(`sweep_body_${f.id}`, () => checkBody(f)),
+    }));
+  }
+  function checkBody(f) {
+    const res = checkBodyFinding(f, { clothing: bodyClothing, state: runtime.state });
+    if (res.status !== "found") {
+      if (res.text) note(res.text);
+      return null;
+    }
+    bodyDone.add(f.id);
+    runtime.state.done = { ...(runtime.state.done ?? {}), [`body_${f.id}`]: 1 };
+    bodyView?.reveal(f.id);
+    note(res.caption);
+    record("finding", { what: res.what, text: res.caption, find: res.caption });
+    record("finding", { what: `history:${res.history}`, text: res.history, found: true });
+    return { say: res.caption };
+  }
+
+  // SMELLS: captions shown only when the eye is close to the patient (call/smells.js).
+  const smellList = smellsFor(runtime.scenario, runtime.patient);
+  const smellShown = new Set();
+  function smellTick() {
+    if (!smellList.length) return;
+    const near = nearbySmell(smellList, smellDistance());
+    if (!near || smellShown.has(near.id)) return;
+    smellShown.add(near.id);
+    caption?.("Smell", near.caption);
+    note(`Smell: ${near.caption}`);
+    runtime.state.smelled = { ...(runtime.state.smelled ?? {}), [near.id]: now() };
+    record("finding", { what: `scene:smell:${near.id}`, text: near.caption });
+  }
   /**
    * An assessment the scene declares itself. The act holds the hands for its own seconds
    * (call/examTime.js) and the finding arrives at the end of it, the way the partner's reading
@@ -600,6 +645,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   }
 
   function update() {
+    bodyView?.update(exposedRegions(bodyClothing, runtime.state));
+    smellTick();
     cpr.update();
     mechanical.update();
     updateBp();
