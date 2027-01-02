@@ -53,7 +53,6 @@ in this order:
 
 ## Already lined up
 
-- **Important:** things in the game should have real and realistic dimensions.
 - Test touch and frame rate on real devices (`?onscene` on the web address starts a call already on scene).
 
 ## 1. Quick wins
@@ -94,7 +93,6 @@ in this order:
 - 12-lead follow-ups: a chest for women and children.
 - Trauma: needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
-- Crew orders and rank as in 2D, and scope of practice for your own hands.
 
 ### Radio, handoff and chart
 
@@ -115,7 +113,7 @@ in this order:
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
-- Room realism, still to do: dress `campus_quad`, `hospital_bay`, `volunteer_rescue`, `station_dusk`, `patrol_station`, `crosswind`, `community_college`, `bikeshop` and `dispatch` with CC0 Poly Haven props (`polyhaven()` in `tools/blender/story_common.py`); model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
+- Model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
 
 ### Code cleanup
 - Remove the third person view (later, when there is a chance).

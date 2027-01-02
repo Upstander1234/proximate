@@ -11,10 +11,12 @@
 // Sizes are [A] from the real articles, the same figures the single jump bag used before: a trauma
 // jump bag is about 55 x 30 x 30 cm, an airway bag a little shallower, a drug box a hard case
 // rather than a soft bag. The stow spots sit on and above the curb-side shelf in the ambulance.
+import { TRAUMA_BAG_SIZE, AIRWAY_BAG_SIZE, DRUG_BAG_SIZE } from "../world/dimensions.js";
+
 export const BAG_LOOK = {
-  trauma: { body: { width: 0.55, height: 0.3, depth: 0.3 }, color: "#A32B25", trim: "#7A1F1B", stow: { x: -0.70, y: 0.86, z: -0.15 } },
-  airway: { body: { width: 0.52, height: 0.28, depth: 0.28 }, color: "#1F5F3A", trim: "#16442A", stow: { x: -0.70, y: 1.20, z: -0.15 } },
-  drug: { body: { width: 0.45, height: 0.26, depth: 0.28 }, color: "#C96A1B", trim: "#8F4A12", stow: { x: -0.70, y: 0.86, z: -0.52 } },
+  trauma: { body: { ...TRAUMA_BAG_SIZE }, color: "#A32B25", trim: "#7A1F1B", stow: { x: -0.70, y: 0.86, z: -0.15 } },
+  airway: { body: { ...AIRWAY_BAG_SIZE }, color: "#1F5F3A", trim: "#16442A", stow: { x: -0.70, y: 1.20, z: -0.15 } },
+  drug: { body: { ...DRUG_BAG_SIZE }, color: "#C96A1B", trim: "#8F4A12", stow: { x: -0.70, y: 0.86, z: -0.52 } },
 };
 
 const WEBBING = "#24272B";

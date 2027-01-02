@@ -8,6 +8,7 @@
 // 1.0 m plus its 5 gallon bottle; vending machine 1.83 by 0.99 by 0.85 m [A]; kidney basin
 // 0.25 m long [E].
 import { kit } from "./yardProps.js";
+import { DESK_HEIGHT_M, CHAIR_SEAT_HEIGHT_M, COUNTER_HEIGHT_M } from "../dimensions.js";
 
 const LAMINATE = "#C9B08A", STEEL = "#8C9298", DARK = "#24262A", FABRIC = "#3F5568", PAPER = "#F4F2EA",
   SCREEN = "#2D4A63", WHITE = "#E4E6E2", PANEL = "#7E8B93", BLOOD = "#5A0C10", BASIN = "#D9D3C4";
@@ -20,8 +21,8 @@ function officeDesk(scene, mat, parent, { seed = 0 }) {
   k.box(STEEL, 0, 0.45, -0.3, 1.28, 0.22, 0.02);             // modesty panel
   k.box(WHITE, 0.48, 0.1, 0.02, 0.32, 0.55, 0.5);            // drawer unit
   for (const y of [0.28, 0.46]) k.box(DARK, 0.48, y, 0.275, 0.12, 0.015, 0.01);
-  k.box(DARK, 0, 0.74, -0.2, 0.2, 0.012, 0.16);
-  k.box(DARK, 0, 0.752, -0.23, 0.04, 0.16, 0.025);
+  k.box(DARK, 0, DESK_HEIGHT_M, -0.2, 0.2, 0.012, 0.16);
+  k.box(DARK, 0, DESK_HEIGHT_M + 0.012, -0.23, 0.04, 0.16, 0.025);
   k.box(DARK, 0, 0.87, -0.22, 0.56, 0.34, 0.025);
   k.box(SCREEN, 0, 0.885, -0.206, 0.53, 0.31, 0.004);
   k.box(DARK, -0.03, 0.74, 0.14, 0.44, 0.02, 0.14);          // keyboard
@@ -36,7 +37,7 @@ function officeDesk(scene, mat, parent, { seed = 0 }) {
 /** A task chair on a gas lift and five arms. */
 function officeChair(scene, mat, parent) {
   const k = kit(scene, mat, parent, "officeChair");
-  k.box(FABRIC, 0, 0.42, 0, 0.48, 0.07, 0.46);
+  k.box(FABRIC, 0, CHAIR_SEAT_HEIGHT_M - 0.03, 0, 0.48, 0.07, 0.46);
   k.box(FABRIC, 0, 0.6, -0.23, 0.44, 0.5, 0.06);
   k.box(DARK, 0, 0.45, -0.24, 0.08, 0.2, 0.03);
   k.round(STEEL, 0, 0.26, 0, 0.06, 0.32);
@@ -82,7 +83,7 @@ function kitchenette(scene, mat, parent, { len = 2.4 }) {
     k.box(WHITE, x, 1.45, -0.13, 0.58, 0.7, 0.34);             // wall cupboard
     k.box(STEEL, x + 0.22, 1.52, 0.046, 0.015, 0.14, 0.012);
   }
-  k.box(DARK, -len / 2 + 0.3, 0.9, -0.08, 0.2, 0.36, 0.26);    // coffee maker
+  k.box(DARK, -len / 2 + 0.3, COUNTER_HEIGHT_M, -0.08, 0.2, 0.36, 0.26);    // coffee maker
   k.round("#3B2314", -len / 2 + 0.3, 0.97, 0.1, 0.13, 0.13);
   k.box(DARK, len / 2 - 0.35, 0.9, -0.05, 0.5, 0.3, 0.36);     // microwave
   k.box(SCREEN, len / 2 - 0.41, 0.93, 0.132, 0.34, 0.22, 0.004);

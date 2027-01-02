@@ -14,6 +14,7 @@ import { lookFor } from "./cast.js";
 import { fixedLookFor } from "./castLooks.js";
 import { applyToon } from "../../render/toon.js";
 import { storyScene } from "../../life/storyScenes.js";
+import { applyRoomDressing } from "../roomDressingView.js";
 
 const FOV = 0.9;              // rad, the same angle the 2D screens' still pictures were framed with
 const WIDE_ASPECT = 1.3;      // narrower screens (a phone held upright) keep FOV across the width instead
@@ -97,7 +98,7 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: !!navigator.webdriver }, true);
   let room = null, meshes = null, view = null, place = null, turn = 0;
   let cast = [], staging = null, stale = false, gone = false, headAt = HEAD_AT, t = 0;
-  let propPlan = null, propNode = null;
+  let propPlan = null, propNode = null, dress = null;
   const people = new Map();   // key -> { person, spot, member, action }
 
   const hit = (from, dir, length) => {
@@ -275,6 +276,7 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
     engine.stopRenderLoop();
     for (const e of people.values()) e.person.dispose();
     people.clear(); view = null;
+    dress?.dispose(); dress = null;
     room?.dispose(); room = null;
     if (propNode) { propNode.metadata?.dispose?.(); propNode.dispose(); propNode = null; }
     canvas.dataset.ready = ""; canvas.dataset.people = "0";
@@ -299,6 +301,14 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
       const ahead = Vector3.TransformNormal(new Vector3(0, -1, 0), mark.getWorldMatrix()).normalize();
       const flat = new Vector3(ahead.x, 0, ahead.z).normalize();
       view = { eye, ahead, flat, right: Vector3.Cross(UP, flat).normalize(), halfWidth: Math.tan(FOV / 2), halfHeight: Math.tan(FOV / 2) };
+      // Dress the plain shells in the same camera-local frame the story room uses. Floor height
+      // comes from the loaded room bounds so the props sit on the actual floor, not the eye line.
+      let minY = Infinity;
+      for (const m of meshes) { const bb = m.getBoundingInfo().boundingBox; minY = Math.min(minY, bb.minimumWorld.y); }
+      const floorY = Number.isFinite(minY) ? Math.min(minY, 0.2) : 0;
+      dress = applyRoomDressing(scene, id, view, floorY);
+      if (dress) for (const m of dress.meshes) { m.computeWorldMatrix(true); meshes.add(m); }
+      canvas.dataset.dressed = dress ? id : "";
       camera.position.copyFrom(eye);
       frame();
       refreshProps();
@@ -322,6 +332,6 @@ export function createVnStage(canvas, { onReady = () => {}, onFail = () => {} } 
     setCast(next) { cast = next; restage(); },
     setStaging(next) { propPlan = next ?? null; refreshProps(); },
     setHeadAt(next = HEAD_AT) { headAt = next; frame(); },
-    dispose() { gone = true; resize.disconnect(); if (propNode) { propNode.metadata?.dispose?.(); propNode.dispose(); } engine.stopRenderLoop(); scene.dispose(); engine.dispose(); },
+    dispose() { gone = true; resize.disconnect(); if (propNode) { propNode.metadata?.dispose?.(); propNode.dispose(); } dress?.dispose(); dress = null; engine.stopRenderLoop(); scene.dispose(); engine.dispose(); },
   };
 }

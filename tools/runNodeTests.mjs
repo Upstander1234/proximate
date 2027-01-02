@@ -285,6 +285,9 @@ export const ALLOW_LIST = [
   "verifyEmergencyTraffic",       // background emergency crews on city roads and Route 9 interchange
   "verifyStoryBeat3d",            // open-week story beats staged in 3D with skip and fallback
   "verifyStoryStaging",           // staged beats, fixed cast looks, line actions and 3D story minigames
+  "verifyDimensions",             // real-world sizes in one module, cross-checked against modules and GLBs
+  "verifyRoomDressing",           // bare story rooms have fit-out, warm light and clear walk paths
+  "verifyCrewOrders",             // crew rank order, commander orders and own-hands role/rank scope
   "verifyCallVariety",            // dispatch-time seeded call parts and no repeated recipe on a shift
   "verifyFirstCallReplay",        // first call dispatch to chart replay and problem list
   "verifyPhysicalAbilityTest",    // physical ability test in turnout gear: events, clock, pass/fail (W365)

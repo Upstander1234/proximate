@@ -19,7 +19,7 @@ import { FLOOR_H } from "./interiors.js";
 
 // ---- the shell's windows (buildWorld cuts these; the trim here has to match them) ---------------
 // [A] a domestic or shopfront window: 1.2 m wide, sill at 0.95 m, head at 2.2 m, one per ~3 m of wall.
-export const WIN_W = 1.2, SILL = 0.95, HEAD = 2.2, BAY = 3, DOOR_H = 2.1;
+export const WIN_W = 1.2, SILL = 0.95, HEAD = 2.2, BAY = 3, DOOR_H = 2.1; // [A] rough outside frame opening for the 2.03 m leaf
 export const OUT = 0.1; // outer face of an outside wall, from the footprint edge
 
 /** Solid runs of a wall: a to b with the door gaps taken out. */

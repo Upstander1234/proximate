@@ -3,10 +3,11 @@
 // is the one facing the street door, wherever ./doors.js put it.
 
 import { fromWall } from "./storeLayout.js";
+import { CHAIR_SEAT_HEIGHT_M, COUNTER_HEIGHT_M } from "./dimensions.js";
 
 const WALL = 0.075; // half a stud wall
 const WOOD = "#8A6A48", CLOTH = "#4F6070", METAL = "#8C9298", WHITE = "#E4E6E2", RED = "#8E3B36";
-const SEAT = 0.45;  // [A] couch seat height
+const SEAT = CHAIR_SEAT_HEIGHT_M;  // [A] couch seat height
 const OPPOSITE = { px: "mx", mx: "px", pz: "mz", mz: "pz" };
 
 export function crewRoomLayout(X, Z) {
@@ -28,8 +29,8 @@ function piece(layout, out, along, w, d, h, color, lift) {
 export function crewRoomPieces(layout) {
   const out = [
     piece(layout, 0.45, -1.5, 2.2, 0.9, SEAT, CLOTH), piece(layout, 0.1, -1.5, 2.2, 0.2, 0.9, CLOTH), // couch
-    piece(layout, 1.8, -1.5, 1.2, 0.6, 0.45, WOOD),                                                   // coffee table
-    piece(layout, 0.33, 1.6, 2.4, 0.65, 0.9, WHITE),                                                  // kitchen counter
+    piece(layout, 1.8, -1.5, 1.2, 0.6, 0.42, WOOD),                                                   // coffee table
+    piece(layout, 0.33, 1.6, 2.4, 0.65, COUNTER_HEIGHT_M, WHITE),                                     // kitchen counter
   ];
   for (const k of [0, 1, 2]) out.push(piece(layout, 0.28, -4 - k * 0.65, 0.6, 0.55, 1.9, RED));       // gear lockers
   out.push(piece(layout, 0.3, 4.2, 1.8, 0.6, 1.8, METAL));                                            // supply shelving

@@ -6,8 +6,10 @@
 // footprint about 11 m deep; the map's shops are mostly narrower, where its counter fell behind the
 // stockroom wall or outside the building. This one fits from 4 m up.
 
+import { COUNTER_HEIGHT_M } from "./dimensions.js";
+
 export const COUNTER = {
-  h: 1.05,      // [A] US service counter (interiors.js COUNTER_H)
+  h: COUNTER_HEIGHT_M,      // [A] US service counter (interiors.js COUNTER_H)
   depth: 0.6,   // [A] retail counter, 24 in
   behind: 0.75, // [A] clerk's aisle between the wall and the counter, 30 in
   len: 2.4,     // [A] 8 ft of counter
