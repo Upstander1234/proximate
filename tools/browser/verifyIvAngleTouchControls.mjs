@@ -1,14 +1,11 @@
-// tools/browser/verifyIvAngleTouchControls.mjs — real-click verification
-// that the IV mini-game's insertion angle can be adjusted WITHOUT a
-// keyboard. Before this fix, the "insert" step's angle only responded to
-// an ArrowLeft/ArrowRight keydown listener — a real, previously-undiscovered
-// gap against the Procedure Gameplay spec's own 2.14 ("mobile/touch must
-// work"): on a phone there was no way to correct the stick angle mid-
-// advance at all. The fix adds plain onClick ◀/▶ buttons, which fire from
-// a tap's synthetic click event on every mobile browser with no separate
-// touch handling needed — this script proves those buttons actually move
-// the angle (and clamp correctly at both ends), using ordinary clicks,
-// which is exactly the event path a tap uses.
+// tools/browser/verifyIvAngleTouchControls.mjs — real-pointer verification
+// that the IV mini-game's insertion angle can be adjusted with a drag, not
+// only the keyboard. The rebuilt IV access mini-game uses a pointer-drag
+// needle hub (AccessMinigame.jsx's HubHandle, role="slider", aria-label
+// "Needle hub"); dragging the hub around the site sets the angle through the
+// same pointer events a touch screen sends. This script reaches the insert
+// phase through the real current IV flow, then drags the hub to change the
+// angle and checks the real bounds (0 to 60 degrees) and aria-valuenow.
 //
 // Run: node tools/browser/verifyIvAngleTouchControls.mjs   (needs `npm run dev`)
 
@@ -34,11 +31,74 @@ async function freshCharacter(page) {
   await waitForPhase(page, "gmodePick", 5000);
 }
 
-async function angleText(page) {
-  const body = await page.locator("body").innerText();
-  const m = body.match(/Angle (\d+)°/);
-  if (!m) throw new Error(`Could not find "Angle N°" text in:\n${body.slice(0, 400)}`);
-  return Number(m[1]);
+const ivSvg = 'svg[viewBox="0 0 360 760"]';
+
+async function svgPoint(page, x, y) {
+  return page.evaluate(({ selector, x, y }) => {
+    const svg = document.querySelector(selector);
+    if (!svg) throw new Error("IV limb SVG not found");
+    const p = svg.createSVGPoint(); p.x = x; p.y = y;
+    const s = p.matrixTransform(svg.getScreenCTM()); return { x: s.x, y: s.y };
+  }, { selector: ivSvg, x, y });
+}
+
+async function dragFromTo(page, source, to) {
+  const b = await source.boundingBox();
+  if (!b) throw new Error("IV tool not visible");
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.up();
+}
+
+async function reachInsert(page) {
+  await setState(page, {
+    phase: "scene", gmode: "sandbox", scen: "chest", level: "paramedic",
+    t: 5, onSceneAt: 0, tab: "procedures",
+    accessMinigame: { action: { id: "iv", region: "armR", cost: 15, gerund: "Starting an IV" }, kind: "iv", site: "armR", attempts: 0 },
+  });
+  await page.waitForTimeout(300);
+  await page.locator('[aria-label="Choose forearm (cephalic)"]').click();
+  await page.waitForTimeout(100);
+  const site = await svgPoint(page, 180, 405);
+  const band = page.getByRole("button", { name: /BAND/ }).first();
+  await dragFromTo(page, band, await svgPoint(page, 180, 500));
+  const bandFrom = await svgPoint(page, 180, 500), bandTo = await svgPoint(page, 180, 250);
+  await page.mouse.move(bandFrom.x, bandFrom.y); await page.mouse.down();
+  await page.mouse.move(bandTo.x, bandTo.y, { steps: 14 }); await page.mouse.up();
+  const pad = await page.getByRole("button", { name: /PAD/ }).first().boundingBox();
+  if (!pad) throw new Error("PAD tool not visible");
+  await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2); await page.mouse.down();
+  await page.mouse.move(site.x, site.y, { steps: 16 });
+  for (let i = 0; i < 16; i++) {
+    await page.mouse.move(site.x + (i % 2 ? 6 : -6), site.y + (i % 2 ? 5 : -5), { steps: 4 });
+    await page.mouse.move(site.x, site.y, { steps: 4 });
+  }
+  await page.mouse.up();
+  await dragFromTo(page, page.getByRole("button", { name: "Drag 20 gauge catheter" }), site);
+  await page.waitForTimeout(150);
+}
+
+function hub(page) { return page.locator('[role="slider"][aria-label="Needle hub"]').first(); }
+
+async function angleNow(page) {
+  const h = hub(page);
+  await h.waitFor({ timeout: 5000 });
+  const v = await h.getAttribute("aria-valuenow");
+  if (v == null) throw new Error("Needle hub has no aria-valuenow");
+  return Number(v);
+}
+
+async function dragHubToSvg(page, x, y) {
+  const h = hub(page);
+  const b = await h.boundingBox();
+  if (!b) throw new Error("Needle hub not visible");
+  const to = await svgPoint(page, x, y);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
 }
 
 async function main() {
@@ -46,56 +106,30 @@ async function main() {
   await page.goto(BASE_URL);
   await page.evaluate(() => { try { localStorage.clear(); } catch {} });
   await freshCharacter(page);
+  await reachInsert(page);
 
-  await setState(page, {
-    phase: "scene", gmode: "sandbox", scen: "chest", level: "paramedic",
-    t: 5, onSceneAt: 0, tab: "procedures",
-    accessMinigame: { action: { id: "iv", region: "armR", cost: 15, gerund: "Starting an IV" }, kind: "iv", site: "armR", attempts: 0 },
-  });
-  await page.waitForTimeout(300);
-
-  // The rebuilt IV mini-game opens on the "assess" phase (choose a real
-  // vein, then inspect/palpate/guess direction/pick a gauge) before the
-  // insert phase even exists — a real click on one of the site markers,
-  // then through to "Uncap the needle and start the stick", replaces the
-  // single "Uncap the needle" button this script used to click straight
-  // through to reach "insert".
-  await page.locator('[aria-label="Choose forearm (cephalic)"]').click();
-  await page.waitForTimeout(150);
-  await clickText(page, "Uncap the needle and start the stick");
-  await page.waitForTimeout(200);
-
-  const initial = await angleText(page);
+  const initial = await angleNow(page);
   if (initial !== 20) throw new Error(`Expected the IV mini-game's default insertion angle to be 20°, got ${initial}°`);
   console.log(`PASS: insert step opens at the expected default angle (${initial}°)`);
 
-  // ▶ Angle five times — plain clicks, the same event a tap synthesizes.
-  for (let i = 0; i < 5; i++) await clickText(page, "Angle ▶");
-  await page.waitForTimeout(100);
-  const afterUp = await angleText(page);
-  if (afterUp !== 25) throw new Error(`Expected angle 25° after 5 taps on Angle ▶, got ${afterUp}°`);
-  console.log(`PASS: 5 taps on "Angle ▶" move the angle from 20° to ${afterUp}° with no keyboard involved`);
+  // Drag the hub right and slightly below the site: dx=60, dy=10 units gives
+  // atan2(60, 10) = 80.5°, clamped by angleFromHub to the real 60° ceiling.
+  await dragHubToSvg(page, 240, 415);
+  const ceiled = await angleNow(page);
+  if (ceiled !== 60) throw new Error(`Expected the pointer drag to clamp the angle at 60°, got ${ceiled}°`);
+  console.log("PASS: pointer drag clamps the angle at the real ceiling (60°)");
 
-  // ◀ Angle eight times.
-  for (let i = 0; i < 8; i++) await clickText(page, "◀ Angle");
-  await page.waitForTimeout(100);
-  const afterDown = await angleText(page);
-  if (afterDown !== 17) throw new Error(`Expected angle 17° after 8 taps on ◀ Angle, got ${afterDown}°`);
-  console.log(`PASS: 8 taps on "◀ Angle" move the angle down to ${afterDown}°`);
+  // Drag the hub straight below the site: dx=0, dy=50 units gives 0°.
+  await dragHubToSvg(page, 180, 455);
+  const floored = await angleNow(page);
+  if (floored !== 0) throw new Error(`Expected the pointer drag to clamp the angle at 0°, got ${floored}°`);
+  console.log("PASS: pointer drag clamps the angle at the real floor (0°)");
 
-  // Clamp at the floor (0).
-  for (let i = 0; i < 30; i++) await clickText(page, "◀ Angle");
-  await page.waitForTimeout(100);
-  const floored = await angleText(page);
-  if (floored !== 0) throw new Error(`Expected angle to clamp at 0°, got ${floored}°`);
-  console.log("PASS: repeated taps clamp the angle at the real floor (0°), never negative");
-
-  // Clamp at the ceiling (60, the real upper bound of a peripheral-IV angle).
-  for (let i = 0; i < 70; i++) await clickText(page, "Angle ▶");
-  await page.waitForTimeout(100);
-  const ceiled = await angleText(page);
-  if (ceiled !== 60) throw new Error(`Expected angle to clamp at 60°, got ${ceiled}°`);
-  console.log("PASS: repeated taps clamp the angle at the real ceiling (60°)");
+  // Drag the hub to dx=35, dy=50 units below the site: atan2(35, 50) = 35°.
+  await dragHubToSvg(page, 215, 455);
+  const settled = await angleNow(page);
+  if (settled !== 35) throw new Error(`Expected the pointer drag to set the angle to 35°, got ${settled}°`);
+  console.log("PASS: dragging the needle hub sets the angle to 35° with pointer events only");
 
   if (consoleErrors.length) {
     console.error("Console errors:", consoleErrors);

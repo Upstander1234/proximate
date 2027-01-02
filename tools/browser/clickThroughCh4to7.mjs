@@ -157,7 +157,7 @@ async function main() {
     // Medical Transport for IFT...)"), earlier in DOM order than the real
     // button — a bare substring match hits that inert prose instead.
     // "— IFT" (the button's own jobType suffix) only appears on the button.
-    await clickText(page, "Crosswind Medical Transport — IFT");
+    await clickText(page, "Crosswind Medical Transport: IFT");
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "campaignCh5EmployerIntro", null, { timeout: 5000 });
     console.log("9. Real click \"Crosswind Medical Transport\" -> campaignCh5EmployerIntro. OK");
 
@@ -207,7 +207,7 @@ async function main() {
       st = await getState(page);
       if (st.phase !== "campaignCh6ScheduleConflict") break;
       const round = st.ch6ConflictRound || 0;
-      if (round === 1) await clickText(page, "Comply — pick up the awkward shifts anyway");
+      if (round === 1) await clickText(page, "Comply: pick up the awkward shifts anyway");
       else await clickText(page, "Go to class");
       await page.waitForTimeout(200);
     }

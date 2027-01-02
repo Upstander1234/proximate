@@ -86,6 +86,50 @@ async function waitForLogPrefix(page, prefix, timeoutMs) {
   return null;
 }
 
+async function ivStickAttempt(page, beforeRelease = null) {
+  const sel = 'svg[viewBox="0 0 360 760"]';
+  const point = async (x, y) => page.evaluate(({ selector, x, y }) => {
+    const svg = document.querySelector(selector);
+    if (!svg) throw new Error("IV limb SVG not found");
+    const p = svg.createSVGPoint(); p.x = x; p.y = y;
+    const s = p.matrixTransform(svg.getScreenCTM()); return { x: s.x, y: s.y };
+  }, { selector: sel, x, y });
+  const drag = async (source, to) => {
+    const b = await source.boundingBox();
+    if (!b) throw new Error("IV tool not visible");
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 12 }); await page.mouse.up();
+  };
+  const choose = page.locator('[aria-label="Choose forearm (cephalic)"]');
+  if (await choose.count()) await choose.click();
+  await page.waitForTimeout(60);
+  const site = await point(180, 405);
+  const band = page.getByRole("button", { name: /BAND/ }).first();
+  if (await band.count()) {
+    await drag(band, await point(180, 500));
+    const from = await point(180, 500), to = await point(180, 250);
+    await page.mouse.move(from.x, from.y); await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 14 }); await page.mouse.up();
+  }
+  const pad = page.getByRole("button", { name: /PAD/ }).first();
+  if (await pad.count()) {
+    const b = await pad.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+    await page.mouse.move(site.x, site.y, { steps: 16 });
+    for (let i = 0; i < 16; i++) { await page.mouse.move(site.x + (i % 2 ? 6 : -6), site.y + (i % 2 ? 5 : -5), { steps: 4 }); await page.mouse.move(site.x, site.y, { steps: 4 }); }
+    await page.mouse.up();
+  }
+  await drag(page.getByRole("button", { name: "Drag 18 gauge catheter" }), site);
+  await page.waitForTimeout(80);
+  const hub = page.locator('[aria-label="Needle hub"]').first();
+  if (await hub.count()) { await hub.focus(); await page.keyboard.press("Enter"); await page.keyboard.press("Enter"); }
+  await page.mouse.move(site.x, site.y); await page.mouse.down();
+  await page.waitForTimeout(220);
+  if (beforeRelease) await beforeRelease();
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+}
+
 async function main() {
   const { browser, page, consoleErrors } = await launch({ headless: true });
   try {
@@ -120,16 +164,7 @@ async function main() {
           });
           await page.waitForTimeout(200);
         }
-        // uncap (first round only)
-        const uncapVisible = await page.getByText("Uncap the needle").count();
-        if (uncapVisible) await clickText(page, "Uncap the needle");
-        await page.waitForTimeout(100);
-        // hold-to-advance then release -> real stick attempt
-        const holdBtn = page.locator("button", { hasText: /Hold to advance the needle|Advancing/ }).first();
-        await holdBtn.dispatchEvent("mousedown", { timeout: 4000 });
-        await page.waitForTimeout(150);
-        await holdBtn.dispatchEvent("mouseup", { timeout: 4000 });
-        await page.waitForTimeout(150);
+        await ivStickAttempt(page);
       } catch { /* transient UI timing — retry next iteration */ }
       ivLine = await waitForLogPrefix(page, "dlg_mg_procedure_discomfort_", 400);
     }
@@ -170,22 +205,11 @@ async function main() {
           });
           await page.waitForTimeout(200);
         }
-        const uncapVisible = await page.getByText("Uncap the needle").count();
-        if (uncapVisible) await clickText(page, "Uncap the needle");
-        await page.waitForTimeout(100);
-        const holdBtn = page.locator("button", { hasText: /Hold to advance the needle|Advancing/ }).first();
-        await holdBtn.dispatchEvent("mousedown", { timeout: 4000 });
-        await page.waitForTimeout(150);
-        // Re-assert the stub immediately before the actual trigger instant —
-        // a background preload() promise from boot can still be pending and
-        // reject asynchronously (setting _failed=true) in the gap between an
-        // earlier reassertion and the real click, per the documented
-        // WebGPU-adapter-rejection race (tools/browser/README.md gotchas).
-        await page.evaluate(() => {
-          window.__proximateTestForceLocalAi({ failed: false, engineStub: true, engineStubText: "MINIGAME-TIER3-STUB" });
+        await ivStickAttempt(page, async () => {
+          await page.evaluate(() => {
+            window.__proximateTestForceLocalAi({ failed: false, engineStub: true, engineStubText: "MINIGAME-TIER3-STUB" });
+          });
         });
-        await holdBtn.dispatchEvent("mouseup", { timeout: 4000 });
-        await page.waitForTimeout(150);
       } catch { /* transient UI timing — retry next iteration */ }
       ivLine1b = await waitForLogPrefix(page, "dlg_mg_procedure_discomfort_", 400);
     }
@@ -226,14 +250,7 @@ async function main() {
           });
           await page.waitForTimeout(200);
         }
-        const uncapVisible = await page.getByText("Uncap the needle").count();
-        if (uncapVisible) await clickText(page, "Uncap the needle");
-        await page.waitForTimeout(100);
-        const holdBtn = page.locator("button", { hasText: /Hold to advance the needle|Advancing/ }).first();
-        await holdBtn.dispatchEvent("mousedown", { timeout: 4000 });
-        await page.waitForTimeout(150);
-        await holdBtn.dispatchEvent("mouseup", { timeout: 4000 });
-        await page.waitForTimeout(150);
+        await ivStickAttempt(page);
       } catch { /* transient UI timing — retry next iteration */ }
       ivLine2 = await waitForLogPrefix(page, "dlg_mg_procedure_discomfort_", 400);
     }
@@ -254,7 +271,7 @@ async function main() {
       dialogueLog: [{ id: "dlg_visualcheck", speaker: "patient", text: "Ow, that hurts.", tier: "tier2" }],
     });
     await page.waitForTimeout(300);
-    const mgBox = await page.locator("text=IV: right antecubital").first().boundingBox();
+    const mgBox = await page.locator("text=PERIPHERAL IV ACCESS").first().boundingBox();
     const dlgBox = await page.locator("text=Ow, that hurts.").first().boundingBox().catch(() => null);
     if (!mgBox) throw new Error("Visual check: could not find the open IV minigame panel");
     if (dlgBox) {
@@ -316,15 +333,17 @@ async function main() {
         dialogueLog: [], dialogueMemory: [],
       });
       await page.waitForTimeout(250);
-      // land on the real landmark (targetX=0.5, targetY=0.42) via the two sliders
-      const sliders = page.locator('input[type="range"]');
-      await sliders.nth(0).fill("0.5");
-      await sliders.nth(1).fill("0.42");
+      // land on the real landmark (targetX=0.5, targetY=0.42) by dragging directly on the neck
+      const neck = page.locator('svg[viewBox="0 0 200 160"]').first();
+      const nb = await neck.boundingBox();
+      if (nb) {
+        await page.mouse.move(nb.x + nb.width * 0.5, nb.y + nb.height * 0.42);
+        await page.mouse.down(); await page.mouse.up();
+      }
       await page.waitForTimeout(80);
       await clickText(page, "Mark it");
       await page.waitForTimeout(150);
-      const onIncise = await page.getByText("Make a vertical incision").count();
-      if (onIncise) {
+      if (await page.getByRole("button", { name: "Incise" }).count()) {
         await clickText(page, "Incise");
         await page.waitForTimeout(150);
       }

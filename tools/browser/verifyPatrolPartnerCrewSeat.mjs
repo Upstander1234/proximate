@@ -79,7 +79,7 @@ async function main() {
     await setState(page, { phase: "scene", onSceneAt: st.t });
     await page.waitForTimeout(300);
     // L===0's "Call 911?" modal blocks the panel — answer it for real first.
-    await clickText(page, "No — not yet");
+    await clickText(page, "No: not yet");
     await clickText(page, "Crew ·");
     await page.waitForTimeout(200);
     const crewPanelText = await page.evaluate(() => document.body.innerText);

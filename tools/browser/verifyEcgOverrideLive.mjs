@@ -20,10 +20,10 @@
 // override before falling back to the generic `ecgReadout()`, used at all
 // three real display sites.
 //
-// This clicks the real "Acquire 12-lead"/"Interpret 12-lead ECG" actions
-// on a live `takotsubo` scene and confirms the authored anterior-STEMI
-// text now appears instead of the generic (and, for this scenario,
-// actively wrong) sinus-rhythm reading.
+// This clicks the real "12-lead, acquire and transmit" action, opens the
+// monitor panel, transmits the strip to base and confirms the authored
+// anterior-STEMI text comes back instead of the generic (and, for this
+// scenario, actively wrong) sinus-rhythm reading.
 //
 // Run: node tools/browser/verifyEcgOverrideLive.mjs   (needs `npm run dev`)
 
@@ -72,18 +72,20 @@ async function runChecks(page, consoleErrors) {
   });
   await page.waitForTimeout(300);
 
-  // ecgAcquire ("12-lead, acquire and transmit") sets s.leadsOn=1 itself —
-  // no separate lead-attach step needed. It's gated behind torso exposure
-  // (clothing.js's CLOTH_LOCK, same as heart/lungs auscultation), which the
-  // setState above now sets. Then ecgRead ("12-lead — INTERPRET") produces
-  // the actual finding text.
+  // ecgAcquire ("12-lead, acquire and transmit") sets s.leadsOn=1 itself.
+  // It is gated behind torso exposure (clothing.js's CLOTH_LOCK), which the
+  // setState above sets. Then the monitor panel's real "Transmit 12-lead to
+  // base" button sends the strip for the base physician readback, which uses
+  // ecgLiveRead and the scenario's own probes.ecg override.
   await clickText(page, "12-lead, acquire and transmit");
-  await page.waitForTimeout(2000);
-  await clickText(page, "12-lead — INTERPRET");
-  await page.waitForTimeout(2000);
+  await page.waitForFunction(() => window.__proximateTestGetState?.()?.leadsOn, null, { timeout: 10000 }).catch(() => {});
+  await setState(page, { panel: "monitor", speed: 60 });
+  await page.waitForTimeout(200);
+  await clickText(page, "Transmit 12-lead to base");
+  await page.waitForFunction(() => !!window.__proximateTestGetState?.()?.ecgInterp, null, { timeout: 10000 });
 
   const afterState = await getState(page);
-  const lastLog = (afterState.log || []).slice(-8).map(l => l.text || "").join(" | ");
+  const lastLog = `${afterState.ecgInterp || ""} | ` + (afterState.log || []).slice(-8).map(l => l.text || "").join(" | ");
 
   if (lastLog.includes("anterior")) {
     console.log(`PASS: takotsubo's authored anterior-STEMI ECG override fired — log: "${lastLog}"`);

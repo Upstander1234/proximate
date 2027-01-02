@@ -1,7 +1,7 @@
 // PhysicalAbility3d: the firefighter physical ability test, played on foot in turnout gear.
 // Four events in order on a marked lane: stair climb, hose drag, ladder raise, dummy carry.
 // The movement is the same on-foot walk a call uses, capped by the gear's own weight, and the
-// player wears the turnout outfit through the same third-person body. The clock, pass time and
+// player wears the turnout outfit through the same first-person body. The clock, pass time and
 // fault rules are the pure ones in physicalAbility.js.
 import { useEffect, useRef, useState } from "react";
 import { Engine, Scene, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial } from "@babylonjs/core";
@@ -97,7 +97,7 @@ async function buildCourse(engine, canvas, ui) {
   foot.setGround(() => 0);
   foot.setPace(gearWalkMps(WALK_MPS, true)); // heavy in gear: the walk cap is the gear's own scale
   foot.enter({ x: STATIONS.start.x, z: STATIONS.start.z }, 0);
-  const third = createThirdPerson(scene, foot, { signal: ac.signal, look: gearLook });
+  const third = createThirdPerson(scene, foot, { look: gearLook });
   third.dress();
 
   const attemptBase = createAttempt();
@@ -261,7 +261,7 @@ export default function PhysicalAbility3d({ onExit }) {
               Events {hud.passed} of {hud.total}. Turnout gear on: the walk is slower and the clock is running.
             </div>
             <div style={{ marginTop: 6, color: "#7E857D", fontSize: 13.5 }}>
-              W A S D walk, mouse look, Shift hurry, E raise or lift, C body view, R restart.
+              W A S D walk, mouse look, Shift hurry, E raise or lift, R restart.
             </div>
           </div>
 

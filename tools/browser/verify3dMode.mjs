@@ -16,7 +16,7 @@ pg.on("pageerror", (e) => errs.push(e.message));
 pg.on("console", (m) => m.type() === "error" && errs.push(m.text()));
 
 await pg.goto(URL, { waitUntil: "load" });
-await pg.getByRole("button", { name: "3D call (early preview)" }).click();
+await pg.getByRole("button", { name: /Play the first call/ }).click();
 check("the home screen offers the 3D call", true);
 
 // A first play (a fresh browser has no saved look) opens the character screen before the call.
@@ -46,7 +46,7 @@ await leaveBtn().click();
 await pg.getByRole("button", { name: "Yes, leave" }).click();
 await pg.waitForTimeout(500);
 check("leaving removes the scene", await pg.evaluate(() => !document.querySelector("canvas")));
-check("leaving returns to the menu", await pg.getByRole("button", { name: "Medical Education Mode" }).isVisible());
+check("leaving returns to the menu", await pg.getByRole("heading", { name: "Medical Education Mode" }).isVisible());
 check("the scene's panels are gone", await pg.evaluate(() => !/Loading the scene/.test(document.body.textContent ?? "")));
 check("no dev bridge in the app build", await pg.evaluate(() => typeof window.__proximate3d === "undefined"));
 

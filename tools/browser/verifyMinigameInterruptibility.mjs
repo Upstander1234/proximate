@@ -75,7 +75,7 @@ async function main() {
 
   // 3. Abandon must resolve for free (no accessAttempts increment), close
   // the mini-game, and log a distinct message from a plain cancel.
-  await clickText(page, "Abandon — attend to the patient");
+  await clickText(page, "Abandon and attend to the patient");
   await page.waitForTimeout(300);
   const afterAbandon = await getState(page);
   if (afterAbandon.accessMinigame) throw new Error("Expected accessMinigame to close after Abandon");

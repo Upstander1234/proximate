@@ -10,9 +10,12 @@ either applies it or sends it back. Added 2026-12-01.
 | `kilo` | Kilo Code CLI `kilo run` (VS Code extension binary, override with `KILO=`), default model `kilo/kilo-auto/free`; timeout via `TIMEOUT` | most tasks, second opinion when cline or copilot fail |
 | `llama` | local llama-server (port 8082), one output file per brief | self-contained new files; ONLY when no GPU job is running |
 
-Each run gets its own git worktree in `~/.proximate-delegate/<id>`, seeded with the current working tree
-(uncommitted and untracked files included, `node_modules` symlinked). Nothing is committed. The result is
-`runs/<id>/diff.patch` against a snapshot of the seed tree, plus `checks.log` and `worker.log`.
+Each run gets its own git worktree and its own `delegate/<id>` branch in `~/.proximate-delegate/<id>`, seeded with
+the current working tree (uncommitted and untracked files included, `node_modules` symlinked). Two jobs can run at
+once without touching each other's worktree or uncommitted seed changes. Nothing is committed on the main tree. The
+result is `runs/<id>/diff.patch` against a snapshot of the seed tree, plus `checks.log` and `worker.log`. A job claims
+its run tree while it works, so a second job (a retry, for example) is refused in the same tree until it finishes.
+`tools/delegate/delegate.sh clean <id>` removes the worktree and its branch.
 
 ```
 tools/delegate/delegate.sh run cline briefs/foo.md          # prints the run id, then the status line

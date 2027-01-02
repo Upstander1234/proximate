@@ -115,9 +115,7 @@ in this order:
 - Model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
 
 ### Code cleanup
-- Remove the third person view (later, when there is a chance).
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
-- Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 
 ### Still borrowed from the 2D game (needed before 2D can be deleted)
 - Story screens with no 3D scene of their own run the 2D game over the city: most minigames, the store, the week and town panels and the hub itself. No flat art of people or places shows there in 3D, but the maps, the blood pressure cuff minigame and the equipment pictures on a 2D call screen are still drawn flat.
@@ -144,7 +142,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - 2D art still missing: several backdrops and most story scenes, character redraws, 17 hairstyles (prompts in `docs/art-brief/ART_BRIEF.md`).
 - A cleaner 2D base figure, arm poses that match, a masculine body.
 - 2D outfit pipeline: fix torn outlines, compare against the raw picture, rebuild 116 failing outfits.
-- Old browser test scripts need running and updating; several 3D ones have never run.
 
 ### Open source and ready-made pieces (checked Dec 29, nothing added yet)
 
