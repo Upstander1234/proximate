@@ -26,6 +26,7 @@ import { loadedMassProperties, boxLoad } from "./load.js";
 import { createWheelDamage, applyKerbStrike, KERB, wheelGripFactor, rollingResistanceFactor, pullFactor, repairWheel } from "./damage.js";
 import { createFuel, burnFuel, refuel as addFuel, fuelIsEmpty } from "./fuel.js";
 import { createEngineTemp, updateEngineTemp } from "./engineTemp.js";
+import { AMBULANCE_BOX } from "../world/dimensions.js";
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
@@ -39,7 +40,7 @@ export const AMBULANCE_TYPE_III = {
   // [A] Box body plus cab treated as one box: 2.4 m wide (box is ~96 in),
   // 2.6 m tall, 7.43 m long: front plate to rear dock bumpers as modeled (~24 ft
   // overall with the rear step, the long end of a 170 in module on this chassis).
-  halfExtents: { x: 1.2, y: 1.3, z: 3.715 },
+  halfExtents: { x: AMBULANCE_BOX.III.width / 2, y: AMBULANCE_BOX.III.height / 2, z: AMBULANCE_BOX.III.length / 2 },
   // Box center along z from the model's origin, m. The rear step reaches 3.81 m
   // behind it and the front plate 3.62 m ahead.
   boxZ: -0.095,
@@ -105,7 +106,7 @@ export const AMBULANCE_TYPE_I = {
   // close to it. 7,000 kg ~ 15,400 lb.
   mass: 7000,
   // [A] Overall ~7.7 m (bumper to rear step), 2.44 m box, 2.7 m body height.
-  halfExtents: { x: 1.22, y: 1.35, z: 3.85 },
+  halfExtents: { x: AMBULANCE_BOX.I.width / 2, y: AMBULANCE_BOX.I.height / 2, z: AMBULANCE_BOX.I.length / 2 },
   boxZ: 0,
   comHeight: 1.3, // [A] taller, heavier box than Type III; no published figure
   // [E] Type I chassis are commonly the 169 in wheelbase; the model uses 170 in.
@@ -133,7 +134,7 @@ export const AMBULANCE_TYPE_II = {
   // [A] Sprinter 3500 GVWR is about 9,000-11,000 lb depending on the
   // version; a stocked Type II ~4,300 kg (9,500 lb).
   mass: 4300,
-  halfExtents: { x: 1.0, y: 1.1, z: 3.15 }, // [A] from the model: 6.3 m long, 2.0 m wide
+  halfExtents: { x: AMBULANCE_BOX.II.width / 2, y: AMBULANCE_BOX.II.height / 2, z: AMBULANCE_BOX.II.length / 2 }, // [A] from the model: 6.3 m long, 2.0 m wide
   boxZ: 0,
   comHeight: 1.0, // [A] no published figure
   wheelbase: 3.66, // [E] 144 in

@@ -5,15 +5,17 @@
 // Room frame: u across from the room's left wall (local x), v in from the ambulance entrance wall
 // (local z + Z). Sizes are the class-typical US ones, not a design standard claimed to the inch.
 
+import { HOSPITAL_ED_DEPTH_M, HOSPITAL_ED_DOOR_WIDTH_M, HOSPITAL_ED_DOOR_HEIGHT_M, HOSPITAL_ED_INNER_DOOR_WIDTH_M, HOSPITAL_BAY_PITCH_M } from "./dimensions.js";
+
 /** [A] A two-bay resuscitation room. FGI asks about 23 m2 for one trauma patient; this is 63 m2. */
-export const ED_DEPTH = 7;
+export const ED_DEPTH = HOSPITAL_ED_DEPTH_M;
 /** [A] Ambulance entrance doors, clear width. */
-export const ED_DOOR_W = 3.0;
+export const ED_DOOR_W = HOSPITAL_ED_DOOR_WIDTH_M;
 /** [A] and height: an 8 ft automatic sliding entrance, which clears a cot with an IV pole raised. */
-export const ED_DOOR_H = 2.4;
+export const ED_DOOR_H = HOSPITAL_ED_DOOR_HEIGHT_M;
 /** [A] The doorway through to the rest of the department. */
-export const ED_INNER_DOOR_W = 1.8;
-const BAY_PITCH = 4.5;      // interiors.js hospital: the bays' spacing, so the room is two of them
+export const ED_INNER_DOOR_W = HOSPITAL_ED_INNER_DOOR_WIDTH_M;
+const BAY_PITCH = HOSPITAL_BAY_PITCH_M;      // interiors.js hospital: the bays' spacing, so the room is two of them
 
 /** The bed's middle, and how far beside it the cot comes to rest (call/bayMove.js ALONGSIDE_M). */
 export const ED_BED = { u: 5.9, v: 4.6 };

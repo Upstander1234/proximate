@@ -1,13 +1,16 @@
 // streetRules.js: the facts about a street that the painted lines, the moving cars and the
-// parked cars have to agree on. No imports, so it runs anywhere.
+// parked cars have to agree on. Pure numbers, so it runs anywhere.
+import { CAR_LENGTH_M, CAR_WIDTH_M, CAR_HEIGHT_M, LANE_WIDTH_M, PARKING_LANE_WIDTH_M, FIRE_APPARATUS } from "./dimensions.js";
 
 /** Top of the road surface, m: buildWorld lays it here, and covers and grates sit just on it. */
 export const ROAD_Y = 0.006;
 
 /** Width of a curbside parking lane, m. [A: NACTO Urban Street Design Guide, 7-9 ft] */
-export const PARK_W = 2.4;
+export const PARK_W = PARKING_LANE_WIDTH_M;
 
 const MIN_LANE = 3; // m: [A] the narrowest usual urban travel lane, 10 ft (NACTO)
+/** Nominal urban travel lane, m. */
+export const LANE_WIDTH = LANE_WIDTH_M;
 
 /**
  * Does this road have a parking lane at each curb? Arterials and locals wide enough to keep all
@@ -25,9 +28,9 @@ export const travelWidth = (type, width, lanes, bridge) => (parkingOn(type, widt
  * full-size pickup]. The Kenney models are squat and wide, so each axis is scaled on its own.
  */
 export const CAR_SIZE = {
-  sedan: { len: 4.8, w: 1.85, h: 1.45 },
-  suv: { len: 4.8, w: 1.95, h: 1.75 },
-  suv2: { len: 4.9, w: 1.95, h: 1.8 },
+  sedan: { len: CAR_LENGTH_M, w: CAR_WIDTH_M, h: CAR_HEIGHT_M },
+  suv: { len: 4.6, w: 1.85, h: 1.75 },
+  suv2: { len: 4.8, w: 1.9, h: 1.8 },
   truck: { len: 5.6, w: 2.0, h: 1.9 },
 };
 
@@ -38,12 +41,12 @@ export const CAR_SIZE = {
 export const VEHICLE_SIZE = {
   ...CAR_SIZE,
   police: { len: 5.1, w: 1.9, h: 1.5 },
-  engine: { len: 9.8, w: 2.5, h: 3.0 },
-  ladder: { len: 11.8, w: 2.5, h: 3.5 },
-  rescue: { len: 10.4, w: 2.5, h: 3.2 },
-  tender: { len: 9.6, w: 2.5, h: 3.0 },
-  hazmat: { len: 10.0, w: 2.5, h: 3.4 },
-  brush: { len: 6.6, w: 2.4, h: 2.5 },
-  arff: { len: 12.2, w: 3.05, h: 3.6 },
-  lifeguard: { len: 5.9, w: 2.03, h: 2.3 },
+  engine: { len: FIRE_APPARATUS.engine.length, w: FIRE_APPARATUS.engine.width, h: FIRE_APPARATUS.engine.height },
+  ladder: { len: FIRE_APPARATUS.ladder.length, w: FIRE_APPARATUS.ladder.width, h: FIRE_APPARATUS.ladder.height },
+  rescue: { len: FIRE_APPARATUS.rescue.length, w: FIRE_APPARATUS.rescue.width, h: FIRE_APPARATUS.rescue.height },
+  tender: { len: FIRE_APPARATUS.tender.length, w: FIRE_APPARATUS.tender.width, h: FIRE_APPARATUS.tender.height },
+  hazmat: { len: FIRE_APPARATUS.hazmat.length, w: FIRE_APPARATUS.hazmat.width, h: FIRE_APPARATUS.hazmat.height },
+  brush: { len: FIRE_APPARATUS.brush.length, w: FIRE_APPARATUS.brush.width, h: FIRE_APPARATUS.brush.height },
+  arff: { len: FIRE_APPARATUS.arff.length, w: FIRE_APPARATUS.arff.width, h: FIRE_APPARATUS.arff.height },
+  lifeguard: { len: FIRE_APPARATUS.lifeguard.length, w: FIRE_APPARATUS.lifeguard.width, h: FIRE_APPARATUS.lifeguard.height },
 };

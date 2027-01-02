@@ -205,7 +205,7 @@ import { createCardiac } from "../call/cardiac.js";
 import { createLooseKit, looseHitText } from "../call/looseKit.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
-import { createShiftSetup, gateByScope, gateByStock, spendItem, topUp, itemUsed } from "../shift/shiftSetup.js";
+import { createShiftSetup, gateByScope, scopeBlock, gateByStock, spendItem, topUp, itemUsed } from "../shift/shiftSetup.js";
 import { createShelfPanel } from "../shift/shelfPanel.js";
 import { createStationSignOn } from "../shift/stationSignOn.js";
 import { createStationLife, foodStageLabel } from "../shift/stationLife.js";
@@ -213,6 +213,7 @@ import { createStationLifeView } from "../world/stationLifeView.js";
 import { serviceForScenario, SERVICE_LABELS } from "../audio/serviceTone.js";
 import { normalizeRadioMode, nextRadioMode, radioModeLabel, radioNote, radioReach, radioInRange } from "../call/radioMode.js";
 import { studentState, studentRefusal, studentBagPatch, studentCallPatch, studentClearPatch, gateStudentActions } from "../call/studentRole.js";
+import { orderDecision, dispatchOrder, ownHandsDecision, playerCrewMember, partnerLevelFor } from "../call/crewOrders.js";
 import { hangReadinessBoard } from "../shift/readinessBoard.js";
 import { stationReadiness } from "../shift/stationReadiness.js";
 import { createHospitalBoard } from "../../hospital/status.js";
@@ -737,10 +738,29 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return shift ? studentState(shift.get()) : { riding: false, bags: 0, calls: 0, cleared: false };
   }
   function studentLocked() { return !!studentRefusal(studentNow()); }
-  function gateForStudent(list) {
-    const why = studentRefusal(studentNow());
-    return why ? gateStudentActions(list, why) : list;
+  function playerMemberNow() {
+    const student = studentNow();
+    return playerCrewMember({ level: signedLevel() ?? "paramedic", student: student.riding });
   }
+  // Own hands: the student role and the signed rank both apply, together with the scope gate.
+  function gateOwnHandsTree(list) {
+    if (!Array.isArray(list)) return list;
+    const student = studentNow();
+    const member = playerMemberNow();
+    const level = signedLevel();
+    const walk = (items) => items.map((a) => {
+      const scopeWhy = level ? scopeBlock(a.id, level, activeScope()) : null;
+      const d = ownHandsDecision({ member, studentRefusal: studentRefusal(student), scopeRefusal: scopeWhy });
+      const kids = a.children;
+      return {
+        ...a,
+        ...(kids ? { children: (...args) => walk(typeof kids === "function" ? kids(...args) : kids) } : {}),
+        ...(d.allowed ? {} : { disabled: true, reason: d.reason }),
+      };
+    });
+    return walk(list);
+  }
+  function gateForStudent(list) { return gateOwnHandsTree(list); }
   function probationWitness() {
     return probationWitnessPresent({ partner: !!partnerPerson, supervisor: !!supervisorGuest, patrol: PATROL });
   }
@@ -2515,7 +2535,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       ...(cardiac?.keyEntries() ?? []),
       ...(ecg12?.entries() ?? []),
     ];
-    return shift ? gateByScope(keys, signedLevel(), activeScope()) : keys;
+    return gateOwnHandsTree(shift ? gateByScope(keys, signedLevel(), activeScope()) : keys);
   });
 
   // Pushing the cot: it goes where you walk, ahead of your hands (equipment/cotPush.js).
@@ -2840,6 +2860,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function guardPatientActions(gated) {
     // A probationary crew member may not do a blocked task alone; with a witness it is allowed and signed off after.
     gated = gateProbationActions(gated, probation, { witness: probationWitness() });
+    gated = gateOwnHandsTree(gated);
     const block = studentRefusal(studentNow());
     if (!block) return guardActions(gated, guardTreatmentRefusal);
     return gateStudentActions(guardActions(gated, guardTreatmentRefusal), block);
@@ -3153,9 +3174,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           if (r.leaves) pileupView?.depart(); } });
     }
     const watchOnly = /^casualty_(talk|history|look)_/;
-    const why = studentRefusal(studentNow());
     return [...out.filter((a) => watchOnly.test(a.id)),
-      ...(why ? gateStudentActions(out.filter((a) => !watchOnly.test(a.id)), why) : out.filter((a) => !watchOnly.test(a.id)))];
+      ...gateOwnHandsTree(out.filter((a) => !watchOnly.test(a.id)))];
   });
   menu.addProvider((ctx) => {
     const by = scenePeople.bystander;
@@ -3363,12 +3383,19 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The partner: gets out when you do, follows your path, and does what you ask with their hands.
   // Who turns up today. Drawn off the seed on its own stream, not the shared one, so the same
   // seed is the same partner whatever else in the scene has asked for a random number since.
+  const partnerLevel = partnerLevelFor(signedLevel() ?? "paramedic");
   const partner = patientRt
-    ? createPartner({ state: patientRt.state, name: coop?.session.peer?.name ?? crewmate?.name,
+    ? createPartner({ state: patientRt.state, name: coop?.session.peer?.name ?? crewmate?.name, level: partnerLevel,
       person: withResponderTraits(crewmate?.person ?? partnerStats(mulberry32(SEED + 101)),
         { seed: SEED + 101, name: coop?.session.peer?.name ?? crewmate?.name ?? "partner" }),
       backup: 0.5 + 0.5 * repStart.coworkerBackup })
     : null;
+  // Rank order and commander for this two-person crew (call/crewOrders.js). A plain call with
+  // no crew still reads the old allow path.
+  const crewNow = () => [playerMemberNow(),
+    ...(partner ? [{ id: "partner", name: partner.name, level: partnerLevel, role: "provider", ai: true, order: 1 }] : [])];
+  const playerOrderRule = () => (partner ? orderDecision({ crew: crewNow(), fromId: "player", toId: "partner" })
+    : { allowed: true, reason: null, ignored: false });
   // Pads, shocks, pacing and capnography (../call/cardiac.js).
   cardiac = monitor && patientRt && sceneUi ? createCardiac({
     monitor, runtime: patientRt, sceneUi, partner, events: callEvents, say, now: () => clock.simTime,
@@ -3435,15 +3462,31 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   function applyPartnerOrder(id) {
     partnerOrders += 1;
+    const rule = playerOrderRule();
+    if (!rule.allowed) {
+      const r = dispatchOrder({ crew: crewNow(), fromId: "player", toId: "partner", taskId: id,
+        refuse: (d) => ({ say: d.reason, kind: "warn" }),
+        onIgnored: (d) => ({ say: `${partner.name.toUpperCase()}: "${d.reason}"`, kind: "warn" }) }).result;
+      partnerSpeaks([r]); return r;
+    }
     const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id });
-    const slip = !why ? partnerWrongTask(id) : null;
+    if (why) { const r = { say: why, kind: "warn" }; partnerSpeaks([r]); return r; }
+    const slip = partnerWrongTask(id);
     if (slip) {
       const label = PARTNER_TASKS.find((t) => t.id === slip.wrong)?.label?.toLowerCase() ?? slip.wrong;
-      const r = partner.order(slip.wrong);
+      const out = dispatchOrder({ crew: crewNow(), fromId: "player", toId: "partner", taskId: slip.wrong,
+        follow: (taskId) => partner.order(taskId),
+        refuse: (d) => ({ say: d.reason, kind: "warn" }),
+        onIgnored: (d) => ({ say: `${partner.name.toUpperCase()}: "${d.reason}"`, kind: "warn" }) });
+      const r = out.result;
       partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "I started to ${label} instead. Did I hear you right?"`, kind: "warn", mistake: slip.mis }, r]);
       return r;
     }
-    const r = why ? { say: why, kind: "warn" } : partner.order(id);
+    const out = dispatchOrder({ crew: crewNow(), fromId: "player", toId: "partner", taskId: id,
+      follow: (taskId) => partner.order(taskId),
+      refuse: (d) => ({ say: d.reason, kind: "warn" }),
+      onIgnored: (d) => ({ say: `${partner.name.toUpperCase()}: "${d.reason}"`, kind: "warn" }) });
+    const r = out.result;
     partnerSpeaks([r]); // the readback is heard, as it is when the order is typed or spoken
     return r;
   }
@@ -3483,7 +3526,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     signs: () => (patientRt.state.onSceneAt == null ? null : signsInLight(patientRt.pres.signs, seesColor())), pr: sc.pr,
     pulse: () => sceneUi.events.findLast((e) => e.kind === "finding" && e.what === "pulse"), seated: () => mover?.mode === "seat", away: () => partnerAway(), cotEnd: (want) => cotEnd(want),
     can: (id) => !sceneJobRefusal(id),
-    order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
+    order: (id) => {
+      const rule = playerOrderRule();
+      if (!rule.allowed) return { say: `${partner.name.toUpperCase()}: "${rule.reason}"`, kind: "warn" };
+      const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id });
+      return why ? { say: why, kind: "warn" } : partner.order(id);
+    } }) : null;
   // Rough driving with the patient aboard, while you are the one at the wheel (call/roughRide.js).
   const ride = createRideWatch();
   const EASY = [`Easy up there. I've got ${sc.pr.obj} back here.`, "Smoother, please. I can't work like this.", "Hey! Watch it."];
@@ -3561,6 +3609,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return !mover || mover.mode === "seat" || !at || Vector3.Distance(mover.position, at) > 6;
   }
   function partnerRefusal(t) {
+    const rule = playerOrderRule();
+    if (!rule.allowed) return rule.reason;
     if (partnerAway()) return "Your partner is not with the patient.";
     if (sceneUi?.hands.bagHelper) return `${partner.name} is squeezing the bag.`;
     const miss = bagForAction(t.id);

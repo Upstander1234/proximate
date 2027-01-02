@@ -15,6 +15,7 @@
 
 import { walkUpPlan, FLOOR_TO_FLOOR as WALK_UP_FLOOR_H } from "./walkUpPlan.js";
 import { CEILING_HEIGHT_M } from "../../world/units.js";
+import { DOOR_WIDTH_M, DOOR_HEIGHT_M, ENTRY_DOOR_WIDTH_M, COUNTER_HEIGHT_M, STATION_MIN_HEIGHT_M, STATION_BAY_DOOR_HEIGHT_M, STATION_BAY_DOOR_WIDTH_M, STATION_BAY_CEILING_M, HOSPITAL_CORRIDOR_WIDTH_M, HOSPITAL_BAY_PITCH_M } from "./dimensions.js";
 import { PLACE_LAYOUTS } from "./places/registry.js";
 import { homeLayout, HOME_PLANS } from "../life/homePlans.js";
 import { storeLayout } from "./storeLayout.js";
@@ -23,11 +24,12 @@ import { edRoom, edBackWall, ED_DOOR_W, ED_DOOR_H } from "./edRoom.js";
 
 export const CEILING_H = CEILING_HEIGHT_M;
 export const WALL_T = 0.15;     // [A] 2x4 stud wall with board both sides
-export const DOOR_W = 0.9;      // [A] standard interior door, 32 in clear
-export const BAY_DOOR_H = 4.1;  // [A] under the 4.3 m frame facades.js draws; a Type III is 2.9 m tall
-export const STATION_H = 5.1;   // [A] a station is never lower than this, so its bay door fits under the roof
-export const STREET_DOOR_W = 1.0;
-export const COUNTER_H = 1.05;  // [A] US service counter
+export const DOOR_W = DOOR_WIDTH_M + 0.09; // [A] 0.90 m rough wall opening for a 0.81 m clear door leaf and frame
+export const DOOR_H = DOOR_HEIGHT_M;     // [E] 6 ft 8 in standard door height
+export const BAY_DOOR_H = STATION_BAY_DOOR_HEIGHT_M;  // [A] under the 4.3 m frame facades.js draws; a Type III is 2.9 m tall
+export const STATION_H = STATION_MIN_HEIGHT_M;   // [A] a station is never lower than this, so its bay door fits under the roof
+export const STREET_DOOR_W = ENTRY_DOOR_WIDTH_M;
+export const COUNTER_H = COUNTER_HEIGHT_M;  // [A] US service counter, 36 in
 export const HALF_WALL_H = 1.0;
 export const FLOOR_H = 3.2;      // [A] floor-to-floor height, residential and light commercial
 // Top of a floor finish above its storey. Feet stand at the storey's own height, so this is only
@@ -97,12 +99,12 @@ const LAYOUTS = {
   // length of it, and treatment bays off both sides, open to the corridor as a
   // curtain is. The ambulance entrance is the second street door, in the -z wall.
   hospital(X, Z) {
-    const lobby = X - 12, hall = 3.0;
+    const lobby = X - 12, hall = HOSPITAL_CORRIDOR_WIDTH_M;
     const walls = [{ axis: "z", fixed: lobby, a: -Z, b: Z, gaps: [gap(0, 2.4)] }];
     const rooms = { lobby: { x: X - 6, z: 0 }, triage: { x: X - 4, z: Z - 4 }, corridor: { x: 0, z: 0 } };
     // Bays every 4.5 m down both sides, each open to the corridor.
     let i = 0;
-    for (let x = lobby - 4.5; x > -X + 1; x -= 4.5, i++) {
+    for (let x = lobby - HOSPITAL_BAY_PITCH_M; x > -X + 1; x -= HOSPITAL_BAY_PITCH_M, i++) {
       for (const side of [1, -1]) {
         // The bay partitions run across the building at a fixed x, from the
         // corridor edge out to the outside wall, and stand open to the corridor.
@@ -143,8 +145,8 @@ const LAYOUTS = {
       ],
       floors: [{ x0: -X, x1: X, z0: -Z, z1: Z, mat: "concrete" }, { x0: q, x1: X, z0: -Z, z1: Z, mat: "vinyl" }],
       rooms: { bay: { x: -X + 6, z: 0 }, dayRoom: { x: X - 4, z: Z / 2 }, bunks: { x: X - 4, z: -Z / 2 } },
-      shellDoors: { mx: [gap(0, 4.2)] },        // [A] a drive-through bay door is about 4.2 m wide
-      ceil: 4.5,       // [A] an apparatus bay is about 4.5 m (15 ft) clear
+      shellDoors: { mx: [gap(0, STATION_BAY_DOOR_WIDTH_M)] },        // [A] a drive-through bay door is about 4.2 m wide
+      ceil: STATION_BAY_CEILING_M,       // [A] an apparatus bay is about 4.5 m (15 ft) clear
       bayDoorH: BAY_DOOR_H,
       noStair: true,
     };
@@ -164,9 +166,9 @@ const LAYOUTS = {
         bay: { x: -X + 6, z: 0 }, rig: { x: q - 8.5, z: 0 },                // where the ambulance stands
         dayRoom: { x: q + 4, z: 2 }, crew: { x: q + 3.2, z: 3.2 }, bunks: { x: X - 4, z: -Z / 2 },
       },
-      shellDoors: { mx: [gap(0, 4.2)] },
+      shellDoors: { mx: [gap(0, STATION_BAY_DOOR_WIDTH_M)] },
       door: { side: "mx", at: 6 },  // the walk-in door, beside the bay door on the street front
-      ceil: 4.5,       // [A] an apparatus bay is about 4.5 m (15 ft) clear
+      ceil: STATION_BAY_CEILING_M,       // [A] an apparatus bay is about 4.5 m (15 ft) clear
       bayDoorH: BAY_DOOR_H,
       noStair: true,
     };

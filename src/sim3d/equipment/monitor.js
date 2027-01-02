@@ -12,6 +12,7 @@ import { createMonitorLogic, ecgSample, plethSample, capnoSample, bagCapnoSample
 import { CHARGE_S, PACE_RATE, hasRWave } from "./cardiacLogic.js";
 import { METRONOME_RATE } from "../call/cprFeedback.js";
 import { LOOSE, RELEASE_M } from "../../world/gravity.js";
+import { MONITOR_SIZE } from "../world/dimensions.js";
 import { CARRIED, HANDLE_Y } from "../people/holdCase.js";
 
 const STOWED = { x: -0.72, y: 0.86, z: 0.32 }; // on the curb-side shelf, aft of the jump bag
@@ -35,7 +36,7 @@ function buildModel(scene, root) {
     c.parent = root; c.position.set(x, y, z); c.rotation.x = rotX; c.material = m; shell.push(c); return c;
   };
   // [A] a transport monitor/defibrillator is about 33 x 28 x 25 cm without pouches.
-  box("body", 0.33, 0.25, 0.22, 0, 0.145, 0, charcoal);
+  box("body", MONITOR_SIZE.width, MONITOR_SIZE.height, MONITOR_SIZE.depth, 0, 0.145, 0, charcoal);
   box("base", 0.35, 0.03, 0.24, 0, 0.015, 0, bumper);                 // rubber foot ring
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(`corner${sx}${sz}`, 0.03, 0.26, 0.03, sx * 0.165, 0.14, sz * 0.11, bumper);
   box("bezel", 0.31, 0.2, 0.012, 0, 0.155, 0.114, bezel);

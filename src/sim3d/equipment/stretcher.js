@@ -3,15 +3,17 @@
 // back as something the player can read, so the screen never needs a printed rule.
 //
 // Reference, dimensions only: a US power cot in the 318 kg (700 lb) class.
-// Mattress top 0.34 m at its lowest and 1.02 m at its highest, seven stops in
-// between, overall 2.03 m by 0.58 m.
+// Mattress top 0.34 m at its lowest and 1.02 m at its highest, working height
+// 0.75 m, overall 2.0 m by 0.6 m (src/sim3d/world/dimensions.js).
+import { COT_MIN_HEIGHT_M, COT_MATTRESS_TOP_M, COT_MAX_HEIGHT_M, COT_FLOOR_H_M, COT_LENGTH_M, COT_WIDTH_M } from "../world/dimensions.js";
+export { COT_LENGTH_M, COT_WIDTH_M };
 
 /**
- * Mattress-top heights, low to high, in meters.
- * Approximation: the published figures are the two limits and the number of
- * stops, not the spacing, so these are evenly spaced between 0.34 and 1.02.
+ * Mattress-top heights, low to high, in meters, with the 0.75 m working height as a stop.
+ * Approximation: the published figures are the two limits and the number of stops, not the
+ * spacing, so these are spaced between 0.34 and 1.02 with 0.75 included.
  */
-export const HEIGHTS = [0.34, 0.44, 0.54, 0.63, 0.73, 0.83, 0.92, 1.02];
+export const HEIGHTS = [COT_MIN_HEIGHT_M, 0.44, 0.54, 0.63, COT_MATTRESS_TOP_M, 0.84, 0.93, COT_MAX_HEIGHT_M];
 
 /** Seconds per height step. Approximation: a full powered travel is about 9 to 12 s over the seven steps. */
 export const TRAVEL_S = 1.6;
@@ -20,7 +22,7 @@ export const TRAVEL_S = 1.6;
 export const LOAD_S = 6;
 
 /** Box floor of the Type III ambulance, in meters above the ground. */
-export const FLOOR_H = 0.86;
+export const FLOOR_H = COT_FLOOR_H_M;
 
 /**
  * The only height the cot can roll into the mount from: its frame has to meet the
