@@ -9,7 +9,7 @@ const UNIT_STATUS = { transporting: "transporting", atHospital: "atHospital", ha
  * call: createSliceCall's result. transport: createTransport's. address: the call's building id.
  * Call sync every frame: a fact already known changes nothing.
  */
-export function linkCall(incident, { call, transport, address, scen, unit = "medic1" }) {
+export function linkCall(incident, { call, transport, address, scen, unit = "medic1", statusFor = null }) {
   const id = `${scen}@${address}`;
   return function sync(t) {
     const phase = transport.state.phase, past = phase !== "scene";
@@ -17,7 +17,7 @@ export function linkCall(incident, { call, transport, address, scen, unit = "med
     const onScene = call.state.phase === "onScene";
     const rolling = UNIT_STATUS[phase];
     const at = rolling ? transport.hospital.id : address;
-    let status = rolling ?? (onScene || past ? "onscene" : "enroute");
+    let status = statusFor ? statusFor() : (rolling ?? (onScene || past ? "onscene" : "enroute"));
     // "Patient contact" is the crew's own call on the radio (dispatch/radio/): being on scene does not undo it.
     if (status === "onscene" && incident.read("unit").byId[unit]?.status === "patientContact") status = "patientContact";
     incident.post("unit.status", { id: unit, agency: "ems", status, at }, t);

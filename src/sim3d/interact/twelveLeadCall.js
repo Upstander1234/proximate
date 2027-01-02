@@ -28,7 +28,7 @@ export function physicianReply(scen, state, snap) {
  * hospital:   () => the receiving hospital's name, or null when there is none to send to
  * speak:      (line) => says the physician's reply aloud
  */
-export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, scenario, events, say, now, atPatient, blocked, hospital = () => null, speak = () => {}, signal, onSpent }) {
+export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, scenario, events, say, now, atPatient, blocked, hospital = () => null, speak = () => {}, paper: printerPaper = null, signal, onSpent }) {
   let unpacked = false, sending = null, session = null, paper = null, loading = null, acquiring = null, waiting = false, count = 0, last = null;
   const L = () => monitor.logic;
   const record = (kind, extra) => events.push({ t: now(), kind, ...extra });
@@ -64,6 +64,7 @@ export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, s
   }
   function print() {
     if (!L().on) { say("The screen is dark."); return false; }
+    if (printerPaper && !printerPaper.canPrint()) { say(printerPaper.status().empty ? "The printer is out of paper. Restock the paper roll from the supply room." : printerPaper.status().text); return false; }
     if (L().isAttached("ecg")) hands().standardLimbs();
     if (leadsOff() || acquiring != null) return false;
     acquiring = now();
@@ -108,11 +109,17 @@ export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, s
         acquiring = null;
         if (leadsOff()) return;
         if (patientRt.patient?.seizing) { say(`The 12-lead is all motion artifact. ${scenario.Subj} ${scenario.pr.plural ? "are" : "is"} still seizing.`); return; }
+        let paperResult = null;
+        if (printerPaper) {
+          paperResult = printerPaper.print();
+          if (!paperResult.ok) { acquiring = null; say(paperResult.reason); return; }
+        }
         last = snapshot();
         waiting = true;
         record("finding", { what: "ecg12", text: "12-lead printed." });
         playHand("printer");
         say("The monitor prints a 12-lead.");
+        if (paperResult?.warning) say(paperResult.warning);
       }
     }
     if (sending && now() - sending.at >= TRANSMIT_READ_S) {

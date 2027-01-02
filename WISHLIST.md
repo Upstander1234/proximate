@@ -63,7 +63,6 @@ in this order:
 - Photoreal look: every object, the patient body, no placeholders.
 - Photoreal lighting and materials, next: check the porcelain and car paint gloss on a real screen; measure the new contact shading's frame cost on a real graphics card; in a software test browser the road drew as grass from a low camera behind the ambulance, check that on a real screen.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
-- More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
 
 ## 3. Playable for a friend
 
@@ -457,7 +456,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - A glucose meter that reads falsely high on a sticky finger, and strips that run out.
 - A finger probe that struggles with cold hands and nail polish.
 - A suction canister that fills and tubing that kinks.
-- Monitor self-test at shift start, and printer paper that runs out.
 - Kit bags with real pockets: you open the pocket a thing is in, and can arrange your own layout.
 - Powered cot with its own battery, loading hook and safety catch; forget the catch and it drops.
 - Cot shoulder harness and leg straps, a child restraint for the cot, a bariatric cot with a ramp.
@@ -471,7 +469,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Speed limits that still apply in part, with complaints and a supervisor talk for reckless driving.
 - Turn signals, mirrors, a reversing camera and compartment doors left open.
 - Shore power cord at the station that you unplug before pulling out.
-- Status buttons on the cab computer: responding, on scene, transporting, at hospital, available.
 - Parking to shield the patient on a road, wheels turned away, hi-vis vest on.
 - Heat and cooling in the patient box that the patient feels.
 
