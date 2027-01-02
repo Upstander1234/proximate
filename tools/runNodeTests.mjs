@@ -340,6 +340,10 @@ export const ALLOW_LIST = [
   "verifyBodyFindings",              // body marks from existing case data, covered until opened
   "verifySmells",                    // smell captions from existing scenario or patient data, close range only
   "verifyNegativeFindings",          // clear assessment checks recorded apart from positives
+  // Realism items in the call and the station (W261, W277, W328):
+  "verifyMedicinePrep",              // ampule break, filter/blunt needle, syringe label, vial air
+  "verifyPackaging",                 // sealed packs, opening time and hands, wrappers as litter
+  "verifyEmsDesk",                   // EMS room desk pieces, writing places, chart bonus and time
 ];
 
 function parseArgs(argv) {

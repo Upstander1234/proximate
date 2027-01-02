@@ -28,6 +28,7 @@
 import { TREATMENT_CLAIMS } from "./radioReport.js";
 import { jsonObjects } from "./radioGrade.js";
 import { measuredNumber } from "../../orderGates.js";
+import { writeBonus } from "./emsDesk.js";
 
 /**
  * How a chart refers to each thing the monitor records. The keys are the observation
@@ -370,12 +371,13 @@ export const CHART_FAULTS = { missing: 7, wrong: 14, unsupported: 20 };
  * audit is a list of what is wrong with a chart and says nothing about the quality of one that has
  * nothing wrong with it: a true, complete chart is a 100 here whether it is well written or bare.
  */
-export function chartScore(review) {
+export function chartScore(review, place = null) {
   if (!review || !review.filed) return 0;
   const cost = (review.missing ?? []).length * CHART_FAULTS.missing
     + (review.wrong ?? []).length * CHART_FAULTS.wrong
     + (review.unsupported ?? []).length * CHART_FAULTS.unsupported;
-  return Math.max(0, Math.min(100, 100 - cost));
+  // Where the report was written adds a small bonus: the EMS room desk scores best (call/emsDesk.js).
+  return Math.max(0, Math.min(100, 100 - cost + writeBonus(place)));
 }
 
 /**

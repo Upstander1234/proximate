@@ -94,6 +94,11 @@ function sentence(e, pr) {
       if (e.id === "nitro") return e.how === "self" ? "You sprayed nitroglycerin back at yourself." : e.how === "lips" ? `A spray of nitroglycerin wet ${poss} closed lips.` : "A spray of nitroglycerin missed the mouth.";
       return e.how === "air" ? "A naloxone spray went off in the air and was wasted." : `The naloxone spray ran down ${poss} face and was wasted.`;
     case "known": return e.text ?? "";
+    // W261: preparing a medicine; W277: opening a sealed pack; W328: where the report was written.
+    case "medPrep": return e.text ?? "";
+    case "medFault": return e.text ?? `Medicine preparation fault: ${e.fault ?? ""}`;
+    case "packOpen": return e.text ?? "";
+    case "chartWritten": return e.text ?? "";
     case "finding": {
       const what = e.what ?? "", text = e.text ?? "";
       if (!text) return "";

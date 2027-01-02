@@ -47,10 +47,18 @@ export const ARMS_HELD_S = 10;
  * Nothing in the library is priced at nothing either, so "now" below is a floor of the same kind. */
 export const UNPRICED_S = 5;
 
+/**
+ * [G] The 3D-only preparation steps with no 2D act to stand for: snapping an ampule, injecting air
+ * into a vial, drawing up, labelling a syringe and opening a sealed pack. They are our own
+ * settings with no anchor, priced in the same sim seconds as every other act.
+ */
+export const PREP_S = Object.freeze({ prep_break: 4, prep_air: 5, prep_draw: 8, prep_label: 6, pack_open: 6 });
+
 const costOf = (id) => LIB.find((a) => a.id === id)?.cost;
 
 /** How many sim seconds an act takes. `id` is the scene's own id for it. */
 export function secondsFor(id) {
+  if (typeof id === "string" && Object.hasOwn(PREP_S, id)) return PREP_S[id];
   if (typeof id === "string" && id.startsWith("lung_")) {
     return (costOf("lungs") ?? UNPRICED_S) / LUNG_FIELDS_IN_A_CHEST;
   }

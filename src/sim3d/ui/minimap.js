@@ -24,8 +24,9 @@ export function createMinimap(roads, { parent = document.body } = {}) {
   const c = canvas.getContext("2d"), k = (SIZE * 2) / SPAN_M;
   let last = 0;
   return {
-    /** me: {x, y, heading} in map meters (heading clockwise from +y); route: [{x,y}]; target: {x,y} or null. */
-    draw(now, me, route, target) {
+    /** me: {x, y, heading} in map meters (heading clockwise from +y); route: [{x,y}]; target: {x,y} or null;
+     *  markers: extra places to show, [{ x, y }] (the EMS room desk at the hospital). */
+    draw(now, me, route, target, markers = []) {
       if (now - last < 100) return; // ten times a second is plenty
       last = now;
       // World +y is up on screen.
@@ -43,6 +44,12 @@ export function createMinimap(roads, { parent = document.body } = {}) {
         // Off the edge, the call marker stays on the rim in its direction.
         const [tx, ty] = P(target.x, target.y), clamp = (v) => Math.max(12, Math.min(SIZE * 2 - 12, v));
         c.fillStyle = "#E2452F"; c.beginPath(); c.arc(clamp(tx), clamp(ty), 10, 0, Math.PI * 2); c.fill();
+      }
+      for (const m of markers ?? []) {
+        const [mx, my] = P(m.x, m.y);
+        if (mx < 0 || my < 0 || mx > SIZE * 2 || my > SIZE * 2) continue;
+        c.fillStyle = "#5FD3E8"; c.strokeStyle = "#000"; c.lineWidth = 2;
+        c.beginPath(); c.rect(mx - 9, my - 9, 18, 18); c.fill(); c.stroke();
       }
       c.save(); c.translate(SIZE, SIZE); c.rotate(me.heading);
       c.fillStyle = "#fff"; c.strokeStyle = "#000"; c.lineWidth = 2;
