@@ -51,7 +51,7 @@ const SCEN_BODY_SYSTEM={
   upperRespiratoryInfection:"Respiratory",
   // --- Trauma ---
   crush:"Trauma",fall:"Trauma",motorcycle:"Trauma",bikeVsCar:"Trauma",abdGSW:"Trauma",stabChest:"Trauma",
-  mciPileup:"Trauma",unsafeSceneAssault:"Trauma",stabbingPair:"Trauma",minorSprain:"Trauma",
+  mciPileup:"Trauma",activeShooter:"Trauma",unsafeSceneAssault:"Trauma",stabbingPair:"Trauma",minorSprain:"Trauma",
   openPneumothorax:"Trauma",hemothorax:"Trauma",neurogenicShock:"Trauma",
   // --- Toxicology ---
   od:"Toxicology",frequentFlyerIntoxicated:"Toxicology",frequentFlyerCannabis:"Toxicology",

@@ -70,9 +70,9 @@ import { shuffled, REFLECTION_PROMPTS,
   clampMorale, clampReputation, needsRemedialTraining, callOutcomeDeltas,
   CH5_EMPLOYERS, canCombineEmployers, resolveEntranceOutcome, nine11Shortfall, CH5_REAPPLY_COOLDOWN_SHIFTS,
   nine11EntranceScore, fireEntranceScore, JOB_SHIFT_PAY, EVENT_SHIFT_FREQUENCY_FACTOR,
-  CH4_CAST, FUNDING_CUT_CHANCE, balanceBothSuccessChance, TUITION, takeLoan,
-  examFieldScore, examCombinedScore, EXAM_FIELD_WEIGHT, examPass, examFailurePenalty, EXAM_PASS_THRESHOLD, STARTING_MONEY,
-  rollExamFieldScore, rollWrittenQuiz, EXAM_WRITTEN_QUESTIONS, EXAM_FIELD_SCENARIOS,
+  CH4_CAST, FUNDING_CUT_CHANCE, fundingCutCase, balanceBothSuccessChance, TUITION, takeLoan,
+  examFailurePenalty, EXAM_PASS_THRESHOLD, STARTING_MONEY,
+  EXAM_CALL_PHASES, examCallResultPatch, examFallbackResult, serviceCommitmentStatus, settleServiceCommitment,
   ADVOCATE_POOL, ADVOCATE_FRIENDSHIP_FLOOR, paramedicApplicationFloor, PARAMEDIC_APPLICATION_FLOOR_MIN,
   ARRIVAL_TIME_OPTIONS, arrivalTimeDeltas, patrolShiftRoster, laypersonVolunteerCount,
   seedCh1Queue, CH1_DIALOGUE, CH1_STATION_NPC_DIALOGUE, CH1_STATION_NPC_PER_CHARACTER,
@@ -802,7 +802,7 @@ const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,speed:1,sco
   // fundingCutStage is the incident scene's own transient sub-state, not
   // carried (the whole incident resolves in one sitting, before any call
   // runs).
-  fundingCutFired:false,fundingCutResolution:null,fundingCutBalanceFailed:false,fundingCutStage:null,
+  fundingCutFired:false,fundingCutResolution:null,fundingCutBalanceFailed:false,fundingCutStage:null,fundingCutChapter:null,
   // Chapter 4's own scene-local transient flags — gate a VNDialogue intro
   // from the interactive choice/result view that follows it, same idiom
   // campaignTutorialFinale's own tutorialFinaleTalked/tutorialFinaleEpilogue
@@ -951,7 +951,7 @@ const CARRY=["level","roster","scopeOff","scopeOverride","scopeLocked","practice
   "chapter3Path","emrCalls","iftCalls","eventCalls","calls911","aemtCalls","jobs",
   "ch5ExamAttempts911","ch5ExamAttemptsFire","ch5Done",
   "ch5FirstIftShift","ch5FirstEventShift","ch5Hired911","ch5SwitchedPaths",
-  "debt","fundingCutFired","fundingCutResolution","emrExamAttempts","ch4ExamAttempts","emtCertified",
+  "debt","fundingCutFired","fundingCutResolution","fundingCutChapter","emrExamAttempts","ch4ExamAttempts","emtCertified",
   "ch6Done","ch6SkippedAemt","ch6ExamAttempts","aemtCertified",
   "paramedicAdvocate","ch7Done",
   "paramedicApplicationAttempts","paramedicAdmitted","paramedicAdmittedWithoutAemt",
@@ -1519,6 +1519,103 @@ export default function App({embed,call3d=null}={}){
     const to=setTimeout(()=>{embed.callResult=null; setG(s=>afterHeatStroke(s,r.movedToShade,r.hesitated));},0);
     return ()=>clearTimeout(to);
   },[g.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const applyExamResultState=(s,phase,r)=>{
+    const {field,written,combined}=examCallResultPatch(phase,s,r);
+    const finish=(patch,flags,nextPhase)=>{
+      const unlocked=newlyUnlocked(flags||{},s.achievements||[]);
+      const toastQueue=unlocked.length?[...(s.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:s.toastQueue;
+      return {...s,...patch,phase:nextPhase,toastQueue,
+        achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements};
+    };
+    if(phase==="campaignCh2ExamPrep"){
+      const priorAttempts=s.emrExamAttempts||0,nextAttempts=priorAttempts+1;
+      const passed=combined>=EXAM_PASS_THRESHOLD.emr;
+      let patch={emrExamAttempts:nextAttempts,ch2ExamFieldScore:field,ch2ExamWrittenCorrect:written.correct,
+        ch2ExamWrittenTotal:written.total,ch2ExamCombinedScore:combined,ch2ExamOutcome:passed?"pass":"fail"};
+      const flags={};
+      if(passed){
+        patch.knowledge=(s.knowledge??10)+5; patch.confidence=(s.confidence??10)+5;
+        patch.reputation=clampReputation((s.reputation||0)+10); patch.emrCertified=true; patch.level="emr";
+        flags.emrCertified=true;
+        flags.emrExamPerfectFirstTry=nextAttempts===1&&written.correct===written.total;
+        flags.emrFailedOnceBeforePass=priorAttempts>=1;
+      } else {
+        patch.reputation=clampReputation((s.reputation||0)-3); patch.knowledge=(s.knowledge??10)-1;
+        patch.fatigue=clampFatigue((s.fatigue||0)+2);
+      }
+      return finish(patch,flags,"campaignCh2ExamResult");
+    }
+    if(phase==="campaignCh4ExamPrep"){
+      const nextAttempts=(s.ch4ExamAttempts||0)+1;
+      const passed=combined>=EXAM_PASS_THRESHOLD.emt;
+      let patch={ch4ExamAttempts:nextAttempts,ch4ExamFieldScore:field,ch4ExamWrittenCorrect:written.correct,
+        ch4ExamWrittenTotal:written.total,ch4ExamCombinedScore:combined,ch4ExamOutcome:passed?"pass":"fail"};
+      const flags={};
+      if(passed){
+        patch.knowledge=(s.knowledge??10)+10; patch.confidence=(s.confidence??10)+5;
+        patch.reputation=clampReputation((s.reputation||0)+15); patch.emtCertified=true; patch.level="emt";
+        flags.emtCertified=true;
+        flags.emrExamCleanFirstTry=(s.emrExamAttempts??0)===0;
+        flags.emtExamCleanFirstTry=nextAttempts===1;
+      } else {
+        const pen=examFailurePenalty(nextAttempts);
+        patch.reputation=clampReputation((s.reputation||0)+pen.reputationDelta);
+        patch.knowledge=(s.knowledge??10)+pen.knowledgeDelta;
+      }
+      return finish(patch,flags,"campaignCh4ExamResult");
+    }
+    if(phase==="campaignCh5Exam"){
+      const track=s.ch5ExamTrack;
+      const score=track==="fire" ? fireEntranceScore(s.reputation,field*0.3)
+        : nine11EntranceScore(field,s.emrCalls,s.iftCalls,s.eventCalls,s.reputation);
+      const outcome=resolveEntranceOutcome(score);
+      const attemptsKey=track==="fire"?"ch5ExamAttemptsFire":"ch5ExamAttempts911";
+      const nextAttempts=(s[attemptsKey]||0)+1;
+      const flags={};
+      if(outcome==="hire"&&track==="911") flags.ch5Hired911=true;
+      if(outcome==="hire"&&track==="fire"&&nextAttempts===1) flags.ch5FireHiredFirstAttempt=true;
+      return finish({[attemptsKey]:nextAttempts,ch5EntranceScore:Math.round(score),ch5EntranceOutcome:outcome},
+        flags,"campaignCh5ExamResult");
+    }
+    if(phase==="campaignCh6Exam"){
+      const passed=combined>=EXAM_PASS_THRESHOLD.aemt;
+      return finish({ch6ExamAttempts:(s.ch6ExamAttempts||0)+1,ch6ExamFieldScore:field,
+        ch6ExamWrittenCorrect:written.correct,ch6ExamWrittenTotal:written.total,
+        ch6ExamCombinedScore:combined,ch6ExamOutcome:passed?"pass":"fail"},{},"campaignCh6ExamResult");
+    }
+    if(phase==="campaignCh8EntranceExam"){
+      return finish({ch8EntranceExamScore:field},{},"campaignCh8Interview");
+    }
+    if(phase==="campaignCh8FinalExam"){
+      const nextAttempts=(s.paramedicFinalExamAttempts||0)+1;
+      const passed=combined>=EXAM_PASS_THRESHOLD.paramedic;
+      let patch={paramedicFinalExamAttempts:nextAttempts,ch8FinalExamFieldScore:field,
+        ch8FinalExamWrittenCorrect:written.correct,ch8FinalExamWrittenTotal:written.total,
+        ch8FinalExamCombinedScore:combined,ch8FinalExamOutcome:passed?"pass":"fail"};
+      const flags={};
+      if(passed){
+        patch.knowledge=(s.knowledge??10)+15; patch.confidence=(s.confidence??10)+10;
+        patch.reputation=clampReputation((s.reputation||0)+20); patch.paramedicCertified=true; patch.level="paramedic";
+        patch.paramedicCertCallsSnapshot=s.lifetimeStats?.callsRun||0;
+        flags.paramedicCertified=true;
+        flags.keptItProfessional=Object.values(s.relationships||{}).filter(r=>(r.friendship||0)>=65).length>=3
+          &&Object.values(s.relationships||{}).every(r=>(r.romance||0)<35);
+      } else {
+        const pen=examFailurePenalty(nextAttempts);
+        patch.reputation=clampReputation((s.reputation||0)+pen.reputationDelta);
+        patch.knowledge=(s.knowledge??10)+pen.knowledgeDelta;
+      }
+      return finish(patch,flags,"campaignCh8FinalExamResult");
+    }
+    return s;
+  };
+  useEffect(()=>{
+    const r=embed?.callResult, phase=g.phase;
+    if(!embed?.storyCall||!r||!EXAM_CALL_PHASES[phase]) return undefined;
+    const to=setTimeout(()=>{ if(embed.callResult===r) embed.callResult=null;
+      setG(s=>s.phase===phase?applyExamResultState(s,phase,r):s); },0);
+    return ()=>clearTimeout(to);
+  },[g.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const advanceCareer=(g,result)=>{
               const idx=g.career.idx+1, results=[...g.career.results,result];
               const money=(g.money||0)+result.pay;
@@ -1574,8 +1671,10 @@ export default function App({embed,call3d=null}={}){
                 // reputation/achievements/career.results) is unchanged;
                 // campaignTutorialFinale only reads it and, once the player
                 // clicks through, moves phase on to the real shiftSummary.
-                const done={...g,money,fatigue,morale,reputation,skippedRestockStreak,lifetimeStats:stats,achievements,log,toastQueue,career:{...g.career,idx,results},
+                const doneBase={...g,money,fatigue,morale,reputation,skippedRestockStreak,lifetimeStats:stats,achievements,log,toastQueue,career:{...g.career,idx,results},
                   phase:isTutorialShift(g)?"campaignTutorialFinale":"shiftSummary"};
+                const settled=settleServiceCommitment(doneBase);
+                const done=settled.line?{...settled.state,log:[...settled.state.log,{t:settled.state.t,kind:"obs",text:settled.line}]}:settled.state;
                 writeSave(done.saveId,done,{name:done.saveName,gmode:"career",level:done.level,careerIdx:idx});
                 setG(()=>done);
               }else{
@@ -6770,7 +6869,7 @@ export default function App({embed,call3d=null}={}){
         [instr.relId]:s.relationships?.[instr.relId]||createRelationship({name:instr.name,role:instr.role,gender:instr.gender,startFriendship:10})};
       if(s.fundingCutFired) return {...s,relationships,phase:"campaignCh2Practice"};
       const fired=Math.random()<FUNDING_CUT_CHANCE.ch2;
-      return {...s,relationships,phase:fired?"campaignFundingCut":"campaignCh2Practice",fundingCutReturnPhase:"campaignCh2Practice"};
+      return {...s,relationships,fundingCutChapter:"ch2",phase:fired?"campaignFundingCut":"campaignCh2Practice",fundingCutReturnPhase:"campaignCh2Practice"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
       <VNHeader title="EMR SCHOOL: FIRST DAY OF CLASS"/>
@@ -6829,32 +6928,8 @@ export default function App({embed,call3d=null}={}){
 
   if(g.phase==="campaignCh2ExamPrep"){
     const attempts=g.emrExamAttempts||0;
-    const run=()=>setG(s=>{
-      const fieldScores=rollExamFieldScore(EXAM_FIELD_SCENARIOS.emr,s.confidence,s.knowledge);
-      const fieldScore=Math.round(examFieldScore(fieldScores));
-      const written=rollWrittenQuiz(EXAM_WRITTEN_QUESTIONS.emr,s.knowledge);
-      const combined=Math.round(examCombinedScore(fieldScore,written.correct,written.total,EXAM_FIELD_WEIGHT.emr));
-      const passed=examPass(combined,"emr");
-      const priorAttempts=s.emrExamAttempts||0;
-      const nextAttempts=priorAttempts+1;
-      let patch={emrExamAttempts:nextAttempts,ch2ExamFieldScore:fieldScore,ch2ExamWrittenCorrect:written.correct,
-        ch2ExamWrittenTotal:written.total,ch2ExamCombinedScore:combined,ch2ExamOutcome:passed?"pass":"fail"};
-      const flags={};
-      if(passed){
-        patch.knowledge=(s.knowledge??10)+5; patch.confidence=(s.confidence??10)+5;
-        patch.reputation=clampReputation((s.reputation||0)+10); patch.emrCertified=true; patch.level="emr";
-        flags.emrCertified=true;
-        flags.emrExamPerfectFirstTry=nextAttempts===1&&written.correct===written.total;
-        flags.emrFailedOnceBeforePass=priorAttempts>=1;
-      } else {
-        patch.reputation=clampReputation((s.reputation||0)-3); patch.knowledge=(s.knowledge??10)-1;
-        patch.fatigue=clampFatigue((s.fatigue||0)+2);
-      }
-      const unlocked=newlyUnlocked(flags,s.achievements||[]);
-      const toastQueue=unlocked.length?[...(s.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:s.toastQueue;
-      return {...s,...patch,phase:"campaignCh2ExamResult",toastQueue,
-        achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements};
-    });
+    const run=()=>{ if(embed?.storyCall){ embed.storyCall(g); return; }
+      setG(s=>applyExamResultState(s,"campaignCh2ExamPrep",examFallbackResult(s.knowledge,s.confidence))); };
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
       <VNHeader title="EMR CERTIFICATION EXAM"/>
       <VNBox wide>
@@ -6956,7 +7031,7 @@ export default function App({embed,call3d=null}={}){
       if(choice==="info") return {...s,...patch,phase:"campaignCh3Info"};
       if(s.fundingCutFired) return {...s,...patch,phase:nextPhase};
       const fired=Math.random()<FUNDING_CUT_CHANCE.ch3;
-      return {...s,...patch,phase:fired?"campaignFundingCut":nextPhase,fundingCutReturnPhase:nextPhase};
+      return {...s,...patch,fundingCutChapter:"ch3",phase:fired?"campaignFundingCut":nextPhase,fundingCutReturnPhase:nextPhase};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
       <VNHeader title="PATROL OR FIRE"/>
@@ -7101,7 +7176,7 @@ export default function App({embed,call3d=null}={}){
     const rollFundingCut=()=>setG(s=>{
       if(s.fundingCutFired) return {...s,phase:"campaignCh4Day1"};
       const fired=Math.random()<FUNDING_CUT_CHANCE.ch4;
-      return {...s,phase:fired?"campaignFundingCut":"campaignCh4Day1",fundingCutReturnPhase:"campaignCh4Day1"};
+      return {...s,fundingCutChapter:"ch4",phase:fired?"campaignFundingCut":"campaignCh4Day1",fundingCutReturnPhase:"campaignCh4Day1"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
       <VNHeader title="A FEW WEEKS LATER"/>
@@ -7116,6 +7191,7 @@ export default function App({embed,call3d=null}={}){
 
   if(g.phase==="campaignFundingCut"){
     const stage=g.fundingCutStage||"choice";
+    const cut=fundingCutCase(g.fundingCutChapter||"ch4",g.chapter3Path);
     // Applies a resolved outcome's stat deltas plus its achievement credit in
     // one shot — the same shape Ch.5's campaignCh5JobChoice/finish() use.
     // `resolution` matches achievements.js's own fundingCutResolution check
@@ -7131,17 +7207,17 @@ export default function App({embed,call3d=null}={}){
         achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements};
     });
     const takePartTime=()=>grant("partTime",
-      {money:(g.money||0)+Math.max(0,TUITION.emt-(g.money||0)),fatigue:clampFatigue((g.fatigue||0)+8)},
-      "You pick up a campus job. Dining hall shifts, shelving returns, whatever pays. It's slower going, but tuition is covered.");
+      {money:(g.money||0)+Math.max(0,cut.amount-(g.money||0)),fatigue:clampFatigue((g.fatigue||0)+8)},
+      cut.partTime);
     const dropOut=()=>grant("dropOut",
-      {money:(g.money||0)+Math.round(TUITION.emt*1.5)},
-      "You withdraw from your degree and go full time at work. The EMS track stays. Plenty of working medics got there this way.");
+      {money:(g.money||0)+Math.round(cut.amount*1.5)},
+      cut.dropOut);
     const failPartTime=()=>grant("partTime",
-      {money:(g.money||0)+Math.max(0,TUITION.emt-(g.money||0)),fatigue:clampFatigue((g.fatigue||0)+8)},
-      "Something had to give, so you keep the steady job and let the rest slow down. It's the safer call.");
+      {money:(g.money||0)+Math.max(0,cut.amount-(g.money||0)),fatigue:clampFatigue((g.fatigue||0)+8)},
+      cut.failPartTime);
     const failDropOut=()=>grant("dropOut",
-      {money:(g.money||0)+Math.round(TUITION.emt*1.5)},
-      "You walk away from the degree. It stings, but you can finally sleep, and EMS is still yours.");
+      {money:(g.money||0)+Math.round(cut.amount*1.5)},
+      cut.failDropOut);
     const tryBalance=()=>setG(s=>{
       const chance=balanceBothSuccessChance(s.ambition,s.fitness,s.confidence,s.fatigue);
       const success=Math.random()*100<chance;
@@ -7151,7 +7227,7 @@ export default function App({embed,call3d=null}={}){
         return {...s,ambition:(s.ambition??10)+2,confidence:(s.confidence??10)+2,
           fundingCutFired:true,fundingCutResolution:"balancedSuccess",fundingCutStage:"resolved",
           achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements,toastQueue,
-          log:[...s.log,{t:s.t,kind:"good",text:"Somehow it all fits: classes, shifts, and the job. You sleep for eleven hours straight and count it as a win."}]};
+          log:[...s.log,{t:s.t,kind:"good",text:cut.balanced}]};
       }
       const unlocked=newlyUnlocked({fundingCutBalanceFailed:true},s.achievements||[]);
       const toastQueue=unlocked.length?[...(s.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:s.toastQueue;
@@ -7160,11 +7236,11 @@ export default function App({embed,call3d=null}={}){
         achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements,toastQueue};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.dormRoom}>
-      <VNHeader title="A LETTER FROM FINANCIAL AID"/>
+      <VNHeader title={cut.title}/>
       <VNBox wide>
         {stage==="choice"&&<>
           <div style={{fontSize:13,color:C.dim,fontStyle:"italic",lineHeight:1.7,marginBottom:14}}>
-            Your financial aid was restructured, and the grant you were counting on is gone. EMT tuition (${TUITION.emt}) is suddenly a real problem.</div>
+            {cut.intro} (${cut.amount})</div>
           <div className="flex flex-col gap-2">
             <button onClick={takePartTime} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
@@ -7179,7 +7255,7 @@ export default function App({embed,call3d=null}={}){
         </>}
         {stage==="balanceFail"&&<>
           <div style={{fontSize:13,color:C.dim,fontStyle:"italic",lineHeight:1.7,marginBottom:14}}>
-            You slept through a shift and missed a quiz in the same week. Something has to give. Same choice, for real this time.</div>
+            {cut.balanceFail}</div>
           <div className="flex flex-col gap-2">
             <button onClick={failPartTime} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
@@ -7309,41 +7385,8 @@ export default function App({embed,call3d=null}={}){
 
   if(g.phase==="campaignCh4ExamPrep"){
     const attempts=g.ch4ExamAttempts||0;
-    const run=()=>setG(s=>{
-      const fieldScores=rollExamFieldScore(EXAM_FIELD_SCENARIOS.emt,s.confidence,s.knowledge);
-      const fieldScore=Math.round(examFieldScore(fieldScores));
-      const written=rollWrittenQuiz(EXAM_WRITTEN_QUESTIONS.emt,s.knowledge);
-      const combined=Math.round(examCombinedScore(fieldScore,written.correct,written.total,EXAM_FIELD_WEIGHT.emt));
-      const passed=examPass(combined,"emt");
-      const nextAttempts=(s.ch4ExamAttempts||0)+1;
-      let patch={ch4ExamAttempts:nextAttempts,ch4ExamFieldScore:fieldScore,ch4ExamWrittenCorrect:written.correct,
-        ch4ExamWrittenTotal:written.total,ch4ExamCombinedScore:combined,ch4ExamOutcome:passed?"pass":"fail"};
-      const flags={};
-      if(passed){
-        patch.knowledge=(s.knowledge??10)+10; patch.confidence=(s.confidence??10)+5;
-        patch.reputation=clampReputation((s.reputation||0)+15); patch.emtCertified=true;
-        // A real, previously-undiscovered gap found while reconciling this
-        // batch with Ch.6's own equivalent (which DOES set level:"aemt" on
-        // pass, line ~6132): Ch.4's exam pass set emtCertified but never
-        // advanced g.level, so scope-gating (why(), LIM thresholds) never
-        // actually reflected the new EMT certification. Fixed here.
-        patch.level="emt";
-        flags.emtCertified=true;
-        // Honest caveat per achievements.js's own comment: emrExamAttempts
-        // has no real writer until Chapter 2 exists, so this reads as
-        // "clean" for every player until then.
-        flags.emrExamCleanFirstTry=(s.emrExamAttempts??0)===0;
-        flags.emtExamCleanFirstTry=nextAttempts===1;
-      } else {
-        const pen=examFailurePenalty(nextAttempts);
-        patch.reputation=clampReputation((s.reputation||0)+pen.reputationDelta);
-        patch.knowledge=(s.knowledge??10)+pen.knowledgeDelta;
-      }
-      const unlocked=newlyUnlocked(flags,s.achievements||[]);
-      const toastQueue=unlocked.length?[...(s.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:s.toastQueue;
-      return {...s,...patch,phase:"campaignCh4ExamResult",toastQueue,
-        achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements};
-    });
+    const run=()=>{ if(embed?.storyCall){ embed.storyCall(g); return; }
+      setG(s=>applyExamResultState(s,"campaignCh4ExamPrep",examFallbackResult(s.knowledge,s.confidence))); };
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
       <VNHeader title="EMT CERTIFICATION EXAM"/>
       <VNBox wide>
@@ -7499,30 +7542,8 @@ export default function App({embed,call3d=null}={}){
   if(g.phase==="campaignCh5Exam"){
     const track=g.ch5ExamTrack;
     const attempts=track==="fire"?(g.ch5ExamAttemptsFire||0):(g.ch5ExamAttempts911||0);
-    const run=()=>setG(s=>{
-      const baseRoll=Math.random()*100;
-      let score;
-      if(track==="fire"){
-        // examComponent: a placeholder field/written component, same shape
-        // as the EMT-tier exam per design doc §1.6.6 — a modest random
-        // draw standing in for the real scenario battery/quiz until that
-        // content is built.
-        const examComponent=Math.random()*30;
-        score=fireEntranceScore(s.reputation,examComponent);
-      } else {
-        score=nine11EntranceScore(baseRoll,s.emrCalls,s.iftCalls,s.eventCalls,s.reputation);
-      }
-      const outcome=resolveEntranceOutcome(score);
-      const attemptsKey=track==="fire"?"ch5ExamAttemptsFire":"ch5ExamAttempts911";
-      const nextAttempts=(s[attemptsKey]||0)+1;
-      const flags={};
-      if(outcome==="hire"&&track==="911"){ flags.ch5Hired911=true; }
-      if(outcome==="hire"&&track==="fire"&&nextAttempts===1){ flags.ch5FireHiredFirstAttempt=true; }
-      const unlocked=newlyUnlocked(flags,s.achievements||[]);
-      return {...s,[attemptsKey]:nextAttempts,ch5EntranceScore:Math.round(score),ch5EntranceOutcome:outcome,
-        ...flags,achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements,
-        phase:"campaignCh5ExamResult"};
-    });
+    const run=()=>{ if(embed?.storyCall){ embed.storyCall(g); return; }
+      setG(s=>applyExamResultState(s,"campaignCh5Exam",examFallbackResult(s.knowledge,s.confidence))); };
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
       <VNHeader title={track==="fire"?"CITY OF NORTHWOOD FIRE-RESCUE: ENTRANCE EXAM":"NORTHWOOD COUNTY EMS: ENTRANCE EXAM"}/>
       <VNBox wide>
@@ -7898,17 +7919,8 @@ export default function App({embed,call3d=null}={}){
 
   if(g.phase==="campaignCh6Exam"){
     const attempts=g.ch6ExamAttempts||0;
-    const run=()=>setG(s=>{
-      const fieldScores=rollExamFieldScore(EXAM_FIELD_SCENARIOS.aemt,s.confidence,s.knowledge);
-      const fieldScore=examFieldScore(fieldScores);
-      const written=rollWrittenQuiz(EXAM_WRITTEN_QUESTIONS.aemt,s.knowledge);
-      const combined=examCombinedScore(fieldScore,written.correct,written.total,EXAM_FIELD_WEIGHT.aemt);
-      const passed=examPass(combined,"aemt");
-      return {...s,ch6ExamAttempts:attempts+1,ch6ExamFieldScore:Math.round(fieldScore),
-        ch6ExamWrittenCorrect:written.correct,ch6ExamWrittenTotal:written.total,
-        ch6ExamCombinedScore:Math.round(combined),ch6ExamOutcome:passed?"pass":"fail",
-        phase:"campaignCh6ExamResult"};
-    });
+    const run=()=>{ if(embed?.storyCall){ embed.storyCall(g); return; }
+      setG(s=>applyExamResultState(s,"campaignCh6Exam",examFallbackResult(s.knowledge,s.confidence))); };
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
       <VNHeader title="THE AEMT BOARDS"/>
       <VNBox wide>
@@ -8024,6 +8036,10 @@ export default function App({embed,call3d=null}={}){
         🎓 Tutorial shift complete; you're a probationary Northwood PATROL responder now.</div>}
       <div className="f1" style={{fontSize:22,fontWeight:600,marginTop:8}}>{R.length} call{R.length===1?"":"s"} run.</div>
       <div className="f1" style={{fontFamily:MONO,fontSize:12,color:C.amber,marginTop:4}}>Balance: ${g.money||0}</div>
+      {(()=>{const sc=serviceCommitmentStatus(g); return sc?<div className="f2 mt-4 p-4 rounded" data-service-commitment style={{background:C.panel,border:`1px solid ${C.line}`}}>
+        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.spo2,marginBottom:6}}>SERVICE COMMITMENT</div>
+        <div style={{fontSize:13,lineHeight:1.7}}>{sc.line}</div>
+      </div>:null;})()}
       <div className="f2 grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
         {[["Survived",`${survived}/${n}`,C.hr],["Correct impression",correctPct==null?"n/a":`${correctPct}%`,correctPct>=70?C.hr:C.amber],
           ["Lucky (right w/o evidence)",luckyN,luckyN===0?C.hr:C.red],["Avg. findings/call",avgEvid,C.spo2],
@@ -8428,10 +8444,8 @@ export default function App({embed,call3d=null}={}){
   }
 
   if(g.phase==="campaignCh8EntranceExam"){
-    const run=()=>setG(s=>{
-      const score=Math.round(examFieldScore(rollExamFieldScore(3,s.confidence,s.knowledge)));
-      return {...s,ch8EntranceExamScore:score,phase:"campaignCh8Interview"};
-    });
+    const run=()=>{ if(embed?.storyCall){ embed.storyCall(g); return; }
+      setG(s=>applyExamResultState(s,"campaignCh8EntranceExam",examFallbackResult(s.knowledge,s.confidence))); };
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
       <VNHeader title="ENTRANCE EXAM"/>
       <VNBox wide>
@@ -8630,34 +8644,8 @@ export default function App({embed,call3d=null}={}){
 
   if(g.phase==="campaignCh8FinalExam"){
     const attempts=g.paramedicFinalExamAttempts||0;
-    const run=()=>setG(s=>{
-      const fieldScores=rollExamFieldScore(EXAM_FIELD_SCENARIOS.paramedic,s.confidence,s.knowledge);
-      const fieldScore=Math.round(examFieldScore(fieldScores));
-      const written=rollWrittenQuiz(EXAM_WRITTEN_QUESTIONS.paramedic,s.knowledge);
-      const combined=Math.round(examCombinedScore(fieldScore,written.correct,written.total,EXAM_FIELD_WEIGHT.paramedic));
-      const passed=examPass(combined,"paramedic");
-      const nextAttempts=(s.paramedicFinalExamAttempts||0)+1;
-      let patch={paramedicFinalExamAttempts:nextAttempts,ch8FinalExamFieldScore:fieldScore,
-        ch8FinalExamWrittenCorrect:written.correct,ch8FinalExamWrittenTotal:written.total,
-        ch8FinalExamCombinedScore:combined,ch8FinalExamOutcome:passed?"pass":"fail"};
-      const flags={};
-      if(passed){
-        patch.knowledge=(s.knowledge??10)+15; patch.confidence=(s.confidence??10)+10;
-        patch.reputation=clampReputation((s.reputation||0)+20); patch.paramedicCertified=true; patch.level="paramedic";
-        patch.paramedicCertCallsSnapshot=s.lifetimeStats?.callsRun||0;
-        flags.paramedicCertified=true;
-        flags.keptItProfessional=Object.values(s.relationships||{}).filter(r=>(r.friendship||0)>=65).length>=3
-          &&Object.values(s.relationships||{}).every(r=>(r.romance||0)<35);
-      } else {
-        const pen=examFailurePenalty(nextAttempts);
-        patch.reputation=clampReputation((s.reputation||0)+pen.reputationDelta);
-        patch.knowledge=(s.knowledge??10)+pen.knowledgeDelta;
-      }
-      const unlocked=newlyUnlocked(flags,s.achievements||[]);
-      const toastQueue=unlocked.length?[...(s.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:s.toastQueue;
-      return {...s,...patch,phase:"campaignCh8FinalExamResult",toastQueue,
-        achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements};
-    });
+    const run=()=>{ if(embed?.storyCall){ embed.storyCall(g); return; }
+      setG(s=>applyExamResultState(s,"campaignCh8FinalExam",examFallbackResult(s.knowledge,s.confidence))); };
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
       <VNHeader title="PARAMEDIC CERTIFICATION: THE GAUNTLET"/>
       <VNBox wide>

@@ -1,0 +1,51 @@
+// Story depth events: small choices that move the compass, hold a secret that
+// can leak, and call back to the first day. Kept in the ordinary event format.
+import { E, seen, flag } from "./dsl.js";
+import { heldSecrets } from "../storyDepth.js";
+
+export const DEPTH = [
+  E({ id: "depth_callback_called", t: "A small thing that stayed", at: "any", c: 0.12,
+    w: (g) => seen(g, "diner_collapse") && flag(g, "calledAtDiner"),
+    l: ["You called 911 at the diner and stayed on the line while Dana worked. She remembers that you moved first.",
+      "It is a small thing. It still comes back when the pager goes off."],
+    ch: [{ x: "Let it settle", e: { mood: 3, confidence: 0.4 }, compass: { duty: 1 } }] }),
+  E({ id: "depth_callback_froze", t: "A small thing that stayed", at: "any", c: 0.12,
+    w: (g) => seen(g, "diner_collapse") && flag(g, "frozeAtDiner"),
+    l: ["Your hands locked up at the diner before Dana took over. She has never held it against you.",
+      "The next time it happens, you will know what to do with your hands."],
+    ch: [{ x: "Let it settle", e: { mood: 2, confidence: 0.5 } }] }),
+  E({ id: "depth_kit_choice", t: "A torn seal on the kit", at: ["ems4", "station", "rescue", "crosswind"], w: (g) => seen(g, "diner_collapse"),
+    l: ["The seal on the trauma kit has split. Nobody else has opened the bag since the last shift.",
+      "You can write it up, fix it before anyone notices, or tell your partner first."],
+    ch: [
+      { x: "Write it up and tag the kit out of service", r: ["It costs you a rig for an hour. The report is clean."],
+        rep: 1, f: { depthHonestLog: true }, compass: { honesty: 2, duty: 2 } },
+      { x: "Fix it quietly and say nothing", r: ["The seal looks fine by the time you are done. Nobody else knows."],
+        e: { fatigue: 3 }, f: { depthQuietFix: true }, compass: { honesty: -2, duty: -1 }, secret: "quietFix", leakAfterDays: 2 },
+      { x: "Tell your partner before you touch it", r: ["Your partner helps you replace the kit and logs it with you."],
+        e: { mood: 2 }, f: { depthToldPartner: true }, rel: { marcus: { trust: 4, respect: 2 } }, compass: { honesty: 1, care: 1 } },
+    ] }),
+  E({ id: "depth_quiet_fix_leak", t: "The quiet fix comes out", at: "any", interrupt: true,
+    w: (g) => flag(g, "secretLeaked_quietFix"),
+    l: ["The shift supervisor has the kit log open on the table. The gap in the seal dates back to your shift.",
+      "Someone talked, or someone checked. Either way the quiet fix is not quiet any more."],
+    ch: [
+      { x: "Own it: you fixed it and did not log it", r: ["The write-up stings. The supervisor respects that you did not make it worse."],
+        e: { mood: -3 }, rep: -1, f: { depthOwnedLeak: true }, compass: { honesty: 2, duty: 1 }, rel: { marcus: { trust: 3 } } },
+      { x: "Say you thought it was logged", r: ["Nobody believes you. Your partner looks at the floor."],
+        rep: -3, f: { depthDeniedLeak: true }, compass: { honesty: -2, duty: -1 }, rel: { marcus: { trust: -4, respect: -2 } } },
+    ] }),
+  E({ id: "depth_secret_weight", t: "What you are carrying", at: "any", c: 0.1,
+    w: (g) => heldSecrets(g).length > 0,
+    l: ["Something you have not said out loud is still with you on the drive home.",
+      "It sits with you longer than it should."],
+    ch: [{ x: "Sit with it", e: { mood: -2, burnout: 1 } },
+      { x: "Tell someone you trust", r: ["You say it plainly. It does not disappear, but it gets lighter."], e: { mood: 4, burnout: -2 }, rel: { dana: { trust: 2 } }, compass: { honesty: 1 } }] }),
+  E({ id: "depth_partner_trust", t: "Your partner tests the handoff", at: ["ems4", "station"], c: 0.1,
+    w: (g) => (g.relationships?.marcus?.trust ?? 50) >= 55 || (g.relationships?.priya?.trust ?? 50) >= 55,
+    l: ["Your partner hands you the radio and steps back. \"You take the report. I want to hear how you tell it.\""],
+    ch: [{ x: "Give the report plainly", r: ["They nod at the parts that mattered. Trust built on a call is different from trust built over coffee."],
+      e: { confidence: 1 }, rel: { marcus: { trust: 3, respect: 2 }, priya: { trust: 3, respect: 2 } }, compass: { duty: 1 } },
+      { x: "Let them take it back", r: ["They do, without complaint. It is not a failure. It is a choice you can make again."],
+      e: { mood: -1 }, rel: { marcus: { respect: -1 }, priya: { respect: -1 } } }] }),
+];

@@ -47,6 +47,13 @@ const SETUPS = {
       { id: "green", name: "the second car's driver", gender: "male", age: 26, posture: "stand", x: S - 0.6, z: SPOT + 4.2, face: [-0.4, -1] },
     ],
   }),
+  activeShooter: (S) => ({
+    ...onCurb(S, {}, [car(S, SPOT - 3.4, "sedan", 0.05), car(S, SPOT + 2.6, "suv", -0.05), cone(S, SPOT + 5.6)]),
+    others: [
+      { id: "yellow", name: "the woman by the door", gender: "female", age: 27, posture: "supine", x: S - 0.9, z: SPOT - 3.6, face: [0, -1] },
+      { id: "green", name: "the man with the arm wound", gender: "male", age: 24, posture: "stand", x: S - 0.6, z: SPOT + 4.2, face: [-0.4, -1] },
+    ],
+  }),
   unsafeSceneAssault: (S) => inLane(S, 1, [car(S, SPOT - 4.3), car(S, SPOT + 4.3, "suv")]),
   stabbingPair: (S) => onPavement(S, S - 0.85, -1),
   fall: (S) => onPavement(S, S - 0.8, 1),
@@ -82,6 +89,7 @@ export default {
     motorcycle: row("supine", "30M, motorcycle vs car, rider thrown", "driver of the car"),
     bikeVsCar: row("supine", "25M, bicycle vs car, patient thrown", "witness"),
     mciPileup: row("floorSit", "multi-vehicle collision, reported 3 patients", "police officer"),
+    activeShooter: row("floorSit", "shots fired, multiple people down, shooter not in custody", "bouncer"),
     unsafeSceneAssault: row("supine", "assault, male down in a parking lane", "bar patron"),
     stabbingPair: row("supine", "stabbing, one patient down outside a bar", "caller"),
     fall: row("supine", "24M, fall from a roof: approximately three storeys", "coworker"),

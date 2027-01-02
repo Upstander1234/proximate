@@ -41,15 +41,21 @@ export function snapshotPileup(pileup) {
   const patients = (pileup.patients ?? []).map((p) => JSON.parse(JSON.stringify({
     id: p.id, name: p.name, status: p.status, notes: p.notes, readings: p.readings, active: p.active,
   })));
-  return { unit: JSON.parse(JSON.stringify(pileup.unit ?? pileup.state ?? {})), patients };
+  return { unit: JSON.parse(JSON.stringify(pileup.unit ?? pileup.state ?? {})),
+    units: pileup.units ? JSON.parse(JSON.stringify(pileup.units)) : null,
+    patients: patients.map((p) => ({ ...p, unitId: (pileup.get?.(p.id)?.unitId ?? null) })) };
 }
 
 export function restorePileup(pileup, saved) {
   if (!pileup || !saved) return;
   Object.assign(pileup.unit ?? pileup.state ?? {}, saved.unit ?? {});
+  if (saved.units && pileup.units) for (const su of saved.units) {
+    const u = pileup.units.find((q) => q.id === su.id);
+    if (u) Object.assign(u, su, { aboard: [...(su.aboard ?? [])] });
+  }
   for (const sp of saved.patients ?? []) {
     const p = pileup.get?.(sp.id) ?? (pileup.patients ?? []).find((q) => q.id === sp.id);
-    if (p) Object.assign(p, { status: sp.status, notes: [...(sp.notes ?? [])], readings: [...(sp.readings ?? [])], active: !!sp.active });
+    if (p) Object.assign(p, { status: sp.status, notes: [...(sp.notes ?? [])], readings: [...(sp.readings ?? [])], active: !!sp.active, ...(sp.unitId ? { unitId: sp.unitId } : {}) });
   }
 }
 

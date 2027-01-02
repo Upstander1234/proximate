@@ -60,6 +60,7 @@ export const STAGING = {
   // "Curled on his side on the bed": lying on it, with his hands where it hurts. Side-lying is not a
   // pose the body has yet.
   testicularTorsion: { room: "bedroom", posture: "bedLeft", painAt: "abdomen", complaint: "sudden severe groin pain", bystander: { label: "mother", room: "hall" } },
+  rectalForeignBody: { room: "bathroom", posture: "chairSit", painAt: "abdomen", complaint: "abdominal pain, will not say why", bystander: { label: "roommate", room: "hall" } },
 
   // Calls that happen somewhere other than this flat: each place brings its own rows.
   ...PLACE_STAGING,

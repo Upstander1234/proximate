@@ -20,7 +20,8 @@ import { EMERGENCIES } from "./emergencies.js";
 import { MOMENTS } from "./moments.js";
 import { LEVELS } from "./levels.js";
 import { BACKDROP } from "./backdrops.js";
+import { DEPTH } from "./depth.js";
 const bgOf = Object.fromEntries(Object.entries(BACKDROP).flatMap(([bg, ids]) => ids.map((id) => [id, bg])));
 const ALL = [...HOME, ...TOWN, ...DINER, ...CAMPUS, ...PATROL, ...RESCUE, ...WORK, ...SCHOOL,
-  ...CAST_ARCS, ...ROMANCE, ...SEASONS, ...LIFE, ...CALLS, ...ARCS, ...COMMUNITY, ...CREW, ...FRIENDS, ...EMERGENCIES, ...MOMENTS, ...LEVELS];
+  ...CAST_ARCS, ...ROMANCE, ...SEASONS, ...LIFE, ...CALLS, ...ARCS, ...COMMUNITY, ...CREW, ...FRIENDS, ...EMERGENCIES, ...MOMENTS, ...LEVELS, ...DEPTH];
 export const EXTRA_EVENTS = ALL.map((ev) => (ev.bg || !bgOf[ev.id] ? ev : { ...ev, bg: bgOf[ev.id] }));

@@ -12,6 +12,8 @@ import { startLife3d } from "./game/life3d.js";
 import { startCall3d } from "./game/call3d.js";
 import { closeCall, callParams, isLifeSave } from "./life/lifeWorld.js";
 import { probationState } from "../campaign/probation.js";
+import { examCallScen, examCallAttempts } from "../campaign/examCalls.js";
+import { PLAYABLE } from "./call/scenario3d.js";
 import { partnerMoraleOf } from "../campaign/relationships3d.js";
 import { creditCall, recordCall } from "./shift/achievements3d.js";
 import { showAchievements } from "./ui/achievementToast.js";
@@ -73,8 +75,11 @@ export default function StoryMode3d({ saveId = null, path = "university", diffic
     const patrol = chapter.learningMode === "zth" && !chapter.ch1Done;
     // The first collapse, before any certification: the player passing by (call/bystander.js).
     const collapse = chapter.phase === "campaignHeatStrokeSim";
+    // Career exams are real calls worked on scene, scored from how the call goes.
+    const examScen = examCallScen(chapter.phase, examCallAttempts(chapter, chapter.phase), PLAYABLE);
+    const scen = examScen || chapter.scen;
     const params = collapse ? { scen: chapter.scen, level: "layperson", unit: "bystander" }
-      : { scen: chapter.scen, level: chapter.level, ...(patrol ? { unit: "patrol", site: (chapter.career?.idx ?? 0) * 397 } : {}) };
+      : { scen, level: chapter.level, ...(patrol ? { unit: "patrol", site: (chapter.career?.idx ?? 0) * 397 } : {}) };
     const look = lifeLook(chapter, savedLook() ?? DEFAULT_LOOK);
     // No result means the player left from the pause menu: the call was not finished, so the
     // shift does not move on and the station offers it again.
