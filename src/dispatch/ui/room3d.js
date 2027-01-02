@@ -1,6 +1,7 @@
 // room3d.js: the 3D emergency communications center. The player sits at a console facing the video
 // wall; the three desk monitors and the wall panels are painted live by the caller (DispatchCenter),
 // and clicking one opens the workstation. Units are meters (world/units.js), +z toward the wall.
+import "../../sim3d/meshopt.js";
 import { Engine, Scene, UniversalCamera, HemisphericLight, PointLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial, DynamicTexture, PointerEventTypes } from "@babylonjs/core";
 import { spawnPerson, randomLook } from "../../sim3d/people/person.js";
 import { mulberry32 } from "../../mapGraph.js";

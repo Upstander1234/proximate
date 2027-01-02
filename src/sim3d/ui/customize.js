@@ -1,6 +1,7 @@
 // customize.js: the character screen shown on first play. Its own small scene, the player model from
 // tools/blender (hair styles, outfits and body shape keys), and plain controls. The choice is saved in
 // this browser. Nothing here touches the physiology.
+import "../meshopt.js";
 import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, LoadAssetContainerAsync, DynamicTexture } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { tintEyes } from "../people/irisTint.js";

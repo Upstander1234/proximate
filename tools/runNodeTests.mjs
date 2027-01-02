@@ -83,7 +83,8 @@
 // Added for the superclass crash ("Class extends value undefined" when the 3D
 // station opened):
 //   - verifyChunkCycles: when dist is built, static import graph of the built
-//     chunks; fails if the Babylon barrel and a 3D chunk import each other.
+//     chunks; fails if the Babylon barrel and a 3D chunk import each other, or
+//     if the entry chunk statically imports the babylon chunk (iOS Safari tab kill).
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -213,7 +214,7 @@ export const ALLOW_LIST = [
   "verifyQuickWins1",              // quick wins 1: key times, soft objectives, CPR readout on the monitor (W032, W033, W030)
   "checkImportCycles",             // 3D call import graph: cycles from the call entry, risky ones fail
   "verifyCallStartTdz",            // 3D call start: no setup read before a later const/let, built chunk loads
-  "verifyChunkCycles",             // built chunks have no circular static imports (Babylon barrel vs 3D chunks)
+  "verifyChunkCycles",             // built chunks: no circular static imports and no eager babylon chunk at entry
   "verifyWalkUpProps",             // walk-up furniture models measured against the plan, including the hall bins
   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer

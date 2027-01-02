@@ -66,6 +66,7 @@ import { callerLeavePlan, createCallerLeave } from "../call/callerLeave.js";
 import { partnerById } from "../../call/partnerRoster.js";
 import { startSeatPlan } from "../../call/crewRole.js";
 import { createPartnerMover } from "../people/partnerMover.js";
+import "../meshopt.js";
 import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
 import { Engine, Scene, Vector3, Matrix, HavokPlugin, MeshBuilder, PhysicsAggregate, PhysicsShapeType, UniversalCamera, StandardMaterial, Color3, Ray, Quaternion } from "@babylonjs/core";

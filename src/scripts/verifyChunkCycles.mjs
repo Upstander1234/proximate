@@ -11,10 +11,20 @@
 // station opened. vite.config.js now keeps all @babylonjs modules in one
 // "babylon" chunk so the barrel never points back into the 3D chunks.
 //
+// A later regression made the entry chunk (index-*.js) statically import the
+// whole "babylon" chunk: Vite's __vitePreload helper is used by both index and
+// Babylon's own lazy audio imports, and the splitting group's default
+// includeDependenciesRecursively pulled that helper into the Babylon chunk.
+// Every page load then parsed and allocated all of Babylon at startup, and iOS
+// Safari killed the tab. vite.config.js now keeps the helper out of the group
+// and main.jsx no longer imports a Babylon module for the meshopt configuration
+// (it moved to src/sim3d/meshopt.js, which only lazy 3D entry points import).
+//
 // This check reads the built chunks when dist/ exists, builds their static
 // import graph (import ... from and side-effect import, not dynamic import)
-// and fails if the graph has a cycle. When dist/ is not built yet, it skips,
-// the same way verifyCallStartTdz skips its built-chunk part.
+// and fails if the graph has a cycle. It also fails if the entry chunk's static
+// import closure contains the babylon chunk. When dist/ is not built yet, it
+// skips, the same way verifyCallStartTdz skips its built-chunk part.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,8 +74,27 @@ if (fs.existsSync(ASSETS)) {
   const cycles = findChunkCycles(graph);
   check("built chunks have no circular static imports", cycles.length === 0,
     cycles.length ? cycles.slice(0, 5).map((c) => c.join(" -> ")).join("; ") : `${files.length} chunks`);
+  const html = path.join(ROOT, "dist", "index.html");
+  const entry = fs.existsSync(html)
+    ? (fs.readFileSync(html, "utf8").match(/<script[^>]+src="\.\/assets\/([^"]+\.js)"/) ?? [])[1]
+    : null;
+  if (entry && graph.has(entry)) {
+    const reach = new Set([entry]);
+    const stack = [entry];
+    while (stack.length) {
+      for (const d of graph.get(stack.pop()) ?? []) {
+        if (!reach.has(d)) { reach.add(d); stack.push(d); }
+      }
+    }
+    const eager = [...reach].filter((f) => /^babylon-.*\.js$/.test(f));
+    check("entry chunk does not statically import the babylon chunk", eager.length === 0,
+      eager.length ? `${entry} -> ${eager.join(", ")}` : `${reach.size} chunks from ${entry}`);
+  } else {
+    check("entry chunk does not statically import the babylon chunk", false, "dist/index.html entry chunk not found");
+  }
 } else {
   console.log("SKIP built chunks have no circular static imports  dist/assets is not built");
+  console.log("SKIP entry chunk does not statically import the babylon chunk  dist/assets is not built");
 }
 
 console.log(`${pass} passed, ${fail} failed`);
