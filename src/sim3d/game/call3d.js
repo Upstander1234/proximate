@@ -237,6 +237,11 @@ import { createPatientComfort, selfPosition, positionStart, positionLine, COMFOR
 import { slowFactor } from "../call/patientFlinch.js";
 import { createReferencePanel } from "../reference/referencePanel.js";
 import { createGearKit, GEAR_ITEMS, RADIO_STATUSES, RADIO_REPORTS } from "../gear/gearKit.js";
+import { createPet, petForCall, PET_WALK_PACE } from "../call/petScene.js";
+import { createPetView } from "../world/petView.js";
+import { createRadioHabits } from "../call/radioHabits.js";
+import { createRigSupply, usesFromEvents } from "../shift/rigSupply.js";
+import { createSupplyShelfView } from "../world/supplyShelfView.js";
 import { createGearBoardPanel } from "../gear/gearPanel.js";
 import { DRUGS } from "../../data/drugs.js";
 import { PROTOCOLS, PROTOCOL_ORDER, getProtocol } from "../../protocols/index.js";
@@ -728,16 +733,31 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   };
   // The shared call under the full controls grades and stocks at the same certification.
   if (signedLevel() && patientRt) patientRt.state.level = signedLevel();
+  // W293: the call's pet, derived only from the scene and history data the call already has.
+  const petPlan = call && !PATROL && patientRt ? petForCall({ staging: sc.staging, variety: sc.variety, key: SCEN_KEY, place: MAP.callPlace }) : null;
+  const pet = petPlan ? createPet({ pet: petPlan, familyPresent: !!staging.bystander, now: () => clock.simTime,
+    note: (t) => call?.log?.push({ t: clock.simTime, text: t }),
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  const petView = pet && scenePeople.patient && scene
+    ? createPetView(scene, pet.state, { at: scenePeople.patient.root.getAbsolutePosition() ?? { x: 0, y: 0, z: 0 } }) : null;
+  // W313: radio habits, scored on the existing shift score axes.
+  const radioHabits = call && !PATROL ? createRadioHabits({ now: () => clock.simTime }) : null;
+  // W327: the stretcher linen and the truck stock, saved through the shift setup.
+  const rigSupply = createRigSupply({ setup: shift });
+  let rigStart = null, rigStartCaptured = false, rigSupplySettled = false;
+  let habitEventPushed = false;
   // An assessment takes the time it takes (../call/examTime.js). On the sim clock, so it is priced
   // in the same seconds the patient is deteriorating in, and inside fineWork() below, so the player
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal, rng: mulberry32(SEED + 404), seed: SEED,
     // W231: a hurt part touched or moved by the player either interrupts the act or slows it.
+    // W293: a pet underfoot can step into the act and slow it with the same act timing.
     takes: (id, fn) => {
       const f = sceneUi?.flinchArea?.(id);
       if (f?.interrupt) return "refused";
-      return examHands.takes(id, fn, null, f ? slowFactor(f) : 1);
+      const petSlow = pet && foot.active ? pet.actionSlow(foot.position) : 1;
+      return examHands.takes(id, fn, null, (f ? slowFactor(f) : 1) * petSlow);
     }, seesColor: () => seesColor(), burns,
     ...(bodyFindingView ? { bodyFindings: { defs: bodyFindingDefs, view: bodyFindingView } } : {}),
     // Smells: the distance from the existing 3D camera or player eye to the patient's body.
@@ -857,6 +877,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     now: () => clock.simTime, note: (text) => say(text),
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
   let lastLookSettled = false;
+  let petPace = false;
   // W322: gathering the lines on the patient before a move, so nothing snags.
   const lineGather = call && !PATROL ? createGatherLines({
     now: () => clock.simTime, note: (text) => say(text),
@@ -1923,7 +1944,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Signing on for the shift at the station: lockers and the ambulance (../shift/stationSignOn.js).
   // The supply shelves' panel, and what the call takes out of the bags (../shift/shelfPanel.js).
   const printerPaper = createPrinterPaper();
-  const shelves = shift ? createShelfPanel({ setup: shift, signal: ac.signal, paper: printerPaper }) : null;
+  const shelves = shift ? createShelfPanel({ setup: shift, signal: ac.signal, paper: printerPaper, supply: rigSupply }) : null;
+  // W327: the truck stock on the station's supply shelves follows the same stock count.
+  const supplyShelfView = home && rigSupply ? createSupplyShelfView(scene, home, () => rigSupply.get()) : null;
   // Looking inside a bag: what it holds, and how much of each counted supply is left (../equipment/bagPanel.js).
   const bagPanel = shift ? createBagPanel({ setup: shift, signal: ac.signal }) : null;
   let stockSeen = 0;
@@ -3383,6 +3406,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const r = gearK.use("radio", { kind, choice });
     if (!r.ok) { say(r.reason); return r; }
     gearRecord("radio", "radio", { text: r.text, kind, choice, sent: r.sent, outcome: r.outcome });
+    radioHabits?.record({ source: "gear", kind, choice, text: r.sent, t: clock.simTime });
     return r;
   }
   function applyGearToPatient(id) {
@@ -3426,7 +3450,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return out;
   }
   let callWasLive = false, gearReturned = false;
+  // W327: at call end, used linen is marked and the truck stock this call used is taken off.
+  function settleRigSupply() {
+    if (rigSupplySettled || !rigSupply) return;
+    rigSupplySettled = true;
+    if (patientRt?.state?.onSceneAt != null || transport?.state?.patientAboard) rigSupply.markUsed();
+    rigSupply.spend(usesFromEvents(callEvents));
+  }
   function returnGearAtCallEnd() {
+    settleRigSupply();
     if (gearReturned) return;
     const out = gearK.returnAll();
     for (const id of [...gearMeshes.keys()]) clearGearMesh(id);
@@ -4624,14 +4656,20 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onLine: (line) => {
       say(`Dispatch: "${line.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);
       voice?.speaker.say(line, voiceFor(sc.key, "dispatch", "female"), { who: "Dispatch", through: () => senses.radio?.transmission() ?? null });
+      radioHabits?.record({ source: "dispatch", kind: "dispatchLine", text: line, t: clock.simTime });
       radioHeard(line);
     },
   }) : null;
   // A partner who hates having their radio answered for them notices when the player keys it.
   if (fieldRadio) {
     const radioSay = fieldRadio.say.bind(fieldRadio), radioSend = fieldRadio.send.bind(fieldRadio);
-    fieldRadio.say = (text) => { const ok = radioSay(text); if (ok) partnerPeeve("answerRadio"); return ok; };
-    fieldRadio.send = (id) => { const ok = radioSend(id); if (ok) partnerPeeve("answerRadio"); return ok; };
+    fieldRadio.say = (text) => { const ok = radioSay(text); if (ok) { partnerPeeve("answerRadio"); radioHabits?.record({ source: "dispatchRadio", kind: "say", text, t: clock.simTime }); } return ok; };
+    fieldRadio.send = (id) => {
+      const opt = fieldRadio.options?.().find((o) => o.id === id);
+      const ok = radioSend(id);
+      if (ok) { partnerPeeve("answerRadio"); radioHabits?.record({ source: "dispatchRadio", kind: "send", choice: id, text: opt?.label ?? id, t: clock.simTime }); }
+      return ok;
+    };
   }
   const fieldPanel = fieldRadio ? createRadioPanel({ radio: fieldRadio, mic, micOn: () => ai.get().mic, canvas, clock: (t) => clockHM(CALL_HOUR, t) }) : null;
   // Putting the radio away never needs a hand.
@@ -4802,6 +4840,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return [{ id: "lines_gather", label: "Gather the lines before moving",
       run: () => { const r = lineGather.gather(lines); if (!r.ok) say(r.text); } }];
   });
+  // W293: ask the family to put the pet in another room so it is out from underfoot.
+  if (pet) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot || !call || call.state.phase === "available" || PATROL) return [];
+    if (!pet.canAskFamily()) return [];
+    return [{ id: "pet_put_away", label: `Ask the family to put the ${pet.state.kind} in another room`,
+      run: () => { const r = pet.askFamily(); if (!r.ok) say(r.text); } }];
+  });
 
   // Escape pauses; render distance is how far out the city is drawn.
   let ambient = null, ownAudio = null;
@@ -4899,6 +4944,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (transported) belongings = lastLook.carriedPersonal();
     }
     const roadSafety = roadShield ? roadShield.finalize() : null;
+    // W313: the radio habits of this call, scored on the same record as the radio report.
+    const attended = call?.state?.arrivedAt != null || patientRt?.state?.onSceneAt != null;
+    const habitReview = radioHabits ? radioHabits.review({ attended }) : null;
+    if (habitReview && !habitEventPushed) {
+      habitEventPushed = true;
+      if (habitReview.faults.length) callEvents.push({ t: clock.simTime, kind: "radioHabits",
+        score: habitReview.score, faults: habitReview.faults, gaps: habitReview.gaps,
+        text: `Radio habits: ${habitReview.gaps.join("; ")}.` });
+    }
+    // W327: the linen and stock state the call started with.
+    const supplyStart = rigStart ?? rigSupply.startFaults();
     if (patientComfort) for (const ev of patientComfort.finish(clock.simTime)) comfortNote(ev);
     const baseResult = {
       scen: sc.key, title: sc.name, complaint: staging.complaint, kind: patrol ? "patrol" : "ems",
@@ -4926,6 +4982,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       sceneSafety: roadSafety,
       // W300: gear left at the scene and the patient's belongings that went with them.
       leftBehind, belongings,
+      // W293: the pet on the scene and whether it was moved to another room.
+      pet: pet ? pet.summary() : null,
+      // W313: the radio habits review; W327: the linen and stock the call started with.
+      radioHabits: habitReview,
+      rigSupply: supplyStart,
       // The radio patch and its grade, which the shift score weighs (shift/shiftScore.js). Null when
       // nothing was called ahead, which is what the score marks.
       radio: transportUi?.radioGrade ?? null,
@@ -5198,7 +5259,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           if (s.cotWorld) cotView.place(s.cotWorld.x, s.cotWorld.z, s.cotWorld.ry, s.cotWorld.y ?? 0);
           else groundTheCot();
         } else cotView.stow(model.host, COT_MOUNT);
-        cotDeckH = cotView.sync(cot.state).h;
+        cotDeckH = cotView.sync(cot.state, rigSupply?.get().linen ?? "clean").h;
       }
       if (stairChair && s.chair) {
         restoreStairChair(stairChair, stairChairCall, { chair: s.chair.state, call: s.chair.call });
@@ -5314,8 +5375,20 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const dtS = n / 60;   // simulated seconds this frame, the same unit the cot and the peds take
     // W285: the shore cord strains while the truck pulls, then lets go after its delay.
     if (shore) { shore.tick(dtS); shoreCordUpdate(); }
+    supplyShelfView?.sync();
     // W287: the hi-vis vest shows on the player while it is worn.
     if (roadShield && roadShield.state.vestOn !== vestShown) { vestShown = roadShield.state.vestOn; third.setVest(vestShown); }
+    // W293: the pet moves near the patient and reacts to the player. Underfoot it slows the walk.
+    if (pet && scenePeople.patient && call && call.state.phase !== "available") {
+      const pt = scenePeople.patient.root.getAbsolutePosition();
+      const pp = foot.active ? foot.position : null;
+      pet.update(dtS, { patient: { x: pt.x, z: pt.z }, player: pp ? { x: pp.x, z: pp.z } : null });
+      petView?.sync(pet.state, scenePeople.floorY ?? pt.y);
+      if (foot.active && !holdingCot) {
+        if (pet.blocksPath(foot.position)) { foot.setPace(PET_WALK_PACE); petPace = true; }
+        else if (petPace) { foot.setPace(null); petPace = false; }
+      }
+    }
     touchUi?.update();
     // Riding in the patient compartment: once the call drops, the partner drives to the scene.
     if (START_BACK && !patrol && call && call.state.phase === "enroute" && call.state.arrivedAt == null
@@ -5403,7 +5476,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (cot.state.patient && transport?.state.phase === "scene") transport.loadPatient(clock.simTime);
       }
       else if (!wasGround && cot.state.site === "ground") groundTheCot();
-      cotDeckH = cotView.sync(cot.state).h;
+      cotDeckH = cotView.sync(cot.state, rigSupply?.get().linen ?? "clean").h;
       if (cot.state.patient && !onBay && scenePeople.patient) setOnCot(scenePeople.patient);
     }
     // What the box carries changes the body the physics drives (vehicle/load.js).
@@ -5566,6 +5639,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (call.state.phase !== "available") callWasLive = true;
       if (callWasLive && (call.state.phase === "available" || transport?.state.phase === "cleared")) returnGearAtCallEnd();
       if (stationLife && !stationAlerted && call.state.phase !== "available") { stationAlerted = true; stationAlert(callService); }
+      // W327: a call starts with the linen and stock the rig was left with. Faults are recorded.
+      if (!rigStartCaptured && call.state.phase !== "available") {
+        rigStartCaptured = true;
+        rigStart = rigSupply.startFaults();
+        if (rigStart.texts.length) {
+          callEvents.push({ t: clock.simTime, kind: "rigSupply", linen: rigStart.linen, low: rigStart.low,
+            gaps: rigStart.gaps, text: rigStart.texts.join(" ") });
+        }
+      }
       giveAccessCodes();
       if (!chartNoticeShown && call.state.phase !== "available" && sceneUi) {
         chartNoticeShown = true;
@@ -5881,7 +5963,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => emergencyLights?.dispose(), () => emergencyView?.dispose(), () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
-      () => third.dispose?.(), () => gearDrops?.dispose(), () => foot.dispose?.(), () => bodycam.dispose(), () => bodyFindingView?.dispose?.(), () => senses.dispose()]) {
+      () => third.dispose?.(), () => gearDrops?.dispose(), () => foot.dispose?.(), () => bodycam.dispose(), () => bodyFindingView?.dispose?.(), () => petView?.dispose(), () => supplyShelfView?.dispose(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }
     try { collisionPlugin?.onCollisionObservable?.remove?.(collisionObserver); } catch { /* already gone */ }

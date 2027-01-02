@@ -244,6 +244,10 @@ function sentence(e, pr) {
       if (e.phase === "ignored") return `${subj} asked for cover or water and it was not given.`;
       return "";
     case "radioHeard": return e.text ?? "";
+    case "pet": return e.text ?? "";
+    case "radioHabit": return e.text ?? "";
+    case "radioHabits": return e.text ?? "";
+    case "rigSupply": return e.text ?? "";
     case "studentClear": return e.text ?? "";
     default: return "";
   }

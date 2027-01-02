@@ -58,6 +58,9 @@ export function createShiftPanel({ mount = document.body } = {}) {
         const r = rateCall(result);
         lines.push("", `Grade ${r.grade} (${r.overall} of 100): stable ${r.stab}, care ${r.practice}.`, r.line);
         if (r.gaps.length) lines.push("", "To tighten up:", ...r.gaps.map((g) => `- ${g[0].toUpperCase()}${g.slice(1)}`));
+        // W313/W327: the radio habits and the rig state the call started with.
+        if (result.radioHabits?.lines?.length) lines.push("", "Radio habits:", ...result.radioHabits.lines.map((l) => `- ${l}`));
+        if (result.rigSupply?.texts?.length) lines.push("", "Rig at the start of the call:", ...result.rigSupply.texts.map((l) => `- ${l}`));
         // What the call asked of the crew, and what to take from it.
         lines.push("", ...reviewLines(result));
       }

@@ -3,10 +3,11 @@
 // on, each supply has a count in the bags and a spare on the truck. The rules are ./shiftSetup.js.
 import { ensureLook, FONT, INK } from "../ui/look.js";
 import { SHELF_ITEMS, itemName, capacity, loadoutFor, stockFor, packItem } from "./shiftSetup.js";
+import { SUPPLY_ITEMS, LINEN_LABELS, supplyName, supplyLines } from "./rigSupply.js";
 import { truckEquipment } from "../../ems/extrication/devices.js";
 import { truckFluids } from "../../ems/fluids/devices.js";
 
-export function createShelfPanel({ setup, signal, mount = document.body, onClose = () => {}, paper = null }) {
+export function createShelfPanel({ setup, signal, mount = document.body, onClose = () => {}, paper = null, supply = null }) {
   ensureLook();
   const scrim = document.createElement("div");
   scrim.className = "px-scrim";
@@ -58,6 +59,43 @@ export function createShelfPanel({ setup, signal, mount = document.body, onClose
       panel.append(button(short ? "Restock from the shelves" : "Fully stocked", () => setup.set({ stock: undefined }), { disabled: !short, id: "restock" }));
     }
     const done = button("Done", () => {}, { id: "done" });
+    // W327: the stretcher linen and the truck's stock count, with the station cupboard actions.
+    if (supply) {
+      const sp = supply.get();
+      const spHead = el("div", "px-label", "Cot linen and truck stock");
+      spHead.style.margin = "12px 0 2px";
+      panel.append(spHead);
+      const linenLine = el("div", null, LINEN_LABELS[sp.linen] ?? LINEN_LABELS.clean);
+      linenLine.dataset.shelfLinen = sp.linen;
+      linenLine.style.cssText = `margin-bottom:6px;color:${INK.dim}`;
+      panel.append(linenLine);
+      const linenRow = el("div");
+      linenRow.style.cssText = "display:flex;gap:6px;margin-bottom:8px";
+      const strip = button("Strip the linen", () => supply.strip(), { disabled: sp.linen !== "used", id: "strip-linen" });
+      strip.dataset.supplyAction = "strip";
+      const replace = button("Put fresh linen on the cot", () => supply.replace(), { disabled: sp.linen !== "stripped", id: "replace-linen" });
+      replace.dataset.supplyAction = "replace";
+      linenRow.append(strip, replace);
+      panel.append(linenRow);
+      for (const item of SUPPLY_ITEMS) {
+        const n = sp.stock?.[item.id] ?? 0;
+        const row = el("div");
+        row.dataset.supplyRow = item.id;
+        row.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;color:${INK.dim}`;
+        const label = el("span", null, `${item.name}: ${n} of ${item.capacity}`);
+        const b = button(n >= item.capacity ? `${item.name} full` : `Restock ${supplyName(item.id).toLowerCase()}`,
+          () => supply.restock(item.id), { disabled: n >= item.capacity, id: `restock-${item.id}` });
+        b.dataset.supplyAction = `restock-${item.id}`;
+        row.append(label, b);
+        panel.append(row);
+      }
+      const anyLow = SUPPLY_ITEMS.some((it) => (sp.stock?.[it.id] ?? 0) < it.capacity);
+      const all = button(anyLow ? "Restock the truck from the cupboard" : "Truck stock is full",
+        () => supply.restockAll(), { disabled: !anyLow, id: "restock-all" });
+      all.dataset.supplyAction = "restock-all";
+      all.dataset.supplyLines = supplyLines(sp).join(" | ");
+      panel.append(all);
+    }
     // The ambulance's extrication equipment (ems/extrication/devices.js) is stocked on the truck.
     const eqHead = el("div", "px-label", "Extrication equipment on the truck");
     eqHead.style.margin = "12px 0 2px";

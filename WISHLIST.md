@@ -446,7 +446,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Arriving and working the scene
 
 - House numbers that are hard to read at night, a porch light flashed to guide you, the wrong house.
-- Pets that bark, get underfoot or need shutting in another room.
 - Hazards to notice for yourself: gas smell, car running in a closed garage, downed wire, broken glass, someone smoking near oxygen, something unsafe in view.
 - A loud television or music to turn off before you can hear breath sounds.
 - Getting the patient out of rain, off hot pavement or off a cold floor.
@@ -462,7 +461,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### Dispatch and radio
 
-- Radio habits that are scored: wait for the tone, say who you are calling, keep it short, read back orders.
 
 ### Partners and other crews
 
@@ -478,7 +476,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### The hospital
 
 - A trauma or stroke team waiting: more people, more noise, one person who takes your report, or straight to the scanner.
-- Fresh linen, a wiped cot and restock from the hospital supply room.
 - An EMS room to sit, write the report and get a drink before clearing.
 
 ### Paperwork
