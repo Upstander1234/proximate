@@ -79,6 +79,11 @@
 //   - verifyCallStartTdz: setup order in buildCall3d (catches a const/let read
 //     before its declaration), the sim clock fix, and, when dist is built, loading
 //     the built call3d chunk in a Node harness with a stubbed DOM.
+//
+// Added for the superclass crash ("Class extends value undefined" when the 3D
+// station opened):
+//   - verifyChunkCycles: when dist is built, static import graph of the built
+//     chunks; fails if the Babylon barrel and a 3D chunk import each other.
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -208,6 +213,7 @@ export const ALLOW_LIST = [
   "verifyQuickWins1",              // quick wins 1: key times, soft objectives, CPR readout on the monitor (W032, W033, W030)
   "checkImportCycles",             // 3D call import graph: cycles from the call entry, risky ones fail
   "verifyCallStartTdz",            // 3D call start: no setup read before a later const/let, built chunk loads
+  "verifyChunkCycles",             // built chunks have no circular static imports (Babylon barrel vs 3D chunks)
   "verifyWalkUpProps",             // walk-up furniture models measured against the plan, including the hall bins
   "verifyWeatherHazards",          // extreme weather hazards: state, effects, calls, fires, air limits, risk panel
   "verifyFiregroundCommand",       // fireground command, crews, staging, PAR, Mayday, RIT, evacuation, rehab, safety, transfer

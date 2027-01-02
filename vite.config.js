@@ -31,4 +31,22 @@ export default defineConfig({
   // (src/education/auth.js). See CLAUDE.md "Voice lines".
   server: { host: true, headers: coiHeaders },
   preview: { host: true, headers: coiHeaders },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Keep every Babylon module in one vendor chunk. Automatic splitting
+        // put a few Babylon modules (RawCubeTexture and friends) into the
+        // lazily loaded 3D chunks while the @babylonjs/core barrel still
+        // re-exported them. That made the barrel chunk and the 3D chunks import
+        // each other, so the 3D chunk evaluated before the barrel had set
+        // CubeTexture and `class RawCubeTexture extends CubeTexture` crashed
+        // with "Class extends value undefined is not a constructor or null".
+        codeSplitting: {
+          groups: [
+            { name: "babylon", test: /node_modules[\\/]@babylonjs[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 })

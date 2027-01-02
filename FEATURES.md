@@ -579,6 +579,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## Repo
 
 - `npm run build` compresses the models it copies into the build (`tools/compressModels.mjs`: meshopt geometry, WebP textures), 702 MB to about 300 MB. The files in `public/models` stay as authored. `PROXIMATE_RAW_MODELS=1` skips it.
+- The production build keeps all Babylon.js modules in one `babylon` chunk (`vite.config.js`). Automatic chunking had put a few Babylon classes such as `RawCubeTexture` in the lazy 3D chunks while the `@babylonjs/core` barrel still re-exported them, so the barrel and the 3D chunks imported each other and opening the 3D station crashed with "Class extends value undefined is not a constructor or null". `src/scripts/verifyChunkCycles.mjs` fails when built chunks have a circular static import.
 
 - Player-facing text outside the physiology engine uses plain punctuation instead of em dashes.
 - Stray files removed from the top of the repo (old `CLAUDE.md` backup, one-off scripts, lint output, `temp/`).
