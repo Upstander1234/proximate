@@ -12,6 +12,8 @@ const CSS = `
 .px-call-notes h4{margin:0 0 5px;font:700 16px/1.15 'Barlow Condensed','Arial Narrow',sans-serif;color:#FFD27A}
 .px-call-notes .px-call-note{padding-left:10px;position:relative;overflow-wrap:anywhere}
 .px-call-notes .px-call-note::before{content:"-";position:absolute;left:0;color:#9CC3CF}
+.px-call-notes .px-call-destination{margin-top:8px;padding-top:7px;border-top:1px solid #3C4A44}
+.px-call-notes .px-call-dest-head{font:700 12px/1.2 'IBM Plex Mono',ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#FFD27A;margin:0 0 3px;text-transform:uppercase}
 .px-call-notes .px-call-status{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;pointer-events:auto}
 .px-call-notes .px-call-status button{font:600 10px/1 'IBM Plex Mono',ui-monospace,Menlo,monospace;letter-spacing:.02em;
   padding:5px 6px;border:1px solid #3C6672;border-radius:2px;background:#12303A;color:#CFE8F0;cursor:pointer}
@@ -55,19 +57,38 @@ export function createCallNotesPanel({ signal, doc = globalThis.document, parent
   }
   function dispose() { el.remove(); }
   signal?.addEventListener("abort", dispose, { once: true });
-  function update({ show = false, address = "", lines = [], status = null, onStatus: handler = null } = {}) {
+  function update({ show = false, address = "", lines = [], status = null, onStatus: handler = null, destination = null } = {}) {
     onStatus = handler;
     const list = (lines ?? []).filter(Boolean);
     const current = status?.current ?? null;
-    const sig = `${show ? 1 : 0}|${address}|${list.join("|")}|${current ?? ""}|${status?.label ?? ""}`;
+    const destLines = (destination?.lines ?? []).filter(Boolean);
+    const destOn = !!destination?.active;
+    const visible = !!show || destOn;
+    const sig = `${visible ? 1 : 0}|${address}|${list.join("|")}|${current ?? ""}|${status?.label ?? ""}|${destOn ? destination?.title ?? "" : ""}|${destOn ? destLines.join("|") : ""}`;
     if (sig === signature) return;
     signature = sig;
-    if (!show) { el.hidden = true; return; }
+    if (!visible) { el.hidden = true; return; }
     el.hidden = false;
     el.textContent = "";
     const head = doc.createElement("h4");
     head.textContent = String(address ?? "").toUpperCase();
     el.append(head);
+    if (destOn) {
+      const sec = doc.createElement("div");
+      sec.className = "px-call-destination";
+      sec.dataset.callDestination = "";
+      const dh = doc.createElement("div");
+      dh.className = "px-call-dest-head";
+      dh.textContent = destination?.title || "Destination";
+      sec.append(dh);
+      for (const line of destLines) {
+        const row = doc.createElement("div");
+        row.className = "px-call-note";
+        row.textContent = line;
+        sec.append(row);
+      }
+      el.append(sec);
+    }
     if (status) {
       const label = doc.createElement("div");
       label.className = "px-call-note";

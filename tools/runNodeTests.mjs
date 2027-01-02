@@ -356,6 +356,8 @@ export const ALLOW_LIST = [
   "verifyCrewReports",               // bump, equipment and complaint forms filed apart from the chart
   // Scene realism: hazards, room noise, clutter and cot ground.
   "verifySceneRealism",              // hazards to notice, loud room noise, blocked paths and cot ground rules
+  // Rechecks without reminders, trauma team waiting on scene, and the monitor log beside notes.
+  "verifyRecheckTraumaLog",          // opt-in recheck reminders, trauma wait status, visible-only monitor log
 ];
 
 function parseArgs(argv) {

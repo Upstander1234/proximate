@@ -177,7 +177,11 @@ v = offerAfter({ signs: () => null });
 ok("a stable patient's vitals are not repeated early", !/another set/.test(v), v);
 state.t = 1000; await said("no"); state.t = 1400;
 v = talk.tick().map((l) => l.say).join(" ");
-ok("but are offered again when the protocol says", /another set/.test(v), v);
+ok("rechecks are not offered unprompted by default", !/another set|fresh set/.test(v), v);
+talk = make({ reminders: () => true, signs: () => null }); partner.job = null; state.t = 0; talk.tick(); state.t = 400; talk.tick();
+await said("no"); state.t = 1400;
+v = talk.tick().map((l) => l.say).join(" ");
+ok("but are offered again when the opt-in reminder setting is on", /another set/.test(v), v);
 delete state.vitals;
 ok("the scope file sets the level for a job", jobLevel("attachPulseOx", 9) === scope.levels.pulseox && jobLevel("assessPupils", 0) === 0);
 

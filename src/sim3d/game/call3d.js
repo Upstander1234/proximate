@@ -123,6 +123,7 @@ import { linkCall } from "../call/incidentLink.js";
 import { createCallRadio } from "../../dispatch/radio/callRadio.js";
 import { radioScene } from "../call/radioScene.js";
 import { createCallNotesPanel } from "../call/callNotesPanel.js";
+import { createMonitorLog, monitorLogLines } from "../call/monitorLog.js";
 import { createPatientCard } from "../ui/patientCard.js";
 import { knownPatientFor } from "../call/knownPatient.js";
 import { loadDrafts, draftNotice } from "../call/unfinishedChart.js";
@@ -2907,6 +2908,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return false;
   }
   let lastMonitorFrame = null;
+  const monitorLog = monitor && patientRt ? createMonitorLog() : null;
   if (monitorTest) menu.addProvider((ctx) => {
     if (!monitorTest.active) return [];
     const atRig = ctx.self && !!home;
@@ -4366,7 +4368,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Talking with the partner: orders, questions, ideas both ways and a shared plan.
   const mate = () => ({ id: "partner", name: partner.name });
   const partnerLooked = (ctx) => !!(!PATROL && !coop && partner && partnerPerson && ctx.mesh && ctx.distance <= HEARING_M && isUnder(ctx.mesh, partnerPerson.root));
-  const partnerTalk = partner && !coop ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
+  const partnerTalk =
+    partner && !coop ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
+    reminders: () => !!settings.get().recheckReminders,
     // What the partner can see of the patient, which is what the family sees: call/patientSigns.js.
     // Nothing before the crew is on scene: they have not seen the patient.
     signs: () => (patientRt.state.onSceneAt == null ? null : signsInLight(patientRt.pres.signs, seesColor())), pr: sc.pr,
@@ -4736,7 +4740,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   // At the bay: the report, then the call's own record.
   // Your own notes: N, or "Notes" on your own ring. The screens you report from show them.
-  const jot = sceneUi ? createJotPad({ canvas, time: () => clockHM(CALL_HOUR, clock.simTime) }) : null;
+  const jot = sceneUi ? createJotPad({ canvas, time: () => clockHM(CALL_HOUR, clock.simTime),
+    log: () => monitorLogLines(callEvents, { startHour: CALL_HOUR }) }) : null;
+  let jotShownAt = -1;
   ac.signal.addEventListener("abort", () => jot?.dispose());
   on("keydown", (e) => { if (e.code !== "KeyN" || e.repeat || pause.open || talk?.open || transportUi?.screen || voiceCmd?.pending) return; e.preventDefault(); jot?.toggle(); });
   menu.addProvider((ctx) => (jot && ctx.self ? [{ id: "notes", label: "Notes", run: () => jot.show() }] : []));
@@ -4921,6 +4927,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }) : null;
   fieldRadio = call && transport && !PATROL ? createCallRadio({
     map: MAP, incident, scen: SCEN_KEY, scenario: sc.S, address: MAP.callAddress, police, backup, medcon, startHour: CALL_HOUR,
+    traumaAlert: {
+      available: () => transport.canCallTraumaAlert(clock.simTime),
+      call: (t) => {
+        const alert = transport.callTraumaAlert(t);
+        if (!alert) return false;
+        const text = `Trauma alert called at ${transport.hospital.name}.`;
+        callEvents.push({ t, kind: "traumaAlert", hospital: transport.hospital.name, label: alert.label, text });
+        say(text);
+        return true;
+      },
+    },
     state: () => ({ call: call.state.phase, transport: transport.state.phase }),
     scene: () => radioScene({
       events: sceneUi?.events, observed: sceneUi?.observed(), signs: patientRt?.pres?.signs,
@@ -5977,6 +5994,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
       if (cardiac && cardiac.padPlace !== padsShown) monitor.showPads(scenePeople.patient?.joints.Spine, (padsShown = cardiac.padPlace));
       lastMonitorFrame = monitor.update(clock.simTime, call.state.phase !== "available" ? patientRt.vitals : null, extra);
+      if (monitorLog && call.state.phase !== "available") {
+        const addedLog = monitorLog.see(clock.simTime, { frame: lastMonitorFrame, rhythm: patientRt.vitals?.rhythm ?? null });
+        for (const e of addedLog) callEvents.push(e);
+      }
       const heard = monitor.logic.heardRecord();
       if (Object.keys(heard).length && sceneUi && (monitorHeardAcc += n) >= 60) { monitorHeardAcc = 0; sceneUi.heard(heard); }
     }
@@ -6256,9 +6277,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     moraleBadge.textContent = `Partner morale ${moraleNow()}`;
     moraleBadge.style.display = call?.state.phase === "available" ? "none" : "";
+    const traumaWait = transport?.traumaWait?.(clock.simTime) ?? null;
     callNotesPanel.update({ show: !!call && !foot.active,
       address: call?.state.phase === "available" ? "MEDIC 1" : call?.address ?? "", lines: call?.notes?.() ?? [],
-      status: unitStatus?.status() ?? null, onStatus: (to) => pressUnitStatus(to) });
+      status: unitStatus?.status() ?? null, onStatus: (to) => pressUnitStatus(to),
+      destination: traumaWait?.active ? { active: true, title: `${traumaWait.hospitalName} destination`, lines: traumaWait.lines } : null });
+    if (jot?.open && clock.simTime - jotShownAt >= 0.5) { jotShownAt = clock.simTime; jot.update(); }
     patientCard?.update({ show: !!call && call.state.phase !== "available",
       name: patientRt?.state.patientName ?? sc.name, age: sc.age, sex: sc.sex === "female" ? "woman" : "man",
       relation: knownPerson?.card ?? "" });

@@ -29,7 +29,7 @@ export function reportedIn(text, scene = null) {
   return readRadioClaims(text, scene);
 }
 
-export function createCallRadio({ map, incident, scen, scenario, address, state, scene = null, startHour = 14, police = null, backup = {}, medcon = null, unit = "medic1", rng = Math.random, onLine = () => {} }) {
+export function createCallRadio({ map, incident, scen, scenario, address, state, scene = null, startHour = 14, police = null, backup = {}, medcon = null, traumaAlert = null, unit = "medic1", rng = Math.random, onLine = () => {} }) {
   const dispatch = createDispatch({ map, incident });
   if (!dispatch.unit(unit)) return null;
   // The other units are the desk's business; on a call only this crew is on the air.
@@ -86,6 +86,8 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     if (onScene()) {
       if (!sent.has("contact")) add("onscene", "On scene");
       add("contact", "Patient contact");
+      // A stood-down team can be alerted again, so availability, not the sent set, decides this.
+      if (traumaAlert?.available?.()) out.push({ id: "traumaAlert", label: "Trauma alert" });
     }
     if (p.transport === "transporting") add("transporting", "Transporting");
     if (p.transport === "atHospital" || p.transport === "handoff") add("atHospital", "At hospital");
@@ -102,6 +104,13 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     if (!options().some((o) => o.id === oid)) return false;
     if (oid === "medcon") return medcon.call(now);
     if (oid.startsWith("mc_")) return medcon.send(oid, now);
+    if (oid === "traumaAlert") {
+      if (!traumaAlert?.call?.(now)) return false;
+      sent.add(oid);
+      me.say("Trauma alert.");
+      answer(`copy, trauma alert at ${stamp()}.`);
+      return true;
+    }
     if (oid !== "police") sent.add(oid);
     const hospital = dispatch.incidentById(id)?.destination;
     if (oid === "copy") { me.enroute(); answer(`copy, responding at ${stamp()}.`); }
