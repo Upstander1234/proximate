@@ -253,6 +253,10 @@ export const ALLOW_LIST = [
   "verifyCall3dSetupNoDeadZone",
   "verifyKeepSceneExit",
   "verifyLiftCount",
+  "verifyFloorLift",              // two-person floor lift state machine, one-rescuer drag, hand grip phases
+  "verifyMonitorSelfTest",        // monitor self-test timeline, result and skip
+  "verifyPrinterPaper",           // printer paper count, low warning, empty refusal and restock
+  "verifyUnitStatus",             // cab unit status transitions in order, radio and times
   "verifyFireCrewJobs",        // call3d and setup modules read no const/let before its declaration
   "verifyNpcLives",             // NPC lives: routines, seeded determinism, trust changing choices, familiar responder (W140)
   "verifyCallSources",          // dispatch call sources: pendant, alarm company, care home nurse, clinic receptionist

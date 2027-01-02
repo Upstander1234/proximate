@@ -236,7 +236,7 @@ export function createHandsOn({ scene, patient, skin }) {
       if (worn === "L") { w.poseL = "open"; w.pose = "pinch"; } else { w.pose = "open"; w.poseL = "pinch"; }
       return w;
     }
-    if (ctx.holdingCot || a?.name === "cot") {
+    if (ctx.holdingCot || ctx.cotLoading || a?.name === "cot") {
       const pts = ctx.cotHandle?.();
       return pts ? { L: pts[0], R: pts[1], grip: 1 } : null;
     }
@@ -257,8 +257,9 @@ export function createHandsOn({ scene, patient, skin }) {
     if (!near) return null;
     // Moving the patient by hand: under the arms and, with a second rescuer, at the knees.
     if (ctx.carryGrip) {
-      const g = carryGripSites(s, ctx.carryGrip.two);
-      return { L: g.L, R: g.R, grip: 1, pose: "wrap", poseL: "wrap" };
+      const g = carryGripSites(s, ctx.carryGrip.two), grip = ctx.carryGrip.grip ?? 1;
+      const pose = grip > 0.6 ? "wrap" : "open";
+      return { L: g.L, R: g.R, grip, pose, poseL: pose };
     }
     // No answer to the shake: knuckles rubbed hard on the breastbone, the other hand steadying the shoulder.
     if (a?.name === "rouse" && a.deep && u > 0.45) {

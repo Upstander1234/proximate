@@ -28,7 +28,7 @@ function nearestNode(map, x, y) {
  * setDispatchAt(t): when the call comes, in the same seconds as t (update's clock). The station
  * sets it once it is ready instead of a fixed wait from page load; Infinity waits for P or the board.
  */
-export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null, startHour = 14, notes = null, service = "ems" }) {
+export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null, startHour = 14, notes = null, service = "ems", unitStatus = null }) {
   const g = buildRoadGraph(map);
   const bld = map.buildings.find((b) => b.id === address);
   const ground = !bld ? map.callGround ?? null : null;
@@ -152,7 +152,8 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     c.fillStyle = "#0B1418"; c.fillRect(0, 0, W, H);
     c.fillStyle = "#16323C"; c.fillRect(0, 0, W, 28);
     c.font = "bold 16px sans-serif"; c.fillStyle = "#CFE8F0";
-    const status = { available: "AVAILABLE", enroute: "EN ROUTE", onScene: "ON SCENE" }[state.phase];
+    const snap = unitStatus?.();
+    const status = snap?.label ? String(snap.label).toUpperCase() : ({ available: "AVAILABLE", enroute: "EN ROUTE", onScene: "ON SCENE" }[state.phase]);
     c.fillText(`MEDIC 1   ${status}`, 10, 20);
     c.fillText(clockHM(startHour, state.t), W - 70, 20);
     if (state.phase === "available") {
@@ -184,6 +185,15 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
       c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(ax, ay, 5, 0, Math.PI * 2); c.fill();
       c.restore();
     }
+    // Five unit status buttons drawn on the cab screen; the current one is lit.
+    const ids = ["available", "responding", "onScene", "transporting", "atHospital"];
+    const short = { available: "AVAIL", responding: "RESP", onScene: "SCENE", transporting: "TRANS", atHospital: "HOSP" };
+    ids.forEach((id, i) => {
+      const x = 8 + i * 45, y = 268, w = 42, h = 22, on = snap?.current === id;
+      c.fillStyle = on ? "#FFD27A" : "#12303A"; c.fillRect(x, y, w, h);
+      c.strokeStyle = on ? "#FFE3A3" : "#3C6672"; c.lineWidth = 1; c.strokeRect(x, y, w, h);
+      c.fillStyle = on ? "#0B1418" : "#9CC3CF"; c.font = "bold 9px sans-serif"; c.fillText(short[id], x + 4, y + 7);
+    });
     c.font = "13px sans-serif"; c.fillStyle = "#7FA8B4";
     c.fillText(speedMphText(Math.hypot(amb.vx, amb.vy)), 12, H - 12);
     tex.update();

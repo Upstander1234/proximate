@@ -26,6 +26,7 @@ import { ensureLook, FONT, INK } from "../ui/look.js";
 import { rideAlongNote } from "./rideAlongChoice.js";
 import { saveDraft, dropDraft, loadDrafts, draftNotice, makeChartDraft, newDraftId, chartStorage } from "./unfinishedChart.js";
 import { openChartDraftEditor } from "./chartDraftEditor.js";
+import { UNIT_STATUSES, STATUS_LABELS } from "./unitStatus.js";
 
 // How long the replay holds each moment.
 const REPLAY_STEP_MS = 1800;
@@ -56,7 +57,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
   cad = () => ({}), partnerName = null, rideAlong = () => null, supervisor = () => null,
   reputation = () => null,
-  onSceneAt = () => null, handsOffS = () => null, softState = () => ({}), greeting = () => "",
+  onSceneAt = () => null, handsOffS = () => null, softState = () => ({}), greeting = () => "", unitStatus = () => null,
   getGrade = () => null, storage = null }) {
   const runStore = storage ?? runStorage();
   const draftStore = storage ?? chartStorage();
@@ -430,6 +431,11 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     }
     sections.push(`On the call\n${d.text}`);
     if (review.keyTimes?.length) sections.push(`Key times\n${keyTimeText(review.keyTimes)}`);
+    const unit = unitStatus?.();
+    if (unit?.times) {
+      const rows = UNIT_STATUSES.filter((id) => unit.times[id] != null).map((id) => `${STATUS_LABELS[id].padEnd(12)} ${clockText(unit.times[id])}`);
+      if (rows.length) sections.push(`Unit status\n${rows.join("\n")}`);
+    }
     const softLines = softObjectiveLines(review.soft ?? []);
     if (softLines) sections.push(`Soft objectives\n${softLines}`);
     const readings = Object.entries(observed() ?? {})

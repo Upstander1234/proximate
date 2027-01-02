@@ -171,6 +171,14 @@ function sentence(e, pr) {
         default: return "";
       }
     }
+    case "floorLift":
+      if (e.event !== "done") return "";
+      if (e.mode === "drag") return "You dragged the patient to the cot alone. It was slow and rough.";
+      return "You and your partner lifted the patient from the floor onto the cot.";
+    case "unitStatus": return e.text ?? "";
+    case "monitorSelfTest":
+      if (e.event !== "done") return "";
+      return e.skipped ? "You skipped the monitor self-test." : `The monitor self-test ${e.passed ? "passed" : "failed"}.`;
     case "fluids":
       switch (e.action) {
         case "spike": return `You spiked the ${e.name ?? "fluid"} bag.`;

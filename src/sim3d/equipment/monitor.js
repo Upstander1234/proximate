@@ -9,6 +9,7 @@ import { MeshBuilder, TransformNode, Color3, Vector3, DynamicTexture, StandardMa
 import { toonMaterial, applyToon } from "../render/toon.js";
 import { publicUrl } from "../../publicUrl.js";
 import { createMonitorLogic, ecgSample, plethSample, capnoSample, bagCapnoSample, pacedSample } from "./monitorLogic.js";
+import { TONE_CUES } from "./monitorSelfTest.js";
 import { CHARGE_S, PACE_RATE, hasRWave } from "./cardiacLogic.js";
 import { METRONOME_RATE } from "../call/cprFeedback.js";
 import { LOOSE, RELEASE_M } from "../../world/gravity.js";
@@ -99,6 +100,10 @@ function createTones({ getCtx, gain }) {
   }
   return {
     pulse(hz) { tone(hz, 0, 0.09, 0.22); },
+    /** A self-test tick or a tone cue. */
+    test(hz, level = 0.24, dur = 0.14) { tone(hz, 0, dur, level); },
+    /** Two notes at the end of the self-test: up for pass, down for fail. */
+    testResult(passed) { (passed ? [880, 1320] : [330, 220]).forEach((hz, i) => tone(hz, i * 0.18, 0.24, 0.3)); },
     /** The capacitor filling: a tone that climbs for the whole charge. */
     charge() { for (let i = 0; i < CHARGE_S * 4; i++) tone(420 + i * 30, i * 0.25, 0.2, 0.12); },
     ready() { [0, 0.18, 0.36, 0.54].forEach((s) => tone(1320, s, 0.12, 0.35)); },
@@ -137,6 +142,7 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
   const logic = createMonitorLogic({ rng });
   const tones = audio ? createTones(audio) : null;
   let where = "stowed", listener = null, wasCharging = false, wasReady = false;
+  let lastTestPhase = "idle", lastTestTone = -1;
 
   // Put down, it has weight: it drops the last bit and rests on whatever is there (world/physics.js).
   const weight = physics?.item(root, LOOSE.monitor) ?? null;
@@ -205,9 +211,44 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
   let limbGains = null;
   const coBuf = new Float32Array(TRACE_W).fill(NaN), marks = new Uint8Array(TRACE_W);
   let sweep = 0, simT = 0, lastFrame = null;
+  /** The power-on self-test screen (equipment/monitorSelfTest.js): sweep, tones, then the line. */
+  function drawSelfTest(ts) {
+    const c = ctx2d;
+    c.fillStyle = "#041014"; c.fillRect(0, 0, W, H);
+    c.strokeStyle = "#244C58"; c.lineWidth = 2; c.strokeRect(10, 10, W - 20, H - 20);
+    c.textBaseline = "top";
+    c.fillStyle = "#9FD8E8"; c.font = "bold 22px monospace"; c.fillText("MONITOR SELF-TEST", 28, 28);
+    c.font = "bold 14px monospace"; c.fillStyle = "#5E8C9A";
+    c.fillText(ts.phase === "sweep" ? "SCREEN SWEEP" : ts.phase === "tones" ? "TONE CHECK" : "RESULT", 28, 58);
+    if (ts.phase === "sweep") {
+      c.fillStyle = "#0B1A1E"; c.fillRect(28, 88, W - 56, 136);
+      c.strokeStyle = "#17323A"; c.lineWidth = 1;
+      for (let x = 28; x <= W - 28; x += 32) { c.beginPath(); c.moveTo(x, 88); c.lineTo(x, 224); c.stroke(); }
+      for (let y = 88; y <= 224; y += 34) { c.beginPath(); c.moveTo(28, y); c.lineTo(W - 28, y); c.stroke(); }
+      const x = 28 + Math.max(0, Math.min(1, ts.sweep)) * (W - 56);
+      c.fillStyle = "#38E06A"; c.fillRect(x - 2, 88, 4, 136);
+      c.strokeStyle = "#2AA856"; c.lineWidth = 2; c.beginPath();
+      for (let i = 0; i <= 120; i++) { const px = 28 + (i / 120) * (W - 56); const py = 156 + Math.sin(i * 0.3 + simT * 6) * 18 * Math.sin((i / 120) * Math.PI); if (i) c.lineTo(px, py); else c.moveTo(px, py); }
+      c.stroke();
+    } else if (ts.phase === "tones") {
+      for (let i = 0; i < TONE_CUES.length; i++) {
+        const on = i === ts.tone, bx = 54 + i * 100;
+        c.fillStyle = on ? "#38E06A" : "#16323A"; c.fillRect(bx, 132, 72, 44);
+        c.fillStyle = on ? "#041014" : "#6C99A6"; c.font = "bold 16px monospace"; c.fillText(String(i + 1), bx + 28, 146);
+        c.fillStyle = on ? "#9FE8B6" : "#3E606A"; c.font = "12px monospace"; c.fillText(`${TONE_CUES[i]} Hz`, bx + 6, 188);
+      }
+    } else if (ts.phase === "result") {
+      const pass = ts.passed !== false;
+      c.fillStyle = pass ? "#38E06A" : "#E05245";
+      c.font = "bold 34px monospace"; c.fillText(ts.label || (pass ? "SELF-TEST PASS" : "SELF-TEST FAIL"), 54, 134);
+      c.fillStyle = "#9CC3CF"; c.font = "14px monospace";
+      c.fillText(pass ? "All checks passed." : "Service before use.", 54, 190);
+    }
+  }
   function draw(sc, extra) {
     const c = ctx2d;
     c.fillStyle = "#03080A"; c.fillRect(0, 0, W, H);
+    if (extra.selfTest?.active) { drawSelfTest(extra.selfTest); tex.update(); return; }
     if (!sc.on) { tex.update(); return; }
     c.font = "bold 16px monospace"; c.textBaseline = "top";
     // Alarm band.
@@ -358,7 +399,17 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
       const dt = lastFrame == null ? 0 : Math.max(0, Math.min(0.25, t - lastFrame));
       lastFrame = t; simT = t;
       const f = logic.tick(t, dt, v, { bag: extra.bag });
-      if (f.screen.on) advanceTraces(dt, v, f.screen, extra);
+      const st = extra.selfTest;
+      const testOn = !!st?.active;
+      if (testOn) {
+        if (tones) {
+          if (st.phase === "sweep" && lastTestPhase !== "sweep") tones.test(660, 0.1, 0.09);
+          if (st.phase === "tones" && st.tone >= 0 && st.tone !== lastTestTone) tones.test(TONE_CUES[st.tone] ?? 880);
+          if (st.phase === "result" && lastTestPhase !== "result") tones.testResult(st.passed !== false);
+        }
+        lastTestPhase = st.phase; lastTestTone = st.tone;
+      } else { lastTestPhase = "idle"; lastTestTone = -1; }
+      if (f.screen.on && !testOn) advanceTraces(dt, v, f.screen, extra);
       draw(f.screen, extra);
       drawCables();
       if (tones) {

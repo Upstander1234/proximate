@@ -6,7 +6,7 @@ import { SHELF_ITEMS, itemName, capacity, loadoutFor, stockFor, packItem } from 
 import { truckEquipment } from "../../ems/extrication/devices.js";
 import { truckFluids } from "../../ems/fluids/devices.js";
 
-export function createShelfPanel({ setup, signal, mount = document.body, onClose = () => {} }) {
+export function createShelfPanel({ setup, signal, mount = document.body, onClose = () => {}, paper = null }) {
   ensureLook();
   const scrim = document.createElement("div");
   scrim.className = "px-scrim";
@@ -74,6 +74,18 @@ export function createShelfPanel({ setup, signal, mount = document.body, onClose
     flLine.dataset.shelfFluids = "";
     flLine.style.cssText = `margin-bottom:10px;color:${INK.dim}`;
     panel.append(flLine);
+    if (paper) {
+      const ps = paper.status();
+      const pHead = el("div", "px-label", "Monitor printer paper");
+      pHead.style.margin = "12px 0 2px";
+      panel.append(pHead);
+      const pLine = el("div", null, ps.text);
+      pLine.dataset.shelfPaper = "";
+      pLine.style.cssText = `margin-bottom:6px;color:${INK.dim}`;
+      panel.append(pLine);
+      panel.append(button(ps.sheets >= ps.capacity ? "Printer paper full" : "Restock printer paper",
+        () => paper.restockFull(), { disabled: ps.sheets >= ps.capacity, id: "restock-paper" }));
+    }
     done.classList.add("px-go");
     done.onclick = close;
     done.style.cssText = "margin-top:8px;justify-content:center";
