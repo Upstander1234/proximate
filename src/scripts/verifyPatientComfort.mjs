@@ -1,8 +1,15 @@
-// verifyPatientComfort.mjs: positions a patient takes and holds on their own, from existing state
-// and case data (call/patientComfort.js), the 3D pose layer, the ring wiring, and the care-point
-// rule. Pure and source text only, no protected imports.
+// verifyPatientComfort.mjs: both sets of patient rules in call/patientComfort.js:
+//  - positions a patient takes and holds on their own, the 3D pose layer, the ring wiring and the
+//    care-point rule;
+//  - private answers (W236) and cover/blanket/water comfort (W238), pure rules plus source wiring.
+// No protected imports.
 import { readFileSync } from "node:fs";
-import { COMFORT_POSITIONS, LIE_FLAT_AT, selfPosition, askLieFlat, workWithPosition, positionLine, positionStart, hurtAreas, createPatientComfort } from "../sim3d/call/patientComfort.js";
+import {
+  COMFORT_POSITIONS, LIE_FLAT_AT, selfPosition, askLieFlat, workWithPosition, positionLine, positionStart, hurtAreas,
+  PRIVATE_TOPICS, privateTopic, deferredLine, privateGate,
+  COMFORT_ACTION, COMFORT_LINE, COMFORT_TEXT, COMFORT_HANDLED, COMFORT_WINDOW_S, COMFORT_COOPERATION_GAIN,
+  protocolComfortTask, comfortNeeds, createPatientComfort,
+} from "../sim3d/call/patientComfort.js";
 import { patientPose, bodyState, LYING_POSES } from "../sim3d/people/pose.js";
 import { rateCall, PATIENT_ACTION_COST } from "../sim3d/shift/shiftScore.js";
 
@@ -85,6 +92,76 @@ ok(/work around/i.test(ww.action) && ww.cooperation > 0 && noDash(ww.action), "w
   ok(JSON.stringify(patientPose({ posture: "bed", levels: { ...coma, out: 1 }, comfort: "kneesUp" })) === JSON.stringify(patientPose({ posture: "bed", levels: { ...coma, out: 1 }, comfort: "kneesUp" })), "pose is deterministic");
 }
 
+// ---- W236 private answers ----------------------------------------------------
+ok(privateTopic("Do you use any drugs?") === "drugs", "drug use is a private topic");
+ok(privateTopic("Are you pregnant?") === "pregnancy", "pregnancy is a private topic");
+ok(privateTopic("How did you get hurt at home?") === "injuryAtHome", "injury at home is a private topic");
+ok(privateTopic("What is your name?") === null, "ordinary question is not private");
+ok(PRIVATE_TOPICS.every((t) => t.deferred && noDash(t.deferred)), "every private topic has a short line with no em dash");
+ok(deferredLine("drugs") === PRIVATE_TOPICS[0].deferred, "deferred line comes from the topic");
+
+const blocked = privateGate({ topic: "drugs", bystanderPresent: true, away: false, steppedBack: false });
+ok(blocked.blocked && !blocked.private, "bystander in the room blocks a private answer");
+const away = privateGate({ topic: "pregnancy", bystanderPresent: true, away: true, steppedBack: false });
+ok(away.private && !away.blocked, "bystander out of the room opens the private answer");
+const stepped = privateGate({ topic: "injuryAtHome", bystanderPresent: true, away: false, steppedBack: true });
+ok(stepped.private && !stepped.blocked, "asking the bystander to step away opens the private answer");
+const alone = privateGate({ topic: "drugs", bystanderPresent: false });
+ok(alone.private, "no bystander present opens the private answer");
+ok(privateGate({ topic: null, bystanderPresent: true }).private, "non-private question is never blocked");
+
+// ---- W238 comfort needs ------------------------------------------------------
+const awake = { v: { _cons: "awake", temp: 37, hr: 80 }, signs: { awake: true, vomits: 0 }, pat: {} };
+const drowsy = { v: { _cons: "drowsy", temp: 37, hr: 80 }, signs: { awake: false }, pat: {} };
+ok(comfortNeeds({ ...drowsy, exposed: true }).length === 0, "drowsy patient has no comfort requests");
+ok(comfortNeeds({ ...awake }).includes("water"), "awake patient can ask for water");
+ok(!comfortNeeds({ ...awake, exposed: true }).length === false, "exposed patient asks for cover");
+ok(comfortNeeds({ ...awake, exposed: true }).includes("cover"), "opened clothing asks for cover");
+ok(!comfortNeeds({ v: { _cons: "awake", temp: 37, hr: 80 }, signs: { awake: true, vomits: 1 }, pat: {} }).includes("water"), "vomiting patient is not offered water");
+ok(!comfortNeeds({ v: { _cons: "awake", temp: 37, hr: 0 }, signs: { awake: true, breathing: "none" }, pat: {} }).includes("water"), "arrested patient is not offered water");
+ok(comfortNeeds({ ...awake, exposed: true, covered: true }).every((n) => n !== "cover"), "a covered patient stops asking for cover");
+ok(comfortNeeds({ v: { _cons: "awake", temp: 34, hr: 80 }, signs: { awake: true }, pat: {} }).includes("blanket"), "a cold patient asks for a blanket");
+
+// Protocol order: warmBlanket rule that fires first gives a blanket need; airway task blocks water.
+const warmRules = [{ id: "coldWarmBlanket", when: (ctx) => ctx.v.temp < 35, task: "warmBlanket", note: "cold" }];
+ok(protocolComfortTask(warmRules, { v: { temp: 34 }, s: {} }) === "blanket", "protocol warming step is read from the protocol order");
+ok(comfortNeeds({ ...awake, protocolRules: warmRules, protocolCtx: { v: { temp: 34 }, s: {} } }).includes("blanket"), "protocol warming step asks for a blanket");
+const airwayRules = [{ id: "arrestBvm", when: () => true, task: "bvm", note: "bag" }];
+ok(protocolComfortTask(airwayRules, { v: {}, s: {} }) === "nilByMouth", "anechoic airway step in protocol order holds water");
+ok(!comfortNeeds({ ...awake, protocolRules: airwayRules, protocolCtx: { v: {}, s: {} } }).includes("water"), "protocol airway step stops the water ask");
+const throwing = [{ id: "bad", when: () => { throw new Error("state"); }, task: "warmBlanket" }];
+ok(protocolComfortTask(throwing, { v: {}, s: {} }) === null, "a protocol rule that throws is skipped");
+
+// Running state: ask, handle clears and raises cooperation; ignore stays on the record.
+{
+  const c = createPatientComfort({ now: () => 0, windowS: COMFORT_WINDOW_S });
+  const ev = c.step({ ...awake, exposed: true }, 10);
+  ok(ev.some((e) => e.phase === "start" && e.need === "cover"), "cover ask starts");
+  ok(c.activeNeeds().includes("cover"), "cover need is active for the ring");
+  const r = c.handle("cover", 12);
+  ok(r && r.ok && r.need === "cover" && r.cooperation > 0, "handling cover clears it and raises cooperation");
+  ok(!c.activeNeeds().includes("cover"), "handled need leaves the ring");
+  ok(c.cooperation === COMFORT_COOPERATION_GAIN || c.cooperation > 0, "cooperation improves on handle");
+  ok(c.handle("cover", 13) === null, "a handled need cannot be handled twice");
+  ok(c.summary.handled === 1 && c.summary.ignored === 0, "handled need is counted");
+}
+{
+  const c = createPatientComfort({ now: () => 0, windowS: COMFORT_WINDOW_S });
+  c.step({ ...awake, exposed: true }, 0);
+  const before = c.step({ ...awake, exposed: true }, COMFORT_WINDOW_S + 1);
+  ok(before.some((e) => e.phase === "ignored" && e.need === "cover"), "unanswered cover ask becomes ignored after the window");
+  ok(c.summary.ignored >= 1 && c.summary.unresolved >= 1 && c.summary.ignoredNeeds.includes("cover"), "ignored need stays on the record");
+  ok(c.cooperation === 0, "ignoring does not raise cooperation");
+}
+{
+  const c = createPatientComfort({ now: () => 0, windowS: COMFORT_WINDOW_S });
+  c.step({ ...awake, exposed: true }, 0);
+  const end = c.finish(5);
+  ok(end.some((e) => e.need === "cover" && e.phase === "ignored") && c.summary.unresolved >= 1, "unresolved need at call end is recorded");
+}
+
+ok(Object.values(COMFORT_ACTION).concat(Object.values(COMFORT_LINE), Object.values(COMFORT_TEXT), Object.values(COMFORT_HANDLED)).every(noDash), "comfort text has no em dash");
+
 // ---- wiring -------------------------------------------------------------------
 const call3d = readFileSync(new URL("../sim3d/game/call3d.js", import.meta.url), "utf8");
 const sceneUi = readFileSync(new URL("../sim3d/call/sceneUi.js", import.meta.url), "utf8");
@@ -100,6 +177,16 @@ ok(/setPosition\?\.\(pos\.position/.test(call3d) && /get patientOpen\(\)/.test(r
 ok(/cooperationScore/.test(sceneUi) && /cooperation: sceneUi\?\.cooperationScore/.test(call3d), "asking to lie flat uses the existing patient cooperation score");
 ok(hurtAreas({ complaint: "right arm injured" }).includes("armR") && hurtAreas({ complaint: "nothing" }).length === 0, "hurtAreas reads case text both ways");
 ok(positionStart("kneesUp") && positionLine("refuseFlat") && noDash(positionStart("kneesUp")) && noDash(positionLine("refuseFlat")), "position text is plain and has no em dash");
+
+const sceneSrc = sceneUi;
+const callSrc = call3d;
+const reviewSrc = readFileSync(new URL("../sim3d/call/review.js", import.meta.url), "utf8");
+const scoreSrc = readFileSync(new URL("../sim3d/shift/shiftScore.js", import.meta.url), "utf8");
+ok(/privateTopic/.test(sceneSrc) && /privateGate/.test(sceneSrc) && /privateDeferred/.test(sceneSrc) && /privateAnswer/.test(sceneSrc), "scene gates private answers until others are out of the room");
+ok(/patientComfort/.test(callSrc) && /COMFORT_LINE|COMFORT_ACTION/.test(callSrc) && /comfortInput/.test(callSrc), "call runs patient comfort and puts it on the ring");
+ok(/bystander.*step away|step away.*bystander/i.test(callSrc), "call offers asking the bystander to step away");
+ok(/patientComfort/.test(reviewSrc), "review reads comfort events");
+ok(/patientComfort/.test(scoreSrc) && /COMFORT_COST/.test(scoreSrc), "shift score charges for an ignored comfort need");
 
 console.log(`verifyPatientComfort: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

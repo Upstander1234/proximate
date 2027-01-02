@@ -330,7 +330,6 @@ From your longer list. Only what is not built and not already on a line above (a
 - Mandated reports: suspected neglect or violence, who must be told and what goes in the chart.
 - Everyday low-acuity work: lift assists, nobody found, frequent callers, community paramedic home visits.
 - After a call: hospital follow-up on what the patient turned out to have, a crew debrief and peer support after hard ones. Crew stress carries between shifts and eases with time off or support, as in Ready or Not; a partner who gets too worn down leaves.
-- Protocol and drug cards you can open during a call or at the dispatch desk, only when you choose to.
 
 ### Fire suppression and apparatus
 - Hoses you lay and couple: the dispatch controls now engage a pump, stretch and open a line and charge a hydrant, and fire crews put water on recorded fires. Still to do: length and coupling, friction loss, pressure, tender shuttles, pump panel and gauges, several lines, advancing up stairs and round things, kinks and damage, nozzles and flow.
@@ -339,7 +338,6 @@ From your longer list. Only what is not built and not already on a line above (a
 
 ### Police
 - Specialists: K9, traffic, motorcycle, air, marine, transit and airport units, search teams, crisis negotiation, tactical medical standby, bomb squad, custody transfers, hospital security, events.
-- Gear: car computer, radios, body and dash cameras, cones, flares, barricades, signs, evidence kits, first aid and AEDs, scene lights.
 
 ### Hazardous materials
 - Detection and identification (placards, data sheets, inventories), isolation and protective distances, zones, air and leak monitoring, containment, diking and absorbents.
@@ -397,8 +395,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### How patients act
 
-- Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
-- Wanting to be covered when clothes are opened, and asking for a blanket or water.
 
 ### Hands and procedures
 
