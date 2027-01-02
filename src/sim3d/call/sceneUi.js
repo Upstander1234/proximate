@@ -249,6 +249,30 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       api.onPick?.("epiAuto");
       api.epi3d?.start();
     } },
+    // Intramuscular drugs: the syringe is aimed and pushed in the player's own hands
+    // (../interact/imSession.js), and the angle the needle actually enters at decides the result.
+    { id: "epiIM", label: "Epinephrine 0.5 mg IM", run: () => {
+      api.onPick?.("epiIM");
+      api.im3d?.start({ actionId: "epiIM", drugId: "epiIM", doseId: "epiIM", drugName: "Epinephrine 0.5 mg" });
+    } },
+    { id: "glucagonIM", label: "Glucagon 1 mg IM", run: () => {
+      api.onPick?.("glucagonIM");
+      api.im3d?.start({ actionId: "glucagonIM", drugId: "glucagon", doseId: "glucagon", drugName: "Glucagon 1 mg" });
+    } },
+    // Nebulized drugs: the mask and the flow dial are handled on the device itself
+    // (../interact/nebSession.js), and the dialed flow decides the result.
+    { id: "albuterolNeb", label: "Albuterol 5 mg neb", run: () => {
+      api.onPick?.("albuterolNeb");
+      api.neb3d?.start({ actionId: "albuterolNeb", drugId: "albuterol", doseId: "albuterol", drugName: "Albuterol 5 mg" });
+    } },
+    { id: "nebEpiTask", label: "Nebulized epinephrine", run: () => {
+      api.onPick?.("nebEpiTask");
+      api.neb3d?.start({ actionId: "nebEpiTask", drugId: "nebEpi", doseId: "nebEpi", drugName: "Nebulized epinephrine" });
+    } },
+    { id: "ipratropiumNeb", label: "Ipratropium 0.5 mg neb", run: () => {
+      api.onPick?.("ipratropiumNeb");
+      api.neb3d?.start({ actionId: "ipratropiumNeb", drugId: "ipratropium", doseId: "ipratropium", drugName: "Ipratropium 0.5 mg" });
+    } },
     // Gloves start off: nothing puts them on but the player.
     { id: "gloves", label: () => (ppe.gloves ? "Take your gloves off" : "Put on gloves"), run: () => {
       ppe.gloves = !ppe.gloves;
@@ -793,6 +817,32 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     note("You draw the injector out.");
     record("dose", { id: "epiAuto", injector: true, held: Math.round(held * 10) / 10, early: mg < DOSE_MG });
   }
+  /** The intramuscular syringe (../interact/imSession.js): the site, the angle and the push. */
+  function imResult(r) {
+    const deg = Number.isFinite(r.angle) ? Math.round(r.angle) : null;
+    if (!r.ok) {
+      note(r.why);
+      if (r.fast) face.trigger("pain", now());
+      record("wasted", { id: r.doseId, drug: r.drugId, route: "IM", how: r.how || "entry", angle: deg, taut: !!r.taut });
+      return;
+    }
+    runtime.give(r.doseId);
+    face.trigger("relief", now());
+    note(`You inject ${r.drugName} into ${poss} thigh and press the site.`);
+    record("dose", { id: r.doseId, drug: r.drugId, route: "IM", angle: deg, taut: true });
+  }
+  /** The nebulizer (../interact/nebSession.js): the mask on the face and the flow dialed on the device. */
+  function nebResult(r) {
+    if (!r.ok) {
+      note(r.why);
+      record("wasted", { id: r.doseId, drug: r.drugId, route: "NEB", how: "flow", flowLpm: r.flow });
+      return;
+    }
+    runtime.give(r.doseId);
+    face.trigger("relief", now());
+    note(`${r.drugName} is running on the nebulizer at ${r.flow} liters a minute.`);
+    record("dose", { id: r.doseId, drug: r.drugId, route: "NEB", flowLpm: r.flow });
+  }
   function toldToOpen(awake) {
     note(`YOU: "Open your mouth and lift your tongue for me."`);
     if (!awake) { note(`${Subj} do${pr.plural ? "" : "es"} not respond.`); return; }
@@ -872,7 +922,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     onPatientAsk: null, answerPatient, hearRadio, mechanical, reassurance,
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null, nitro3d: null, epi3d: null,
-    epiFired, epiDud, epiThumb, epiOut,
+    im3d: null, neb3d: null,
+    epiFired, epiDud, epiThumb, epiOut, imResult, nebResult,
     toldToOpen, nitroSprayed,
     tabletsInMouth, tabletsSpilled, toldToChew, tabletsTaken,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,

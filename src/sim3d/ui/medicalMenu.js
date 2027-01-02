@@ -35,14 +35,14 @@ export const BODY_AREAS = [
 /** Where each single action is done, in the order it is listed there. Keyed on action ids. */
 export const AREA_ACTIONS = {
   head: ["rouse", "avpu", "pupils", "skin", "fast"],
-  airway: ["airway", "suction", "adjunct", "oxygen", "bvm", "narcan", "aspirin", "nitro", "mon_capno"],
+  airway: ["airway", "suction", "adjunct", "oxygen", "bvm", "albuterolNeb", "nebEpiTask", "ipratropiumNeb", "narcan", "aspirin", "nitro", "mon_capno"],
   neck: ["carotid"],
   torso: ["look", "listen", "cpr", "mon_ecg", "mon_pads", "mon_clear_pt", "mon_12place"],
   // The finger probe and the glucose meter go on the right hand; the cuff and the bell on the
   // left arm (call/sceneUi.js says which side each one goes).
   armR: ["ox", "gluc", "mon_spo2"],
   armL: ["cuff", "steth", "mon_nibp"],
-  legR: ["epiAuto"],
+  legR: ["epiAuto", "epiIM", "glucagonIM"],
 };
 
 const LIMB_AREAS = ["armR", "armL", "legR", "legL"];

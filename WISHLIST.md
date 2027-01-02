@@ -33,8 +33,7 @@ Menus:
 
 ## First: finish the move to 3D
 
-Ahead of everything but the first call: every 2D element is replaced by 3D and then removed. What is still
-2D is listed under "Still borrowed from the 2D game" below.
+Ahead of everything but the first call: every 2D element is replaced by 3D and then removed.
 
 ## Second: multiplayer
 
@@ -114,15 +113,12 @@ in this order:
 ### Story mode (Zero-To-Hero) in 3D
 - Model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
 
-### Still borrowed from the 2D game (needed before 2D can be deleted)
-- Some story surfaces still use the 2D game over the city: content pack panels and the lecture player are drawn inside the week hub, and the metro area and offshore platform maps in the town panel are still flat. The lecture screen is held on the fallback path by `LEGACY_2D_STORY_SCREENS` in `src/sim3d/story/fallback.js`.
-
 ### 2D game and classic story mode (being replaced by 3D)
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes are still in the log lines of the physiology engine (src/physio, src/physiology.js) and in src/data/procedures.js.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
-- Injection angle and nebulizer flow are still sliders in disguise.
+- In the 2D game, injection angle and nebulizer flow are still sliders in disguise.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.
 - Planned: next-day and same-day delivery, hospital gowns, head and neck clothing locks, footwear types.

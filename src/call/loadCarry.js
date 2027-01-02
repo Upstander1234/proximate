@@ -76,6 +76,7 @@ export const BAG_FOR_ACTION = Object.freeze({
   o2nrb: "airway", o2nc: "airway", o2mask: "airway", vent: "airway", cpap: "airway",
   // drug: "IV/IO kit, fluids, formulary"
   narcan: "drug", aspirin: "drug", nitro: "drug", epiAuto: "drug", naloxone_in: "drug", naloxone_iv: "drug", iv: "drug", io: "drug",
+  epiIM: "drug", glucagonIM: "drug", albuterolNeb: "drug", nebEpiTask: "drug", ipratropiumNeb: "drug",
   // trauma: "Dressings, TQs, seals, decompression"
   tourniquet: "trauma", chestSeal: "trauma", needleD: "trauma", dressing: "trauma", splint: "trauma", cCollar: "trauma",
   // Added to the trauma kit: a wood door wedge and a privacy sheet.

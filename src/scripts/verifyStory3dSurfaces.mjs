@@ -12,7 +12,7 @@ const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 // The one named 2D fallback switch.
 ok("one named 2D fallback switch exists in story/fallback.js", existsSync(new URL("../sim3d/story/fallback.js", import.meta.url))
   && LEGACY_2D_STORY_SCREENS instanceof Set && typeof forcedLegacy2dStory === "function" && typeof usesLegacy2dStory === "function");
-ok("the switch holds a screen that is still 2D-only", forcedLegacy2dStory("lecture"));
+ok("the lecture and pack panels have left the forced 2D fallback list", !forcedLegacy2dStory("lecture") && !forcedLegacy2dStory("news") && LEGACY_2D_STORY_SCREENS.size === 0);
 ok("a screen with no 3D scene keeps the old 2D path", usesLegacy2dStory("anything-not-built", false));
 ok("a screen with a 3D scene leaves the old path", !usesLegacy2dStory("hub", true) && !forcedLegacy2dStory("hub"));
 ok("StoryScreens resolves every screen through the one switch", /usesLegacy2dStory\(key, !!found\)/.test(src("sim3d/story/StoryScreens.jsx"))
@@ -27,6 +27,24 @@ ok("hub, week and town are registered as 3D scenes over the city", /keys = \["hu
 ok("the hub scene draws the campaign's LifeHub over the city", /LifeHub /.test(hub) && /overCity/.test(hub) && /initialPanel=\{panel\}/.test(hub));
 ok("LifeHub goes transparent over the city and skips its flat backdrop, shade and portrait", /overCity = false/.test(life)
   && /background: overCity \? "transparent"/.test(life) && /!overCity && roomArt/.test(life) && /!overCity && <div/.test(life));
+// Content pack panels and the lecture player are 3D scenes over the city too.
+const pack3d = src("sim3d/story/scenes/PackPanel3d.jsx");
+const lecture3d = src("sim3d/story/scenes/Lecture3d.jsx");
+ok("pack panels are 3D scenes over the city keyed from PACK_PANELS", /keys = Object\.keys\(PACK_PANELS\)/.test(pack3d)
+  && /PACK_PANELS\[sceneKey\]/.test(pack3d) && /data-pack3d/.test(pack3d) && /PackPanel3d\.overCity = true/.test(pack3d));
+ok("the lecture player is a 3D scene over the city with the first aid check", /keys = \["lecture"\]/.test(lecture3d)
+  && /LecturePlayer/.test(lecture3d) && /FirstAidCheck/.test(lecture3d) && /data-lecture3d/.test(lecture3d) && /Lecture3d\.overCity = true/.test(lecture3d));
+ok("LifeHub hands pack panels and the lecture to 3D over the city instead of drawing them flat", /PACK_PANELS\[panel\] && !overCity/.test(life)
+  && /panel === "lecture" && !overCity/.test(life) && /export function FirstAidCheck/.test(life));
+ok("the town panel draws metro and offshore as 3D dioramas over the city", /import MetroMap3d/.test(life) && /import OffshoreMap3d/.test(life)
+  && /tab === "metro" && \(overCity/.test(life) && /<MetroMap3d metro=\{null\} onClose=/.test(life) && /tab === "offshore" && \(overCity \? <OffshoreMap3d/.test(life));
+const metro3d = src("sim3d/story/MetroMap3d.jsx");
+const offshore3d = src("sim3d/story/OffshoreMap3d.jsx");
+ok("the metro 3D diorama keeps generated places, search, layers and building details", /generateMetro/.test(metro3d) && /geocode/.test(metro3d)
+  && /layers/.test(metro3d) && /Building details/.test(metro3d) && /data-metromap-3d/.test(metro3d));
+ok("the offshore 3D diorama keeps decks, places, response routes, medevac time and sickbay kit", /DECKS/.test(offshore3d) && /NODES/.test(offshore3d)
+  && /MED_KIT/.test(offshore3d) && /responseTime\("medbay", id, \{\}\)/.test(offshore3d) && /medevacMinutes\(\{ weather: "clear" \}\)/.test(offshore3d)
+  && /data-offshoremap-3d/.test(offshore3d));
 ok("StoryScreens keeps the 3D providers around scenes, including VN and CPR views", /<VnViewContext\.Provider value=\{vn\}>[\s\S]*<CprViewContext\.Provider value=\{CPR_VIEWS\}>[\s\S]*createElement\(scene/.test(story));
 ok("starting a chapter shift commits the save before leaving the screen", /commit: \(next\) => \{ setG\(next\); onState\(next\); \}/.test(story)
   && /commit\(startShift3d\(g, jobId\)\); close\(\);/.test(hub));
@@ -78,7 +96,9 @@ const changed = ["sim3d/story/fallback.js", "sim3d/story/scenes/Hub.jsx", "sim3d
   "sim3d/story/minigame/bpGauge3d.js", "sim3d/story/minigame/BpStory3d.jsx", "sim3d/story/StoryScreens.jsx",
   "sim3d/story/scenes/Phone.jsx", "sim3d/story/vn/vnStage.js", "campaign/LifeHub.jsx",
   "components/EquipmentCard.jsx", "sim3d/story/equipmentCard3d.js",
-  "components/CampusMapOverlay.jsx", "sim3d/story/MapDiorama.jsx"];
+  "components/CampusMapOverlay.jsx", "sim3d/story/MapDiorama.jsx",
+  "sim3d/story/scenes/PackPanel3d.jsx", "sim3d/story/scenes/Lecture3d.jsx",
+  "sim3d/story/MetroMap3d.jsx", "sim3d/story/OffshoreMap3d.jsx", "campaign/metro/diorama.js"];
 const forbidden = /from\s+["'][^"']*(physio\/|physiology|ecg\.js|twelveLead|data\/drugs|data\/procedures)/;
 ok("new and changed story surfaces import no protected physiology", changed.every((f) => !forbidden.test(src(f))));
 
