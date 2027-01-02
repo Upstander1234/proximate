@@ -114,12 +114,8 @@ in this order:
 ### Story mode (Zero-To-Hero) in 3D
 - Model airway adjuncts in Blender and wire them into `airwayAdjuncts.js` (check PR 73 first); a Blender model for the stretcher mattress and straps; optimize the large room GLBs (dealership, apartment, dorm, station office are 14 to 18 MB).
 
-### Code cleanup
-- Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
-
 ### Still borrowed from the 2D game (needed before 2D can be deleted)
 - Story screens with no 3D scene of their own run the 2D game over the city: most minigames, the store, the week and town panels and the hub itself. No flat art of people or places shows there in 3D, but the maps, the blood pressure cuff minigame and the equipment pictures on a 2D call screen are still drawn flat.
-- "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### 2D game and classic story mode (being replaced by 3D)
 

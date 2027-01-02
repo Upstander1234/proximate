@@ -338,15 +338,16 @@ ok(!panel.includes("fumble") && !panel.includes("risky"), "crew panel shows no f
 ok(panel.includes("failChance") === false && app.includes("failChance(effectiveCrewMorale(c,s.morale),t.lvl)"), "failChance roll kept in order(), not shown in the panel");
 // auto-director: moved out of App.jsx's tick into src/call/crewAutonomy.js (shared with the 3D call)
 const autoSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../call/crewAutonomy.js"), "utf8");
+const gameLoopSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../call/gameLoop.js"), "utf8");
 const director = autoSrc.slice(autoSrc.indexOf("const claimedThisCycle=new Set();"), autoSrc.indexOf("if(assigned) n.lastProtocol=n.t;"));
-ok(app.includes("crewAutonomyTick(n,physio,{crewFn,getProtocol})"), "App.jsx's tick runs the shared auto-director");
+ok(gameLoopSrc.includes("crewAutonomyTick(n, physio, { crewFn, getProtocol });"), "the shared game loop runs the auto-director");
 ok(director.includes("const gctx=crewGateCtx(n,protoV);"), "auto-director builds the gate ctx");
 const bi = director.indexOf("if(orderBlockReason(t.id,gctx)) continue;"), hi = director.indexOf("let hand=pickHand(t);"), ui = director.indexOf("if(!hand&&urgent)");
 ok(bi > 0 && hi > bi && ui > bi, "auto-director skips blocked tasks before picking or preempting a hand");
 ok(/if\(padsFirst\(t\.id,gctx\)\)\{[\s\S]*?t=TASKS\.find\(x=>x\.id==="applyPads"\)/.test(director), "auto-director puts pads on when only pads are missing");
 // pre-assigned arrival tasks
 const pre = segA("const pt=n.planned[u.id];", "// command hierarchy");
-ok(app.includes("unitArrivalsTick(n,physio,{crewFn})"), "App.jsx's tick runs the shared unit arrivals");
+ok(gameLoopSrc.includes("unitArrivalsTick(n, physio, { crewFn });"), "the shared game loop runs the unit arrivals");
 ok(pre.includes("crewGateCtx(n,physioFn(n))") && pre.includes("orderBlockReason(t.id,gctx)") && pre.includes("padsFirst(t.id,gctx)"), "pre-assigned arrival task is gated");
 ok(/if\(hand&&why\)\{n\.log=\[\.\.\.n\.log,\{t:n\.t,kind:"warn"/.test(pre), "a blocked pre-assigned task is refused out loud, not started");
 // crewFn completion re-check

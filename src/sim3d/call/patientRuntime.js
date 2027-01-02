@@ -4,6 +4,7 @@
 // commands, and publishes presentation values (breath phase, eyes, pupil size) that
 // the body renders. Nothing here writes physiology except through giveDose().
 import { physio, activePatient, giveDose, critical } from "../../physiology.js";
+import { STEP_S, runFixedSteps } from "../../call/gameLoop.js";
 import { loadScenario } from "./scenario3d.js";
 import { pupilState } from "../../physio/pupils.js";
 import { joltStimulus } from "../../physio/movement.js";
@@ -19,7 +20,6 @@ import { isLateNightHour, doorAnswerDelayS, nightDoorGreeting } from "./nightDoo
 import { traitsFor } from "../people/npcLives.js";
 import { createPreArrivalFirstAid } from "./civilianReactions.js";
 
-const STEP = 0.1;
 
 /** The shared call's state, read and written through its owner (overlay/sharedCall.js). */
 const shared = (host) => new Proxy({}, {
@@ -106,9 +106,8 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     // call speed that is less than 12 s of the player's, so it is held for their 12.
     sinceSqueeze += dt;
     if (speed > 1 && sinceSqueeze < 12) { const p = activePatient(s); if (p) p._bvmQualityAt = s.t; }
-    while (acc >= STEP) {
-      acc -= STEP;
-      s.t = +(s.t + STEP).toFixed(3);
+    acc = runFixedSteps(acc, STEP_S, () => {
+      s.t = +(s.t + STEP_S).toFixed(3);
       v = physio(s);
       // The scenario's events, timed from arrival, as in the 2D tick.
       (S.events || []).forEach((e, i) => {
@@ -117,7 +116,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
         const r = e.fire(s);
         if (r) { happened.push(r.text); if (r.set) Object.assign(s, r.set); }
       });
-    }
+    });
     // Presentation: breath cycle at the engine's rate; chest excursion scales with
     // tidal volume relative to a 0.5 L adult breath. Inspiration about 40% of the
     // cycle (I:E about 1:1.5 at rest). [A]

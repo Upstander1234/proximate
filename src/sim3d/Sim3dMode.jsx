@@ -17,6 +17,7 @@ import { createShiftPanel } from "./shift/shiftPanel.js";
 import { SCEN } from "../data/scenarios.js";
 import { withSceneBoard } from "../mci/scene.js";
 import { openSharedCall } from "./overlay/sharedCall.js";
+import { usesLegacy2dFullControls } from "./overlay/fullControls.js";
 import { onSceneRequest } from "./call/onScene.js";
 import { caseFromUrl } from "../scenarios/variation.js";
 import { startPadMenus } from "./ui/gamepad.js";
@@ -101,7 +102,9 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     const finish = () => {
       if (!s.results.length) { leave.current?.(); return; }
       showAchievements(recordShift(s.results));
-      s.panel.summary(s.results, { onDone: () => leave.current?.() });
+      const single = !!picked && !board;
+      s.panel.summary(s.results, { onDone: () => leave.current?.(),
+        title: single ? "Case done" : "End of shift", backLabel: single ? "Back to the case list" : "Back to the menu" });
     };
     // A finished call brings its result; the pause menu's Leave brings none and ends the shift.
     // It is called from inside the call's own frame, so the call is thrown away on the next tick.
@@ -124,9 +127,9 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     // First play: the player makes their character before the call (not on the test shortcut).
     (onScene ? Promise.resolve()
       : (!savedLook() ? Promise.resolve().then(() => { if (!disposed) setStage(LOAD_LABELS.character); }) : Promise.resolve()).then(() => ensureLook()))
-      // A picked case carries the 2D controls over the view, on the same patient. Without them the
-      // call still runs, on its own.
-      .then(() => (disposed || !chosen || resume ? null : openSharedCall({ scen, level, onDebrief: count, onClose: () => canvasRef.current?.focus(),
+      // The named switch keeps the 2D controls only for a case that cannot finish in 3D yet
+      // (overlay/fullControls.js). Every other picked case runs in 3D with no iframe.
+      .then(() => (disposed || !chosen || resume || !usesLegacy2dFullControls(scen) ? null : openSharedCall({ scen, level, onDebrief: count, onClose: () => canvasRef.current?.focus(),
         // Closing the controls' debrief: back to the case list, or to the board it came from.
         onDone: () => (board ? setBoard({ key: null }) : leave.current?.()) })
         .catch((e) => { console.warn(e.message); return null; })))

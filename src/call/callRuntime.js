@@ -10,8 +10,7 @@ import { physio, activePatient, giveDose, outcomeReport } from "../physiology.js
 import { DEVICES } from "../devices.js";
 import { monitoringTick } from "./monitoring.js";
 import { STALE } from "../scope.js";
-
-const STEP = 0.1;
+import { STEP_S, runFixedSteps } from "./gameLoop.js";
 
 /**
  * How long a device takes before its first reading, in seconds.
@@ -39,7 +38,7 @@ export function createCallRuntime({ scen, t0 = 0, rng = Math.random } = {}) {
   const event = (e) => { events.push({ t: s.t, ...e }); return e; };
 
   function tick() {
-    s.t = Number((s.t + STEP).toFixed(3));
+    s.t = Number((s.t + STEP_S).toFixed(3));
     v = physio(s);
 
     // The same monitor and device refresh as the 2D game (monitoring.js); the pulse oximeter
@@ -55,8 +54,7 @@ export function createCallRuntime({ scen, t0 = 0, rng = Math.random } = {}) {
     get patient() { return activePatient(s); },
 
     step(dt) {
-      acc += dt;
-      while (acc >= STEP) { acc -= STEP; tick(); }
+      acc = runFixedSteps(acc + dt, STEP_S, tick);
     },
 
     attach(id) {
