@@ -1,0 +1,31 @@
+name: Transfer PR branch
+
+on:
+  push:
+    branches:
+      - feat/refusal-readiness-patient-behavior
+    paths:
+      - ".tmp-pr-patch/**"
+      - ".github/workflows/pr-branch-transfer-temp.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patch and remove temporary files
+        run: |
+          set -euo pipefail
+          cat .tmp-pr-patch/part00 .tmp-pr-patch/part01 .tmp-pr-patch/part02a .tmp-pr-patch/part02b .tmp-pr-patch/part03a .tmp-pr-patch/part03b | tr -d '\n' | base64 -d | gzip -dc > /tmp/pr.patch
+          test "$(sha256sum /tmp/pr.patch | cut -d' ' -f1)" = "5fed039847a3f875406de36edb976b4b8ff3462648f65cdfdc08acb3cec43fc3"
+          git apply --binary /tmp/pr.patch
+          git rm -r .tmp-pr-patch
+          git rm .github/workflows/pr-branch-transfer-temp.yml
+          git add -A
+          git -c user.name="exopher" -c user.email="86688002+Upstander1234@users.noreply.github.com" commit -m "Add tested refusal, abandon, readiness and patient behavior flows" -m "Make leaving against advice and abandoning a call real scored flows, expand the pre-shift vehicle and station readiness checks with a go-available gate, add state-driven patient physical actions on the interaction ring, and add node checks including a sampled headless scenario run."
+          git push origin HEAD:feat/refusal-readiness-patient-behavior
