@@ -1,0 +1,24 @@
+name: Apply scene realism patch
+on:
+  push:
+    branches: [feat/scene-realism-293-313-327]
+jobs:
+  apply:
+    if: contains(github.event.head_commit.message, 'Stage patch parts')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/scene-realism-293-313-327
+      - name: Apply patch
+        run: |
+          sed -i 's/tW0DxqESji/tW0DxqCESji/' handoff-scene-realism/part03.b64
+          cat handoff-scene-realism/part00.b64 handoff-scene-realism/part01.b64 handoff-scene-realism/part02.b64 handoff-scene-realism/part03.b64 | tr -d '\n' | base64 -d | gunzip > /tmp/p.patch
+          git apply --whitespace=nowarn /tmp/p.patch
+          git config user.name "Proximate Dev"
+          git config user.email "dev@proximate.local"
+          git add -A
+          git commit -m "Add pets underfoot, scored radio habits, and stretcher linen with restock"
+          git push
