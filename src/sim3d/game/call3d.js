@@ -250,6 +250,7 @@ import { deathIndicated } from "../call/deathForm.js";
 import { clockHM } from "../call/callClock.js";
 import { hasPulse } from "../equipment/monitorLogic.js";
 import { chartScore } from "../call/careReport.js";
+import { writePlace as deskWritePlace, emsDeskCentre, emsSeat } from "../call/emsDesk.js";
 import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
@@ -728,11 +729,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal, rng: mulberry32(SEED + 404), seed: SEED,
     // W231: a hurt part touched or moved by the player either interrupts the act or slows it.
-    takes: (id, fn) => {
+    takes: (id, fn, slowBy = 1) => {
       const f = sceneUi?.flinchArea?.(id);
       if (f?.interrupt) return "refused";
-      return examHands.takes(id, fn, null, f ? slowFactor(f) : 1);
+      return examHands.takes(id, fn, null, (f ? slowFactor(f) : 1) * slowBy);
     }, seesColor: () => seesColor(), burns,
+    // W277: opening a sealed pack is slower while walking, and with gloves off.
+    walking: () => footMoving,
+    onPackOpen: (r) => { onSpent(r.spent); },
     ...(bodyFindingView ? { bodyFindings: { defs: bodyFindingDefs, view: bodyFindingView } } : {}),
     // Smells: the distance from the existing 3D camera or player eye to the patient's body.
     smellDistance: () => {
@@ -866,11 +870,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return linesOnPatient({ oxygen: !!oxygen?.onFace, iv, io, monitor: monitorLeads, fluid: !!fluids?.state?.attached });
   }
   // What is still out at the scene for the last look, from the kit bags' and monitor's own where-state.
+  const litterPicked = new Set();
   function lastLookPresent() {
     const gear = [...kits].filter(([, b]) => b.where === "down").map(([k]) => ({ id: k, label: bagName(k) }));
     const monitorDown = !!monitor && monitor.where === "down";
     const sharps = callEvents.some((e) => e.kind === "dose" || (e.kind === "procedure" && ["iv", "io", "gluc"].includes(e.id)));
-    return lastLookList({ gear, monitor: monitorDown, sharps, personal: PERSONAL_IDS });
+    // W277: wrappers from opened packs are litter the last look picks up.
+    const litter = (sceneUi?.packLitter?.() ?? []).filter((w) => !litterPicked.has(w.id))
+      .map((w) => ({ id: w.id, label: w.label }));
+    return lastLookList({ gear, monitor: monitorDown, sharps, personal: PERSONAL_IDS, litter });
   }
   function doLastLook() {
     const list = lastLookPresent();
@@ -878,6 +886,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!r.ok) { say(r.text); return r; }
     for (const bag of kits.values()) if (bag.where === "down") bag.stow();
     if (monitor && monitor.where === "down") monitor.stow();
+    for (const w of sceneUi?.packLitter?.() ?? []) litterPicked.add(w.id);
     return r;
   }
   // W322: a move starts with the lines checked. A stopped snag (oxygen tubing) holds the move;
@@ -1423,6 +1432,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry,
     freePointer: () => settings.get().oneHanded !== "off" });
   if (world) foot.setGround((x, z, feetY) => scenePeople.groundAt?.(x, z, feetY) ?? world.groundAt(x, z, feetY) ?? world.pavementAt(x, z));
+  let footMoving = false, footPrev = null; // W277: whether the player is walking right now
+  let emsSeated = false, emsSpot = null;    // W328: sitting at the hospital EMS room desk
   // The player's own body in first person (player/thirdPerson.js).
   // look: the player body to show (a life save's own, in its work clothes); by default the browser's, on duty.
   const playerName = (() => { try { return localStorage.getItem("proximate.playerName") || "Alex Morgan"; } catch { return "Alex Morgan"; } })();
@@ -2522,9 +2533,26 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return [];
   });
   // IV fluids: open the workstation panel from the self ring.
+  if (kits.size && sceneUi) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot) return [];
+    const here = bagsHere(), out = [];
+    if (!PATROL && here.includes("drug")) out.push(...sceneUi.prepActions());
+    const packs = [];
+    if (here.includes("trauma")) packs.push("dressing", "tourniquet");
+    if (here.includes("drug")) packs.push("tablets");
+    if (here.includes("airway")) packs.push("oxygenMask");
+    if (fluids || here.includes("airway")) packs.push("saline");
+    if (packs.length) out.push(...sceneUi.packActions(packs));
+    return out;
+  });
+  // IV fluids: the saline bag outer wrap must be opened first (W277), then the panel opens from the self ring.
   if (fluids) menu.addProvider((ctx) => {
-    if (ctx.self) return [{ id: "fluids_panel", label: "IV fluids", run: () => fluidPanel?.show() }];
-    return [];
+    if (!ctx.self) return [];
+    const sealed = sceneUi && !sceneUi.packagingOpen("saline");
+    return [{ id: "fluids_panel", label: "IV fluids",
+      ...(sealed ? { disabled: true, reason: sceneUi.sealedWhy("saline") } : {}),
+      run: () => fluidPanel?.show() },
+      ...(sealed && sceneUi ? sceneUi.packActions(["saline"]) : [])];
   });
   // What people said: open the panel from the self ring.
   if (testimony) menu.addProvider((ctx) => {
@@ -3059,6 +3087,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const erRoom = () => {
     const r = transport && world?.rooms.get(MAP.hospitalId);
     return r?.local.ed ? r : null;
+  };
+  // W328: the EMS room across the corridor from it, with the desk to write the report at.
+  const hospitalEms = () => {
+    const r = world?.rooms.get(MAP.hospitalId);
+    return r?.local.ems ? r : null;
   };
 
   // What an action needs is in one particular bag (call/loadCarry.js), read off that bag's own
@@ -4230,7 +4263,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     neb?.update(dt);
     if (!trauma && scenePeople.handsOn && sceneUi) {
       trauma = createTrauma({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, crew: headHolder,
-        onSpent, graphicContent: settings.get().graphicContent, gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });
+        onSpent, graphicContent: settings.get().graphicContent, gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; },
+        sealed: (use) => (sceneUi?.packagingOpen && !sceneUi.packagingOpen(use) ? sceneUi.sealedWhy(use) : null) });
     }
     trauma?.update(dt);
     if (privacy) {
@@ -4330,6 +4364,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const transportUi = transport && sceneUi ? createTransportUi({
     notes: () => { jot?.close(); return jot?.notes ?? ""; },
     transport, observed: sceneUi.observed, events: callEvents, now: () => clock.simTime,
+    // W328: the report is faster at the EMS room desk and scores best there (call/emsDesk.js).
+    writePlace: () => deskWritePlace({ seatedAtDesk: emsSeated, inCab: !foot.active }),
     // In a room of its own the report is given at the bedside, once the patient is across.
     ready: () => !cotView || !erRoom() || !transport.state.patientAboard,
     patient: { scen: sc.key, name: sc.name, age: sc.age, sex: sc.sex === "female" ? "woman" : "man", pr: sc.pr, chiefComplaint: staging.complaint },
@@ -4372,6 +4408,54 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       radioHeard(line);
     },
   }) : null;
+
+  // W328: the EMS room desk at the hospital. The player walks there on foot, sits down and uses the
+  // existing report actions and review. Writing there is faster and scores better (call/emsDesk.js).
+  function emsSeatPose() {
+    const r = hospitalEms();
+    if (!r) return null;
+    const s = emsSeat(r.local.ems), d = emsDeskCentre(r.local.ems);
+    const seat = r.toW(s.x, s.z), desk = r.toW(d.x, d.z);
+    const floor = world.groundAt(seat.x, seat.y, 0) ?? 0;
+    return { x: seat.x, y: floor + 1.18, z: seat.y, yaw: Math.atan2(desk.x - seat.x, desk.z - seat.y) };
+  }
+  function sitAtEmsDesk() {
+    const pose = emsSeatPose();
+    if (!pose || !foot.active || emsSeated) return false;
+    emsSpot = { x: foot.position.x, y: foot.position.y - foot.eyeM, z: foot.position.z, yaw: foot.yaw };
+    emsSeated = true;
+    foot.setPace(0);
+    foot.camera.position.set(pose.x, pose.y, pose.z);
+    foot.yaw = pose.yaw; foot.pitch = 0.12; foot.aim();
+    say("You sit at the EMS room desk and log in.");
+    return true;
+  }
+  function getUpFromEmsDesk(silent = false) {
+    if (!emsSeated) return false;
+    emsSeated = false;
+    foot.setPace(null);
+    const spot = emsSpot; emsSpot = null;
+    if (spot) foot.enter(spot, spot.yaw);
+    if (!silent) say("You get up from the EMS room desk.");
+    return true;
+  }
+  menu.addProvider((ctx) => {
+    if (!hospitalEms()) return [];
+    if (emsSeated) {
+      if (!ctx.self) return [];
+      return [
+        ...(transportUi ? [
+          { id: "ems_desk_chart", label: "Write the patient care report", run: () => { if (!transportUi.screen) transportUi.openChart(); } },
+          { id: "ems_desk_review", label: "Read the call review", run: () => { if (!transportUi.screen) transportUi.openDebrief(); } },
+        ] : []),
+        { id: "ems_desk_getup", label: "Get up from the desk", run: () => getUpFromEmsDesk() },
+      ];
+    }
+    if (!ctx.self || !ctx.onFoot) return [];
+    const r = hospitalEms(), d = emsDeskCentre(r.local.ems), w = r.toW(d.x, d.z);
+    if (Math.hypot(foot.position.x - w.x, foot.position.z - w.y) > 2.4) return [];
+    return [{ id: "ems_desk_sit", label: "Sit at the EMS room desk", run: sitAtEmsDesk }];
+  });
 
   // The dispatch radio (../../dispatch/radio/): the page, the crew's own transmissions and what
   // dispatch says back, all filed with the call's incident. X, or "Radio dispatch" on your own ring.
@@ -4712,7 +4796,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       radio: transportUi?.radioGrade ?? null,
       // The chart's own score, from the audit of it against the record, so the shift score can
       // weigh the written record beside the spoken patch (call/careReport.js).
-      chart: transportUi?.chartReview ? { score: chartScore(transportUi.chartReview) } : null,
+      chart: transportUi?.chartReview ? { score: chartScore(transportUi.chartReview, transportUi.chartPlace),
+        place: transportUi.chartPlace ?? "hallway", seconds: transportUi.chartSeconds ?? null } : null,
+      // W261: a regular needle from an ampule, or an unlabelled syringe given (call/medicinePrep.js).
+      medFaults: [...new Set(kinds("medFault").map((e) => e.fault).filter(Boolean))],
       treatments: [...kinds("dose"), ...kinds("procedure")].map((e) => e.id),
       known: knownPerson ? { relation: knownPerson.id, label: knownPerson.label, tone: knownPerson.tone, line: knownPerson.review } : null,
       usedStock: [...new Set(callEvents.map(itemUsed).filter(Boolean))],
@@ -5158,6 +5245,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       say(fuelIsEmpty(veh.state.fuel) ? "The engine stops: the tank is empty." : "The low fuel light comes on.");
     }
     if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
+    {
+      const fp = foot.position;
+      footMoving = foot.active && !!footPrev && Math.hypot(fp.x - footPrev.x, fp.z - footPrev.z) > 0.0015;
+      footPrev = { x: fp.x, z: fp.z };
+    }
+    if (emsSeated) { const p = emsSeatPose(); if (p) { foot.camera.position.set(p.x, p.y, p.z); foot.aim(); } }
     if (stationLife?.resting()) {
       const bunk = stationBunks.find((b) => b.id === stationLife.bunk());
       if (bunk && home) { const head = home.toW(bunk.lx, bunk.lz - 0.55); foot.camera.position.set(head.x, 0.82, head.y); foot.aim(); }
@@ -5626,7 +5719,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const me = { x: p.x, y: p.z, heading: Math.atan2(f.x, f.z) };
       const path = routePath();
       const target = carrying() ? transport.hospital.bay : call && call.state.phase !== "available" ? call.target : null;
-      minimap.draw(now, me, path.length > 1 ? [me, ...path] : [], target);
+      // W328: the hospital EMS room desk is marked on the corner map so it can be found on foot.
+      const markers = [];
+      const er = hospitalEms();
+      if (er) { const c = emsDeskCentre(er.local.ems), w = er.toW(c.x, c.z); markers.push({ x: w.x, y: w.y }); }
+      minimap.draw(now, me, path.length > 1 ? [me, ...path] : [], target, markers);
     }
     scene.render();
   });

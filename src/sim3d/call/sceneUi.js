@@ -13,6 +13,8 @@ import { ROLLABLE, ROLL_S, rollBlocked, sideOf } from "../../call/position.js";
 import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
 import { createLedger } from "../interact/aspirin.js";
+import { createMedicinePrep, PREP_MEDS, NEEDLE_LABEL, NO_AIR_MULT } from "./medicinePrep.js";
+import { createPackaging, packById, sealedWhy, openSlow } from "./packaging.js";
 import { SPRAY_MG } from "../interact/nitro.js";
 import { DOSE_MG } from "../interact/epi.js";
 
@@ -52,7 +54,7 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null, rng = Math.random, seed = 7, bodyFindings = null, smellDistance = () => Infinity, caption = null }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1, burns = null, rng = Math.random, seed = 7, bodyFindings = null, smellDistance = () => Infinity, caption = null, walking = () => false, onPackOpen = null }) {
   const { pr } = runtime.scenario;
   const toneState = createToneState();
   const comm = createCommunication({
@@ -215,7 +217,83 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
    * arrives at the end of theirs. Refused means the hands are already on something, so nothing
    * happens; with no timer at all the act is instant, which is what every act was before.
    */
-  const slow = (id, fn) => (!takes || takes(id, fn) === "now" ? fn() : null);
+  const slow = (id, fn, slowBy = 1) => (!takes || takes(id, fn, slowBy) === "now" ? fn() : null);
+
+  // W261: preparing an injectable medicine properly, and W277: opening sealed packs.
+  const prep = createMedicinePrep();
+  const packaging = createPackaging();
+  const prepFault = (id, fault, text) => {
+    record("medFault", { id, fault, text });
+    return fault;
+  };
+  /** The give action still runs when the syringe is unlabelled; the fault goes on the shift score. */
+  function noteGivePrep(id) {
+    const g = prep.give(id);
+    if (g.ok && !g.labelled) {
+      prepFault(id, g.fault, `You give the ${id === "epiIM" ? "epinephrine" : "glucagon"} from an unlabelled syringe.`);
+      note(`You give the ${id === "epiIM" ? "epinephrine" : "glucagon"} from an unlabelled syringe.`);
+    }
+    return g;
+  }
+  /** The equipment-ring entries for preparing the injectables. */
+  function prepActions() {
+    return PREP_MEDS.map((m) => ({
+      id: `prep_${m.id}`, label: `${m.name} preparation`,
+      children: () => {
+        const st = prep.state[m.id];
+        const out = [];
+        const act = (id, label, run, disabled) => out.push({ id: `prep_${m.id}_${id}`, label,
+          ...(disabled ? { disabled: true, reason: disabled } : {}), run });
+        if (m.container === "ampule") {
+          act("break", st.broken ? "Ampule open" : "Break the ampule",
+            () => slow("prep_break", () => { const r = prep.breakAmpule(m.id); note(r.text ?? r.why);
+              if (r.ok) record("medPrep", { id: m.id, action: "break", text: r.text }); }),
+            st.broken ? "The ampule is already open." : null);
+        } else {
+          act("air", st.air ? "Vial primed with air" : "Inject air into the vial",
+            () => slow("prep_air", () => { const r = prep.injectAir(m.id); note(r.text ?? r.why);
+              if (r.ok) record("medPrep", { id: m.id, action: "air", text: r.text }); }),
+            st.air ? "The vial already has air in it." : null);
+        }
+        for (const needle of m.container === "ampule" ? [m.needle, "regular"] : [m.needle, "regular"]) {
+          const slowBy = m.container === "vial" && !st.air ? NO_AIR_MULT : 1;
+          act(`draw_${needle}`, `Draw up with the ${NEEDLE_LABEL[needle]}`,
+            () => slow("prep_draw", () => {
+              const r = prep.draw(m.id, { needle });
+              if (!r.ok) { note(r.why); return; }
+              note(r.text);
+              record("medPrep", { id: m.id, action: "draw", needle, slow: r.slow, text: r.text });
+              if (r.fault) prepFault(m.id, r.fault, r.text);
+            }, slowBy), st.drawn ? "The syringe is already drawn." : null);
+        }
+        act("label", st.label ? `Syringe labelled ${st.label}` : `Label the syringe: ${m.short}`,
+          () => slow("prep_label", () => { const r = prep.label(m.id, m.short); note(r.text ?? r.why);
+            if (r.ok) record("medPrep", { id: m.id, action: "label", text: r.text }); }),
+          st.label ? "The syringe is already labelled." : (!st.drawn ? "There is nothing in the syringe to label." : null));
+        if (st.drawn || st.label) act("reset", "Start the preparation over",
+          () => { prep.reset(m.id); note(`You set out a fresh ${m.short} syringe.`); });
+        return out;
+      },
+    }));
+  }
+  /** The equipment-ring entries for opening sealed packs, by pack id. */
+  function packActions(ids = []) {
+    return ids.map((id) => packById(id)).filter(Boolean).map((p) => ({
+      id: `pack_open_${p.id}`, label: packaging.isOpen(p.id) ? `${p.label} (open)` : `Open the ${p.label.toLowerCase()}`,
+      ...(packaging.isOpen(p.id) ? { disabled: true, reason: "It is already open." } : {}),
+      run: () => {
+        const slowBy = openSlow({ gloves: ppe.gloves, walking: walking() });
+        return slow("pack_open", () => {
+          const r = packaging.open(p.id, { gloves: ppe.gloves, walking: walking() });
+          if (!r.ok) { note(r.why); return null; }
+          note(r.text);
+          record("packOpen", { id: p.id, wrapper: r.wrapper, spent: r.spent, text: r.text });
+          onPackOpen?.(r);
+          return r;
+        }, slowBy);
+      },
+    }));
+  }
 
   // ---- W231: a hurt part touched or moved, and W232: a fear of needles or masks --------
   // Both read the patient's existing state and case data only. The rules are pure
@@ -349,6 +427,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       api.hands3d?.start();
     } },
     { id: "aspirin", label: "Aspirin", run: () => {
+      // The blister pack is sealed until the player opens it (call/packaging.js).
+      if (packaging.isSealed("tablets")) { note(sealedWhy("tablets")); return; }
       // The drug box's bottles go in front of the player (../interact/aspirinSession.js); nothing is
       // given until the tablets are in the patient's mouth.
       api.onPick?.("aspirin");
@@ -372,12 +452,14 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     { id: "epiIM", label: "Epinephrine 0.5 mg IM", run: () => {
       if (!fearGate("needle")) return;
       if (!flinchAllows("legR")) return;
+      noteGivePrep("epiIM");
       api.onPick?.("epiIM");
       api.im3d?.start({ actionId: "epiIM", drugId: "epiIM", doseId: "epiIM", drugName: "Epinephrine 0.5 mg" });
     } },
     { id: "glucagonIM", label: "Glucagon 1 mg IM", run: () => {
       if (!fearGate("needle")) return;
       if (!flinchAllows("legR")) return;
+      noteGivePrep("glucagonIM");
       api.onPick?.("glucagonIM");
       api.im3d?.start({ actionId: "glucagonIM", drugId: "glucagon", doseId: "glucagon", drugName: "Glucagon 1 mg" });
     } },
@@ -443,7 +525,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     { id: "oxygen", label: () => (api.oxygen3d?.onFace ? "Take the oxygen off" : "Oxygen"),
       children: () => (api.oxygen3d?.onFace
         ? [{ id: "o2_off", label: "Take it off", run: () => { const id = api.oxygen3d.takeOff(); note("You take the oxygen off."); if (id) record("detach", { id }); } }]
-        : Object.entries(O2_DEVICES).map(([k, d]) => ({ id: `o2_${k}`, label: d.name, run: () => { if (d.proc !== "o2nc" && !fearGate("mask")) return; api.oxygen3d?.start(k); } }))) },
+        : Object.entries(O2_DEVICES).map(([k, d]) => ({ id: `o2_${k}`, label: d.name, run: () => {
+          if (d.proc !== "o2nc" && packaging.isSealed("oxygenMask")) { note(sealedWhy("oxygenMask")); return; }
+          if (d.proc !== "o2nc" && !fearGate("mask")) return;
+          api.oxygen3d?.start(k);
+        } }))) },
     // BLOOD SUGAR. The meter is the one assessment tool that can be wrong: it reads the blood
     // that reached the fingertip, and in shock that is not the blood that is circulating. Which
     // finger, where on it, how deep, how hard to squeeze and which drop to use are all the
@@ -1054,6 +1140,9 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     return a;
   }
   const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, onPick: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(), faceEvent: (kind) => face.trigger(kind, now()),
+    // W261 and W277: preparation and sealed packs, for the equipment ring and the other actions.
+    prepActions, packActions, packLitter: () => packaging.litter(), packagingOpen: (id) => packaging.isOpen(id),
+    sealedWhy: (use) => sealedWhy(use),
     onPatientAsk: null, answerPatient, hearRadio, mechanical, reassurance,
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null, nitro3d: null, epi3d: null,

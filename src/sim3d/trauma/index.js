@@ -26,7 +26,7 @@ import { markTourniquet, tourniquetMarkNote, tourniquetCheckNote } from "./tqTim
  * sceneUi: the feed, the call record, and whatever else has the player's hands.
  * crew: the partner who can hold the head, { name, holding(), busy(), hold(), release() }, or null.
  */
-export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, crew = null, signal, onSpent, graphicContent = "full" }) {
+export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, crew = null, signal, onSpent, graphicContent = "full", sealed = () => null }) {
   let graphic = graphicContent;
   const wounds = bleedingWounds(runtime.patient?._conditions);
   const fractures = splintable(runtime.patient?._conditions, runtime.scenario?.S?.condition);
@@ -381,18 +381,18 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
       if (done.has(`pack:${w.loc}`) || done.has(`tq:${w.loc}`)) return [];
       if (isImpaledWound(w)) {
         if (done.has(`impaled:${w.loc}`)) return [];
-        const why = gate("dressing");
+        const why = gate("dressing") ?? sealed("dressing");
         return [{ id: `trauma_impaled_${w.loc}`, label: impaledActionLabel(where),
           ...(why ? { disabled: true, reason: why } : {}), run: () => open("impaled", w) }];
       }
       const out = [];
       if (!done.has(`press:${w.loc}`)) out.push({ id: `trauma_press_${w.loc}`, label: `Press on the ${where} wound`, run: () => open("press", w) });
       if (packable(w)) {
-        const why = gate("dressing");
+        const why = gate("dressing") ?? sealed("dressing");
         out.push({ id: `trauma_pack_${w.loc}`, label: `Pack the ${where} wound`, ...(why ? { disabled: true, reason: why } : {}), run: () => open("pack", w) });
       }
       if (LIMBS.includes(w.loc)) {
-        const why = gate("tourniquet");
+        const why = gate("tourniquet") ?? sealed("tourniquet");
         out.push({ id: `trauma_tq_${w.loc}`, label: `Tourniquet on the ${where}`, ...(why ? { disabled: true, reason: why } : {}), run: () => open("tq", w) });
       }
       return out;

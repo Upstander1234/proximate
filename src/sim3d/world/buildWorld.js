@@ -24,6 +24,7 @@ import { DEFAULT_SEASON, seasonLook, seasonOf, sidewalkDress } from "./seasons.j
 import { placeHoursAt } from "./placesWithHours.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { edPieces } from "./edRoom.js";
+import { emsPieces } from "../call/emsDesk.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface, STATION_H } from "./interiors.js";
 import { buildWalkUp } from "./walkUp.js";
 import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
@@ -1278,8 +1279,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       ctx.emit(m, `furn_${color}`, color);
       if (!lift) ctx.collide("fcol", c.x, h / 2, c.y, w, h, d, rotY);
     }
-    // The resuscitation room's equipment (./edRoom.js).
-    for (const p of layout.local?.ed ? edPieces(layout.local.ed) : []) {
+    // The resuscitation room's equipment (./edRoom.js) and the EMS room desk (../call/emsDesk.js).
+    for (const p of [...(layout.local?.ed ? edPieces(layout.local.ed) : []), ...(layout.local?.ems ? emsPieces(layout.local.ems) : [])]) {
       const m = MeshBuilder.CreateBox("furn", { width: p.w, height: p.h, depth: p.d }, scene), c = toW(p.x, p.z);
       m.position.set(c.x, p.lift + p.h / 2, c.y); m.rotation.y = rotY;
       ctx.emit(m, `furn_${p.color}`, p.color);

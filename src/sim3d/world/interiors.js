@@ -124,11 +124,15 @@ const LAYOUTS = {
       rooms.ed = { x: ed.doorX - 1.5, z: ed.z0 + 2 };
       floorPlan.push({ x0: ed.x0, x1: ed.x1, z0: ed.z0, z1: ed.z1, mat: "tile" });
     }
+    // The EMS room: the bay across the corridor from the resuscitation room, with the desk, chair,
+    // keyboard, login screen and paper forms (./call/emsDesk.js). Reachable on foot from the ED.
+    const ems = { x: ed ? ed.mid + 2.2 : 2.7, z: Z / 2 };
+    rooms.ems = { x: ems.x, z: ems.z };
     return {
       walls,
       floors: floorPlan,
       rooms,
-      local: { ed },
+      local: { ed, ems },
       shellDoors: { mz: [ed ? gap(ed.doorX, ED_DOOR_W) : gap(-X + 8, 3.0)] },   // the ambulance entrance
       slideDoorH: ED_DOOR_H,   // its glazed doors slide apart
     };
