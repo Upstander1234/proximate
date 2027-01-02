@@ -27,6 +27,7 @@ import { crewHands } from "./edBay.js";
 import { skinByTouch, TOO_DIM } from "./patientLight.js";
 import { burnFinding } from "../people/burns.js";
 import { ankleLegSteps } from "./ankleExam.js";
+import { negativeFinding } from "./negativeFindings.js";
 
 /**
  * The survey, in the order it is done, and the body region each step examines.
@@ -123,12 +124,18 @@ const FIELD_SEVERE = new Set(["absent", "diminished", "none", "dull", "stridor"]
  * `seesColor()` is whether there is light enough on the patient to tell color (./patientLight.js).
  * `burns` is what was painted on the body for a built burn case (../people/burns.js), or null.
  */
-export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null, seesColor = () => true, burns = null }) {
+export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null, seesColor = () => true, burns = null, extraSweep = null }) {
   // A number, or a function read each time: a shift's certification can change at the lockers.
   const top = () => (typeof maxLevel === "function" ? maxLevel() : maxLevel);
   const s = runtime.state;
   const probes = () => scenOf(s)?.probes ?? {};
   const done = new Set();
+
+  /** A check that came back clear is kept as its own record, apart from the positive finding. */
+  function fileNegative(step, out) {
+    const n = negativeFinding(step, out);
+    if (n) record("negative", { what: n.what, text: n.text, label: n.label });
+  }
 
   /** The ankle call's extra leg exam: static findings on the right leg, in the survey's own style. */
   function legAct(step) {
@@ -161,6 +168,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     done.add(a.id);
     note(out.say);
     record("finding", { what: a.probe ?? a.id, text: out.say, ...(out.find ? { find: out.find } : {}) });
+    fileNegative({ id: a.id, label: a.label }, out);
     return out;
   }
 
@@ -362,6 +370,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     note(say);
     record("finding", { what: "heart", text: say, key: `heart:${spot.id}`, label: `heart sounds at the ${spot.label.toLowerCase()}`,
       ...(find ? { find } : {}) });
+    fileNegative({ id: `heart_${spot.id}`, label: `heart sounds at the ${spot.label.toLowerCase()}` }, { say, kind: find ? "warn" : "obs" });
     return { spot: spot.id, say };
   }
 
@@ -384,6 +393,8 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     note(say);
     record("finding", { what: "breath sounds", text: say, key: `lung:${f.id}`, label: `breath sounds at the ${f.label.toLowerCase()}`,
       ...(FIELD_SEVERE.has(finding) ? { find: `Breath sounds ${word}, ${f.label.toLowerCase()}.` } : {}) });
+    fileNegative({ id: `lung_${f.id}`, label: `breath sounds at the ${f.label.toLowerCase()}` },
+      { say, kind: finding === "clear" ? "obs" : "warn" });
     return { field: f.id, finding, say };
   }
 
@@ -396,17 +407,19 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
       const acts = regionActs(r.region, top());
       // On a burn case every region can be looked at, burned or not, so the list gives nothing away.
       const skinId = burns ? `skin_${r.region}` : null;
-      if (!acts.length && !skinId) return null;
+      const extra = extraSweep ? extraSweep(r.region) : [];
+      if (!acts.length && !skinId && !extra.length) return null;
       return {
         id: r.id,
         label: () => `${r.label}${acts.every((a) => done.has(a.id)) && (!skinId || done.has(skinId)) ? " (done)" : ""}`,
         children: () => [
-          ...(skinId ? [{
+          ...(skinId ? [{ 
             id: `sweep_${skinId}`,
             label: () => `Look at the skin${done.has(skinId) ? " (done)" : ""}`,
             // Priced as the skin check (./examTime.js).
             run: () => (!takes || takes("sweep_skin", () => lookAtSkin(r.region)) === "now" ? lookAtSkin(r.region) : null),
           }] : []),
+          ...extra,
           ...(r.region === "legR" ? legExam() : []),
           ...acts.map((a) => ({
             id: `sweep_${a.id}`,

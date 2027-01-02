@@ -309,6 +309,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
       // "finding" events; the clues carry a "scene:" prefix, and reportGaps splits on it.
       findings: events.filter((e) => e.kind === "finding")
         .map((e) => ({ what: e.what ?? "", text: e.text ?? "", at: e.t ?? null })),
+      negatives: events.filter((e) => e.kind === "negative")
+        .map((e) => ({ what: e.what ?? "", label: e.label ?? "", text: e.text ?? "", at: e.t ?? null })),
       age: patient.age ?? null, sex: patient.sex ?? null,
       complaint: patient.chiefComplaint ?? "", hospital: transport.hospital?.name ?? null, ...extra,
     };

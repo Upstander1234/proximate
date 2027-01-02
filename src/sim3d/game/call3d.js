@@ -216,6 +216,8 @@ import { createCardiac } from "../call/cardiac.js";
 import { createLooseKit, looseHitText } from "../call/looseKit.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
+import { bodyFindingsFor } from "../call/bodyFindings.js";
+import { createBodyFindingView } from "../people/bodyFindingView.js";
 import { createShiftSetup, gateByScope, scopeBlock, gateByStock, spendItem, topUp, itemUsed } from "../shift/shiftSetup.js";
 import { createShelfPanel } from "../shift/shelfPanel.js";
 import { createStationSignOn } from "../shift/stationSignOn.js";
@@ -673,6 +675,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // A built burn case shows on the body.
   const burns = scenePeople.patient && sc.S.patient?.burnTbsaFraction
     ? attachBurns(scenePeople.patient, sc.S.patient.burnTbsaFraction) : null;
+  // Small body findings this case's own data supports: a device scar, a dialysis fistula.
+  const bodyFindingDefs = bodyFindingsFor(sc);
+  const bodyFindingView = scenePeople.patient && bodyFindingDefs.length
+    ? createBodyFindingView({ scene, patient: scenePeople.patient, findings: bodyFindingDefs }) : null;
   progress.finish("models");
   progress.begin("props");
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -720,6 +726,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal, rng: mulberry32(SEED + 404), seed: SEED,
     takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(), burns,
+    ...(bodyFindingView ? { bodyFindings: { defs: bodyFindingDefs, view: bodyFindingView } } : {}),
+    // Smells: the distance from the existing 3D camera or player eye to the patient's body.
+    smellDistance: () => {
+      const pt = scenePeople.patient?.root.getAbsolutePosition?.();
+      const eye = scene.activeCamera?.globalPosition ?? foot?.position ?? null;
+      return pt && eye ? Vector3.Distance(eye, pt) : Infinity;
+    },
+    caption: (who, text) => senses.captions.show(who, text),
     ...(signedLevel() ? { maxLevel: () => LEVELS[signedLevel()].n } : {}),
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
@@ -5567,7 +5581,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => menu.dispose(), () => touchUi?.dispose(), () => refusalPrompt?.dispose?.(), () => patientAnswerPrompt?.dispose?.(), () => mechView?.dispose?.(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => emergencyLights?.dispose(), () => emergencyView?.dispose(), () => stick?.dispose?.(), () => pills?.dispose(), () => nitro?.dispose(), () => epi?.dispose(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
-      () => third.dispose?.(), () => gearDrops?.dispose(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {
+      () => third.dispose?.(), () => gearDrops?.dispose(), () => foot.dispose?.(), () => bodycam.dispose(), () => bodyFindingView?.dispose?.(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }
     try { collisionPlugin?.onCollisionObservable?.remove?.(collisionObserver); } catch { /* already gone */ }

@@ -392,8 +392,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 - Press a thumb into the shin or lower back to find swelling that keeps the dent.
 - Check ears and nose after a blow to the head, and pupils for following your finger.
 - Take sitting and standing vitals, with the patient able to get dizzy and need catching.
-- Find the things real crews look for: medical ID bracelet, medicine patches, insulin pump, feeding tube, dialysis fistula, pacemaker scar, hearing aids, dentures.
-- Smells reported as captions when you are close: alcohol, fruity breath, smoke, gas, urine.
 - Time contractions by your watch and check for crowning during labor.
 - Guess or ask body weight, and measure a child with a length tape.
 
@@ -493,7 +491,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 ### Paperwork
 
 - A monitor event log beside your own notes, with mismatched times pointed out after filing.
-- Record what you checked and did not find, not only what you found.
 - Attach the printed heart tracing and a picture of the medicine bottles.
 - Separate reports for a vehicle bump, lost or broken equipment and a complaint.
 

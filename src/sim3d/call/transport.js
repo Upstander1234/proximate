@@ -10,6 +10,7 @@
 import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, radioReadback } from "./radioReport.js";
 import { bayStaff, createEdBed } from "./edBay.js";
 import { callMoments, clockText, timeSentences, durationText } from "./review.js";
+import { negativeLines } from "./negativeFindings.js";
 import { createHospitalBoard } from "../../hospital/status.js";
 import { createReceiving, planArrival } from "../../hospital/receiving.js";
 import { needFromCall, boardAlternatives } from "../../hospital/accept.js";
@@ -412,6 +413,9 @@ export function buildDebrief({ events = [], times = {}, handoff = null, pr, also
 
   const lines = callMoments(events, { pr, also }).map((m) => `${clockText(m.t)}  ${m.text}`);
   const after = timeSentences(times);
+  // What was checked and came back clear, kept apart from the positive findings above.
+  const clearChecks = negativeLines(events);
+  if (clearChecks.length) after.push(`Checked, nothing found: ${clearChecks.join("; ")}.`);
   // A6: a refusal is the call's own outcome, so it is recounted here with the capacity assessment
   // that stood at the time, not left as one line among the others. Still only a recount: nothing
   // here says whether refusing was right, the same rule the rest of this file follows.
