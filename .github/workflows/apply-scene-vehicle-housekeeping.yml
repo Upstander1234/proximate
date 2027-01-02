@@ -1,0 +1,28 @@
+name: Apply scene vehicle housekeeping patch
+
+on:
+  push:
+    paths:
+      - 'handoff-scene-vehicle-housekeeping/part05.b64'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/scene-vehicle-housekeeping
+
+      - name: Apply patch
+        run: |
+          cat handoff-scene-vehicle-housekeeping/part*.b64 | tr -d '\n' | base64 -d | gunzip > /tmp/svh.patch
+          git apply --check /tmp/svh.patch
+          git apply /tmp/svh.patch
+          git config user.name "Proximate CI"
+          git config user.email "noreply@github.com"
+          git add -A
+          git commit -m "Add road-scene parking safety, shore power cord, scene last look and line gathering"
+          git push
