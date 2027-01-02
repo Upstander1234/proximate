@@ -397,9 +397,6 @@ nothing in this section is ordered. "(physiology, later)" marks engine work.
 
 ### How patients act
 
-- More positions people take on their own: knees drawn up, cradling an arm, curled on their side, refusing to lie flat.
-- Flinching, groaning and pulling away when a hurt part is touched or moved.
-- A fear of needles or masks that reassurance and explanation can get past.
 - Private answers (drugs, pregnancy, injuries at home) only once others are out of the room.
 - Wanting to be covered when clothes are opened, and asking for a blanket or water.
 

@@ -232,6 +232,8 @@ import { stationReadiness } from "../shift/stationReadiness.js";
 import { createReadinessPanel } from "../shift/readinessPanel.js";
 import { readinessGate } from "../shift/readinessState.js";
 import { createPatientActions, ACTION_TEXT, ACTION_LINE, responseLine } from "../call/patientActions.js";
+import { createPatientComfort, selfPosition, positionStart, positionLine, COMFORT_POSITIONS } from "../call/patientComfort.js";
+import { slowFactor } from "../call/patientFlinch.js";
 import { abandonPatch, abandonNote, outcomeSummary } from "../call/abandonCall.js";
 import { createHospitalBoard } from "../../hospital/status.js";
 import { needFromCall } from "../../hospital/accept.js";
@@ -725,7 +727,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal, rng: mulberry32(SEED + 404), seed: SEED,
-    takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(), burns,
+    // W231: a hurt part touched or moved by the player either interrupts the act or slows it.
+    takes: (id, fn) => {
+      const f = sceneUi?.flinchArea?.(id);
+      if (f?.interrupt) return "refused";
+      return examHands.takes(id, fn, null, f ? slowFactor(f) : 1);
+    }, seesColor: () => seesColor(), burns,
     ...(bodyFindingView ? { bodyFindings: { defs: bodyFindingDefs, view: bodyFindingView } } : {}),
     // Smells: the distance from the existing 3D camera or player eye to the patient's body.
     smellDistance: () => {
@@ -738,7 +745,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   const patientActions = patientRt ? createPatientActions() : null;
-  let abandonInfo = null, behaviorPosture = null;
+  const patientComfort = patientRt ? createPatientComfort() : null;
+  let abandonInfo = null, behaviorPosture = null, comfortBasePosture = null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
   const noteScene = (text) => { if (text) { if (sceneUi) sceneUi.note(text); else say(text); } };
@@ -3144,6 +3152,60 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const on = Vector3.TransformCoordinates(seen, eye.getProjectionMatrix());
     return { x: rect.left + ((on.x + 1) / 2) * rect.width, y: rect.top + ((1 - on.y) / 2) * rect.height };
   }
+  // W229: the position the patient takes and holds on their own, from existing state and case data.
+  function comfortInput() {
+    const pat = patientRt?.patient ?? {};
+    return { painAt: sc.staging?.painAt ?? null, complaint: staging.complaint ?? "", title: sc.name ?? sc.S?.title ?? "",
+      impression: sc.S?.impression ?? "", posture: scenePeople.body?.anim?.posture ?? null,
+      conscious: patientRt?.vitals?._cons, wounds: pat.woundBleedByLocation ?? {} };
+  }
+  function applyComfortPosition() {
+    if (!patientComfort || patientComfort.applied || !patientRt?.pres) return false;
+    const c = patientRt.vitals?._cons;
+    if (c !== "awake" && c !== "confused") return false;
+    const id = selfPosition(comfortInput());
+    if (!id) return false;
+    const pos = COMFORT_POSITIONS[id];
+    patientComfort.apply(id, clock.simTime);
+    comfortBasePosture = scenePeople.body?.anim?.posture ?? null;
+    if (pos.pose) patientRt.pres.comfort = pos.pose;
+    if (pos.posture) scenePeople.body?.anim?.setPosture?.(pos.posture);
+    if (pos.position) patientRt.setPosition?.(pos.position, 1);
+    sceneUi?.note(positionStart(id));
+    const line = positionLine(id);
+    if (line) sceneUi?.note(`PATIENT: "${line}"`);
+    callEvents.push({ t: clock.simTime, kind: "patientPosition", id, phase: "start" });
+    return true;
+  }
+  function askComfortFlat() {
+    if (!patientComfort?.active) return null;
+    const r = patientComfort.askFlat({ cooperation: sceneUi?.cooperationScore?.() ?? 0.5,
+      relationship: patientRt.patientOpen ?? 0, reassured: patientRt.refusal?.track?.reassured ?? 0,
+      pain: (patientRt.vitals?.pain ?? 0) > 2 }, clock.simTime);
+    if (!r) return null;
+    sceneUi?.note(r.action.replace(/^They /, `${Subj} `));
+    if (r.line) sceneUi?.note(`PATIENT: "${r.line}"`);
+    if (r.ok) {
+      patientRt.pres.comfort = null;
+      if (comfortBasePosture) scenePeople.body?.anim?.setPosture?.(comfortBasePosture);
+      if (patientRt.position !== "supine") patientRt.setPosition?.("supine", 1);
+      callEvents.push({ t: clock.simTime, kind: "patientPosition", id: r.id, phase: "complied" });
+    } else {
+      callEvents.push({ t: clock.simTime, kind: "patientPosition", id: r.id, phase: "refused" });
+    }
+    return r;
+  }
+  function workWithComfort() {
+    if (!patientComfort?.active) return null;
+    const r = patientComfort.workWith(clock.simTime);
+    if (!r) return null;
+    sceneUi?.note(r.action);
+    if (r.line) sceneUi?.note(`PATIENT: "${r.line}"`);
+    patientRt.refusal?.reassure?.(r.cooperation ?? 0.25);
+    callEvents.push({ t: clock.simTime, kind: "reassure", who: "patient", what: "position", id: patientComfort.id });
+    callEvents.push({ t: clock.simTime, kind: "patientPosition", id: patientComfort.id, phase: "workedWith" });
+    return r;
+  }
   // W235: physical patient behaviour driven by the patient's existing state. The action is shown
   // first, then the patient's short line. The player answers through the patient ring.
   function behaviorInput() {
@@ -3223,7 +3285,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       { id: "patient_reassure", label: "Reassure the patient", run: () => respondPatient("reassure") },
       { id: "patient_restrain", label: "Restrain the patient", run: () => respondPatient("restrain") },
     ] : [];
-    return [...medical.group(own, areaOnScreen), ...behavior, ...talk, ...handover, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner",
+    // W229: work around the patient's own position, or ask them to lie flat. W232: reassure a fear
+    // of the needle or mask once the patient has pulled away or refused.
+    const position = patientComfort?.active ? [
+      { id: "patient_work_position", label: "Work around their position", run: () => workWithComfort() },
+      ...(patientComfort.refusesFlat || LYING_POSES.has(comfortBasePosture ?? "")
+        ? [{ id: "patient_lie_flat", label: `Ask ${pr.obj} to lie flat`, run: () => askComfortFlat() }] : []),
+    ] : [];
+    const fears = (sceneUi?.fearPending?.() ?? []).map((f) => ({
+      id: `fear_${f.kind}`, label: f.kind === "needle" ? "Reassure them about the needle" : "Explain the mask",
+      run: () => sceneUi.reassureFear(f.kind),
+    }));
+    return [...medical.group(own, areaOnScreen), ...behavior, ...position, ...fears, ...talk, ...handover, ...paper, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner",
       children: studentLocked() ? () => [{ id: "partner_clear", label: "Ask your partner to clear you for patient contact", run: clearStudent }] : partnerEntries }] : [])];
   });
   const bystanding = BYSTANDER && sceneUi && scenePeople.patient ? createBystander({
@@ -4645,6 +4718,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       usedStock: [...new Set(callEvents.map(itemUsed).filter(Boolean))],
       treatmentRefusals: kinds("treatmentRefusal").map((e) => e.label ?? e.action ?? e.id),
       patientBehavior: patientActions?.summary ?? null,
+      patientComfort: patientComfort?.summary ?? null,
+      patientFear: sceneUi?.fearSummary?.() ?? null,
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60), unitStatus: unitStatus?.status() ?? null,
       // The daily call's key times (call/dailyCall.js): dispatch, first contact, scene and hospital.
       dispatchedAt: call?.state.dispatchedAt ?? null,
@@ -5212,6 +5287,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       stepSceneExit(n / 60);
       patientRt.update(n / 60);
       if (patientActions) for (const ev of patientActions.step(behaviorInput(), clock.simTime)) patientActionNote(ev);
+      if (patientRt.state.onSceneAt != null) applyComfortPosition();
       const jobNow = bystanderJobs.update(clock.simTime);
       patientRt.pres.job = jobNow ? bystanderJobs.doing() : null;
       if (jobNow && jobNow.phase !== lastJobPhase) {

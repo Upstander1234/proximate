@@ -398,8 +398,12 @@ function checkWrist(p, t, w) {
  * `up` (0-1, how far off the floor the trunk is: patientSigns.sitUp) and `retch` (0-1, a pulse the
  * caller decays while the patient is vomiting). t seconds, breath -1..1 (chest), painAt only where
  * the scenario says where it hurts; holds is the same places, for a hand kept there pain or no pain.
+ * `comfort` is a position the patient holds on their own (call/patientComfort.js): kneesUp,
+ * cradleArmR, cradleArmL (curledSide is the curledLeft posture itself). `flinch` is { part, k, react }
+ * from a hurt part being touched (call/patientFlinch.js); `fear` is { kind, k } with a needle or mask
+ * coming near (call/patientFear.js). All three are layers over the posture and default to off.
  */
-export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false, holds = null, seatTop = null }) {
+export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false, holds = null, seatTop = null, comfort = null, flinch = null, fear = null }) {
   const side = SIDE_DOWN[posture] ?? null, propped = posture === "bedProp", legUp = posture === "bedLegUp";
   const lying = posture === "supine" || posture === "bed" || propped || legUp || !!side, edge = posture === "bedSit";
   const upright = posture === "stand";
@@ -436,6 +440,26 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
     put(p, "Thigh_R", -CURL_HIP, 0, -0.05); put(p, "Shin_R", CURL_KNEE);
     put(p, "Thigh_L", -CURL_HIP + 0.2); put(p, "Shin_L", CURL_KNEE - 0.1);
     for (const s of ["L", "R"]) hand(p, s, [0.05, 0.18, 0.2], 1);
+  }
+  // A position held on their own: knees drawn up over a sore belly, or an arm cradled across the
+  // chest. The curled side is the curledLeft posture above; the scene rolls the body onto it.
+  if (comfort === "kneesUp") {
+    if (lying) {
+      put(p, "Thigh_L", -1.85, 0, 0.08); put(p, "Thigh_R", -1.85, 0, -0.08);
+      put(p, "Shin_L", 1.55); put(p, "Shin_R", 1.55);
+      put(p, "Foot_L", 0.3); put(p, "Foot_R", 0.3);
+      handsTo(p, [[0.09, 0.06, 0.16], [-0.09, 0.06, 0.16]], 1);
+      add(p, "Spine", 0.06); add(p, "Head", 0.12);
+    } else {
+      add(p, "Spine", 0.32); add(p, "Head", 0.18);
+      handsTo(p, [[0.08, 0.06, 0.17], [-0.08, 0.06, 0.17]], 1);
+    }
+  } else if (comfort === "cradleArmR") {
+    hand(p, "R", [-0.05, 0.2, 0.17], 1); hand(p, "L", [-0.08, 0.16, 0.22], 1);
+    add(p, "Head", 0.12, 0.15); add(p, "Spine", 0.05);
+  } else if (comfort === "cradleArmL") {
+    hand(p, "L", [0.05, 0.2, 0.17], 1); hand(p, "R", [0.08, 0.16, 0.22], 1);
+    add(p, "Head", 0.12, -0.15); add(p, "Spine", 0.05);
   }
   const slump = L.out ?? 0, sleepy = L.drowsy ?? 0;
   // Unresponsive: still. The head falls to one side; a sitter folds.
@@ -517,6 +541,36 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
     add(p, "Spine", -0.22 * jerk); add(p, "Head", -0.2 * jerk);
     for (const s of ["L", "R"]) { add(p, `UpperArm_${s}`, -0.35 * jerk); add(p, `LowerArm_${s}`, -0.5 * jerk); }
     p.lift = (p.lift ?? 0) + 0.03 * jerk;
+  }
+  // A hurt part touched or moved: the part is drawn away and the body guards it. Modeling choices,
+  // no anchor. The scene triggers it from call/patientFlinch.js and decays it over a second or two.
+  const fl = flinch && flinch.k > 0.001 ? flinch : null;
+  if (fl) {
+    const w = clamp(fl.k), part = fl.part;
+    if (part === "abdo") { add(p, "Spine", 0.32 * w); add(p, "Head", 0.22 * w); handsTo(p, [[0.07, 0.05, 0.16], [-0.07, 0.05, 0.16]], w); }
+    else if (part === "chest") { add(p, "Spine", 0.2 * w); add(p, "Head", 0.15 * w); for (const s of ["L", "R"]) hand(p, s, [0.06, 0.19, 0.17], w); }
+    else if (part === "head") { add(p, "Head", 0.1 * w, 0.45 * w); add(p, "Spine", -0.06 * w); }
+    else if (part === "back") { add(p, "Spine", -0.28 * w); add(p, "Head", -0.16 * w); for (const s of ["L", "R"]) add(p, `UpperArm_${s}`, -0.25 * w); }
+    else if (part === "armR" || part === "armL") {
+      const s = part === "armR" ? "R" : "L", x = s === "R" ? -1 : 1;
+      hand(p, s, [0.13 * x, 0.08, 0.16], w); add(p, "Spine", 0.08 * w); add(p, "Head", 0.06 * w);
+    } else if (part === "legR" || part === "legL") {
+      const s = part === "legR" ? "R" : "L";
+      add(p, `Thigh_${s}`, -0.55 * w, 0, (s === "R" ? -0.1 : 0.1) * w); add(p, `Shin_${s}`, 0.8 * w); add(p, "Spine", -0.08 * w);
+    }
+    if (fl.react === "groan") add(p, "Head", 0.18 * w);
+  }
+  // A needle or a mask coming near a feared patient: the arm pulls back, or the face turns away and
+  // a hand comes up to keep the mask off. Modeling choices, no anchor.
+  const fe = fear && fear.k > 0.001 ? fear : null;
+  if (fe) {
+    const w = clamp(fe.k);
+    if (fe.kind === "needle") {
+      hand(p, "R", [-0.15, 0.1, 0.14], w); add(p, "Spine", -0.14 * w); add(p, "Head", -0.1 * w, 0.15 * w);
+    } else if (fe.kind === "mask") {
+      add(p, "Head", -0.12 * w, 0.5 * w); add(p, "Spine", -0.16 * w, 0, 0.08 * w);
+      hand(p, "L", [0.08, 0.34, 0.2], 0.9 * w);
+    }
   }
   return p;
 }

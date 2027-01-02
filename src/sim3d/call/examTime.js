@@ -90,11 +90,12 @@ export function createExamTimer({ now = () => 0, seconds = secondsFor } = {}) {
      * Three words rather than a boolean because "held" and "refused" are opposite outcomes and a
      * caller that confuses them either runs an act twice or runs one it was refused.
      */
-    takes(id, fn, onDone = null) {
+    takes(id, fn, onDone = null, slow = 1) {
       if (doing != null) return "refused";
       const s = seconds(id);
       if (!(s > 0)) return "now";
-      doing = id; run = fn; then = onDone; startedAt = now(); endsAt = now() + s;
+      const k = Math.max(0.25, Math.min(3, Number(slow) || 1));
+      doing = id; run = fn; then = onDone; startedAt = now(); endsAt = now() + s * k;
       return "later";
     },
     /** Called every frame. Finishes the act when its time is up. */

@@ -51,7 +51,8 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   let position = positionForPosture(sc.staging?.posture);
   { const pat0 = activePatient(s); if (pat0) pat0.lateral = lateralOf(position); }
   const happened = []; // the scenario's own scripted events, waiting to be told
-  const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1, signs: null, retch: 0 };
+  const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1, signs: null, retch: 0,
+    flinch: 0, flinchPart: null, flinchReact: null, fear: 0, fearKind: null, comfort: null };
   // A6. The patient's own position on going or staying, and the person who called it in. Both read
   // the engine (through patientSigns) and neither writes to it.
   // a patient group's standing moves how open they are to the crew and to staying for care.
@@ -145,6 +146,9 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     // Retching: a short pulse the animation decays, started by the engine's own stomach emptying.
     pres.retch = Math.max(0, pres.retch - dt / 4);
     pres.jerk = Math.max(0, (pres.jerk ?? 0) - dt * 3); // the jump of a shock (call/cardiac.js)
+    // A flinch fades in about half a second; the fear pose eases over a few seconds (call/patientFlinch.js, patientFear.js).
+    pres.flinch = Math.max(0, (pres.flinch ?? 0) - dt * 2.2);
+    pres.fear = Math.max(0, (pres.fear ?? 0) - dt * 0.9);
     if (signs.vomits > seenVomits) {
       const fromWithdrawal = signs.withdrawalEmesis > (pres._wdEmesisSeen ?? 0);
       pres._wdEmesisSeen = signs.withdrawalEmesis;
@@ -393,6 +397,8 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
       return name;
     },
     refusal, family,
+    /** The player's existing standing with patients (-1 to 1), for the fear and comfort rules. */
+    get patientOpen() { return patientOpen; },
     state: s,
     get vitals() { return v; },
     get patient() { return activePatient(s); },
